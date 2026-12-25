@@ -52,7 +52,8 @@ const List<StudioAiModelSpec> kStudioAiModels = <StudioAiModelSpec>[
     id: 'edgetam_encoder',
     title: 'EdgeTAM SAM2 Vision Encoder (ONNX)',
     fileName: 'edgetam_encoder.onnx',
-    defaultUrl: 'https://huggingface.co/IoT-gamer/EdgeTAM-ONNX/resolve/main/edgetam_encoder.onnx',
+    defaultUrl:
+        'https://huggingface.co/IoT-gamer/EdgeTAM-ONNX/resolve/main/edgetam_encoder.onnx',
     approxSizeLabel: '~28 MB',
     runtimeKind: 'ONNX Runtime',
     license: 'Apache-2.0 / MIT',
@@ -61,7 +62,8 @@ const List<StudioAiModelSpec> kStudioAiModels = <StudioAiModelSpec>[
     id: 'edgetam_decoder',
     title: 'EdgeTAM SAM2 Prompt Decoder (ONNX)',
     fileName: 'edgetam_decoder.onnx',
-    defaultUrl: 'https://huggingface.co/IoT-gamer/EdgeTAM-ONNX/resolve/main/edgetam_decoder.onnx',
+    defaultUrl:
+        'https://huggingface.co/IoT-gamer/EdgeTAM-ONNX/resolve/main/edgetam_decoder.onnx',
     approxSizeLabel: '~16 MB',
     runtimeKind: 'ONNX Runtime',
     license: 'Apache-2.0 / MIT',

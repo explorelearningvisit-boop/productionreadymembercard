@@ -965,16 +965,23 @@ class StudioBridgeEngine {
 
   /// Contextual PulseVault artwork lookup per dashboard section.
   static const Map<String, String> kRecommendedSectionAssets = {
-    'CheckIn': 'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
-    'Freeze': 'assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png',
-    'Workout': 'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
-    'Attendance': 'assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png',
-    'Attend': 'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
-    'Payment': 'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png',
+    'CheckIn':
+        'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
+    'Freeze':
+        'assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png',
+    'Workout':
+        'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+    'Attendance':
+        'assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png',
+    'Attend':
+        'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
+    'Payment':
+        'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png',
     'Membership':
         'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
     'Profile': 'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-    'Body': 'assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png',
+    'Body':
+        'assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png',
   };
 
   /// Returns true when user asks what is currently open, selected, layered, or broken.

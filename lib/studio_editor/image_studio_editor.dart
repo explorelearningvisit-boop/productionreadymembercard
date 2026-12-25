@@ -2967,12 +2967,14 @@ class _StudioImageCutoutAndEditSheetState
                         child: Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEF4444)
-                                .withValues(alpha: 0.34),
+                            color: const Color(
+                              0xFFEF4444,
+                            ).withValues(alpha: 0.34),
                             borderRadius: BorderRadius.circular(7),
                             border: Border.all(
-                              color: const Color(0xFFFCA5A5)
-                                  .withValues(alpha: 0.8),
+                              color: const Color(
+                                0xFFFCA5A5,
+                              ).withValues(alpha: 0.8),
                             ),
                           ),
                           child: const Icon(

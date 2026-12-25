@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:bad_gym_member_intelligence/app_edition.dart';
 import 'package:bad_gym_member_intelligence/data/activity_demo_data.dart';
 import 'package:bad_gym_member_intelligence/data/dashboard_campaigns.dart';
 import 'package:bad_gym_member_intelligence/data/dashboard_navigation.dart';
@@ -141,7 +142,8 @@ void main() {
       expect(
         (activeRect.center.dy - nameRect.center.dy).abs(),
         lessThan(8.0),
-        reason: 'Active pill must sit cleanly alongside Member Name in Aura 9:50 layout',
+        reason:
+            'Active pill must sit cleanly alongside Member Name in Aura 9:50 layout',
       );
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
@@ -261,28 +263,36 @@ void main() {
       expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
       expect(railRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
 
-      await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('promo-carousel-dots')), findsOneWidget);
-      expect(find.byKey(const ValueKey('whey-offer-preview')), findsOneWidget);
-      expect(find.text('MUSCLEBLAZE®'), findsWidgets);
-      expect(find.text('PERFORMANCE'), findsOneWidget);
-      expect(find.text('SERIES'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('whey-offer-preview')),
-          matching: find.text('Shop Now'),
-        ),
-        findsOneWidget,
-      );
-      // Restore default OFF before continuing.
-      await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+      if (!kIsUserEdition) {
+        await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('promo-carousel-dots')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('whey-offer-preview')),
+          findsOneWidget,
+        );
+        expect(find.text('MUSCLEBLAZE®'), findsWidgets);
+        expect(find.text('PERFORMANCE'), findsOneWidget);
+        expect(find.text('SERIES'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('whey-offer-preview')),
+            matching: find.text('Shop Now'),
+          ),
+          findsOneWidget,
+        );
+        // Restore default OFF before continuing.
+        await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+      }
 
       // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
@@ -784,7 +794,11 @@ void main() {
         );
         expect(find.text('Verified Plan'), findsOneWidget);
         expect(
-          find.text('Live member data • Live sync not connected'),
+          find.text(
+            kIsUserEdition
+                ? 'Live member data • Verified pass'
+                : 'Live member data • Live sync not connected',
+          ),
           findsOneWidget,
         );
         expect(find.text('₹1,999'), findsOneWidget);
@@ -916,4 +930,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'b252 User Member Edition hides Studio developer controls and shows clean Pass dock',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      await tester.pumpWidget(const BadGymApp(userEdition: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('quick-theme-button')), findsNothing);
+      expect(find.byKey(const ValueKey('quick-ai-button')), findsNothing);
+      expect(find.byKey(const ValueKey('quick-voice-button')), findsNothing);
+      expect(find.byKey(const ValueKey('studio-toggle-button')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('user-gate-pass-button')),
+        findsOneWidget,
+      );
+      expect(find.text('Live member data • Verified pass'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('user-gate-pass-button')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

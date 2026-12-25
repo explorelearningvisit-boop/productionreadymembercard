@@ -51,7 +51,8 @@ class OwnerAssetSpec {
 
 const kOwnerAssetLibrary = <OwnerAssetSpec>[
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png',
     name: 'Red Gloss Tub',
     purpose: 'Payment due banner — crimson gloss, tub right side',
     category: 'Banner',
@@ -60,7 +61,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['payment', 'due', 'banner', 'red', 'tub'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png',
     name: 'Red Green Pay',
     purpose: 'Payment + promo split banner (pay left, offer right)',
     category: 'Banner',
@@ -69,7 +71,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['payment', 'promo', 'banner', 'split'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
     name: 'Purple Pill',
     purpose: 'Check-in / Freeze pill shell with 3D dumbbell cutout',
     category: 'Frame',
@@ -78,7 +81,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['checkin', 'freeze', 'pill', 'purple', 'dumbbell'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png',
     name: 'Glass Banner',
     purpose: 'Blue-purple glass ribbon for info / membership rows',
     category: 'Banner',
@@ -87,7 +91,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['glass', 'blue', 'purple', 'ribbon'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/ownerpack/checkin_pill_popout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/ownerpack/checkin_pill_popout.png',
     name: 'Check-in Popout',
     purpose: 'Fingerprint check-in hero cutout',
     category: 'Character',
@@ -96,7 +101,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['checkin', 'fingerprint', 'popout'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png',
     name: 'Athlete Female',
     purpose: 'Athlete cutout for body / workout panels',
     category: 'Character',
@@ -105,7 +111,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['athlete', 'character', 'body', 'workout'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/ownerpack/blueberry_hydration_glass.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/ownerpack/blueberry_hydration_glass.png',
     name: 'Hydration Glass',
     purpose: 'Blueberry hydration product shot (water metric)',
     category: 'Product',
@@ -168,7 +175,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['portrait', 'hero', 'character'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
     name: 'Emerald Biometric',
     purpose: 'Alternate green check-in shell art',
     category: 'Frame',
@@ -196,7 +204,8 @@ const kOwnerAssetLibrary = <OwnerAssetSpec>[
     tags: ['pass', 'glass', 'frame'],
   ),
   OwnerAssetSpec(
-    asset: 'assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png',
     name: 'Emerald Pass Tag',
     purpose: 'Spark plan hanging pass tag',
     category: 'Frame',

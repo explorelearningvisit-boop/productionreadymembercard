@@ -349,8 +349,9 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
               decoration: BoxDecoration(
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF38BDF8)
-                        .withValues(alpha: (0.45 * v).clamp(0.0, 1.0)),
+                    color: const Color(
+                      0xFF38BDF8,
+                    ).withValues(alpha: (0.45 * v).clamp(0.0, 1.0)),
                     blurRadius: (8.0 + 16.0 * v).clamp(0.0, 48.0),
                     spreadRadius: (1.0 + 2.0 * v).clamp(0.0, 8.0),
                   ),
@@ -393,8 +394,9 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
                 decoration: BoxDecoration(
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFEC4899)
-                          .withValues(alpha: 0.48 * flick),
+                      color: const Color(
+                        0xFFEC4899,
+                      ).withValues(alpha: 0.48 * flick),
                       blurRadius: 16 * flick,
                     ),
                   ],

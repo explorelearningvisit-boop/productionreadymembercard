@@ -68,18 +68,16 @@ class StudioFormatExporter {
     int maxDim = 720,
   }) async {
     try {
-      final res = await _channel.invokeMapMethod<String, dynamic>(
-        'trimVisibleRegion',
-        {
-          if (filePath != null) 'filePath': filePath,
-          if (bytes != null) 'bytes': bytes,
-          'cropLeft': cropLeft.clamp(0.0, 0.98),
-          'cropTop': cropTop.clamp(0.0, 0.98),
-          'cropWidth': cropWidth.clamp(0.02, 1.0),
-          'cropHeight': cropHeight.clamp(0.02, 1.0),
-          'maxDim': maxDim.clamp(120, 2048),
-        },
-      );
+      final res = await _channel
+          .invokeMapMethod<String, dynamic>('trimVisibleRegion', {
+            if (filePath != null) 'filePath': filePath,
+            if (bytes != null) 'bytes': bytes,
+            'cropLeft': cropLeft.clamp(0.0, 0.98),
+            'cropTop': cropTop.clamp(0.0, 0.98),
+            'cropWidth': cropWidth.clamp(0.02, 1.0),
+            'cropHeight': cropHeight.clamp(0.02, 1.0),
+            'maxDim': maxDim.clamp(120, 2048),
+          });
       if (res != null && res['path'] is String) {
         return (
           path: res['path'] as String,

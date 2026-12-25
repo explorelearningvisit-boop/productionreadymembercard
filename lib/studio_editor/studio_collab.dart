@@ -520,8 +520,9 @@ class StudioCollabEngine extends ChangeNotifier {
       final uri = Uri.parse(
         '$base/collab?room=${Uri.encodeComponent(_roomId)}&peer=${Uri.encodeComponent(_localPeerId)}&name=${Uri.encodeComponent(_localAuthorName)}',
       );
-      final ws = await WebSocket.connect(uri.toString())
-          .timeout(const Duration(seconds: 6));
+      final ws = await WebSocket.connect(
+        uri.toString(),
+      ).timeout(const Duration(seconds: 6));
       _socket = ws;
       _syncConnected = true;
       _syncStatus = 'Live Room: $_roomId';

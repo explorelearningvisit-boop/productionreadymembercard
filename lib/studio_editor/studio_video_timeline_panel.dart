@@ -80,7 +80,8 @@ class _StudioRivePanelState extends State<StudioRivePanel> {
       }
       if (chosen == null || !mounted) {
         setState(
-          () => _status = 'Drop any .riv file into /sdcard/Download/BADGYM_ASSETS_INBOX/ or load a URL',
+          () => _status =
+              'Drop any .riv file into /sdcard/Download/BADGYM_ASSETS_INBOX/ or load a URL',
         );
         return;
       }

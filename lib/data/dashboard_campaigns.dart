@@ -98,7 +98,8 @@ class BottomPromoSlide {
     required this.badgeBottom,
     required this.ctaLabel,
     required this.campaign,
-    this.backgroundAsset = 'assets/material_pack/inbox/PulseVault/whey_gold_emerald_banner_shell.png',
+    this.backgroundAsset =
+        'assets/material_pack/inbox/PulseVault/whey_gold_emerald_banner_shell.png',
   });
 
   final String id;
@@ -161,7 +162,8 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Creatine',
     offer: 'Creatine 15% OFF',
     cta: 'Boost Workout',
-    asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
     surface: Color(0xFF7B1BF0),
@@ -192,7 +194,8 @@ abstract final class DashboardCampaigns {
     headline: 'Fat Loss Support',
     offer: 'Fat Loss 20% OFF',
     cta: 'Track Progress',
-    asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
     surface: Color(0xFF0E9F43),
@@ -228,7 +231,8 @@ abstract final class DashboardCampaigns {
       badgeBottom: 'OFF',
       ctaLabel: 'Shop Now',
       campaign: performanceSeries,
-      backgroundAsset: 'assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner_wide.jpg',
+      backgroundAsset:
+          'assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner_wide.jpg',
     ),
     BottomPromoSlide(
       id: 'mb-whey-25',
@@ -321,7 +325,8 @@ abstract final class DashboardCampaigns {
     headline: 'Blueberry Yogurt 24g',
     offer: 'Buy 2 Get 1',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png',
     surface: Color(0xFF17448A),
     accent: Color(0xFF0C2A5C),
     accentText: Colors.white,
@@ -335,7 +340,8 @@ abstract final class DashboardCampaigns {
     headline: 'Grooming & Spa Perks',
     offer: 'Up to 30% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/beauty_grooming_partner_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/beauty_grooming_partner_cutout.png',
     surface: Color(0xFFD95884),
     accent: Color(0xFFA03057),
     accentText: Colors.white,
@@ -350,7 +356,8 @@ abstract final class DashboardCampaigns {
     shortLabel: 'BAD GYM PRO',
     offer: 'Flat 20% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
     surface: Color(0xFF3E189C),
     accent: Color(0xFF210862),
     accentText: Colors.white,
@@ -410,11 +417,13 @@ abstract final class DashboardCampaigns {
     headline: 'Healthy Meals',
     offer: 'Up to 40% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/zomato_healthy_meal_bowl_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/zomato_healthy_meal_bowl_cutout.png',
     heroAsset:
         'assets/material_pack/inbox/PulseVault/zomato_healthy_meals_wide.jpg',
     heroAspectRatio: 7.4,
-    badgeAsset: 'assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_owner.png',
+    badgeAsset:
+        'assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_owner.png',
     surface: Color(0xFFDF2030),
     accent: Color(0xFFD9162C),
     accentText: Colors.white,
@@ -462,8 +471,10 @@ abstract final class DashboardCampaigns {
     headline: 'Track • Train • Pay • Transform',
     offer: 'Member Intelligence',
     cta: 'EXPLORE',
-    asset: 'assets/material_pack/inbox/PulseVault/bad_gym_intelligence_banner_bg.png',
-    heroAsset: 'assets/material_pack/inbox/PulseVault/intelligence_ecg_glass_shell.jpg',
+    asset:
+        'assets/material_pack/inbox/PulseVault/bad_gym_intelligence_banner_bg.png',
+    heroAsset:
+        'assets/material_pack/inbox/PulseVault/intelligence_ecg_glass_shell.jpg',
     surface: Color(0xFF0B8A3E),
     accent: Color(0xFF065626),
     accentText: Colors.white,
@@ -477,8 +488,10 @@ abstract final class DashboardCampaigns {
     headline: 'CREATINE PRO',
     offer: 'UP TO 30% OFF',
     cta: 'CLAIM >',
-    asset: 'assets/material_pack/inbox/PulseVault/exclusive_offers_purple_banner_bg.png',
-    heroAsset: 'assets/material_pack/inbox/PulseVault/exclusive_offers_purple_shell.jpg',
+    asset:
+        'assets/material_pack/inbox/PulseVault/exclusive_offers_purple_banner_bg.png',
+    heroAsset:
+        'assets/material_pack/inbox/PulseVault/exclusive_offers_purple_shell.jpg',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
     surface: Color(0xFF6A11CB),
@@ -494,7 +507,8 @@ abstract final class DashboardCampaigns {
     headline: '15% OFF on Renewal',
     offer: '15% OFF',
     cta: 'Pay Now & Get 15% OFF',
-    asset: 'assets/material_pack/inbox/PulseVault/payment_due_shaker_banner_shell.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/payment_due_shaker_banner_shell.png',
     surface: Color(0xFFDF183E),
     accent: Color(0xFF9F0A22),
     accentText: Colors.white,
@@ -509,7 +523,8 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Latina Apple',
     offer: 'Flat 15% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/latina_apple_parachute_3d_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/latina_apple_parachute_3d_cutout.png',
     surface: Color(0xFF2B8A2E),
     accent: Color(0xFF175C1A),
     accentText: Colors.white,
@@ -524,7 +539,8 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Blueberry',
     offer: 'Up to 25% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/blueberry_hydration_3d_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/blueberry_hydration_3d_cutout.png',
     surface: Color(0xFF0D6CE8),
     accent: Color(0xFF084299),
     accentText: Colors.white,
@@ -555,7 +571,8 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Lanchero',
     offer: 'Bulk 30% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png',
     surface: Color(0xFFC81E2B),
     accent: Color(0xFF8A0E18),
     accentText: Colors.white,
@@ -570,7 +587,8 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Pro Coaching',
     offer: 'Flat 25% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
     surface: Color(0xFF0B7A43),
     accent: Color(0xFF064C28),
     accentText: Colors.white,

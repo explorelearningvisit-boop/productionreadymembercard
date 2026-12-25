@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app_edition.dart';
 import '../data/dashboard_campaigns.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/gym_activity.dart';
@@ -25,11 +26,13 @@ class MemberDashboardScreen extends StatefulWidget {
   const MemberDashboardScreen({
     this.member = MemberSample.demo,
     this.autoRotateModules = false,
+    this.userEdition = kIsUserEdition,
     super.key,
   });
 
   final MemberSample member;
   final bool autoRotateModules;
+  final bool userEdition;
 
   @override
   State<MemberDashboardScreen> createState() => _MemberDashboardScreenState();
@@ -500,9 +503,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                             ),
                           ),
-                          const Positioned.fill(
-                            child: SafeArea(child: DebugInspectorOverlay()),
-                          ),
+                          if (!widget.userEdition)
+                            const Positioned.fill(
+                              child: SafeArea(child: DebugInspectorOverlay()),
+                            ),
                         ],
                       ),
                     ),
@@ -741,9 +745,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 SizedBox(height: sectionGap),
                 if (_detailsExpanded)
                   Expanded(child: _expandedWorkspace(railWidth: railWidth)),
-                if (dbg.uiAuraPearlMode && !dbg.enabled) ...[
+                if ((dbg.uiAuraPearlMode || widget.userEdition) &&
+                    !dbg.enabled) ...[
                   const SizedBox(height: 3),
-                  _buildUnifiedFooterDock(dbg, tightHome),
+                  _buildUnifiedFooterDock(dbg, tightHome, palette),
                 ],
                 if (!_detailsExpanded)
                   Align(
@@ -1249,7 +1254,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     }
   }
 
-  Widget _buildUnifiedFooterDock(LayoutDebugController dbg, bool compact) {
+  Widget _buildUnifiedFooterDock(
+    LayoutDebugController dbg,
+    bool compact,
+    MemberPlanPalette palette,
+  ) {
     final activeTheme = dbg.effectiveDesignTheme;
     final isDarkDock =
         activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon ||
@@ -1298,59 +1307,62 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       ),
       child: Row(
         children: [
-          Semantics(
-            label: 'Theme switcher',
-            button: true,
-            child: InkWell(
-              key: const ValueKey('quick-theme-button'),
-              onTap: dbg.toggleQuickThemeTray,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                height: compact ? 20 : 22,
-                padding: const EdgeInsets.symmetric(horizontal: 7),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: dbg.quickThemeTrayOpen
-                        ? [
-                            Color(dbg.effectiveDesignTheme.accentSecondary),
-                            Color(dbg.effectiveDesignTheme.accentPrimary),
-                          ]
-                        : const [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-                  ),
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x286D28D9),
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
+          if (!widget.userEdition) ...[
+            Semantics(
+              label: 'Theme switcher',
+              button: true,
+              child: InkWell(
+                key: const ValueKey('quick-theme-button'),
+                onTap: dbg.toggleQuickThemeTray,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  height: compact ? 20 : 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: dbg.quickThemeTrayOpen
+                          ? [
+                              Color(dbg.effectiveDesignTheme.accentSecondary),
+                              Color(dbg.effectiveDesignTheme.accentPrimary),
+                            ]
+                          : const [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
                     ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.palette_rounded,
-                      size: 11.5,
-                      color: Colors.white,
-                    ),
-                    SizedBox(width: 3.5),
-                    Text(
-                      'Theme',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.2,
-                        fontWeight: FontWeight.w800,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x286D28D9),
+                        blurRadius: 4,
+                        offset: Offset(0, 1),
                       ),
-                    ),
-                    SizedBox(width: 3.5),
-                    Icon(Icons.tune_rounded, size: 11, color: Colors.white),
-                  ],
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.palette_rounded,
+                        size: 11.5,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 3.5),
+                      Text(
+                        'Theme',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.2,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(width: 3.5),
+                      Icon(Icons.tune_rounded, size: 11, color: Colors.white),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 7),
+            const SizedBox(width: 7),
+          ] else
+            const SizedBox(width: 4),
           Container(
             width: 7,
             height: 7,
@@ -1362,7 +1374,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           const SizedBox(width: 5),
           Expanded(
             child: Text(
-              'Live member data • Live sync not connected',
+              widget.userEdition
+                  ? 'Live member data • Verified pass'
+                  : 'Live member data • Live sync not connected',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -1372,107 +1386,149 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               ),
             ),
           ),
-          const SizedBox(width: 4),
-          Semantics(
-            label: 'Open AI Copilot',
-            button: true,
-            child: InkWell(
-              key: const ValueKey('quick-ai-button'),
-              onTap: dbg.openAiPanel,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                height: compact ? 20 : 22,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0EA5E9), Color(0xFF1D4ED8)],
-                  ),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 10,
-                      color: Colors.white,
+          if (widget.userEdition) ...[
+            const SizedBox(width: 4),
+            Semantics(
+              label: 'Open Gate Pass',
+              button: true,
+              child: InkWell(
+                key: const ValueKey('user-gate-pass-button'),
+                onTap: () => _showMemberPassSheet(context, palette),
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  height: compact ? 20 : 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [palette.accent, palette.railSelected],
                     ),
-                    SizedBox(width: 2.5),
-                    Text(
-                      'AI',
-                      style: TextStyle(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.qr_code_2_rounded,
+                        size: 11.5,
                         color: Colors.white,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Semantics(
-            label: 'Voice AI Command',
-            button: true,
-            child: InkWell(
-              key: const ValueKey('quick-voice-button'),
-              onTap: () {
-                dbg.openAiPanel();
-                StudioAiCopilotEngine.instance.startVoiceCommand(dbg);
-              },
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                width: compact ? 20 : 22,
-                height: compact ? 20 : 22,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF059669),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.mic_rounded,
-                  size: 11.5,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Semantics(
-            label: 'Studio toggle',
-            button: true,
-            child: InkWell(
-              key: const ValueKey('studio-toggle-button'),
-              onTap: dbg.toggleEnabled,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                width: compact ? 21 : 23,
-                height: compact ? 21 : 23,
-                decoration: BoxDecoration(
-                  color: isDarkDock ? const Color(0xFF1E2632) : Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isDarkDock
-                        ? Colors.white.withValues(alpha: 0.42)
-                        : const Color(0xFFE2E8F0),
-                    width: 0.9,
+                      SizedBox(width: 3.5),
+                      Text(
+                        'Pass',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.2,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x160F172A),
-                      blurRadius: 3,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.keyboard_arrow_up_rounded,
-                  size: 16,
-                  color: isDarkDock ? Colors.white : const Color(0xFF1E1B4B),
                 ),
               ),
             ),
-          ),
+          ] else ...[
+            const SizedBox(width: 4),
+            Semantics(
+              label: 'Open AI Copilot',
+              button: true,
+              child: InkWell(
+                key: const ValueKey('quick-ai-button'),
+                onTap: dbg.openAiPanel,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  height: compact ? 20 : 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF0EA5E9), Color(0xFF1D4ED8)],
+                    ),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 10,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 2.5),
+                      Text(
+                        'AI',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Semantics(
+              label: 'Voice AI Command',
+              button: true,
+              child: InkWell(
+                key: const ValueKey('quick-voice-button'),
+                onTap: () {
+                  dbg.openAiPanel();
+                  StudioAiCopilotEngine.instance.startVoiceCommand(dbg);
+                },
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: compact ? 20 : 22,
+                  height: compact ? 20 : 22,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF059669),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.mic_rounded,
+                    size: 11.5,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Semantics(
+              label: 'Studio toggle',
+              button: true,
+              child: InkWell(
+                key: const ValueKey('studio-toggle-button'),
+                onTap: dbg.toggleEnabled,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: compact ? 21 : 23,
+                  height: compact ? 21 : 23,
+                  decoration: BoxDecoration(
+                    color: isDarkDock ? const Color(0xFF1E2632) : Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDarkDock
+                          ? Colors.white.withValues(alpha: 0.42)
+                          : const Color(0xFFE2E8F0),
+                      width: 0.9,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x160F172A),
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.keyboard_arrow_up_rounded,
+                    size: 16,
+                    color: isDarkDock ? Colors.white : const Color(0xFF1E1B4B),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

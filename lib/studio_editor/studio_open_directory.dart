@@ -165,7 +165,8 @@ class StudioOpenReposDirectory extends StatelessWidget {
           title: 'unDraw Open Illustrations',
           badge: 'Free SVG',
           url: 'https://undraw.co/illustrations',
-          desc: 'Color-tunable MIT SVG illustrations — paste into SVG Vector tab.',
+          desc:
+              'Color-tunable MIT SVG illustrations — paste into SVG Vector tab.',
           color: Color(0xFF0EA5E9),
         ),
         (
@@ -181,7 +182,8 @@ class StudioOpenReposDirectory extends StatelessWidget {
           title: 'LottieFiles Free Animations',
           badge: 'Lottie JSON',
           url: 'https://lottiefiles.com/free-animations',
-          desc: 'Copy any JSON URL into the Lottie tab for native mobile playback.',
+          desc:
+              'Copy any JSON URL into the Lottie tab for native mobile playback.',
           color: Color(0xFF10B981),
         ),
         (
@@ -214,7 +216,8 @@ class StudioOpenReposDirectory extends StatelessWidget {
           title: 'ComfyUI (Flux / SDXL / RMBG)',
           badge: 'Self-Hosted',
           url: 'https://github.com/comfyanonymous/ComfyUI',
-          desc: 'Desktop/GPU workflow server for open GenAI art (not inside APK).',
+          desc:
+              'Desktop/GPU workflow server for open GenAI art (not inside APK).',
           color: Color(0xFFF59E0B),
         ),
         (
