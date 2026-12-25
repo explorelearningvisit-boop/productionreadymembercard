@@ -4749,7 +4749,7 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     cardSurfaceTop: 0xADFFFFFF,
     cardSurfaceBottom: 0x88EBF4FF,
     cardBorder: 0xEBFFFFFF,
-    topLeftPillColors: [0xD94F46E5, 0xD90284C7],
+    topLeftPillColors: [0xD9312E81, 0xD91D4ED8],
     topRightPillColors: [0xCCFFFFFF, 0xCCE0F2FE],
     topRightPillDarkText: true,
     kpiColors: [0xB8FFFFFF, 0xB8EFF6FF, 0xB8F5F3FF, 0xB8ECFDF5],

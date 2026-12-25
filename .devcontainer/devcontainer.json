@@ -16,8 +16,8 @@
     "ghcr.io/tailscale/codespace/tailscale": { "version": "latest" }
   },
   "hostRequirements": {
-    "cpus": 4,
-    "memory": "16gb",
+    "cpus": 2,
+    "memory": "8gb",
     "storage": "32gb"
   },
   "containerEnv": {

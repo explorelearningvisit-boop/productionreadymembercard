@@ -2570,7 +2570,7 @@ class LayoutDebugController extends ChangeNotifier {
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
     if (theme.surfaceStyle == StudioSurfaceStyle.glass &&
-        theme.name.toLowerCase().contains('frosted')) {
+        theme.name.toLowerCase().contains('frost')) {
       _uiCloudScallop = false;
       _uiBoundaryOverflow = true;
       _uiSquadBentoKpi = false;
@@ -2581,7 +2581,7 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyGlass = true;
       _uiAdvertiserStage = false;
       _uiPurelyFlavorCaps = false;
-      _uiAuraPearlMode = !theme.isDarkPassCard;
+      _uiAuraPearlMode = true;
       _uiEmeraldProgressBar = false;
     } else if (theme.name == 'Neon Leather Cyber' ||
         theme.name == 'Futuristic Ice Glass' ||

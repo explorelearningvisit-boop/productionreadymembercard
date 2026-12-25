@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
 import '../studio_editor/studio_controller.dart';
-import '../studio_editor/studio_models.dart';
+import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
@@ -206,6 +206,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             (constraints.maxHeight < 240 ||
                 MediaQuery.textScalerOf(context).scale(1.0) > 1.02);
         final compact = widget.compact || tightLayout;
+        final surface = DashboardSurfacePalette.resolve();
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -218,12 +219,16 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: LayoutDebugController.instance.uiAuraPearlMode
+                  color: surface.isDarkSurface
+                      ? surface.subtleFill
+                      : LayoutDebugController.instance.uiAuraPearlMode
                       ? const Color(0xFFF1F5F9)
                       : const Color(0xFFFFF4E3),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: LayoutDebugController.instance.uiAuraPearlMode
+                    color: surface.isDarkSurface
+                        ? surface.borderColor
+                        : LayoutDebugController.instance.uiAuraPearlMode
                         ? const Color(0xFFE2E8F0)
                         : const Color(0xFFE9D7FF),
                     width: 1.15,
@@ -239,11 +244,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 child: Row(
                   children: [
                     const SizedBox(width: 8),
-                    const Icon(
-                      Icons.search_rounded,
-                      size: 16,
-                      color: MemberTheme.muted,
-                    ),
+                    Icon(Icons.search_rounded, size: 16, color: surface.muted),
                     const SizedBox(width: 6),
                     Expanded(
                       child: TextField(
@@ -251,7 +252,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         controller: _searchController,
                         onChanged: (value) => setState(() => _query = value),
                         style: TextStyle(
-                          color: MemberTheme.ink,
+                          color: surface.ink,
                           fontSize: compact ? 10.8 : 11.8,
                           height: 1,
                           fontWeight: FontWeight.w600,
@@ -261,7 +262,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           border: InputBorder.none,
                           hintText: 'Search gym essentials',
                           hintStyle: TextStyle(
-                            color: MemberTheme.muted,
+                            color: surface.muted,
                             fontSize: compact ? 10.5 : 11.5,
                           ),
                         ),
@@ -280,7 +281,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           _searchController.clear();
                           setState(() => _query = '');
                         },
-                        icon: const Icon(Icons.close_rounded, size: 14),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: surface.ink,
+                        ),
                       )
                     else
                       IconButton(
@@ -297,7 +302,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                               ? Icons.mic_none_rounded
                               : Icons.tune_rounded,
                           size: 14,
-                          color: LayoutDebugController.instance.uiAuraPearlMode
+                          color: surface.isDarkSurface
+                              ? surface.muted
+                              : LayoutDebugController.instance.uiAuraPearlMode
                               ? MemberTheme.muted
                               : const Color(0xFF7028D9),
                         ),
@@ -318,18 +325,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     child: Text(
                       'Shop by category',
                       style: TextStyle(
-                        color:
-                            LayoutDebugController
-                                    .instance
-                                    .effectiveDesignTheme
-                                    .isDarkPassCard &&
-                                LayoutDebugController
-                                        .instance
-                                        .effectiveDesignTheme
-                                        .surfaceStyle ==
-                                    StudioSurfaceStyle.glass
-                            ? const Color(0xFFF8FAFC)
-                            : MemberTheme.ink,
+                        color: surface.ink,
                         fontSize: tightLayout ? 10.8 : 12.0,
                         height: 1,
                         fontWeight: FontWeight.w800,
@@ -381,14 +377,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     : 56.0,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: MemberTheme.raised,
+                  color: surface.subtleFill,
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: MemberTheme.glassEdge),
+                  border: Border.all(color: surface.borderColor),
                 ),
-                child: const Text(
+                child: Text(
                   'No matching partner offers',
                   style: TextStyle(
-                    color: MemberTheme.muted,
+                    color: surface.muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
@@ -407,18 +403,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       child: Text(
                         'Featured this week',
                         style: TextStyle(
-                          color:
-                              LayoutDebugController
-                                      .instance
-                                      .effectiveDesignTheme
-                                      .isDarkPassCard &&
-                                  LayoutDebugController
-                                          .instance
-                                          .effectiveDesignTheme
-                                          .surfaceStyle ==
-                                      StudioSurfaceStyle.glass
-                              ? const Color(0xFFF8FAFC)
-                              : MemberTheme.ink,
+                          color: surface.ink,
                           fontSize: tightLayout ? 10.8 : 12.0,
                           height: 1,
                           fontWeight: FontWeight.w800,
@@ -472,18 +457,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     child: Text(
                       'Current picks',
                       style: TextStyle(
-                        color:
-                            LayoutDebugController
-                                    .instance
-                                    .effectiveDesignTheme
-                                    .isDarkPassCard &&
-                                LayoutDebugController
-                                        .instance
-                                        .effectiveDesignTheme
-                                        .surfaceStyle ==
-                                    StudioSurfaceStyle.glass
-                            ? const Color(0xFFF8FAFC)
-                            : MemberTheme.ink,
+                        color: surface.ink,
                         fontSize: tightLayout ? 10.8 : 12.0,
                         height: 1,
                         fontWeight: FontWeight.w800,
@@ -493,18 +467,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   Text(
                     '${picks.length} previews',
                     style: TextStyle(
-                      color:
-                          LayoutDebugController
-                                  .instance
-                                  .effectiveDesignTheme
-                                  .isDarkPassCard &&
-                              LayoutDebugController
-                                      .instance
-                                      .effectiveDesignTheme
-                                      .surfaceStyle ==
-                                  StudioSurfaceStyle.glass
-                          ? const Color(0xFFCBD5E1)
-                          : MemberTheme.muted,
+                      color: surface.muted,
                       fontSize: 9.2,
                       height: 1,
                       fontWeight: FontWeight.w600,
@@ -526,13 +489,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   ? 58.0
                   : 66.0,
               child: picks.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
                         'No matching Demo products',
-                        style: TextStyle(
-                          color: MemberTheme.muted,
-                          fontSize: 10,
-                        ),
+                        style: TextStyle(color: surface.muted, fontSize: 10),
                       ),
                     )
                   : (LayoutDebugController.instance.uiAuraPearlMode &&
@@ -590,28 +550,36 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 25.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  // Owner b154: dark green info strip -> light mint.
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFEAF9EF), Color(0xFFD6F3E1)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
+                  gradient: surface.isDarkSurface
+                      ? surface.subCardGradient(
+                          tint: const Color(0xFF10B981),
+                          tintStrength: 0.18,
+                        )
+                      : const LinearGradient(
+                          colors: [Color(0xFFEAF9EF), Color(0xFFD6F3E1)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFF7BD89E),
+                    color: surface.isDarkSurface
+                        ? const Color(0xFF34D399).withValues(alpha: 0.55)
+                        : const Color(0xFF7BD89E),
                     width: 1.0,
                   ),
                 ),
                 child: Row(
                   children: [
                     const SizedBox(width: 7),
-                    const Icon(
+                    Icon(
                       Icons.local_offer_outlined,
-                      color: Color(0xFF0F8A4A),
+                      color: surface.isDarkSurface
+                          ? const Color(0xFF4ADE80)
+                          : const Color(0xFF0F8A4A),
                       size: 12.5,
                     ),
                     const SizedBox(width: 5),
-                    const Expanded(
+                    Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -619,7 +587,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           'Demo previews · Checkout not connected',
                           maxLines: 1,
                           style: TextStyle(
-                            color: Color(0xFF134E2A),
+                            color: surface.isDarkSurface
+                                ? surface.ink
+                                : const Color(0xFF134E2A),
                             fontSize: 8.8,
                             fontWeight: FontWeight.w600,
                           ),
@@ -629,7 +599,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     TextButton(
                       key: const ValueKey('gym-store-preview-offers'),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF3F6B00),
+                        foregroundColor: surface.isDarkSurface
+                            ? const Color(0xFF4ADE80)
+                            : const Color(0xFF3F6B00),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -899,6 +871,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     bool tight = false,
   }) {
     final selected = _category == category.label;
+    final surface = DashboardSurfacePalette.resolve();
     return Semantics(
       button: true,
       selected: selected,
@@ -935,12 +908,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                             end: Alignment.bottomRight,
                           )
                         : null,
-                    color: selected ? null : const Color(0xFFF3FAF6),
+                    color: selected
+                        ? null
+                        : (surface.isDarkSurface
+                              ? Colors.white.withValues(alpha: 0.12)
+                              : const Color(0xFFF3FAF6)),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: selected
                           ? const Color(0xFFFFFFFF)
-                          : const Color(0xFFBBF7D0),
+                          : (surface.isDarkSurface
+                                ? Colors.white.withValues(alpha: 0.28)
+                                : const Color(0xFFBBF7D0)),
                     ),
                     boxShadow: selected
                         ? const [
@@ -972,6 +951,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         : 16,
                     color: selected
                         ? Colors.white
+                        : surface.isDarkSurface
+                        ? const Color(0xFF6EE7B7)
                         : LayoutDebugController.instance.uiAuraPearlMode
                         ? switch (category.id) {
                             'protein' => const Color(0xFF2563EB),
@@ -992,19 +973,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: selected
-                        ? const Color(0xFF22C55E)
-                        : (LayoutDebugController
-                                  .instance
-                                  .effectiveDesignTheme
-                                  .isDarkPassCard &&
-                              LayoutDebugController
-                                      .instance
-                                      .effectiveDesignTheme
-                                      .surfaceStyle ==
-                                  StudioSurfaceStyle.glass)
-                        ? const Color(0xFFE2E8F0)
-                        : MemberTheme.ink,
+                    color: selected ? const Color(0xFF22C55E) : surface.ink,
                     fontSize: tight
                         ? 7.2
                         : compact
@@ -1215,6 +1184,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     bool showStars = false,
   }) {
     final imgW = fillWidth ? (compact ? 24.0 : 28.0) : (compact ? 40.0 : 46.0);
+    final surface = DashboardSurfacePalette.resolve();
     return InkWell(
       key: ValueKey('gym-store-product-${campaign.id}'),
       borderRadius: BorderRadius.circular(11),
@@ -1230,17 +1200,24 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color.lerp(Colors.white, campaign.accent, 0.14)!,
-                      const Color(0xFFFFFFFF),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: surface.isDarkSurface
+                      ? surface.subCardGradient(
+                          tint: campaign.accent,
+                          tintStrength: 0.16,
+                        )
+                      : LinearGradient(
+                          colors: [
+                            Color.lerp(Colors.white, campaign.accent, 0.14)!,
+                            const Color(0xFFFFFFFF),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: campaign.accent.withValues(alpha: 0.34),
+                    color: campaign.accent.withValues(
+                      alpha: surface.isDarkSurface ? 0.50 : 0.34,
+                    ),
                     width: 1.1,
                   ),
                   boxShadow: const [
@@ -1258,7 +1235,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         child: CustomPaint(
                           painter: PurelySplashCurvePainter(
                             splashColor: campaign.accent.withValues(
-                              alpha: 0.16,
+                              alpha: surface.isDarkSurface ? 0.22 : 0.16,
                             ),
                             shadowColor: const Color(0x220F172A),
                             rightAnchored: false,
@@ -1279,8 +1256,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                             Text(
                               campaign.cardLabel,
                               maxLines: 1,
-                              style: const TextStyle(
-                                color: MemberTheme.ink,
+                              style: TextStyle(
+                                color: surface.ink,
                                 fontSize: 10.8,
                                 height: 1,
                                 fontWeight: FontWeight.w800,
@@ -1290,8 +1267,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                             Text(
                               _cardOffer(campaign),
                               maxLines: 1,
-                              style: const TextStyle(
-                                color: MemberTheme.rose,
+                              style: TextStyle(
+                                color: surface.isDarkSurface
+                                    ? const Color(0xFFFB7185)
+                                    : MemberTheme.rose,
                                 fontSize: 10.0,
                                 height: 1,
                                 fontWeight: FontWeight.w900,
@@ -1299,29 +1278,29 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                             ),
                             const SizedBox(height: 1.5),
                             if (showStars)
-                              const Row(
+                              Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.star_rounded,
                                     color: Color(0xFFF59E0B),
                                     size: 9,
                                   ),
-                                  Icon(
+                                  const Icon(
                                     Icons.star_rounded,
                                     color: Color(0xFFF59E0B),
                                     size: 9,
                                   ),
-                                  Icon(
+                                  const Icon(
                                     Icons.star_rounded,
                                     color: Color(0xFFF59E0B),
                                     size: 9,
                                   ),
-                                  SizedBox(width: 2),
+                                  const SizedBox(width: 2),
                                   Text(
                                     '4.8 (2.5k)',
                                     style: TextStyle(
-                                      color: MemberTheme.muted,
+                                      color: surface.muted,
                                       fontSize: 7.4,
                                       height: 1,
                                       fontWeight: FontWeight.w700,
@@ -1330,10 +1309,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                 ],
                               )
                             else
-                              const Text(
+                              Text(
                                 'Demo',
                                 style: TextStyle(
-                                  color: MemberTheme.muted,
+                                  color: surface.muted,
                                   fontSize: 8.8,
                                   height: 1,
                                   fontWeight: FontWeight.w600,
@@ -1386,6 +1365,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     final added = _added.contains(campaign.id);
     final price = _demoPrices[campaign.id];
     final origPrice = _demoOriginalPrices[campaign.id];
+    final surface = DashboardSurfacePalette.resolve();
     return InkWell(
       key: ValueKey('gym-store-offer-${campaign.id}'),
       borderRadius: BorderRadius.circular(11),
@@ -1399,17 +1379,24 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color.lerp(Colors.white, campaign.accent, 0.12)!,
-                      const Color(0xFFFFFFFF),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: surface.isDarkSurface
+                      ? surface.subCardGradient(
+                          tint: campaign.accent,
+                          tintStrength: 0.14,
+                        )
+                      : LinearGradient(
+                          colors: [
+                            Color.lerp(Colors.white, campaign.accent, 0.12)!,
+                            const Color(0xFFFFFFFF),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: campaign.accent.withValues(alpha: 0.34),
+                    color: campaign.accent.withValues(
+                      alpha: surface.isDarkSurface ? 0.50 : 0.34,
+                    ),
                     width: 1.1,
                   ),
                   boxShadow: const [
@@ -1427,7 +1414,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         child: CustomPaint(
                           painter: PurelySplashCurvePainter(
                             splashColor: campaign.accent.withValues(
-                              alpha: 0.14,
+                              alpha: surface.isDarkSurface ? 0.22 : 0.14,
                             ),
                             shadowColor: const Color(0x220F172A),
                             rightAnchored: false,
@@ -1446,8 +1433,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                             campaign.cardLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: MemberTheme.ink,
+                            style: TextStyle(
+                              color: surface.ink,
                               fontSize: 9.8,
                               height: 1,
                               fontWeight: FontWeight.w800,
@@ -1457,8 +1444,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           Text(
                             _cardOffer(campaign),
                             maxLines: 1,
-                            style: const TextStyle(
-                              color: MemberTheme.rose,
+                            style: TextStyle(
+                              color: surface.isDarkSurface
+                                  ? const Color(0xFFFB7185)
+                                  : MemberTheme.rose,
                               fontSize: 9.0,
                               height: 1,
                               fontWeight: FontWeight.w900,
@@ -1483,8 +1472,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                       children: [
                                         Text(
                                           price,
-                                          style: const TextStyle(
-                                            color: Color(0xFF008E50),
+                                          style: TextStyle(
+                                            color: surface.isDarkSurface
+                                                ? const Color(0xFF4ADE80)
+                                                : const Color(0xFF008E50),
                                             fontSize: 11,
                                             height: 1,
                                             fontWeight: FontWeight.w900,
@@ -1494,8 +1485,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                           const SizedBox(width: 3),
                                           Text(
                                             origPrice,
-                                            style: const TextStyle(
-                                              color: Color(0xFF898397),
+                                            style: TextStyle(
+                                              color: surface.isDarkSurface
+                                                  ? surface.muted
+                                                  : const Color(0xFF898397),
                                               fontSize: 8.6,
                                               height: 1,
                                               fontWeight: FontWeight.w600,

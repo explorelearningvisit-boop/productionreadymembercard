@@ -8,6 +8,7 @@ import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_onnx_ai_engine.dart';
+import 'package:bad_gym_member_intelligence/theme/dashboard_glass_surface.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
@@ -7220,6 +7221,74 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       }
+
+      ctrl.resetAll();
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+    },
+  );
+
+  testWidgets(
+    'b249 Full Frosted Glass inner surfaces, Aurora Frost dock/contrast, Properties wrap & Framer Hub wiring',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+
+      // 1. All 3 Frosted Glass themes use the non-overlapping unified bottom dock
+      // and resolve consistent surface palette tokens.
+      for (final name in const [
+        'Frosted Crystal Obsidian',
+        'Icy Smoke Frosted Glass',
+        'Aurora Tinted Frost',
+      ]) {
+        final t = kAllBuiltinDesignThemes.firstWhere((e) => e.name == name);
+        ctrl.applyDesignTheme(t);
+        expect(ctrl.uiAuraPearlMode, isTrue, reason: '$name uses footer dock');
+        final pal = DashboardSurfacePalette.resolve();
+        expect(pal.isFrosted, isTrue, reason: '$name resolves frosted surface');
+        expect(pal.isDarkSurface, t.isDarkPassCard);
+      }
+
+      // 2. Render Neon Leather Cyber + Properties inspector on 360dp with Wrap quick bar
+      final neon = kAllBuiltinDesignThemes.firstWhere(
+        (e) => e.name == 'Neon Leather Cyber',
+      );
+      ctrl.applyDesignTheme(neon);
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 80));
+
+      ctrl.toggleEnabled();
+      ctrl.selectElement('CheckIn', openPanel: true);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('frequent-quick-bar')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 3. StudioFramerMotionPlayground applies live motion preset to selected element
+      ctrl.selectElement('CheckIn');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 340,
+              height: 360,
+              child: StudioFramerMotionPlayground(ctrl: ctrl),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final applyBtn = find.byKey(const ValueKey('motion-apply-canvas-btn'));
+      expect(applyBtn, findsOneWidget);
+      await tester.tap(applyBtn);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(ctrl.overrideFor('CheckIn').animType, isNot(DebugAnimType.none));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 700));
 
       ctrl.resetAll();
       addTearDown(() {

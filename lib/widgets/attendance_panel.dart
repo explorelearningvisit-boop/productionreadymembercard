@@ -8,6 +8,7 @@ import '../data/dashboard_navigation.dart';
 import '../data/dashboard_campaigns.dart';
 import '../studio_editor/studio_controller.dart';
 import '../studio_editor/studio_models.dart';
+import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
 import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
@@ -107,326 +108,360 @@ class AttendancePanel extends StatelessWidget {
     }
     final headerHeight = compact ? 20.0 : 28.0;
     final bannerHeight = compact ? 26.0 : 38.0;
-    final chartHeight = compact ? 60.0 : 78.0;
-    final ringSize = compact ? 54.0 : 72.0;
-    final miniStatHeight = compact ? 22.0 : 30.0;
-    final recoveryHeight = compact ? 25.0 : 35.0;
-    final calendarTitleHeight = compact ? 28.0 : 36.0;
-    final cellHeight = compact ? 18.0 : 27.0;
+    final chartHeight = compact ? 60.0 : 74.0;
+    final ringSize = compact ? 54.0 : 68.0;
+    final miniStatHeight = compact ? 21.0 : 28.0;
+    final recoveryHeight = compact ? 25.0 : 33.0;
+    final calendarTitleHeight = compact ? 27.0 : 34.0;
+    final cellHeight = compact ? 16.5 : 24.0;
+    final surface = DashboardSurfacePalette.resolve();
+    final panelRadius = BorderRadius.circular(18);
+    final offCellFill = surface.isDarkSurface
+        ? Colors.white.withValues(alpha: 0.10)
+        : const Color(0xFFE8ECF3);
+    final offCellText = surface.isDarkSurface
+        ? const Color(0xFFCBD5E1)
+        : const Color(0xFF788195);
+    final dayPresentFill = surface.isDarkSurface
+        ? const Color(0xFF10B981).withValues(alpha: 0.24)
+        : const Color(0xFFDFF5E9);
+    final dayPresentInk = surface.isDarkSurface
+        ? const Color(0xFF6EE7B7)
+        : const Color(0xFF14804A);
+    final dayAbsentFill = surface.isDarkSurface
+        ? const Color(0xFFF43F5E).withValues(alpha: 0.24)
+        : const Color(0xFFFBD9E7);
+    final dayAbsentInk = surface.isDarkSurface
+        ? const Color(0xFFFDA4AF)
+        : const Color(0xFFC22A4A);
+    final dayLateFill = surface.isDarkSurface
+        ? const Color(0xFFF59E0B).withValues(alpha: 0.24)
+        : const Color(0xFFFCEFD3);
+    final dayLateInk = surface.isDarkSurface
+        ? const Color(0xFFFCD34D)
+        : const Color(0xFF9A6B12);
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(7, compact ? 4 : 7, 7, compact ? 3 : 6),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFF7F8FC)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+    return surface.wrapPanelFrost(
+      borderRadius: panelRadius,
+      Container(
+        padding: EdgeInsets.fromLTRB(7, compact ? 4 : 7, 7, compact ? 3 : 6),
+        decoration: BoxDecoration(
+          gradient: surface.panelGradient(),
+          borderRadius: panelRadius,
+          border: Border.all(color: surface.borderColor, width: 1.6),
+          boxShadow: MemberTheme.neuSoftShadows,
         ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE1E5ED), width: 1.6),
-        boxShadow: MemberTheme.neuSoftShadows,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _header(
-            context: context,
-            compact: compact,
-            height: headerHeight,
-            palette: palette,
-          ),
-          _blinkitPartnerBanner(
-            context: context,
-            compact: compact,
-            height: bannerHeight,
-            palette: palette,
-          ),
-          SizedBox(
-            height: chartHeight,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: compact ? 64 : 76,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: ringSize,
-                        height: ringSize,
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(begin: 0, end: 1),
-                          duration:
-                              MediaQuery.maybeOf(context)?.disableAnimations ==
-                                  true
-                              ? Duration.zero
-                              : const Duration(milliseconds: 360),
-                          curve: Curves.easeOutCubic,
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    member.attendance,
-                                    style: TextStyle(
-                                      color: MemberTheme.ink,
-                                      fontSize: compact ? 16 : 19,
-                                      height: 1,
-                                      fontWeight: FontWeight.w900,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _header(
+              context: context,
+              compact: compact,
+              height: headerHeight,
+              palette: palette,
+              surface: surface,
+            ),
+            _blinkitPartnerBanner(
+              context: context,
+              compact: compact,
+              height: bannerHeight,
+              palette: palette,
+            ),
+            SizedBox(
+              height: chartHeight,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: compact ? 64 : 76,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: ringSize,
+                          height: ringSize,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: 0, end: 1),
+                            duration:
+                                MediaQuery.maybeOf(
+                                      context,
+                                    )?.disableAnimations ==
+                                    true
+                                ? Duration.zero
+                                : const Duration(milliseconds: 360),
+                            curve: Curves.easeOutCubic,
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      member.attendance,
+                                      style: TextStyle(
+                                        color: surface.ink,
+                                        fontSize: compact ? 16 : 19,
+                                        height: 1,
+                                        fontWeight: FontWeight.w900,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    '25/31',
-                                    style: TextStyle(
-                                      color: MemberTheme.muted,
-                                      fontSize: compact ? 9.5 : 10.5,
-                                      fontWeight: FontWeight.w700,
+                                    Text(
+                                      '25/31',
+                                      style: TextStyle(
+                                        color: surface.muted,
+                                        fontSize: compact ? 9.5 : 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          builder: (context, progress, child) => CustomPaint(
-                            painter: _AttendanceRingPainter(progress: progress),
-                            child: child,
+                            builder: (context, progress, child) => CustomPaint(
+                              painter: _AttendanceRingPainter(
+                                progress: progress,
+                                trackColor: surface.hairline,
+                              ),
+                              child: child,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                SizedBox(width: compact ? 2 : 5),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      AttendanceLegend(
-                        compact: compact,
-                        color: const Color(0xFF10C84B),
-                        label: 'Present',
-                        count: '23',
-                        percent: '74%',
-                      ),
-                      AttendanceLegend(
-                        compact: compact,
-                        color: const Color(0xFFE5243B),
-                        label: 'Absent',
-                        count: '2',
-                        percent: '6%',
-                      ),
-                      AttendanceLegend(
-                        compact: compact,
-                        color: const Color(0xFF7F1EDB),
-                        label: 'Holiday',
-                        count: '4',
-                        percent: '13%',
-                      ),
-                      AttendanceLegend(
-                        compact: compact,
-                        color: const Color(0xFFF6B018),
-                        label: 'Late',
-                        count: '2',
-                        percent: '6%',
-                      ),
-                    ],
+                  SizedBox(width: compact ? 2 : 5),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        AttendanceLegend(
+                          compact: compact,
+                          color: const Color(0xFF10C84B),
+                          label: 'Present',
+                          count: '23',
+                          percent: '74%',
+                        ),
+                        AttendanceLegend(
+                          compact: compact,
+                          color: const Color(0xFFE5243B),
+                          label: 'Absent',
+                          count: '2',
+                          percent: '6%',
+                        ),
+                        AttendanceLegend(
+                          compact: compact,
+                          color: const Color(0xFF7F1EDB),
+                          label: 'Holiday',
+                          count: '4',
+                          percent: '13%',
+                        ),
+                        AttendanceLegend(
+                          compact: compact,
+                          color: const Color(0xFFF6B018),
+                          label: 'Late',
+                          count: '2',
+                          percent: '6%',
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          SizedBox(
-            height: miniStatHeight,
-            child: Row(
+            SizedBox(
+              height: miniStatHeight,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _CompactStatChip(
+                      icon: Icons.local_fire_department_rounded,
+                      iconColor: const Color(0xFFEE3B24),
+                      value: '5d',
+                      subtitle: 'Current Streak',
+                      valueColor: surface.ink,
+                      compact: compact,
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: compact ? 16 : 22,
+                    color: surface.hairline,
+                  ),
+                  Expanded(
+                    child: _CompactStatChip(
+                      icon: Icons.emoji_events_rounded,
+                      iconColor: MemberTheme.purple,
+                      value: '14d',
+                      subtitle: 'Best Streak',
+                      valueColor: surface.ink,
+                      compact: compact,
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: compact ? 16 : 22,
+                    color: surface.hairline,
+                  ),
+                  Expanded(
+                    child: _CompactStatChip(
+                      icon: Icons.trending_up_rounded,
+                      iconColor: const Color(0xFF4ADE80),
+                      value: '+6%',
+                      subtitle: 'vs Last Month',
+                      valueColor: const Color(0xFF4ADE80),
+                      compact: compact,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _recoveryComboBanner(
+              context: context,
+              compact: compact,
+              height: recoveryHeight,
+              palette: palette,
+            ),
+            _calendarTitle(
+              context: context,
+              compact: compact,
+              height: calendarTitleHeight,
+              palette: palette,
+              surface: surface,
+            ),
+            Row(
               children: [
-                Expanded(
-                  child: _CompactStatChip(
-                    icon: Icons.local_fire_department_rounded,
-                    iconColor: const Color(0xFFEE3B24),
-                    value: '5d',
-                    subtitle: 'Current Streak',
-                    valueColor: MemberTheme.ink,
-                    compact: compact,
-                  ),
+                WeekdayLabel('Mon', compact: compact),
+                WeekdayLabel('Tue', compact: compact),
+                WeekdayLabel(
+                  'Wed',
+                  compact: compact,
+                  textColor: surface.isDarkSurface
+                      ? const Color(0xFF7DD3FC)
+                      : const Color(0xFF2F6BD8),
                 ),
-                Container(
-                  width: 1,
-                  height: compact ? 16 : 22,
-                  color: const Color(0xFFE1E5ED),
+                WeekdayLabel('Thu', compact: compact),
+                WeekdayLabel('Fri', compact: compact),
+                WeekdayLabel('Sat', compact: compact),
+                WeekdayLabel('Sun', compact: compact),
+              ],
+            ),
+            Row(
+              children: [
+                AttendanceDayCell(
+                  '13',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  height: cellHeight,
+                  compact: compact,
+                  key: const ValueKey('attendance-day-13'),
                 ),
-                Expanded(
-                  child: _CompactStatChip(
-                    icon: Icons.emoji_events_rounded,
-                    iconColor: MemberTheme.purple,
-                    value: '14d',
-                    subtitle: 'Best Streak',
-                    valueColor: MemberTheme.ink,
-                    compact: compact,
-                  ),
+                AttendanceDayCell(
+                  '14',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  height: cellHeight,
+                  compact: compact,
                 ),
-                Container(
-                  width: 1,
-                  height: compact ? 16 : 22,
-                  color: const Color(0xFFE1E5ED),
+                AttendanceDayCell(
+                  '15',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  height: cellHeight,
+                  compact: compact,
                 ),
-                Expanded(
-                  child: _CompactStatChip(
-                    icon: Icons.trending_up_rounded,
-                    iconColor: const Color(0xFF4ADE80),
-                    value: '+6%',
-                    subtitle: 'vs Last Month',
-                    valueColor: const Color(0xFF4ADE80),
-                    compact: compact,
-                  ),
+                AttendanceDayCell(
+                  '16',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  selected: true,
+                  selectedColor: const Color(0xFF00C853),
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '17',
+                  color: dayAbsentFill,
+                  textColor: dayAbsentInk,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '18',
+                  color: offCellFill,
+                  textColor: offCellText,
+                  off: true,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '19',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  height: cellHeight,
+                  compact: compact,
                 ),
               ],
             ),
-          ),
-          _recoveryComboBanner(
-            context: context,
-            compact: compact,
-            height: recoveryHeight,
-            palette: palette,
-          ),
-          _calendarTitle(
-            context: context,
-            compact: compact,
-            height: calendarTitleHeight,
-            palette: palette,
-          ),
-          Row(
-            children: [
-              WeekdayLabel('Mon', compact: compact),
-              WeekdayLabel('Tue', compact: compact),
-              WeekdayLabel(
-                'Wed',
-                compact: compact,
-                textColor: const Color(0xFF2F6BD8),
-              ),
-              WeekdayLabel('Thu', compact: compact),
-              WeekdayLabel('Fri', compact: compact),
-              WeekdayLabel('Sat', compact: compact),
-              WeekdayLabel('Sun', compact: compact),
-            ],
-          ),
-          Row(
-            children: [
-              AttendanceDayCell(
-                '13',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                height: cellHeight,
-                compact: compact,
-                key: const ValueKey('attendance-day-13'),
-              ),
-              AttendanceDayCell(
-                '14',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '15',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '16',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                selected: true,
-                selectedColor: const Color(0xFF00C853),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '17',
-                color: const Color(0xFFFBD9E7),
-                textColor: const Color(0xFFC22A4A),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '18',
-                color: const Color(0xFFE8ECF3),
-                textColor: const Color(0xFF788195),
-                off: true,
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '19',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                height: cellHeight,
-                compact: compact,
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              AttendanceDayCell(
-                '20',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '21',
-                color: const Color(0xFFFCEFD3),
-                textColor: const Color(0xFF9A6B12),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '22',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '23',
-                color: const Color(0xFFFBD9E7),
-                textColor: const Color(0xFFC22A4A),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '24',
-                color: const Color(0xFFDFF5E9),
-                textColor: const Color(0xFF14804A),
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell(
-                '25',
-                color: const Color(0xFFE8ECF3),
-                textColor: const Color(0xFF788195),
-                off: true,
-                height: cellHeight,
-                compact: compact,
-              ),
-              AttendanceDayCell('', height: cellHeight, compact: compact),
-            ],
-          ),
-          Text(
-            'Sample data • API connection required for live records',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: MemberTheme.muted,
-              fontSize: compact ? 7.2 : 8.2,
-              height: 1,
-              fontWeight: FontWeight.w600,
+            Row(
+              children: [
+                AttendanceDayCell(
+                  '20',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '21',
+                  color: dayLateFill,
+                  textColor: dayLateInk,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '22',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '23',
+                  color: dayAbsentFill,
+                  textColor: dayAbsentInk,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '24',
+                  color: dayPresentFill,
+                  textColor: dayPresentInk,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell(
+                  '25',
+                  color: offCellFill,
+                  textColor: offCellText,
+                  off: true,
+                  height: cellHeight,
+                  compact: compact,
+                ),
+                AttendanceDayCell('', height: cellHeight, compact: compact),
+              ],
             ),
-          ),
-        ],
+            Text(
+              'Sample data • API connection required for live records',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: surface.muted,
+                fontSize: compact ? 7.2 : 8.2,
+                height: 1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -491,7 +526,7 @@ class AttendancePanel extends StatelessWidget {
     final theme = dbg.effectiveDesignTheme;
     final isFrosted =
         theme.surfaceStyle == StudioSurfaceStyle.glass &&
-        theme.name.toLowerCase().contains('frosted');
+        theme.name.toLowerCase().contains('frost');
     final isDarkGlass =
         theme.isDarkPassCard &&
         (isFrosted || theme.surfaceStyle == StudioSurfaceStyle.glass);
@@ -755,6 +790,7 @@ class AttendancePanel extends StatelessWidget {
     required bool compact,
     required double height,
     required MemberPlanPalette palette,
+    required DashboardSurfacePalette surface,
   }) {
     return SizedBox(
       height: height,
@@ -762,7 +798,9 @@ class AttendancePanel extends StatelessWidget {
         children: [
           Icon(
             Icons.bar_chart_rounded,
-            color: const Color(0xFF14804A),
+            color: surface.isDarkSurface
+                ? const Color(0xFF4ADE80)
+                : const Color(0xFF14804A),
             size: compact ? 17 : 20,
           ),
           const SizedBox(width: 4),
@@ -772,7 +810,7 @@ class AttendancePanel extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: MemberTheme.ink,
+                color: surface.ink,
                 fontSize: compact ? 12 : 13.5,
                 height: 1,
                 fontWeight: FontWeight.w800,
@@ -790,7 +828,7 @@ class AttendancePanel extends StatelessWidget {
               padding: const EdgeInsets.all(2),
               child: Icon(
                 Icons.notifications_rounded,
-                color: MemberTheme.ink,
+                color: surface.ink,
                 size: compact ? 15 : 17,
               ),
             ),
@@ -882,6 +920,7 @@ class AttendancePanel extends StatelessWidget {
     required bool compact,
     required double height,
     required MemberPlanPalette palette,
+    required DashboardSurfacePalette surface,
   }) {
     return SizedBox(
       height: height,
@@ -897,7 +936,7 @@ class AttendancePanel extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: MemberTheme.ink,
+                    color: surface.ink,
                     fontSize: compact ? 11.5 : 13.5,
                     height: 1.05,
                     fontWeight: FontWeight.w900,
@@ -908,7 +947,7 @@ class AttendancePanel extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: MemberTheme.ink,
+                    color: surface.muted,
                     fontSize: compact ? 7.6 : 8.5,
                     height: 1.05,
                     fontWeight: FontWeight.w700,
@@ -930,21 +969,36 @@ class AttendancePanel extends StatelessWidget {
               height: height - 2,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                // Owner b154: light mint glass ad chip.
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFEAFBF0), Color(0xFFCFF4DD)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: surface.isDarkSurface
+                    ? LinearGradient(
+                        colors: [
+                          const Color(0xFF065F46).withValues(alpha: 0.72),
+                          const Color(0xFF047857).withValues(alpha: 0.56),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                    : const LinearGradient(
+                        colors: [Color(0xFFEAFBF0), Color(0xFFCFF4DD)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF7AD999), width: 0.9),
+                border: Border.all(
+                  color: surface.isDarkSurface
+                      ? const Color(0xFF34D399)
+                      : const Color(0xFF7AD999),
+                  width: 0.9,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.fitness_center_rounded,
-                    color: Color(0xFF0F7A3D),
+                    color: surface.isDarkSurface
+                        ? const Color(0xFF6EE7B7)
+                        : const Color(0xFF0F7A3D),
                     size: compact ? 14 : 17,
                   ),
                   const SizedBox(width: 5),
@@ -956,7 +1010,9 @@ class AttendancePanel extends StatelessWidget {
                         'Train More',
                         maxLines: 1,
                         style: TextStyle(
-                          color: Color(0xFF0B5E30),
+                          color: surface.isDarkSurface
+                              ? Colors.white
+                              : const Color(0xFF0B5E30),
                           fontSize: compact ? 8.2 : 9.2,
                           height: 1,
                           fontWeight: FontWeight.w900,
@@ -966,7 +1022,9 @@ class AttendancePanel extends StatelessWidget {
                         'Get 15% OFF',
                         maxLines: 1,
                         style: TextStyle(
-                          color: const Color(0xFFFFE552),
+                          color: surface.isDarkSurface
+                              ? const Color(0xFFFDE047)
+                              : const Color(0xFFB45309),
                           fontSize: compact ? 7.2 : 8.0,
                           height: 1.05,
                           fontWeight: FontWeight.w800,
@@ -1003,6 +1061,7 @@ class _CompactStatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = DashboardSurfacePalette.resolve();
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Column(
@@ -1031,7 +1090,7 @@ class _CompactStatChip extends StatelessWidget {
             subtitle,
             maxLines: 1,
             style: TextStyle(
-              color: MemberTheme.ink,
+              color: surface.muted,
               fontSize: compact ? 6.8 : 7.8,
               height: 1,
               fontWeight: FontWeight.w700,
@@ -1069,9 +1128,13 @@ class _AmazonSmilePainter extends CustomPainter {
 }
 
 class _AttendanceRingPainter extends CustomPainter {
-  const _AttendanceRingPainter({this.progress = 1});
+  const _AttendanceRingPainter({
+    this.progress = 1,
+    this.trackColor = const Color(0xFFE1E5ED),
+  });
 
   final double progress;
+  final Color trackColor;
 
   static const _segments = <(double, Color)>[
     (23, Color(0xFF13CA69)),
@@ -1087,7 +1150,7 @@ class _AttendanceRingPainter extends CustomPainter {
         Offset(stroke / 2, stroke / 2) &
         Size(size.width - stroke, size.height - stroke);
     final track = Paint()
-      ..color = const Color(0xFFE1E5ED)
+      ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke;
     canvas.drawArc(rect, 0, math.pi * 2, false, track);
@@ -1184,6 +1247,7 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
   Widget _styledPartnerCard(DashboardCampaign campaign) {
     final isAmazon = campaign.id == DashboardCampaigns.berryCampaign.id;
     final badgeSize = (widget.height - 4).clamp(20.0, 42.0);
+    final surface = DashboardSurfacePalette.resolve();
     return Container(
       padding: const EdgeInsets.only(right: 4),
       decoration: BoxDecoration(
@@ -1191,8 +1255,10 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
           colors: [
             campaign.surface,
             campaign.accent,
-            campaign.surface.withOpacity(0.55),
-            campaign.surface.withOpacity(0.11),
+            campaign.surface.withOpacity(surface.isDarkSurface ? 0.42 : 0.55),
+            surface.isDarkSurface
+                ? Colors.white.withValues(alpha: 0.12)
+                : campaign.surface.withOpacity(0.11),
           ],
           stops: const [0.0, 0.28, 0.37, 1.0],
           begin: Alignment.centerLeft,
@@ -1200,7 +1266,9 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
         ),
         borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: campaign.surface.withOpacity(0.38),
+          color: surface.isDarkSurface
+              ? campaign.accent.withValues(alpha: 0.55)
+              : campaign.surface.withOpacity(0.38),
           width: 1.1,
         ),
         boxShadow: [
@@ -1305,7 +1373,7 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: MemberTheme.ink,
+                    color: surface.ink,
                     fontSize: widget.compact ? 9.5 : 10.6,
                     height: 1.05,
                     fontWeight: FontWeight.w800,
@@ -1316,7 +1384,9 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Color.lerp(campaign.accent, Colors.white, 0.58)!,
+                    color: surface.isDarkSurface
+                        ? Color.lerp(campaign.accent, Colors.white, 0.45)!
+                        : campaign.accent,
                     fontSize: widget.compact ? 8.5 : 9.4,
                     height: 1.05,
                     fontWeight: FontWeight.w900,
@@ -1325,50 +1395,58 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
               ],
             ),
           ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => _cycle(1),
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: campaign.surface.withOpacity(0.14),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: campaign.surface.withOpacity(0.28),
-                      width: 0.8,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _cycle(1),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: surface.isDarkSurface
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : campaign.surface.withOpacity(0.14),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: surface.isDarkSurface
+                            ? Colors.white.withValues(alpha: 0.28)
+                            : campaign.surface.withOpacity(0.28),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: surface.ink,
+                      size: widget.compact ? 13 : 16,
                     ),
                   ),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: MemberTheme.ink,
-                    size: widget.compact ? 13 : 16,
-                  ),
                 ),
-              ),
-              if (widget.campaigns.length > 1) ...[
-                const SizedBox(height: 1.5),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < widget.campaigns.length; i++)
-                      Container(
-                        width: i == _index ? 7 : 3,
-                        height: 2.5,
-                        margin: const EdgeInsets.symmetric(horizontal: 0.8),
-                        decoration: BoxDecoration(
-                          color: i == _index
-                              ? campaign.accent
-                              : campaign.surface.withOpacity(0.32),
-                          borderRadius: BorderRadius.circular(99),
+                if (widget.campaigns.length > 1) ...[
+                  const SizedBox(height: 1.5),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < widget.campaigns.length; i++)
+                        Container(
+                          width: i == _index ? 7 : 3,
+                          height: 2.5,
+                          margin: const EdgeInsets.symmetric(horizontal: 0.8),
+                          decoration: BoxDecoration(
+                            color: i == _index
+                                ? campaign.accent
+                                : campaign.surface.withOpacity(0.32),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),

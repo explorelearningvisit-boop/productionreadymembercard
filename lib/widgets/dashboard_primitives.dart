@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
 import '../data/dashboard_campaigns.dart';
 import 'ad_motion.dart';
@@ -351,9 +352,9 @@ class DashboardMetricTile extends StatelessWidget {
         color: const Color(0xFF0284C7),
         child: Container(
           width: double.infinity,
-          margin: const EdgeInsets.symmetric(horizontal: 1.0),
+          margin: const EdgeInsets.symmetric(horizontal: 2.0),
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 3.5 : 4.5,
+            horizontal: compact ? 4.5 : 5.5,
             vertical: compact ? 2.2 : 3.0,
           ),
           decoration: isAuraClean
@@ -1407,6 +1408,7 @@ class AttendanceLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = DashboardSurfacePalette.resolve();
     final value = (double.tryParse(percent.replaceAll('%', '')) ?? 0) / 100;
     return SizedBox(
       height: compact ? 15 : 18,
@@ -1430,7 +1432,7 @@ class AttendanceLegend extends StatelessWidget {
               label,
               maxLines: 1,
               style: TextStyle(
-                color: MemberTheme.ink,
+                color: surface.ink,
                 fontSize: compact ? 10 : 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -1442,7 +1444,7 @@ class AttendanceLegend extends StatelessWidget {
               count,
               textAlign: TextAlign.end,
               style: TextStyle(
-                color: MemberTheme.ink,
+                color: surface.ink,
                 fontSize: compact ? 10 : 11,
                 fontWeight: FontWeight.w800,
               ),
@@ -1467,7 +1469,7 @@ class AttendanceLegend extends StatelessWidget {
               percent,
               textAlign: TextAlign.end,
               style: TextStyle(
-                color: MemberTheme.ink,
+                color: surface.ink,
                 fontSize: compact ? 9.5 : 10.5,
                 fontWeight: FontWeight.w800,
               ),
@@ -1492,12 +1494,13 @@ class WeekdayLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = DashboardSurfacePalette.resolve();
     return Expanded(
       child: Center(
         child: Text(
           label,
           style: TextStyle(
-            color: textColor ?? MemberTheme.muted,
+            color: textColor ?? surface.muted,
             fontSize: compact ? 9.5 : 10.5,
             fontWeight: FontWeight.w700,
           ),
@@ -1534,6 +1537,7 @@ class AttendanceDayCell extends StatelessWidget {
     if (day.isEmpty) {
       return Expanded(child: SizedBox(height: height));
     }
+    final surface = DashboardSurfacePalette.resolve();
     return Expanded(
       child: Container(
         height: height,
@@ -1544,7 +1548,7 @@ class AttendanceDayCell extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: selected
               ? Border.all(color: selectedColor, width: 1.8)
-              : Border.all(color: const Color(0xFFE1E5ED), width: 0.7),
+              : Border.all(color: surface.borderColor, width: 0.7),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -1554,7 +1558,7 @@ class AttendanceDayCell extends StatelessWidget {
               Text(
                 day,
                 style: TextStyle(
-                  color: textColor ?? MemberTheme.ink,
+                  color: textColor ?? surface.ink,
                   fontSize: compact ? 11.5 : 12.5,
                   height: 1,
                   fontWeight: FontWeight.w900,
@@ -1564,7 +1568,7 @@ class AttendanceDayCell extends StatelessWidget {
                 Text(
                   'OFF',
                   style: TextStyle(
-                    color: MemberTheme.muted,
+                    color: surface.muted,
                     fontSize: compact ? 7 : 8,
                     height: 1,
                     fontWeight: FontWeight.w700,

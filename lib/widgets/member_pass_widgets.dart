@@ -123,18 +123,7 @@ class GoldMemberPassFrame extends StatelessWidget {
                       end: Alignment.bottomRight,
                     )
                   : isFrostedGlass
-                  ? LinearGradient(
-                      colors: [
-                        cardSurfaceTopColor.withValues(
-                          alpha: glassSurfaceAlpha,
-                        ),
-                        cardSurfaceBotColor.withValues(
-                          alpha: (glassSurfaceAlpha * 0.82).clamp(0.10, 0.84),
-                        ),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
+                  ? null
                   : dbg.uiAuraPearlMode
                   ? LinearGradient(
                       colors: [
@@ -230,6 +219,28 @@ class GoldMemberPassFrame extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
+                          if (isFrostedGlass && !customBg)
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      cardSurfaceTopColor.withValues(
+                                        alpha: glassSurfaceAlpha,
+                                      ),
+                                      cardSurfaceBotColor.withValues(
+                                        alpha: (glassSurfaceAlpha * 0.82).clamp(
+                                          0.10,
+                                          0.84,
+                                        ),
+                                      ),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (!customBg && !hasBgImg)
                             Positioned.fill(
                               child: IgnorePointer(
@@ -645,7 +656,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
             activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon;
         final isFrostedGlass =
             activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-            activeTheme.name.toLowerCase().contains('frosted');
+            activeTheme.name.toLowerCase().contains('frost');
         final isTrainingGraphite =
             activeTheme.name == 'Training Floor Graphite';
         final useLegacyPillTexture =
@@ -657,9 +668,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final frostSigma = isFrostedGlass
             ? (5.0 + dbg.panelOpacity * 14.0).clamp(5.0, 19.0)
             : 0.0;
-        final frostPillAlpha = (0.18 + dbg.panelOpacity * 0.68).clamp(
-          0.16,
-          0.86,
+        final frostPillAlpha = (0.28 + dbg.panelOpacity * 0.64).clamp(
+          0.24,
+          0.92,
         );
         final isGlassFamily =
             isNeonRibbon ||
@@ -792,7 +803,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
 
         // Owner b156: custom art shell lagne par text hamesha dark ink —
         // pehle white text light artwork par invisible ho jata tha.
-        final leftLight = isGlassFamily
+        final leftDarkGlass =
+            isGlassFamily &&
+            (activeTheme.isDarkPassCard ||
+                activeTheme.isDarkKpiCard ||
+                (checkInGradient != null &&
+                    effectiveGradientLum(checkInGradient) < 0.48));
+        final leftLight = leftDarkGlass
             ? false
             : checkInGradient != null
             ? effectiveGradientLum(checkInGradient) > 0.52
@@ -929,7 +946,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
                                   color: Colors.transparent,
-                                  gradient: checkInGradient,
+                                  gradient: isFrostedGlass
+                                      ? null
+                                      : checkInGradient,
                                   borderRadius: radius,
                                   border: Border.all(
                                     color: checkInOv.borderColorValue != null
@@ -965,7 +984,14 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                               sigmaX: frostSigma,
                                               sigmaY: frostSigma,
                                             ),
-                                            child: const SizedBox.expand(),
+                                            child: checkInGradient != null
+                                                ? DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                      gradient: checkInGradient,
+                                                      borderRadius: radius,
+                                                    ),
+                                                  )
+                                                : const SizedBox.expand(),
                                           ),
                                         ),
                                       ),
@@ -1143,11 +1169,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                       (hasCheckInCustomArt
                                                           ? 0.64
                                                           : 0.46))
-                                                  .clamp(22.0, 34.0)
+                                                  .clamp(24.0, 34.0)
                                             : (!isUrgentAlert &&
                                                   !showSharedShell &&
                                                   !isNeonRibbon)
-                                            ? (compact ? 22.0 : 25.0)
+                                            ? (compact ? 25.0 : 28.0)
                                             : (compact ? 6 : 8),
                                         compact ? 2.5 : 3.0,
                                       ),
@@ -1737,7 +1763,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
                                   color: Colors.transparent,
-                                  gradient: freezeGradient,
+                                  gradient: isFrostedGlass
+                                      ? null
+                                      : freezeGradient,
                                   borderRadius: radius,
                                   border: Border.all(
                                     color: freezeOv.borderColorValue != null
@@ -1775,7 +1803,14 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                               sigmaX: frostSigma,
                                               sigmaY: frostSigma,
                                             ),
-                                            child: const SizedBox.expand(),
+                                            child: freezeGradient != null
+                                                ? DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                      gradient: freezeGradient,
+                                                      borderRadius: radius,
+                                                    ),
+                                                  )
+                                                : const SizedBox.expand(),
                                           ),
                                         ),
                                       ),
@@ -4568,7 +4603,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         final activeTheme = dbg.effectiveDesignTheme;
         final isFrostedGlass =
             activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-            activeTheme.name.toLowerCase().contains('frosted');
+            activeTheme.name.toLowerCase().contains('frost');
         final frostBannerAlpha = (0.22 + dbg.panelOpacity * 0.68).clamp(
           0.18,
           0.90,
@@ -4638,21 +4673,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                           end: Alignment.centerRight,
                         )
                       : isFrostedGlass
-                      ? LinearGradient(
-                          colors: [
-                            Color(
-                              activeTheme.accentPrimary,
-                            ).withValues(alpha: frostBannerAlpha),
-                            Color(activeTheme.accentSecondary).withValues(
-                              alpha: (frostBannerAlpha * 0.85).clamp(
-                                0.16,
-                                0.88,
-                              ),
-                            ),
-                          ],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        )
+                      ? null
                       : useThemePayGradient
                       ? LinearGradient(
                           colors: [
@@ -4769,7 +4790,28 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 20.0,
                               ),
                             ),
-                            child: const SizedBox.expand(),
+                            child: hasPayThemeColor
+                                ? const SizedBox.expand()
+                                : DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Color(
+                                            activeTheme.accentPrimary,
+                                          ).withValues(alpha: frostBannerAlpha),
+                                          Color(
+                                            activeTheme.accentSecondary,
+                                          ).withValues(
+                                            alpha: (frostBannerAlpha * 0.85)
+                                                .clamp(0.16, 0.88),
+                                          ),
+                                        ],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                      borderRadius: radius,
+                                    ),
+                                  ),
                           ),
                         ),
                       ),
@@ -4916,7 +4958,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                             )
                                                           : useWhitePayText
                                                           ? const Color(
-                                                              0xFFFFE45E,
+                                                              0xFFFEF08A,
                                                             )
                                                           : paymentIsDue
                                                           ? const Color(

@@ -10960,7 +10960,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               _PanelGripHandle(ctrl: ctrl),
               Row(
                 children: [
-                  Flexible(
+                  Expanded(
                     child: Text(
                       title,
                       maxLines: 1,
@@ -10972,143 +10972,132 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 4,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _HeaderUndoRedo(ctrl: ctrl, scope: 'inspector'),
-                            if (selectedId != null)
-                              _HeaderBtn(
-                                label: 'Global',
-                                color: Colors.white70,
-                                onTap: () => ctrl.selectElement(null),
-                              ),
-                            _HeaderBtn(
-                              label: 'Copy',
-                              color: const Color(0xFF38BDF8),
-                              onTap: () {
-                                Clipboard.setData(
-                                  ClipboardData(
-                                    text: ctrl.exportFullCodeSpecJson(),
-                                  ),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Full Studio spec copied to clipboard',
-                                    ),
-                                    duration: Duration(seconds: 2),
-                                  ),
-                                );
-                              },
-                            ),
-                            _HeaderBtn(
-                              label: ctrl.lastSavedLabel != null
-                                  ? 'Save ✓'
-                                  : 'Save',
-                              color: const Color(0xFF22C55E),
-                              onTap: () async {
-                                final path = await ctrl.saveSpecToDownloads();
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      path == null
-                                          ? 'Copied spec to clipboard'
-                                          : 'Saved spec: $path',
-                                    ),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              },
-                            ),
-                            _HeaderBtn(
-                              label: 'Design',
-                              color: const Color(0xFFA78BFA),
-                              onTap: () async {
-                                final path = await ctrl
-                                    .saveDesignDecisionsFile();
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      path == null
-                                          ? 'Design file export failed'
-                                          : 'Design file: $path',
-                                    ),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              },
-                              // Owner b180: long-press = design file wapas
-                              // import (clipboard me paste ki hui .md).
-                              onLongPress: () async {
-                                final data = await Clipboard.getData(
-                                  'text/plain',
-                                );
-                                final ok = data?.text == null
-                                    ? false
-                                    : ctrl.importDesignDecisions(data!.text!);
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        ok
-                                            ? 'Design file import ho gayi'
-                                            : 'Clipboard me design file JSON nahi mila',
-                                      ),
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
-                              },
-                            ),
-                            if (selectedId != null)
-                              _HeaderBtn(
-                                label: 'Reset El',
-                                color: const Color(0xFFF59E0B),
-                                onTap: () => ctrl.resetElement(selectedId),
-                              ),
-                            _HeaderBtn(
-                              label: 'Fresh',
-                              color: const Color(0xFF10B981),
-                              onTap: ctrl.resetElementOverridesKeepTheme,
-                            ),
-                            if (selectedId != null)
-                              _HeaderBtn(
-                                label: ov.hidden ? 'Restore' : 'Delete',
-                                color: ov.hidden
-                                    ? const Color(0xFF22C55E)
-                                    : const Color(0xFFF87171),
-                                onTap: () {
-                                  if (ov.hidden) {
-                                    ctrl.updateElement(
-                                      selectedId,
-                                      ov.copyWith(hidden: false),
-                                    );
-                                  } else {
-                                    ctrl.deleteElement(selectedId);
-                                  }
-                                },
-                              ),
-                            _HeaderBtn(
-                              label: 'Reset All',
-                              color: const Color(0xFFF87171),
-                              onTap: ctrl.resetAll,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  _HeaderUndoRedo(ctrl: ctrl, scope: 'inspector'),
                 ],
+              ),
+              const SizedBox(height: 3),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (selectedId != null)
+                      _HeaderBtn(
+                        label: 'Global',
+                        color: Colors.white70,
+                        onTap: () => ctrl.selectElement(null),
+                      ),
+                    _HeaderBtn(
+                      label: 'Copy',
+                      color: const Color(0xFF38BDF8),
+                      onTap: () {
+                        Clipboard.setData(
+                          ClipboardData(text: ctrl.exportFullCodeSpecJson()),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Full Studio spec copied to clipboard',
+                            ),
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                    ),
+                    _HeaderBtn(
+                      label: ctrl.lastSavedLabel != null ? 'Save ✓' : 'Save',
+                      color: const Color(0xFF22C55E),
+                      onTap: () async {
+                        final path = await ctrl.saveSpecToDownloads();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              path == null
+                                  ? 'Copied spec to clipboard'
+                                  : 'Saved spec: $path',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                    ),
+                    _HeaderBtn(
+                      label: 'Design',
+                      color: const Color(0xFFA78BFA),
+                      onTap: () async {
+                        final path = await ctrl.saveDesignDecisionsFile();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              path == null
+                                  ? 'Design file export failed'
+                                  : 'Design file: $path',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                      // Owner b180: long-press = design file wapas
+                      // import (clipboard me paste ki hui .md).
+                      onLongPress: () async {
+                        final data = await Clipboard.getData('text/plain');
+                        final ok = data?.text == null
+                            ? false
+                            : ctrl.importDesignDecisions(data!.text!);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? 'Design file import ho gayi'
+                                    : 'Clipboard me design file JSON nahi mila',
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                      },
+                    ),
+                    if (selectedId != null)
+                      _HeaderBtn(
+                        label: 'Reset El',
+                        color: const Color(0xFFF59E0B),
+                        onTap: () => ctrl.resetElement(selectedId),
+                      ),
+                    _HeaderBtn(
+                      label: 'Fresh',
+                      color: const Color(0xFF10B981),
+                      onTap: ctrl.resetElementOverridesKeepTheme,
+                    ),
+                    if (selectedId != null)
+                      _HeaderBtn(
+                        label: ov.hidden ? 'Restore' : 'Delete',
+                        color: ov.hidden
+                            ? const Color(0xFF22C55E)
+                            : const Color(0xFFF87171),
+                        onTap: () {
+                          if (ov.hidden) {
+                            ctrl.updateElement(
+                              selectedId,
+                              ov.copyWith(hidden: false),
+                            );
+                          } else {
+                            ctrl.deleteElement(selectedId);
+                          }
+                        },
+                      ),
+                    _HeaderBtn(
+                      label: 'Reset All',
+                      color: const Color(0xFFF87171),
+                      onTap: ctrl.resetAll,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 3),
               if (selectedId != null && ov.locked)
@@ -11186,10 +11175,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ],
               if (selectedId != null) ...[
                 const SizedBox(height: 4),
-                SingleChildScrollView(
-                  key: const ValueKey('frequent-quick-bar'),
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    key: const ValueKey('frequent-quick-bar'),
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _TabChip(
                         key: const ValueKey('quick-layer-tree-toggle'),
@@ -11199,7 +11191,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         onTap: () =>
                             setState(() => _showLayerTree = !_showLayerTree),
                       ),
-                      const SizedBox(width: 4),
                       _TabChip(
                         key: const ValueKey('quick-clip-toggle-btn'),
                         label: ov.clipContent != false ? 'Clip ✓' : 'Free Ovfl',
@@ -11209,14 +11200,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ctrl.setSyncedClipContent([selectedId], nextClip);
                         },
                       ),
-                      const SizedBox(width: 4),
                       _ActionChip(
                         key: const ValueKey('quick-add-box-btn'),
                         label: '+Box',
                         color: const Color(0xFF8B5CF6),
                         onTap: () => ctrl.createSquareBoxForTarget(selectedId),
                       ),
-                      const SizedBox(width: 4),
                       _ActionChip(
                         label: 'W-',
                         color: const Color(0xFF38BDF8),
@@ -11230,7 +11219,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 3),
                       _ActionChip(
                         label: 'W+',
                         color: const Color(0xFF22C55E),
@@ -11244,7 +11232,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 3),
                       _ActionChip(
                         label: 'H-',
                         color: const Color(0xFF38BDF8),
@@ -11258,7 +11245,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 3),
                       _ActionChip(
                         label: 'H+',
                         color: const Color(0xFF22C55E),
@@ -11272,7 +11258,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 3),
                       _ActionChip(
                         label: 'Img+',
                         color: const Color(0xFF10B981),
@@ -11294,35 +11279,33 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 3),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
                     children: [
                       _TabChip(
                         label: 'Move/Size',
                         active: _tabIndex == 0,
                         onTap: () => setState(() => _tabIndex = 0),
                       ),
-                      const SizedBox(width: 4),
                       _TabChip(
                         label: 'Text',
                         active: _tabIndex == 1,
                         onTap: () => setState(() => _tabIndex = 1),
                       ),
-                      const SizedBox(width: 4),
                       _TabChip(
                         label: 'Box/BG',
                         active: _tabIndex == 2,
                         onTap: () => setState(() => _tabIndex = 2),
                       ),
-                      const SizedBox(width: 4),
                       _TabChip(
                         label: 'Icon',
                         active: _tabIndex == 3,
                         onTap: () => setState(() => _tabIndex = 3),
                       ),
-                      const SizedBox(width: 4),
                       _TabChip(
                         label: 'Img/Anim',
                         active: _tabIndex == 4,
@@ -16994,15 +16977,14 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    flex: 2,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
                           'Poster & Design Themes',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -17012,7 +16994,21 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Text(
+                      ),
+                      _HeaderUndoRedo(ctrl: ctrl, scope: 'theme'),
+                      const SizedBox(width: 4),
+                      _HeaderBtn(
+                        label: 'Done',
+                        color: const Color(0xFF22C55E),
+                        onTap: ctrl.toggleQuickThemeTray,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
                           (_targetId == null && !_multiMode)
                               ? '${activeTheme.name} · ${activeTheme.subtitle}'
                               : 'Target: $_targetSummary ($_applyMode) · live edit',
@@ -17023,49 +17019,30 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                             fontSize: 9.5,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    flex: 3,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _HeaderUndoRedo(ctrl: ctrl, scope: 'theme'),
-                            if (ctrl.activeDesignThemeName != null ||
-                                _targetId != null)
-                              _HeaderBtn(
-                                label: _targetId == null
-                                    ? 'Reset'
-                                    : 'Clear $_targetId',
-                                color: const Color(0xFFF87171),
-                                onTap: _targetId == null
-                                    ? ctrl.resetDesignTheme
-                                    : () => ctrl.resetTargetStyling(_targetId!),
-                              ),
-                            _TabChip(
-                              key: const ValueKey('ad-banner-toggle'),
-                              label: ctrl.showBottomPromoBanner
-                                  ? 'Ad: ON'
-                                  : 'Ad: OFF',
-                              active: ctrl.showBottomPromoBanner,
-                              onTap: ctrl.toggleBottomPromoBanner,
-                            ),
-                            const SizedBox(width: 4),
-                            _HeaderBtn(
-                              label: 'Done',
-                              color: const Color(0xFF22C55E),
-                              onTap: ctrl.toggleQuickThemeTray,
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      if (ctrl.activeDesignThemeName != null ||
+                          _targetId != null) ...[
+                        _HeaderBtn(
+                          label: _targetId == null
+                              ? 'Reset'
+                              : 'Clear $_targetId',
+                          color: const Color(0xFFF87171),
+                          onTap: _targetId == null
+                              ? ctrl.resetDesignTheme
+                              : () => ctrl.resetTargetStyling(_targetId!),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      _TabChip(
+                        key: const ValueKey('ad-banner-toggle'),
+                        label: ctrl.showBottomPromoBanner
+                            ? 'Ad: ON'
+                            : 'Ad: OFF',
+                        active: ctrl.showBottomPromoBanner,
+                        onTap: ctrl.toggleBottomPromoBanner,
+                      ),
+                    ],
                   ),
                 ],
               ),

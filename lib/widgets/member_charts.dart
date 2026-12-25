@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../studio_editor/studio_editor.dart';
+import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
 
 class GlassChartFrame extends StatelessWidget {
@@ -35,17 +36,14 @@ class GlassChartFrame extends StatelessWidget {
         : dbg.overrideFor(subId);
     if (titleId != null) dbg.registerElement(titleId);
     if (subId != null) dbg.registerElement(subId);
+    final surface = DashboardSurfacePalette.resolve();
     final frame = Container(
       height: height,
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFF7F8FC)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        gradient: surface.subCardGradient(),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFE1E5ED), width: 1.4),
+        border: Border.all(color: surface.borderColor, width: 1.4),
         boxShadow: MemberTheme.neuSoftShadows,
       ),
       child: Column(
@@ -66,7 +64,7 @@ class GlassChartFrame extends StatelessWidget {
                       style: TextStyle(
                         color: titleOv.textColorValue != null
                             ? Color(titleOv.textColorValue!)
-                            : MemberTheme.ink,
+                            : surface.ink,
                         fontSize: 12 + titleOv.fontSizeDelta,
                         fontWeight:
                             titleOv.resolvedFontWeight ?? FontWeight.w800,
@@ -82,7 +80,7 @@ class GlassChartFrame extends StatelessWidget {
                         style: TextStyle(
                           color: subOv.textColorValue != null
                               ? Color(subOv.textColorValue!)
-                              : MemberTheme.muted,
+                              : surface.muted,
                           fontSize: 9 + subOv.fontSizeDelta,
                           fontWeight: FontWeight.w600,
                         ),
@@ -147,23 +145,16 @@ class GlassMetricCard extends StatelessWidget {
         : dbg.overrideFor(valueId);
     if (labelId != null) dbg.registerElement(labelId);
     if (valueId != null) dbg.registerElement(valueId);
+    final surface = DashboardSurfacePalette.resolve();
     final card = Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 7 : 9,
         vertical: compact ? 2.5 : 4.0,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFFFFFFFF),
-            Color.lerp(const Color(0xFFFFFFFF), tint, 0.10)!,
-            Color.lerp(const Color(0xFFFFFFFF), tint, 0.18)!,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: surface.subCardGradient(tint: tint, tintStrength: 0.16),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE1E5ED), width: 1.2),
+        border: Border.all(color: surface.borderColor, width: 1.2),
         boxShadow: MemberTheme.neuSoftShadows,
       ),
       child: LayoutBuilder(
@@ -209,7 +200,7 @@ class GlassMetricCard extends StatelessWidget {
                           style: TextStyle(
                             color: labelOv.textColorValue != null
                                 ? Color(labelOv.textColorValue!)
-                                : MemberTheme.ink.withOpacity(0.78),
+                                : surface.ink.withOpacity(0.84),
                             fontSize:
                                 (compact ? 8.0 : 9.0) + labelOv.fontSizeDelta,
                             height: 1.05,
@@ -233,7 +224,7 @@ class GlassMetricCard extends StatelessWidget {
                             style: TextStyle(
                               color: valueOv.textColorValue != null
                                   ? Color(valueOv.textColorValue!)
-                                  : MemberTheme.ink,
+                                  : surface.ink,
                               fontSize:
                                   (compact ? 14.5 : 17.5) +
                                   valueOv.fontSizeDelta,
@@ -280,8 +271,8 @@ class GlassMetricCard extends StatelessWidget {
                       caption!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: MemberTheme.muted,
+                      style: TextStyle(
+                        color: surface.muted,
                         fontSize: 7.6,
                         height: 1.05,
                         fontWeight: FontWeight.w600,
@@ -485,6 +476,7 @@ class GlassDonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = DashboardSurfacePalette.resolve();
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -511,8 +503,8 @@ class GlassDonutChart extends StatelessWidget {
           children: [
             Text(
               centerValue,
-              style: const TextStyle(
-                color: MemberTheme.ink,
+              style: TextStyle(
+                color: surface.ink,
                 fontSize: 14,
                 fontWeight: FontWeight.w900,
                 height: 1,
@@ -520,8 +512,8 @@ class GlassDonutChart extends StatelessWidget {
             ),
             Text(
               centerLabel,
-              style: const TextStyle(
-                color: MemberTheme.muted,
+              style: TextStyle(
+                color: surface.muted,
                 fontSize: 7,
                 fontWeight: FontWeight.w700,
               ),
@@ -540,6 +532,7 @@ class VitalsGaugeStrip extends StatelessWidget {
   const VitalsGaugeStrip({super.key});
 
   Widget _gauge({
+    required DashboardSurfacePalette surface,
     required String gaugeKey,
     required double value,
     required Color color,
@@ -551,9 +544,9 @@ class VitalsGaugeStrip extends StatelessWidget {
       key: ValueKey(gaugeKey),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: surface.subCardGradient(tint: color, tintStrength: 0.12),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: MemberTheme.glassEdge),
+        border: Border.all(color: surface.borderColor),
         boxShadow: MemberTheme.neuSoftShadows,
       ),
       child: Column(
@@ -581,8 +574,8 @@ class VitalsGaugeStrip extends StatelessWidget {
             child: Text(
               label,
               maxLines: 1,
-              style: const TextStyle(
-                color: MemberTheme.muted,
+              style: TextStyle(
+                color: surface.muted,
                 fontSize: 9,
                 fontWeight: FontWeight.w700,
                 height: 1,
@@ -633,6 +626,7 @@ class VitalsGaugeStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = DashboardSurfacePalette.resolve();
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -640,6 +634,7 @@ class VitalsGaugeStrip extends StatelessWidget {
           children: [
             Expanded(
               child: _gauge(
+                surface: surface,
                 gaugeKey: 'vitals-gauge-heart',
                 value: 0.75,
                 color: const Color(0xFFF04452),
@@ -651,6 +646,7 @@ class VitalsGaugeStrip extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _gauge(
+                surface: surface,
                 gaugeKey: 'vitals-gauge-calories',
                 value: 0.75,
                 color: const Color(0xFFF97316),
@@ -662,6 +658,7 @@ class VitalsGaugeStrip extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _gauge(
+                surface: surface,
                 gaugeKey: 'vitals-gauge-water',
                 value: 0.75,
                 color: const Color(0xFF3B82F6),
@@ -678,16 +675,24 @@ class VitalsGaugeStrip extends StatelessWidget {
             Expanded(
               child: _chip(
                 'Nutrition · 2400 cal',
-                const Color(0xFFFFF1DE),
-                const Color(0xFFB45309),
+                surface.isDarkSurface
+                    ? const Color(0xFFF97316).withValues(alpha: 0.20)
+                    : const Color(0xFFFFF1DE),
+                surface.isDarkSurface
+                    ? const Color(0xFFFDBA74)
+                    : const Color(0xFFB45309),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: _chip(
                 'Recovery · Rest Day',
-                const Color(0xFFEFE9FB),
-                const Color(0xFF6A5ACD),
+                surface.isDarkSurface
+                    ? const Color(0xFF8B5CF6).withValues(alpha: 0.20)
+                    : const Color(0xFFEFE9FB),
+                surface.isDarkSurface
+                    ? const Color(0xFFDDD6FE)
+                    : const Color(0xFF6A5ACD),
               ),
             ),
           ],

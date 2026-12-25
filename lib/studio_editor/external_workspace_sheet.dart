@@ -535,8 +535,9 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        const Color(0xFF1E3A5F)
-                            .withValues(alpha: _glassOpacity),
+                        const Color(
+                          0xFF1E3A5F,
+                        ).withValues(alpha: _glassOpacity),
                         const Color(0xFF312E81).withValues(
                           alpha: (_glassOpacity - 0.06).clamp(0.22, 0.96),
                         ),
@@ -754,7 +755,7 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                           0 => _buildTokensTab(),
                           1 => StudioSvgPreviewPanel(ctrl: widget.ctrl),
                           2 => StudioLottiePreviewPanel(ctrl: widget.ctrl),
-                          3 => const StudioFramerMotionPlayground(),
+                          3 => StudioFramerMotionPlayground(ctrl: widget.ctrl),
                           4 => StudioMeshShaderPlayground(ctrl: widget.ctrl),
                           5 => const StudioLucideIconBrowser(),
                           7 => StudioVectorPathPanel(ctrl: widget.ctrl),

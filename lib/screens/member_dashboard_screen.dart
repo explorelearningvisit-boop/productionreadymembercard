@@ -1063,7 +1063,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       final wsBorderW = (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0);
       final isFrostedGlass =
           theme.surfaceStyle == StudioSurfaceStyle.glass &&
-          theme.name.toLowerCase().contains('frosted');
+          theme.name.toLowerCase().contains('frost');
       final wsAlpha = isFrostedGlass
           ? (0.18 + dbg.panelOpacity * 0.70).clamp(0.16, 0.88)
           : 0.78;
@@ -1256,7 +1256,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         activeTheme.isDarkPassCard;
     final isFrostedGlass =
         activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-        activeTheme.name.toLowerCase().contains('frosted');
+        activeTheme.name.toLowerCase().contains('frost');
     final dockAlpha = isFrostedGlass
         ? (0.22 + dbg.panelOpacity * 0.68).clamp(0.18, 0.90)
         : 0.90;

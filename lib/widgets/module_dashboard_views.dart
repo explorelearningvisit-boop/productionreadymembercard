@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/sample_member.dart';
 import '../studio_editor/studio_editor.dart';
+import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'member_charts.dart';
@@ -234,6 +235,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     final selectedStatus = _selectedCalendarDay == null
         ? 'No date selected'
         : _calendarStatus(_selectedCalendarDay!);
+    final surface = DashboardSurfacePalette.resolve();
 
     return Column(
       children: [
@@ -260,8 +262,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 '$monthName ${_calendarMonth.year}',
                 key: const ValueKey('calendar-month-label'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: MemberTheme.ink,
+                style: TextStyle(
+                  color: surface.ink,
                   fontSize: 12,
                   fontWeight: FontWeight.w900,
                 ),
@@ -293,8 +295,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 child: Center(
                   child: Text(
                     label,
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
+                    style: TextStyle(
+                      color: surface.muted,
                       fontSize: 8,
                       fontWeight: FontWeight.w800,
                     ),
@@ -352,7 +354,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     final date = DateTime(_calendarMonth.year, _calendarMonth.month, day);
     final isOff = date.weekday == DateTime.sunday;
     final status = _calendarStatus(day);
-    final tint = isOff ? const Color(0xFFE8ECF3) : _calendarColor(status);
+    final surface = DashboardSurfacePalette.resolve();
+    final tint = isOff
+        ? (surface.isDarkSurface
+              ? Colors.white.withValues(alpha: 0.10)
+              : const Color(0xFFE8ECF3))
+        : _calendarColor(status, dark: surface.isDarkSurface);
     final selected = day == _selectedCalendarDay;
 
     return Semantics(
@@ -368,7 +375,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             color: tint,
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
-              color: selected ? palette.accent : const Color(0xFFDCE2EC),
+              color: selected ? palette.accent : surface.borderColor,
               width: selected ? 1.8 : 0.8,
             ),
           ),
@@ -376,7 +383,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             child: Text(
               '$day',
               style: TextStyle(
-                color: MemberTheme.ink,
+                color: surface.ink,
                 fontSize: compact ? 9 : 10,
                 fontWeight: FontWeight.w800,
               ),
@@ -396,13 +403,24 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     return 'Present';
   }
 
-  Color _calendarColor(String status) => switch (status) {
-    'Present' => const Color(0xFFDFF5E9),
-    'Late' => const Color(0xFFFCEFD3),
-    'Absent' => const Color(0xFFFBD9E7),
-    'Holiday' => const Color(0xFFE4E2F7),
-    _ => const Color(0xFFE8ECF3),
-  };
+  Color _calendarColor(String status, {bool dark = false}) {
+    if (dark) {
+      return switch (status) {
+        'Present' => const Color(0xFF10B981).withValues(alpha: 0.28),
+        'Late' => const Color(0xFFF59E0B).withValues(alpha: 0.28),
+        'Absent' => const Color(0xFFF43F5E).withValues(alpha: 0.28),
+        'Holiday' => const Color(0xFF8B5CF6).withValues(alpha: 0.28),
+        _ => Colors.white.withValues(alpha: 0.10),
+      };
+    }
+    return switch (status) {
+      'Present' => const Color(0xFFDFF5E9),
+      'Late' => const Color(0xFFFCEFD3),
+      'Absent' => const Color(0xFFFBD9E7),
+      'Holiday' => const Color(0xFFE4E2F7),
+      _ => const Color(0xFFE8ECF3),
+    };
+  }
 
   String _monthName(int month) => const [
     'January',
@@ -910,38 +928,43 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     _PreviewRange.year => '12M',
   };
 
-  Widget _periodFilter() => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (var i = 0; i < _PreviewRange.values.length; i++) ...[
-        if (i > 0) SizedBox(width: compact ? 1 : 2),
-        ChoiceChip(
-          key: ValueKey(_rangeKey(_PreviewRange.values[i])),
-          label: Text(_rangeKey(_PreviewRange.values[i])),
-          selected: _range == _PreviewRange.values[i],
-          onSelected: (_) => setState(() => _range = _PreviewRange.values[i]),
-          visualDensity: VisualDensity.compact,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
-          padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
-          side: BorderSide(
-            color: _range == _PreviewRange.values[i]
-                ? palette.accent.withOpacity(0.35)
-                : MemberTheme.glassEdge,
+  Widget _periodFilter() {
+    final surface = DashboardSurfacePalette.resolve();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < _PreviewRange.values.length; i++) ...[
+          if (i > 0) SizedBox(width: compact ? 1 : 2),
+          ChoiceChip(
+            key: ValueKey(_rangeKey(_PreviewRange.values[i])),
+            label: Text(_rangeKey(_PreviewRange.values[i])),
+            selected: _range == _PreviewRange.values[i],
+            onSelected: (_) => setState(() => _range = _PreviewRange.values[i]),
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
+            side: BorderSide(
+              color: _range == _PreviewRange.values[i]
+                  ? palette.accent.withOpacity(0.55)
+                  : surface.borderColor,
+            ),
+            backgroundColor: surface.subtleFill,
+            selectedColor: surface.isDarkSurface
+                ? palette.accent.withValues(alpha: 0.25)
+                : const Color(0xFFE8F6EA),
+            labelStyle: TextStyle(
+              color: _range == _PreviewRange.values[i]
+                  ? (surface.isDarkSurface ? Colors.white : palette.accent)
+                  : surface.muted,
+              fontSize: compact ? 7 : 8,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          backgroundColor: const Color(0xFFFFFFFF),
-          selectedColor: const Color(0xFFE8F6EA),
-          labelStyle: TextStyle(
-            color: _range == _PreviewRange.values[i]
-                ? palette.accent
-                : MemberTheme.muted,
-            fontSize: compact ? 7 : 8,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 
   Widget _trendChart(
     String title,
@@ -975,6 +998,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             maxY: chartMaximum,
           );
 
+    final surface = DashboardSurfacePalette.resolve();
     return Expanded(
       child: GlassChartFrame(
         title: title,
@@ -992,8 +1016,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         child: Text(
                           label,
                           maxLines: 1,
-                          style: const TextStyle(
-                            color: MemberTheme.muted,
+                          style: TextStyle(
+                            color: surface.muted,
                             fontSize: 7,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1012,7 +1036,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: MemberTheme.muted,
+                      color: surface.muted,
                       fontSize: compact ? 6.5 : 7.5,
                       height: 1,
                       fontWeight: FontWeight.w700,
@@ -1141,58 +1165,66 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     ),
   );
 
-  Widget _historyCard(String title, String message, IconData icon) => Expanded(
-    child: GlassChartFrame(
-      studioId: _sid('history', title),
-      title: title,
-      subtitle: 'Verified records only',
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: LayoutBuilder(
-          builder: (context, constraints) => Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: constraints.maxWidth,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, color: palette.accent, size: compact ? 20 : 26),
-                    SizedBox(height: compact ? 2 : 4),
-                    Text(
-                      'No records synced',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: compact ? 9 : 10.5,
-                        fontWeight: FontWeight.w900,
+  Widget _historyCard(String title, String message, IconData icon) {
+    final surface = DashboardSurfacePalette.resolve();
+    return Expanded(
+      child: GlassChartFrame(
+        studioId: _sid('history', title),
+        title: title,
+        subtitle: 'Verified records only',
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        icon,
+                        color: palette.accent,
+                        size: compact ? 20 : 26,
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      message,
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: MemberTheme.muted,
-                        fontSize: 7.5,
-                        height: 1.1,
-                        fontWeight: FontWeight.w600,
+                      SizedBox(height: compact ? 2 : 4),
+                      Text(
+                        'No records synced',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: surface.ink,
+                          fontSize: compact ? 9 : 10.5,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        message,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: surface.muted,
+                          fontSize: 7.5,
+                          height: 1.1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _goal(String label, String subtitle, double value, Color tint) {
     final dbg = LayoutDebugController.instance;
+    final surface = DashboardSurfacePalette.resolve();
     final id = _sid('goal', label);
     final labelOv = dbg.overrideFor('$id:Label');
     final subOv = dbg.overrideFor('$id:Sub');
@@ -1203,16 +1235,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       Container(
         padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 6),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              const Color(0xFFFFFFFF),
-              Color.lerp(const Color(0xFFFFFFFF), tint, 0.08)!,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          gradient: surface.subCardGradient(tint: tint, tintStrength: 0.12),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE1E5ED), width: 1.2),
+          border: Border.all(color: surface.borderColor, width: 1.2),
           boxShadow: [
             BoxShadow(
               color: tint.withOpacity(0.12),
@@ -1234,7 +1259,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                     style: TextStyle(
                       color: labelOv.textColorValue != null
                           ? Color(labelOv.textColorValue!)
-                          : MemberTheme.ink,
+                          : surface.ink,
                       fontSize: 10.5 + labelOv.fontSizeDelta,
                       fontWeight: labelOv.resolvedFontWeight ?? FontWeight.w800,
                     ),
@@ -1246,13 +1271,17 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: tint.withOpacity(0.15),
+                    color: tint.withOpacity(
+                      surface.isDarkSurface ? 0.24 : 0.15,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     value > 0 ? '${(value * 100).round()}%' : 'Not set',
                     style: TextStyle(
-                      color: tint,
+                      color: surface.isDarkSurface
+                          ? Color.lerp(tint, Colors.white, 0.42)!
+                          : tint,
                       fontSize: 8.8,
                       fontWeight: FontWeight.w900,
                     ),
@@ -1266,7 +1295,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               child: LinearProgressIndicator(
                 value: value.clamp(0.0, 1.0),
                 minHeight: compact ? 5 : 6.5,
-                backgroundColor: MemberTheme.glassEdge.withOpacity(0.55),
+                backgroundColor: surface.hairline,
                 valueColor: AlwaysStoppedAnimation<Color>(tint),
               ),
             ),
@@ -1278,7 +1307,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               style: TextStyle(
                 color: subOv.textColorValue != null
                     ? Color(subOv.textColorValue!)
-                    : MemberTheme.muted,
+                    : surface.muted,
                 fontSize: 8 + subOv.fontSizeDelta,
                 fontWeight: FontWeight.w600,
               ),
@@ -1299,6 +1328,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   }) {
     final assetFile = file;
     final dbg = LayoutDebugController.instance;
+    final surface = DashboardSurfacePalette.resolve();
     final id = _sid('feat', title);
     final titleOv = dbg.overrideFor('$id:Title');
     final subOv = dbg.overrideFor('$id:Sub');
@@ -1318,30 +1348,35 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           height: hero ? (compact ? 82 : 112) : (compact ? 48 : 64),
           padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 9, vertical: 4),
           decoration: BoxDecoration(
-            gradient: hero
-                // Owner b154: dark green hero banner gaya — ab
-                // white-mint light glass, dark ink text readable.
-                ? const LinearGradient(
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFF0FAF4),
-                      Color(0xFFDDF4E6),
-                    ],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
+            gradient: surface.isDarkSurface
+                ? surface.subCardGradient(
+                    tint: hero ? const Color(0xFF10B981) : tint,
+                    tintStrength: hero ? 0.22 : 0.16,
                   )
-                : LinearGradient(
-                    colors: [
-                      const Color(0xFFF3F6FA),
-                      const Color(0xFFFFFFFF),
-                      Color.lerp(const Color(0xFFFFFFFF), tint, 0.24)!,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                : (hero
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFFFFFFFF),
+                            Color(0xFFF0FAF4),
+                            Color(0xFFDDF4E6),
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
+                      : LinearGradient(
+                          colors: [
+                            const Color(0xFFF3F6FA),
+                            const Color(0xFFFFFFFF),
+                            Color.lerp(const Color(0xFFFFFFFF), tint, 0.24)!,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )),
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
-              color: hero ? const Color(0xFF22C55E) : const Color(0xFFD4DEE9),
+              color: surface.isDarkSurface
+                  ? (hero ? const Color(0xFF34D399) : surface.borderColor)
+                  : (hero ? const Color(0xFF22C55E) : const Color(0xFFD4DEE9)),
               width: hero ? 1.2 : 1.35,
             ),
             boxShadow: [
@@ -1392,7 +1427,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         style: TextStyle(
                           color: titleOv.textColorValue != null
                               ? Color(titleOv.textColorValue!)
-                              : MemberTheme.ink,
+                              : surface.ink,
                           fontSize:
                               (hero ? (compact ? 11.5 : 13.5) : 10.8) +
                               titleOv.fontSizeDelta,
@@ -1406,6 +1441,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         style: TextStyle(
                           color: subOv.textColorValue != null
                               ? Color(subOv.textColorValue!)
+                              : surface.isDarkSurface
+                              ? surface.muted
                               : hero
                               ? const Color(0xFF4B6B5C)
                               : MemberTheme.muted,
@@ -1420,6 +1457,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         style: TextStyle(
                           color: capOv.textColorValue != null
                               ? Color(capOv.textColorValue!)
+                              : surface.isDarkSurface
+                              ? const Color(0xFF6EE7B7)
                               : hero
                               ? const Color(0xFF0F8A4A)
                               : palette.accent.withOpacity(0.82),
@@ -1474,6 +1513,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _note(String title, String description, IconData icon) {
     final dbg = LayoutDebugController.instance;
+    final surface = DashboardSurfacePalette.resolve();
     final id = _sid('note', title);
     final titleOv = dbg.overrideFor('$id:Title');
     final descOv = dbg.overrideFor('$id:Sub');
@@ -1485,13 +1525,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 7),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF4F6FA)],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
+          gradient: surface.subCardGradient(),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE1E5ED), width: 1.2),
+          border: Border.all(color: surface.borderColor, width: 1.2),
           boxShadow: const [
             BoxShadow(
               color: Color(0x140FA958),
@@ -1506,12 +1542,16 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               width: compact ? 22 : 26,
               height: compact ? 22 : 26,
               decoration: BoxDecoration(
-                color: MemberTheme.emerald.withOpacity(0.14),
+                color: MemberTheme.emerald.withOpacity(
+                  surface.isDarkSurface ? 0.24 : 0.14,
+                ),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 icon,
-                color: MemberTheme.emerald,
+                color: surface.isDarkSurface
+                    ? const Color(0xFF4ADE80)
+                    : MemberTheme.emerald,
                 size: compact ? 13.5 : 15.5,
               ),
             ),
@@ -1527,7 +1567,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                     style: TextStyle(
                       color: titleOv.textColorValue != null
                           ? Color(titleOv.textColorValue!)
-                          : MemberTheme.ink,
+                          : surface.ink,
                       fontSize: 9.4 + titleOv.fontSizeDelta,
                       fontWeight: titleOv.resolvedFontWeight ?? FontWeight.w800,
                     ),
@@ -1539,7 +1579,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                     style: TextStyle(
                       color: descOv.textColorValue != null
                           ? Color(descOv.textColorValue!)
-                          : MemberTheme.muted,
+                          : surface.muted,
                       fontSize: 7.8 + descOv.fontSizeDelta,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1553,62 +1593,68 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     );
   }
 
-  Widget _legend(Color color, String label) => Padding(
-    padding: const EdgeInsets.only(left: 3),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 3),
-        Text(
-          label,
-          style: const TextStyle(
-            color: MemberTheme.muted,
-            fontSize: 7,
-            fontWeight: FontWeight.w700,
+  Widget _legend(Color color, String label) {
+    final surface = DashboardSurfacePalette.resolve();
+    return Padding(
+      padding: const EdgeInsets.only(left: 3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _legendValue(Color color, String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 1),
-    child: Row(
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(
+          const SizedBox(width: 3),
+          Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: MemberTheme.ink,
-              fontSize: 8,
+            style: TextStyle(
+              color: surface.muted,
+              fontSize: 7,
               fontWeight: FontWeight.w700,
             ),
           ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            color: MemberTheme.muted,
-            fontSize: 8,
-            fontWeight: FontWeight.w800,
+        ],
+      ),
+    );
+  }
+
+  Widget _legendValue(Color color, String label, String value) {
+    final surface = DashboardSurfacePalette.resolve();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: surface.ink,
+                fontSize: 8,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: surface.muted,
+              fontSize: 8,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _page(List<Widget> children) => LayoutBuilder(
     builder: (context, constraints) {

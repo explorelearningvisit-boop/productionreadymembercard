@@ -111,7 +111,10 @@ void main() {
           ctrl.toggleEnabled();
         }
         await tester.pumpWidget(
-          RepaintBoundary(key: captureKey, child: const BadGymApp()),
+          RepaintBoundary(
+            key: captureKey,
+            child: BadGymApp(key: ValueKey('qa-${spec.name}')),
+          ),
         );
         await tester.runAsync(() async {
           await Future<void>.delayed(const Duration(milliseconds: 160));
@@ -140,7 +143,8 @@ void main() {
         }
       }
 
-      // Also capture Frosted Crystal Obsidian (with collapsed & expanded modes) for pixel inspection.
+      // Also capture Frosted Crystal Obsidian (expanded workspace + Attendance view)
+      // and Aurora Tinted Frost (with Chart insights) for pixel inspection.
       if (ctrl.enabled) ctrl.toggleEnabled();
       final frost = kAllBuiltinDesignThemes.firstWhere(
         (t) => t.name == 'Frosted Crystal Obsidian',
@@ -150,7 +154,10 @@ void main() {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1.0;
       await tester.pumpWidget(
-        RepaintBoundary(key: captureKey, child: const BadGymApp()),
+        RepaintBoundary(
+          key: captureKey,
+          child: const BadGymApp(key: ValueKey('qa-frosted-store')),
+        ),
       );
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 160));
@@ -167,6 +174,63 @@ void main() {
             tester,
             captureKey,
             'build/qa_screenshots/frosted_glass_360x780.png',
+          );
+        });
+      }
+
+      // Tap Attendance KPI tile to inspect sectionIndex==0 Frosted Glass Attendance Panel
+      final attendTile = find.byKey(const ValueKey('metric-attendance-menu'));
+      if (attendTile.evaluate().isNotEmpty) {
+        await tester.tap(attendTile.first);
+        await tester.pump(const Duration(milliseconds: 280));
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+        });
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(tester.takeException(), isNull);
+        if (shouldWrite) {
+          await tester.runAsync(() async {
+            await _captureBoundaryPng(
+              tester,
+              captureKey,
+              'build/qa_screenshots/frosted_attendance_360x780.png',
+            );
+          });
+        }
+      }
+
+      // Capture Aurora Tinted Frost on Workout module + Insights/Charts
+      final aurora = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Aurora Tinted Frost',
+      );
+      ctrl.applyDesignTheme(aurora);
+      ctrl.setPanelOpacity(0.38);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: captureKey,
+          child: const BadGymApp(key: ValueKey('qa-aurora-frost')),
+        ),
+      );
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 160));
+      });
+      await tester.pump(const Duration(milliseconds: 160));
+      final workoutTile = find.byKey(const ValueKey('metric-workout-menu'));
+      if (workoutTile.evaluate().isNotEmpty) {
+        await tester.tap(workoutTile.first);
+        await tester.pump(const Duration(milliseconds: 280));
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+        });
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+      expect(tester.takeException(), isNull);
+      if (shouldWrite) {
+        await tester.runAsync(() async {
+          await _captureBoundaryPng(
+            tester,
+            captureKey,
+            'build/qa_screenshots/aurora_frost_360x780.png',
           );
         });
       }

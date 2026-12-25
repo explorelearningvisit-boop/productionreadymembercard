@@ -25,25 +25,23 @@ class StudioVectorPathPanel extends StatefulWidget {
 }
 
 class _StudioVectorPathPanelState extends State<StudioVectorPathPanel> {
-  static const List<({String name, String svg})> _presets =
-      <({String name, String svg})>[
-        (
-          name: 'Wave Banner',
-          svg: 'M 20 80 C 80 15, 160 140, 240 60 L 240 160 L 20 160 Z',
-        ),
-        (
-          name: 'Pill Badge',
-          svg: 'M 40 40 L 200 40 C 235 40, 235 120, 200 120 L 40 120 C 5 120, 5 40, 40 40 Z',
-        ),
-        (
-          name: 'Gem Crest',
-          svg: 'M 130 20 L 220 70 L 195 160 L 65 160 L 40 70 Z',
-        ),
-        (
-          name: 'Bolt Icon',
-          svg: 'M 145 15 L 65 100 L 122 100 L 105 170 L 195 82 L 136 82 Z',
-        ),
-      ];
+  static const List<({String name, String svg})>
+  _presets = <({String name, String svg})>[
+    (
+      name: 'Wave Banner',
+      svg: 'M 20 80 C 80 15, 160 140, 240 60 L 240 160 L 20 160 Z',
+    ),
+    (
+      name: 'Pill Badge',
+      svg:
+          'M 40 40 L 200 40 C 235 40, 235 120, 200 120 L 40 120 C 5 120, 5 40, 40 40 Z',
+    ),
+    (name: 'Gem Crest', svg: 'M 130 20 L 220 70 L 195 160 L 65 160 L 40 70 Z'),
+    (
+      name: 'Bolt Icon',
+      svg: 'M 145 15 L 65 100 L 122 100 L 105 170 L 195 82 L 136 82 Z',
+    ),
+  ];
 
   late final PathEditorController _pathCtrl;
   int _selectedPreset = 0;
@@ -642,7 +640,13 @@ class _StudioEffectsGlassNeumorphicPanelState
                 onTap: () => setState(() => _darkCanvas = !_darkCanvas),
               ),
             ] else
-              _chip('Blur ${_glassBlur.round()}dp', active: true, onTap: () {}),
+              _chip(
+                'Blur ${_glassBlur.round()}dp',
+                active: true,
+                onTap: () => setState(() {
+                  _glassBlur = _glassBlur >= 24 ? 8 : _glassBlur + 8;
+                }),
+              ),
             const SizedBox(width: 5),
             if (widget.ctrl != null) ...[
               _chip(

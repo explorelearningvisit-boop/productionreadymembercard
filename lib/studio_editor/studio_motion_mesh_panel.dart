@@ -9,7 +9,9 @@ import 'studio_controller.dart';
 /// **`flutter_animate 4.5.2`** with live preview & optional Dart code toggle
 /// (hidden by default for clean non-technical usability).
 class StudioFramerMotionPlayground extends StatefulWidget {
-  const StudioFramerMotionPlayground({super.key});
+  const StudioFramerMotionPlayground({super.key, this.ctrl});
+
+  final LayoutDebugController? ctrl;
 
   @override
   State<StudioFramerMotionPlayground> createState() =>
@@ -27,15 +29,18 @@ class _StudioFramerMotionPlaygroundState
   static const _presets = <({String name, String code})>[
     (
       name: 'Spring Pop',
-      code: '.animate().fadeIn(duration: {D}ms).scale(begin: Offset(0.8, 0.8), curve: Curves.easeOutBack)',
+      code:
+          '.animate().fadeIn(duration: {D}ms).scale(begin: Offset(0.8, 0.8), curve: Curves.easeOutBack)',
     ),
     (
       name: 'Fade Slide',
-      code: '.animate().fadeIn(duration: {D}ms).slideY(begin: 0.25, curve: Curves.easeOutCubic)',
+      code:
+          '.animate().fadeIn(duration: {D}ms).slideY(begin: 0.25, curve: Curves.easeOutCubic)',
     ),
     (
       name: 'Blur In',
-      code: '.animate().fadeIn(duration: {D}ms).blur(begin: Offset(8, 8), end: Offset.zero)',
+      code:
+          '.animate().fadeIn(duration: {D}ms).blur(begin: Offset(8, 8), end: Offset.zero)',
     ),
     (
       name: 'Shimmer Glow',
@@ -222,7 +227,14 @@ class _StudioFramerMotionPlaygroundState
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 6),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 5,
+          runSpacing: 4,
+          alignment: WrapAlignment.end,
+          children: [
             InkWell(
               onTap: () => setState(() => _replayTick++),
               borderRadius: BorderRadius.circular(8),
@@ -242,7 +254,50 @@ class _StudioFramerMotionPlaygroundState
                 ),
               ),
             ),
-            const SizedBox(width: 4),
+            if (widget.ctrl != null)
+              InkWell(
+                key: const ValueKey('motion-apply-canvas-btn'),
+                onTap: () {
+                  final c = widget.ctrl!;
+                  final selId = c.selectedId ?? 'Portrait:Art';
+                  final targets = c.multiMode && c.multiSelectedIds.isNotEmpty
+                      ? c.multiSelectedIds
+                      : [selId];
+                  final presetName = _presets[_presetIdx].name;
+                  final mapped = switch (presetName) {
+                    'Spring Pop' => 'Spring Pop',
+                    'Fade Slide' => 'Appear Slide',
+                    'Blur In' => 'Float 3D',
+                    'Shimmer Glow' => 'Shimmer',
+                    'Flip Card' => 'Breathe',
+                    _ => 'Glow Pulse',
+                  };
+                  c.applyFramerMotionPreset(targets, mapped);
+                  setState(
+                    () => _status =
+                        '✓ Applied $presetName animation to ${targets.join(", ")}',
+                  );
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF22C55E),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Apply Card',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
             InkWell(
               key: const ValueKey('motion-toggle-code-btn'),
               onTap: () => setState(() => _showCode = !_showCode),
