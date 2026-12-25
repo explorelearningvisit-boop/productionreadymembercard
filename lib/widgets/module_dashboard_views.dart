@@ -930,39 +930,44 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _periodFilter() {
     final surface = DashboardSurfacePalette.resolve();
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < _PreviewRange.values.length; i++) ...[
-          if (i > 0) SizedBox(width: compact ? 1 : 2),
-          ChoiceChip(
-            key: ValueKey(_rangeKey(_PreviewRange.values[i])),
-            label: Text(_rangeKey(_PreviewRange.values[i])),
-            selected: _range == _PreviewRange.values[i],
-            onSelected: (_) => setState(() => _range = _PreviewRange.values[i]),
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
-            padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
-            side: BorderSide(
-              color: _range == _PreviewRange.values[i]
-                  ? palette.accent.withOpacity(0.55)
-                  : surface.borderColor,
+    return _studioWrap(
+      _sid('filter', 'range'),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < _PreviewRange.values.length; i++) ...[
+            if (i > 0) SizedBox(width: compact ? 1 : 2),
+            ChoiceChip(
+              key: ValueKey(_rangeKey(_PreviewRange.values[i])),
+              label: Text(_rangeKey(_PreviewRange.values[i])),
+              selected: _range == _PreviewRange.values[i],
+              onSelected: (_) =>
+                  setState(() => _range = _PreviewRange.values[i]),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
+              side: BorderSide(
+                color: _range == _PreviewRange.values[i]
+                    ? palette.accent.withOpacity(0.55)
+                    : surface.borderColor,
+              ),
+              backgroundColor: surface.subtleFill,
+              selectedColor: surface.isDarkSurface
+                  ? palette.accent.withValues(alpha: 0.25)
+                  : const Color(0xFFE8F6EA),
+              labelStyle: TextStyle(
+                color: _range == _PreviewRange.values[i]
+                    ? (surface.isDarkSurface ? Colors.white : palette.accent)
+                    : surface.muted,
+                fontSize: compact ? 7 : 8,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            backgroundColor: surface.subtleFill,
-            selectedColor: surface.isDarkSurface
-                ? palette.accent.withValues(alpha: 0.25)
-                : const Color(0xFFE8F6EA),
-            labelStyle: TextStyle(
-              color: _range == _PreviewRange.values[i]
-                  ? (surface.isDarkSurface ? Colors.white : palette.accent)
-                  : surface.muted,
-              fontSize: compact ? 7 : 8,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          ],
         ],
-      ],
+      ),
+      radius: 8,
     );
   }
 
@@ -1000,58 +1005,62 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
     final surface = DashboardSurfacePalette.resolve();
     return Expanded(
-      child: GlassChartFrame(
-        title: title,
-        subtitle: subtitle,
-        child: Column(
-          children: [
-            Expanded(child: chart),
-            if (!compact) ...[
-              const SizedBox(height: 2),
-              Row(
-                children: [
-                  for (final label in labels)
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: surface.muted,
-                            fontSize: 7,
-                            fontWeight: FontWeight.w700,
+      child: _studioWrap(
+        _sid('trend', title),
+        GlassChartFrame(
+          studioId: _sid('chart-frame', title),
+          title: title,
+          subtitle: subtitle,
+          child: Column(
+            children: [
+              Expanded(child: chart),
+              if (!compact) ...[
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    for (final label in labels)
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: surface.muted,
+                              fontSize: 7,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
+                  ],
+                ),
+              ],
+              SizedBox(height: compact ? 0 : 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Illustrative preview · $unit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: surface.muted,
+                        fontSize: compact ? 6.5 : 7.5,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (showRangeFilter)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: _periodFilter(),
                     ),
                 ],
               ),
             ],
-            SizedBox(height: compact ? 0 : 4),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Illustrative preview · $unit',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: surface.muted,
-                      fontSize: compact ? 6.5 : 7.5,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                if (showRangeFilter)
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: _periodFilter(),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

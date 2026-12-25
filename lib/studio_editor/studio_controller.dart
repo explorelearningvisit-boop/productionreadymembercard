@@ -4284,6 +4284,10 @@ class LayoutDebugController extends ChangeNotifier {
   String targetKindFor(String id) {
     final ov = overrideFor(id);
     if (id.endsWith(':Art') ||
+        id.endsWith(':Img') ||
+        id == 'Store:HeroImg' ||
+        id.contains(':PickArt:') ||
+        id.contains(':WeekArt:') ||
         id.endsWith(':Leaves') ||
         id.startsWith('FooterLeaves:') ||
         id == 'Portrait' ||
@@ -4794,6 +4798,10 @@ class LayoutDebugController extends ChangeNotifier {
     if (ov.extraImages.isNotEmpty) return ov.extraImages.last.id;
     if ((ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
         id.endsWith(':Art') ||
+        id.endsWith(':Img') ||
+        id == 'Store:HeroImg' ||
+        id.contains(':PickArt:') ||
+        id.contains(':WeekArt:') ||
         id == 'Portrait' ||
         id == 'PromoGfx') {
       return '__front__';

@@ -1014,11 +1014,13 @@ void main() {
       }
 
       if (!kIsUserEdition) {
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('studio-toggle-button')),
-        );
-        await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
-        await tester.pumpAndSettle();
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
         ctrl.selectElement('PromoGfx', openPanel: true);
         await tester.pumpAndSettle();
         expect(
@@ -1026,6 +1028,52 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const ValueKey('hud-edge-bottom')), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b255 Universal storefront selection (Store:SearchBar/HeroBanner/HeroImg/ViewPlan) & task-specific Transition/Icon tabs',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+
+        expect(ctrl.rectFor('Store:SearchBar'), isNotNull);
+        expect(ctrl.rectFor('Store:HeroBanner'), isNotNull);
+        expect(ctrl.rectFor('Store:HeroImg'), isNotNull);
+        expect(ctrl.rectFor('Store:ViewPlan'), isNotNull);
+
+        ctrl.selectElement('Store:HeroImg', openPanel: true);
+        await tester.pumpAndSettle();
+        final curveFinder = find.byKey(
+          const ValueKey('anim-curve-2'),
+          skipOffstage: false,
+        );
+        expect(curveFinder, findsOneWidget);
+        await tester.ensureVisible(curveFinder);
+        await tester.tap(curveFinder);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Store:HeroImg').motionCurveIndex, 2);
+
+        ctrl.selectElement('CheckIn:Icon', openPanel: true);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('icon-cat-Fitness')), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     },
