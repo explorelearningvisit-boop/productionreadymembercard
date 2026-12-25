@@ -10818,8 +10818,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               _PanelGripHandle(ctrl: ctrl),
               Row(
                 children: [
-                  Expanded(
-                    flex: 2,
+                  Flexible(
                     child: Text(
                       title,
                       maxLines: 1,
@@ -10833,7 +10832,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    flex: 3,
+                    flex: 4,
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: SingleChildScrollView(
@@ -10888,7 +10887,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               },
                             ),
                             _HeaderBtn(
-                              label: 'Design File',
+                              label: 'Design',
                               color: const Color(0xFFA78BFA),
                               onTap: () async {
                                 final path = await ctrl

@@ -839,7 +839,9 @@ class DashboardMetricTile extends StatelessWidget {
                             colors: [
                               for (final c in colors)
                                 c.withValues(
-                                  alpha: dbg.uiPurelyGlass
+                                  alpha: isNeonRibbon
+                                      ? 0.90
+                                      : dbg.uiPurelyGlass
                                       ? dbg.panelOpacity
                                       : (squadMode ? 0.94 : 0.84),
                                 ),
@@ -1024,7 +1026,7 @@ class DashboardMetricTile extends StatelessWidget {
                                   ? Clip.antiAlias
                                   : Clip.none,
                               children: [
-                                if (dbg.uiPurelyGlass)
+                                if (dbg.uiPurelyGlass && !isNeonRibbon)
                                   Positioned.fill(
                                     child: IgnorePointer(
                                       child: ClipRRect(
@@ -1081,33 +1083,34 @@ class DashboardMetricTile extends StatelessWidget {
                                 if (artOv.zLayer < 0) artSlotWidget,
                                 // Subtle text-zone backdrop strictly BEHIND
                                 // artwork so bottle/jar lids stay sharp & un-veiled.
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  top: 0,
-                                  height: tileH * 0.32,
-                                  child: IgnorePointer(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            (tileOv.bgColorValue != null
-                                                    ? Color(
-                                                        tileOv.bgColorValue!,
-                                                      )
-                                                    : isClassicPearl
-                                                    ? Colors.white
-                                                    : tileTint)
-                                                .withValues(alpha: 0.65),
-                                            tileTint.withValues(alpha: 0.0),
-                                          ],
+                                if (!isNeonRibbon)
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    top: 0,
+                                    height: tileH * 0.32,
+                                    child: IgnorePointer(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              (tileOv.bgColorValue != null
+                                                      ? Color(
+                                                          tileOv.bgColorValue!,
+                                                        )
+                                                      : isClassicPearl
+                                                      ? Colors.white
+                                                      : tileTint)
+                                                  .withValues(alpha: 0.65),
+                                              tileTint.withValues(alpha: 0.0),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
                                 Positioned.fill(
                                   // Owner b72: the crystal-wave backdrop is
                                   // its own selectable layer ($tagId:Wave)
@@ -1206,9 +1209,10 @@ class DashboardMetricTile extends StatelessWidget {
                                         compact ? 2.5 : 3.5,
                                       ),
                                       decoration:
-                                          (dbg.uiAuraPearlMode &&
-                                              !isClassicPearl &&
-                                              !selected)
+                                          (isNeonRibbon ||
+                                              (dbg.uiAuraPearlMode &&
+                                                  !isClassicPearl &&
+                                                  !selected))
                                           ? null
                                           : BoxDecoration(
                                               gradient: LinearGradient(

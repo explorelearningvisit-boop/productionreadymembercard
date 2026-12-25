@@ -1237,8 +1237,11 @@ class PosterKpiArchPainter extends CustomPainter {
       // Glossy tinted dark-glass tile backdrop: Attendance paints a vivid
       // rose-magenta silk ribbon wave; Workout/Payment/Body paint deep
       // emerald / royal-blue translucent depth matching the 2026-12-25 spec.
-      final glowClr = accentColor ?? Color(theme.pedestalColor);
-      final isRoseTile = glowClr.r > 0.7 && glowClr.b > 0.35;
+      final rawClr = accentColor ?? Color(theme.pedestalColor);
+      final isRoseTile = rawClr.r > 0.7 && rawClr.b > 0.35;
+      final isPaymentAmber =
+          rawClr.r > 0.75 && rawClr.g > 0.5 && rawClr.b < 0.25;
+      final glowClr = isPaymentAmber ? const Color(0xFF2196F3) : rawClr;
       final backWave = Path()
         ..moveTo(0, h * 0.66)
         ..cubicTo(w * 0.30, h * 0.52, w * 0.72, h * 0.74, w, h * 0.54)

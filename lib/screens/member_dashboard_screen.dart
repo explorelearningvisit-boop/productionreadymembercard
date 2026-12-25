@@ -937,10 +937,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     );
     final isMasterPurple =
         dbg.effectiveDesignTheme.styleKind == PosterStyleKind.purelyClean;
+    final isDarkKpi = dbg.effectiveDesignTheme.isDarkKpiCard;
     return Column(
       children: [
         Expanded(
-          child: dbg.uiAdvertiserStage
+          child: (dbg.uiAdvertiserStage && !isDarkKpi)
               ? Container(
                   key: const ValueKey('kpi-advertiser-stage'),
                   padding: EdgeInsets.all(isMasterPurple ? 1.5 : 3.0),
