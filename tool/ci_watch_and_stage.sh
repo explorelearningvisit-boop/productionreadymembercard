@@ -4,11 +4,11 @@
 # prints a compact summary and exits once so the waiting AI agent wakes up.
 #
 # Usage:
-#   bash tool/ci_watch_and_stage.sh <run_id> [--poll-seconds 25] [--max-wait-seconds 1800] [--stage-only]
+#   bash tool/ci_watch_and_stage.sh <run_id> [--poll-seconds 25] [--max-wait-seconds 1800] [--stage-only] [--edition studio|user] [--live]
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "Usage: bash tool/ci_watch_and_stage.sh <run_id> [--poll-seconds 25] [--max-wait-seconds 1800] [--stage-only]" >&2
+  echo "Usage: bash tool/ci_watch_and_stage.sh <run_id> [--poll-seconds 25] [--max-wait-seconds 1800] [--stage-only] [--edition studio|user] [--live]" >&2
   exit 2
 fi
 
@@ -18,6 +18,8 @@ shift
 POLL_SECONDS=25
 MAX_WAIT_SECONDS=1800
 STAGE_FLAG=""
+EDITION="studio"
+LIVE_UI=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -33,12 +35,24 @@ while [ $# -gt 0 ]; do
       STAGE_FLAG="--stage-only"
       shift
       ;;
+    --edition)
+      EDITION="${2:?missing value for --edition}"
+      shift 2
+      ;;
+    --live)
+      LIVE_UI=1
+      shift
+      ;;
     *)
       echo "Unknown flag: $1" >&2
       exit 2
       ;;
   esac
 done
+
+if [ "$LIVE_UI" -eq 1 ]; then
+  exec python3 tool/live_ci_monitor.py "$RUN_ID" --edition "$EDITION" --stage
+fi
 
 START_TS="$(date +%s)"
 STATUS=""
@@ -100,12 +114,16 @@ TMP_ROOT="${TMPDIR:-/tmp}"
 DL_DIR="$(mktemp -d "$TMP_ROOT/badgym-ci-${RUN_ID}.XXXXXX")"
 trap 'rm -rf "$DL_DIR"' EXIT
 
-gh release download latest-qa -p '*.apk' -p '*.sha256' -D "$DL_DIR"
+RELEASE_TAG="latest-qa"
+if [ "$EDITION" = "user" ]; then
+  RELEASE_TAG="latest-user"
+fi
+gh release download "$RELEASE_TAG" -p '*.apk' -p '*.sha256' -D "$DL_DIR"
 APK="$(find "$DL_DIR" -maxdepth 1 -name '*.apk' | head -n 1)"
 SHA_FILE="$(find "$DL_DIR" -maxdepth 1 -name '*.sha256' | head -n 1)"
 
 if [ -z "$APK" ] || [ -z "$SHA_FILE" ]; then
-  echo "[ci-watch] Missing APK or SHA256 asset in latest-qa release" >&2
+  echo "[ci-watch] Missing APK or SHA256 asset in $RELEASE_TAG release" >&2
   exit 1
 fi
 
