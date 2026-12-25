@@ -330,16 +330,7 @@ class MainActivity : FlutterActivity() {
             result.success(true)
           }
           "loadOverrides" -> {
-            val f = File(filesDir, "debug_studio_overrides.json")
-            if (f.exists()) {
-              result.success(f.readText())
-            } else {
-              val externalSpec = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/LATEST_DESIGN_SPEC.json",
-              )
-              result.success(if (externalSpec.exists()) externalSpec.readText() else null)
-            }
+            result.success(loadPersistedOverridesSpec())
           }
           "saveSpecToDownloads" -> {
             val json = call.argument<String>("json") ?: "{}"
@@ -1263,6 +1254,80 @@ class MainActivity : FlutterActivity() {
     }
   }
 
+  /** Resolves persisted Studio overrides across in-place updates AND fresh
+   * reinstalls (Scoped Storage MediaStore + AI_DESIGN_MEMORY + app external dir). */
+  private fun loadPersistedOverridesSpec(): String? {
+    val localFile = File(filesDir, "debug_studio_overrides.json")
+    if (localFile.exists() && localFile.length() > 2L) {
+      return localFile.readText()
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      try {
+        val resolver = contentResolver
+        val projection = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME)
+        val selection = "${MediaStore.Downloads.DISPLAY_NAME} LIKE ? OR ${MediaStore.Downloads.DISPLAY_NAME} LIKE ?"
+        val args = arrayOf("BADGYM_STUDIO_SPEC%.json", "LATEST_DESIGN_SPEC%.json")
+        resolver.query(
+          MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+          projection,
+          selection,
+          args,
+          "${MediaStore.Downloads.DATE_MODIFIED} DESC",
+        )?.use { cur ->
+          val idCol = cur.getColumnIndex(MediaStore.Downloads._ID)
+          while (cur.moveToNext()) {
+            if (idCol < 0) continue
+            val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(idCol))
+            val txt = resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            if (!txt.isNullOrBlank() && txt.trim().length > 2) {
+              return txt
+            }
+          }
+        }
+      } catch (_: Exception) {}
+    }
+    val externalSpec = File(
+      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+      "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/LATEST_DESIGN_SPEC.json",
+    )
+    if (externalSpec.exists() && externalSpec.length() > 2L) {
+      return externalSpec.readText()
+    }
+    val appExtSpec = File(getExternalFilesDir("AI_DESIGN_MEMORY"), "LATEST_DESIGN_SPEC.json")
+    if (appExtSpec.exists() && appExtSpec.length() > 2L) {
+      return appExtSpec.readText()
+    }
+    try {
+      val bundledOwnerSpec = assets.open("flutter_assets/assets/owner_snapshot_spec.json")
+        .bufferedReader()
+        .use { it.readText() }
+      if (bundledOwnerSpec.trim().length > 2) {
+        return bundledOwnerSpec
+      }
+    } catch (_: Exception) {}
+    return null
+  }
+
+  private fun writeMediaStoreSubfile(subDir: String, fileName: String, content: String, mime: String) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    val resolver = contentResolver
+    val relPath = "${Environment.DIRECTORY_DOWNLOADS}/$subDir"
+    try {
+      resolver.delete(
+        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+        "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
+        arrayOf(fileName, "%$subDir%"),
+      )
+    } catch (_: Exception) {}
+    val values = ContentValues().apply {
+      put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+      put(MediaStore.Downloads.MIME_TYPE, mime)
+      put(MediaStore.Downloads.RELATIVE_PATH, "$relPath/")
+    }
+    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+    resolver.openOutputStream(uri)?.use { it.write(content.toByteArray()) }
+  }
+
   /** Persists complete AI-readable design memory (LATEST_DESIGN_SPEC.json,
    * human+AI DESIGN_CHANGELOG.txt, and standalone copies of every edited FG/BG
    * image inside AI_DESIGN_MEMORY/assets/) so edits survive APK uninstalls. */
@@ -1275,6 +1340,7 @@ class MainActivity : FlutterActivity() {
       Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
       "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY",
     )
+    var savedDirect = false
     try {
       val assetsDir = File(baseDir, "assets")
       if (assetsDir.exists() || assetsDir.mkdirs()) {
@@ -1291,11 +1357,28 @@ class MainActivity : FlutterActivity() {
             } catch (_: Exception) {}
           }
         }
-        return baseDir.absolutePath
+        savedDirect = true
       }
     } catch (_: Exception) {}
-    // Fallback to MediaStore.Downloads if direct external mkdir fails.
-    exportSpecFile("BADGYM_DESIGN_CHANGELOG.txt", changelog)
+
+    // Always mirror into app external storage + MediaStore Downloads sub-folder
+    // so Android 11+ Scoped Storage never blocks persistence across reinstalls.
+    try {
+      val extDir = getExternalFilesDir("AI_DESIGN_MEMORY")
+      if (extDir != null && (extDir.exists() || extDir.mkdirs())) {
+        File(extDir, "LATEST_DESIGN_SPEC.json").writeText(specJson)
+        File(extDir, "DESIGN_CHANGELOG.txt").writeText(changelog)
+      }
+    } catch (_: Exception) {}
+
+    if (!savedDirect) {
+      try {
+        writeMediaStoreSubfile("BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY", "LATEST_DESIGN_SPEC.json", specJson, "application/json")
+        writeMediaStoreSubfile("BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY", "DESIGN_CHANGELOG.txt", changelog, "text/plain")
+      } catch (_: Exception) {
+        exportSpecFile("BADGYM_STUDIO_SPEC.json", specJson)
+      }
+    }
     return baseDir.absolutePath
   }
 

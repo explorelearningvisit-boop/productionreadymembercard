@@ -98,11 +98,19 @@ def find_used_member_assets(repo: Path) -> set[str]:
                     if not m.startswith("assets/"):
                         used.add(f"assets/material_pack/inbox/PulseVault/{m}")
 
-    # Remove studio-only directories from used set
+    # Explicitly keep any asset referenced by bundled studio_default_design.json
+    # or owner_snapshot_spec.json (even lightweight owner batch backgrounds).
+    spec_used: set[str] = set()
+    for spec_name in ("studio_default_design.json", "owner_snapshot_spec.json"):
+        spec_file = repo / "assets" / spec_name
+        if spec_file.is_file():
+            spec_text = spec_file.read_text(encoding="utf-8", errors="ignore")
+            spec_used.update(m.rstrip("'\",);") for m in asset_re.findall(spec_text) if not m.endswith("/"))
+
+    # Remove studio-only directories from used set unless explicitly active in spec
     return {
         p for p in used
-        if "owner_reference_batch" not in p
-        and "studio_reference_themes" not in p
+        if (p in spec_used or ("owner_reference_batch" not in p and "studio_reference_themes" not in p))
         and not p.endswith("/")
     }
 
@@ -127,6 +135,7 @@ def transform_pubspec(pubspec_path: Path, kept_assets: list[str]) -> None:
         if stripped == "assets:":
             out.append(line)
             out.append("    - assets/studio_default_design.json")
+            out.append("    - assets/owner_snapshot_spec.json")
             for a in sorted(kept_assets):
                 out.append(f"    - {a}")
             i += 1
@@ -174,7 +183,7 @@ def main() -> None:
     shutil.copytree(
         ROOT,
         work_dir,
-        ignore=shutil.ignore_patterns(".git", "build", ".dart_tool", ".antigem", "__pycache__"),
+        ignore=shutil.ignore_patterns(".git", "build", ".dart_tool", ".antigem", "__pycache__", "runner_hud_android"),
     )
 
     # 1. Flip compile-time default to User Edition (`true`)

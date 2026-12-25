@@ -7,7 +7,6 @@ import '../data/sample_member.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/dashboard_campaigns.dart';
 import '../studio_editor/studio_controller.dart';
-import '../studio_editor/studio_models.dart';
 import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
 import 'dashboard_primitives.dart';
@@ -524,12 +523,8 @@ class AttendancePanel extends StatelessWidget {
 
     final dbg = LayoutDebugController.instance;
     final theme = dbg.effectiveDesignTheme;
-    final isFrosted =
-        theme.surfaceStyle == StudioSurfaceStyle.glass &&
-        theme.name.toLowerCase().contains('frost');
-    final isDarkGlass =
-        theme.isDarkPassCard &&
-        (isFrosted || theme.surfaceStyle == StudioSurfaceStyle.glass);
+    final isFrosted = theme.isGlassSurface;
+    final isDarkGlass = theme.isDarkPassCard && isFrosted;
     final cardAlpha = isFrosted
         ? (0.16 + dbg.panelOpacity * 0.68).clamp(0.14, 0.86)
         : 0.94;

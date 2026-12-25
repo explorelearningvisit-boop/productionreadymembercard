@@ -388,7 +388,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               left: backShape.x,
                               top: backShape.y,
                               child: IgnorePointer(
-                                child: buildStudioBackShapeLayer(backShape),
+                                ignoring:
+                                    !dbgCtrl.enabled ||
+                                    !dbgCtrl.editMode ||
+                                    backShape.locked,
+                                child: buildStudioBackShapeLayer(
+                                  backShape,
+                                  interactive:
+                                      dbgCtrl.enabled && dbgCtrl.editMode,
+                                ),
                               ),
                             ),
                           if (dbgCtrl.uiMintLeaves) ...[
@@ -1066,9 +1074,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       )!;
       final wsRadius = (19.0 + dbg.radiusDelta).clamp(4.0, 32.0);
       final wsBorderW = (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0);
-      final isFrostedGlass =
-          theme.surfaceStyle == StudioSurfaceStyle.glass &&
-          theme.name.toLowerCase().contains('frost');
+      final isFrostedGlass = theme.isGlassSurface;
       final wsAlpha = isFrostedGlass
           ? (0.18 + dbg.panelOpacity * 0.70).clamp(0.16, 0.88)
           : 0.78;
@@ -1138,10 +1144,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       child: Builder(
                         builder: (context) {
                           final railOv = dbg.overrideFor('Rail');
-                          final topClr = railOv.bgColorValue != null
+                          final railBaseTop = railOv.bgColorValue != null
                               ? Color(railOv.bgColorValue!)
                               : Color(theme.railTop);
-                          final botClr = railOv.bgGradientValue != null
+                          final railBaseBot = railOv.bgGradientValue != null
                               ? Color(railOv.bgGradientValue!)
                               : railOv.bgColorValue != null
                               ? Color.lerp(
@@ -1150,10 +1156,26 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   0.20,
                                 )!
                               : Color(theme.railBottom);
+                          final railAlpha = isFrostedGlass
+                              ? (0.22 + dbg.panelOpacity * 0.56).clamp(
+                                  0.18,
+                                  0.78,
+                                )
+                              : 1.0;
+                          final topClr = isFrostedGlass
+                              ? railBaseTop.withValues(alpha: railAlpha)
+                              : railBaseTop;
+                          final botClr = isFrostedGlass
+                              ? railBaseBot.withValues(alpha: railAlpha)
+                              : railBaseBot;
                           final borderClr = railOv.borderColorValue != null
                               ? Color(railOv.borderColorValue!)
                               : Color(theme.cardBorder).withValues(alpha: 0.55);
-                          return AnimatedContainer(
+                          final railRadius = BorderRadius.circular(
+                            railOv.borderRadius ??
+                                (wsRadius - 3).clamp(8.0, 26.0),
+                          );
+                          final railBox = AnimatedContainer(
                             duration: MediaQuery.of(context).disableAnimations
                                 ? Duration.zero
                                 : const Duration(milliseconds: 240),
@@ -1168,10 +1190,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                               ),
-                              borderRadius: BorderRadius.circular(
-                                railOv.borderRadius ??
-                                    (wsRadius - 3).clamp(8.0, 26.0),
-                              ),
+                              borderRadius: railRadius,
                               border: Border.all(
                                 color: borderClr,
                                 width:
@@ -1184,6 +1203,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             ),
                             child: _navigationRail(railBgTop: topClr),
                           );
+                          if (!isFrostedGlass) return railBox;
+                          return ClipRRect(
+                            borderRadius: railRadius,
+                            clipBehavior: Clip.antiAlias,
+                            child: BackdropFilter(
+                              filter: ui.ImageFilter.blur(
+                                sigmaX: wsSigma,
+                                sigmaY: wsSigma,
+                              ),
+                              child: railBox,
+                            ),
+                          );
                         },
                       ),
                     ),
@@ -1192,7 +1223,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   Expanded(
                     child: Column(
                       children: [
-                        if (dbg.uiRadialCallouts) ...[
+                        if (dbg.uiRadialCallouts && !widget.userEdition) ...[
                           RadialBenefitHaloBar(
                             accentColor: Color(theme.accentPrimary),
                             secondaryColor: Color(theme.accentSecondary),
@@ -1263,9 +1294,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final isDarkDock =
         activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon ||
         activeTheme.isDarkPassCard;
-    final isFrostedGlass =
-        activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-        activeTheme.name.toLowerCase().contains('frost');
+    final isFrostedGlass = activeTheme.isGlassSurface;
     final dockAlpha = isFrostedGlass
         ? (0.22 + dbg.panelOpacity * 0.68).clamp(0.18, 0.90)
         : 0.90;

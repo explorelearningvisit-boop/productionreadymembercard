@@ -58,9 +58,7 @@ class GoldMemberPassFrame extends StatelessWidget {
       0.14,
       0.88,
     );
-    final isFrostedGlass =
-        activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-        activeTheme.name.toLowerCase().contains('frosted');
+    final isFrostedGlass = activeTheme.isGlassSurface;
     final frostBlurSigma = isFrostedGlass
         ? (6.0 + dbg.panelOpacity * 16.0).clamp(6.0, 22.0)
         : 12.0;
@@ -654,9 +652,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final activeTheme = dbg.effectiveDesignTheme;
         final isNeonRibbon =
             activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon;
-        final isFrostedGlass =
-            activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-            activeTheme.name.toLowerCase().contains('frost');
+        final isFrostedGlass = activeTheme.isGlassSurface;
         final isTrainingGraphite =
             activeTheme.name == 'Training Floor Graphite';
         final useLegacyPillTexture =
@@ -778,7 +774,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final hideDefaultPillCutouts =
             isUrgentAlert ||
             isNeonRibbon ||
-            isFrostedGlass ||
+            (isFrostedGlass && activeTheme.isDarkPassCard) ||
             isTrainingGraphite;
         final checkInDefaultArt = !hideDefaultPillCutouts
             ? 'assets/material_pack/inbox/PulseVault/08_purple_shaker_bottle_cutout.png'
@@ -1350,30 +1346,28 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                             maxLines: 1,
                                                             style: TextStyle(
                                                               color:
-                                                                  dbg
-                                                                          .overrideFor(
-                                                                            'CheckIn:Title',
-                                                                          )
-                                                                          .textColorValue !=
+                                                                  ov.textColorValue !=
                                                                       null
                                                                   ? Color(
-                                                                      dbg
-                                                                          .overrideFor(
-                                                                            'CheckIn:Title',
-                                                                          )
-                                                                          .textColorValue!,
+                                                                      ov.textColorValue!,
                                                                     )
                                                                   : leftFg,
                                                               // Owner: the top text must be enlargeable.
                                                               fontSize:
                                                                   titleFontSize,
                                                               height: 1.0,
+                                                              fontFamily:
+                                                                  ov.fontFamily ??
+                                                                  dbg.dashboardFontFamily,
+                                                              letterSpacing: ov
+                                                                  .letterSpacingDelta,
+                                                              decoration:
+                                                                  ov.textUnderline
+                                                                  ? TextDecoration
+                                                                        .underline
+                                                                  : null,
                                                               fontWeight:
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'CheckIn:Title',
-                                                                      )
-                                                                      .resolvedFontWeight ??
+                                                                  ov.resolvedFontWeight ??
                                                                   FontWeight
                                                                       .w900,
                                                               shadows:
@@ -1450,74 +1444,78 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                             DebugBoundsTag(
                                                               label:
                                                                   'CheckIn:Time',
-                                                              child: Text(
-                                                                dbg.effectiveText(
-                                                                  'CheckIn:Time',
-                                                                  activityTime,
-                                                                ),
-                                                                key: const ValueKey(
-                                                                  'checkin-activity-time',
-                                                                ),
-                                                                maxLines: 1,
-                                                                style: TextStyle(
-                                                                  color:
-                                                                      dbg
-                                                                              .overrideFor(
-                                                                                'CheckIn:Time',
-                                                                              )
-                                                                              .textColorValue !=
-                                                                          null
-                                                                      ? Color(
-                                                                          dbg
-                                                                              .overrideFor(
-                                                                                'CheckIn:Time',
-                                                                              )
-                                                                              .textColorValue!,
-                                                                        )
-                                                                      : leftFg.withValues(
-                                                                          alpha:
-                                                                              0.92,
-                                                                        ),
-                                                                  fontSize:
-                                                                      ((compact
-                                                                                  ? 10.8
-                                                                                  : 13.0) +
-                                                                              dbg
-                                                                                  .overrideFor(
-                                                                                    'CheckIn:Time',
-                                                                                  )
-                                                                                  .fontSizeDelta)
-                                                                          .clamp(
-                                                                            6.0,
-                                                                            72.0,
-                                                                          ),
-                                                                  height: 1.05,
-                                                                  fontWeight:
-                                                                      dbg
-                                                                          .overrideFor(
-                                                                            'CheckIn:Time',
-                                                                          )
-                                                                          .resolvedFontWeight ??
-                                                                      FontWeight
-                                                                          .w900,
-                                                                  shadows:
-                                                                      useArtShell &&
-                                                                          !leftLight
-                                                                      ? const [
-                                                                          Shadow(
-                                                                            color: Color(
-                                                                              0x9900220C,
+                                                              child: Builder(
+                                                                builder: (context) {
+                                                                  final timeOv =
+                                                                      dbg.overrideFor(
+                                                                        'CheckIn:Time',
+                                                                      );
+                                                                  return Text(
+                                                                    dbg.effectiveText(
+                                                                      'CheckIn:Time',
+                                                                      activityTime,
+                                                                    ),
+                                                                    key: const ValueKey(
+                                                                      'checkin-activity-time',
+                                                                    ),
+                                                                    maxLines: 1,
+                                                                    style: TextStyle(
+                                                                      color:
+                                                                          timeOv.textColorValue !=
+                                                                              null
+                                                                          ? Color(
+                                                                              timeOv.textColorValue!,
+                                                                            )
+                                                                          : leftFg.withValues(
+                                                                              alpha: 0.92,
                                                                             ),
-                                                                            blurRadius:
-                                                                                2,
-                                                                            offset: Offset(
-                                                                              0,
-                                                                              1,
-                                                                            ),
-                                                                          ),
-                                                                        ]
-                                                                      : null,
-                                                                ),
+                                                                      fontSize:
+                                                                          ((compact
+                                                                                      ? 10.8
+                                                                                      : 13.0) +
+                                                                                  timeOv.fontSizeDelta)
+                                                                              .clamp(
+                                                                                6.0,
+                                                                                72.0,
+                                                                              ),
+                                                                      height:
+                                                                          1.05,
+                                                                      fontFamily:
+                                                                          timeOv
+                                                                              .fontFamily ??
+                                                                          dbg.dashboardFontFamily,
+                                                                      letterSpacing:
+                                                                          timeOv
+                                                                              .letterSpacingDelta,
+                                                                      decoration:
+                                                                          timeOv
+                                                                              .textUnderline
+                                                                          ? TextDecoration.underline
+                                                                          : null,
+                                                                      fontWeight:
+                                                                          timeOv
+                                                                              .resolvedFontWeight ??
+                                                                          FontWeight
+                                                                              .w900,
+                                                                      shadows:
+                                                                          useArtShell &&
+                                                                              !leftLight
+                                                                          ? const [
+                                                                              Shadow(
+                                                                                color: Color(
+                                                                                  0x9900220C,
+                                                                                ),
+                                                                                blurRadius: 2,
+                                                                                offset: Offset(
+                                                                                  0,
+                                                                                  1,
+                                                                                ),
+                                                                              ),
+                                                                            ]
+                                                                          : null,
+                                                                    ),
+                                                                  );
+                                                                },
                                                               ),
                                                             ),
                                                           ],
@@ -4601,9 +4599,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         // stretch ho raha tha. Ab cover (crop, kabhi distort nahi),
         // aur studio ka BG/Front image pehle jeetta hai.
         final activeTheme = dbg.effectiveDesignTheme;
-        final isFrostedGlass =
-            activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-            activeTheme.name.toLowerCase().contains('frost');
+        final isFrostedGlass = activeTheme.isGlassSurface;
         final frostBannerAlpha = (0.22 + dbg.panelOpacity * 0.68).clamp(
           0.18,
           0.90,
@@ -4644,8 +4640,22 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         final payClip = promoOv.clipContent == true
             ? true
             : (payOv.clipContent ?? !promoWantsOverflow);
-        return Stack(
-          clipBehavior: payClip ? Clip.antiAlias : Clip.none,
+        final hasDirectionalClip =
+            promoOv.hasPerEdgeClip || payOv.hasPerEdgeClip;
+        // Default PromoGfx overflow keeps bottom flush while allowing top/side pop.
+        final edgeClipTop = promoOv.clipTop ?? payOv.clipTop ?? payClip;
+        final edgeClipRight = promoOv.clipRight ?? payOv.clipRight ?? payClip;
+        final edgeClipBottom =
+            promoOv.clipBottom ??
+            payOv.clipBottom ??
+            (promoWantsOverflow ? true : payClip);
+        final edgeClipLeft = promoOv.clipLeft ?? payOv.clipLeft ?? payClip;
+        final usePerEdgeWrapper =
+            hasDirectionalClip || (!payClip && edgeClipBottom);
+        final payStack = Stack(
+          clipBehavior: (usePerEdgeWrapper || !payClip)
+              ? Clip.none
+              : Clip.antiAlias,
           children: [
             DebugBoundsTag(
               label: 'Pay+Promo',
@@ -4935,54 +4945,81 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                               Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  Text(
-                                                    dbg.effectiveText(
-                                                      'Pay+Promo:Label',
-                                                      statusLabel,
-                                                    ),
-                                                    maxLines: 1,
-                                                    style: TextStyle(
-                                                      color:
-                                                          dbg
-                                                                  .overrideFor(
-                                                                    'Pay+Promo:Label',
-                                                                  )
-                                                                  .textColorValue !=
-                                                              null
-                                                          ? Color(
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Pay+Promo:Label',
-                                                                  )
-                                                                  .textColorValue!,
-                                                            )
-                                                          : useWhitePayText
-                                                          ? const Color(
-                                                              0xFFFEF08A,
-                                                            )
-                                                          : paymentIsDue
-                                                          ? const Color(
-                                                              0xFFD6336C,
-                                                            )
-                                                          : const Color(
-                                                              0xFF12A150,
-                                                            ),
-                                                      fontFamily:
-                                                          'PlusJakartaSans',
-                                                      fontSize:
-                                                          ((compact
-                                                                      ? 9.6
-                                                                      : 10.8) +
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'Pay+Promo:Label',
-                                                                      )
-                                                                      .fontSizeDelta)
-                                                              .clamp(6.0, 72.0),
-                                                      height: 1,
-                                                      letterSpacing: 0.2,
-                                                      fontWeight:
-                                                          FontWeight.w900,
+                                                  DebugBoundsTag(
+                                                    label: 'Pay+Promo:Label',
+                                                    child: Text(
+                                                      dbg.effectiveText(
+                                                        'Pay+Promo:Label',
+                                                        statusLabel,
+                                                      ),
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        color:
+                                                            dbg
+                                                                    .overrideFor(
+                                                                      'Pay+Promo:Label',
+                                                                    )
+                                                                    .textColorValue !=
+                                                                null
+                                                            ? Color(
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Pay+Promo:Label',
+                                                                    )
+                                                                    .textColorValue!,
+                                                              )
+                                                            : useWhitePayText
+                                                            ? const Color(
+                                                                0xFFFEF08A,
+                                                              )
+                                                            : paymentIsDue
+                                                            ? const Color(
+                                                                0xFFD6336C,
+                                                              )
+                                                            : const Color(
+                                                                0xFF12A150,
+                                                              ),
+                                                        fontFamily:
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo:Label',
+                                                                )
+                                                                .fontFamily ??
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo',
+                                                                )
+                                                                .fontFamily ??
+                                                            'PlusJakartaSans',
+                                                        letterSpacing:
+                                                            0.2 +
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo:Label',
+                                                                )
+                                                                .letterSpacingDelta,
+                                                        fontSize:
+                                                            ((compact
+                                                                        ? 9.6
+                                                                        : 10.8) +
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'Pay+Promo:Label',
+                                                                        )
+                                                                        .fontSizeDelta)
+                                                                .clamp(
+                                                                  6.0,
+                                                                  72.0,
+                                                                ),
+                                                        height: 1,
+                                                        fontWeight:
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo:Label',
+                                                                )
+                                                                .resolvedFontWeight ??
+                                                            FontWeight.w900,
+                                                      ),
                                                     ),
                                                   ),
                                                   if (paymentIsDue) ...[
@@ -4998,56 +5035,84 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                 ],
                                               ),
                                               const SizedBox(height: 1.5),
-                                              Text(
-                                                dbg.effectiveText(
-                                                  'Pay+Promo:Val',
-                                                  amountText,
-                                                ),
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color:
-                                                      dbg
-                                                              .overrideFor(
-                                                                'Pay+Promo:Val',
-                                                              )
-                                                              .textColorValue !=
-                                                          null
-                                                      ? Color(
-                                                          dbg
-                                                              .overrideFor(
-                                                                'Pay+Promo:Val',
-                                                              )
-                                                              .textColorValue!,
-                                                        )
-                                                      : useWhitePayText
-                                                      ? Colors.white
-                                                      : MemberTheme.ink,
-                                                  fontSize:
-                                                      ((compact ? 20.0 : 24.0) +
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Pay+Promo:Val',
-                                                                  )
-                                                                  .fontSizeDelta)
-                                                          .clamp(8.0, 72.0),
-                                                  height: 0.98,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontFamily: 'PlusJakartaSans',
-                                                  letterSpacing: -0.3,
-                                                  shadows: useWhitePayText
-                                                      ? const [
-                                                          Shadow(
-                                                            color: Color(
-                                                              0x66000000,
+                                              DebugBoundsTag(
+                                                label: 'Pay+Promo:Val',
+                                                child: Text(
+                                                  dbg.effectiveText(
+                                                    'Pay+Promo:Val',
+                                                    amountText,
+                                                  ),
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color:
+                                                        dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo:Val',
+                                                                )
+                                                                .textColorValue !=
+                                                            null
+                                                        ? Color(
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo:Val',
+                                                                )
+                                                                .textColorValue!,
+                                                          )
+                                                        : useWhitePayText
+                                                        ? Colors.white
+                                                        : MemberTheme.ink,
+                                                    fontSize:
+                                                        ((compact
+                                                                    ? 20.0
+                                                                    : 24.0) +
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Pay+Promo:Val',
+                                                                    )
+                                                                    .fontSizeDelta)
+                                                            .clamp(8.0, 72.0),
+                                                    height: 0.98,
+                                                    fontWeight:
+                                                        dbg
+                                                            .overrideFor(
+                                                              'Pay+Promo:Val',
+                                                            )
+                                                            .resolvedFontWeight ??
+                                                        FontWeight.w900,
+                                                    fontFamily:
+                                                        dbg
+                                                            .overrideFor(
+                                                              'Pay+Promo:Val',
+                                                            )
+                                                            .fontFamily ??
+                                                        dbg
+                                                            .overrideFor(
+                                                              'Pay+Promo',
+                                                            )
+                                                            .fontFamily ??
+                                                        'PlusJakartaSans',
+                                                    letterSpacing:
+                                                        -0.3 +
+                                                        dbg
+                                                            .overrideFor(
+                                                              'Pay+Promo:Val',
+                                                            )
+                                                            .letterSpacingDelta,
+                                                    shadows: useWhitePayText
+                                                        ? const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x66000000,
+                                                              ),
+                                                              blurRadius: 4,
+                                                              offset: Offset(
+                                                                0,
+                                                                1.5,
+                                                              ),
                                                             ),
-                                                            blurRadius: 4,
-                                                            offset: Offset(
-                                                              0,
-                                                              1.5,
-                                                            ),
-                                                          ),
-                                                        ]
-                                                      : null,
+                                                          ]
+                                                        : null,
+                                                  ),
                                                 ),
                                               ),
                                               const SizedBox(height: 2.0),
@@ -5705,6 +5770,17 @@ class PaymentShakerPromoBanner extends StatelessWidget {
               ),
           ],
         );
+        if (!usePerEdgeWrapper) return payStack;
+        return ClipRect(
+          clipper: StudioPerEdgeClipper(
+            clipTop: edgeClipTop,
+            clipRight: edgeClipRight,
+            clipBottom: edgeClipBottom,
+            clipLeft: edgeClipLeft,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: payStack,
+        );
       },
     );
   }
@@ -5730,9 +5806,7 @@ class MembershipProgressCard extends StatelessWidget {
     final activeTheme = dbg.effectiveDesignTheme;
     final isClassicPearl =
         activeTheme.styleKind == PosterStyleKind.emeraldPearl;
-    final isFrostedGlass =
-        activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
-        activeTheme.name.toLowerCase().contains('frosted');
+    final isFrostedGlass = activeTheme.isGlassSurface;
     final frostProgAlpha = (0.18 + dbg.panelOpacity * 0.72).clamp(0.16, 0.88);
     final frostProgSigma = isFrostedGlass
         ? (5.0 + dbg.panelOpacity * 15.0).clamp(5.0, 20.0)

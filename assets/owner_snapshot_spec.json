@@ -1,0 +1,433 @@
+{
+  "specVersion": 2,
+  "fontScale": 1.0,
+  "borderWidthDelta": 0.0,
+  "radiusDelta": 3.0,
+  "graphicScale": 1.0,
+  "graphicOffsetX": 0.0,
+  "graphicOffsetY": 0.0,
+  "animSpeed": 1.0,
+  "topStripHeightDelta": 0.0,
+  "paymentHeightDelta": 0.0,
+  "kpiHeightDelta": 0.0,
+  "railWidthDelta": 0.0,
+  "uiCloudScallop": false,
+  "uiBoundaryOverflow": true,
+  "uiTwoToneHeaders": false,
+  "uiRadialCallouts": false,
+  "dashboardBgColor": 4293587711,
+  "dashboardBgGradient": 4292142335,
+  "dashboardFontFamily": "PlusJakartaSans",
+  "activeDesignThemeName": "Futuristic Ice Glass",
+  "darkDashboardMigrationDone": true,
+  "designMigrationVersion": 2,
+  "elements": {
+    "CheckIn:Icon": {
+      "hidden": true
+    },
+    "Freeze:Icon": {
+      "hidden": true
+    },
+    "CheckIn:Title": {
+      "fontSizeDelta": 4.0,
+      "textColorValue": 4294967295,
+      "textGradientValue": 4281908728,
+      "letterSpacingDelta": -0.1,
+      "fontFamily": "PlusJakartaSans"
+    },
+    "Freeze:Title": {
+      "fontSizeDelta": 24.0,
+      "textColorValue": 4279179050,
+      "textGradientValue": 4289222135,
+      "fontFamily": "PlusJakartaSans"
+    },
+    "CheckIn:Art": {
+      "hidden": true
+    },
+    "Freeze:Art": {
+      "hidden": true
+    },
+    "CheckIn:Chevron": {
+      "hidden": true
+    },
+    "Freeze:Chevron": {
+      "hidden": true
+    },
+    "CheckIn": {
+      "neumorph": true,
+      "bgStrength": 0.0,
+      "borderColorValue": 4294967295,
+      "bgColorValue": 0,
+      "borderWidth": 1.4,
+      "borderRadius": 16.0,
+      "bgImageSource": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338281_1798042152303.jpg",
+      "bgImageFit": 1,
+      "bgScale": 16.78,
+      "bgDx": -9.9,
+      "bgRotationDeg": 89.5
+    },
+    "CheckIn:Time": {
+      "textColorValue": 4291231538,
+      "textGradientValue": 4294967295
+    },
+    "Freeze": {
+      "bgStrength": 1.0,
+      "borderColorValue": 4287616000,
+      "bgColorValue": 4280166715,
+      "bgGradientValue": 4279179050,
+      "borderWidth": 1.4,
+      "borderRadius": 14.0,
+      "bgImageSource": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338285_1798042151952.jpg",
+      "bgImageFit": 1,
+      "bgScale": 15.33,
+      "bgDx": 45.9,
+      "bgDy": -51.7,
+      "bgRotationDeg": 75.4
+    },
+    "Freeze:Sub": {
+      "fontSizeDelta": 10.0,
+      "textColorValue": 4278190080,
+      "textGradientValue": 4293270837
+    },
+    "Freeze:Date": {
+      "fontSizeDelta": 16.4,
+      "textColorValue": 4278190080,
+      "textGradientValue": 4293270837
+    },
+    "Freeze:Days": {
+      "fontSizeDelta": 12.0
+    },
+    "PromoGfx": {
+      "clipContent": false,
+      "imageSource": "assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png",
+      "imgScale": 1.91,
+      "imgDx": -36.1,
+      "imgDy": -9.9,
+      "clipTop": false,
+      "clipRight": false,
+      "clipLeft": false,
+      "clipBottom": true
+    }
+  },
+  "activeTokenSet": "Neumorph Ice",
+  "measuredSizes": {
+    "PassFrame": {
+      "w": 378.7,
+      "h": 266.3
+    },
+    "KPIStats": {
+      "w": 378.7,
+      "h": 178.0
+    },
+    "Progress": {
+      "w": 365.1,
+      "h": 55.7
+    },
+    "TopActionRow": {
+      "w": 365.1,
+      "h": 70.6
+    },
+    "Portrait": {
+      "w": 61.8,
+      "h": 58.0
+    },
+    "Info": {
+      "w": 280.9,
+      "h": 57.3
+    },
+    "BellBadge": {
+      "w": 27.9,
+      "h": 27.9
+    },
+    "CheckIn": {
+      "w": 176.8,
+      "h": 67.8
+    },
+    "Freeze": {
+      "w": 176.8,
+      "h": 67.8
+    },
+    "CheckIn:Title": {
+      "w": 131.1,
+      "h": 25.0
+    },
+    "CheckIn:Time": {
+      "w": 112.9,
+      "h": 15.0
+    },
+    "CheckIn:Sponsor": {
+      "w": 98.3,
+      "h": 12.0
+    },
+    "Freeze:Art": {
+      "w": 42.4,
+      "h": 42.2
+    },
+    "Freeze:Title": {
+      "w": 155.9,
+      "h": 43.0
+    },
+    "Freeze:Sub": {
+      "w": 237.3,
+      "h": 24.0
+    },
+    "Freeze:Date": {
+      "w": 207.5,
+      "h": 28.0
+    },
+    "Freeze:Days": {
+      "w": 196.9,
+      "h": 28.4
+    },
+    "Portrait:Plate": {
+      "w": 52.6,
+      "h": 48.8
+    },
+    "Portrait:Art": {
+      "w": 52.6,
+      "h": 48.8
+    },
+    "PlanPill": {
+      "w": 168.0,
+      "h": 21.0
+    },
+    "Info:Name": {
+      "w": 177.1,
+      "h": 18.8
+    },
+    "StatusPill": {
+      "w": 63.8,
+      "h": 18.0
+    },
+    "Info:Badge": {
+      "w": 38.9,
+      "h": 12.0
+    },
+    "Info:Age": {
+      "w": 36.3,
+      "h": 12.0
+    },
+    "Info:Gender": {
+      "w": 29.6,
+      "h": 12.0
+    },
+    "BellBadge:Count": {
+      "w": 5.9,
+      "h": 9.0
+    },
+    "Pay+Promo": {
+      "w": 365.1,
+      "h": 54.0
+    },
+    "PromoGfx": {
+      "w": 90.0,
+      "h": 60.0
+    },
+    "Pay+Promo:Wallet": {
+      "w": 36.0,
+      "h": 36.0
+    },
+    "Pay+Promo:Sub": {
+      "w": 72.2,
+      "h": 10.0
+    },
+    "Pay+Promo:OfferLead": {
+      "w": 67.2,
+      "h": 23.5
+    },
+    "Pay+Promo:OfferVal": {
+      "w": 99.1,
+      "h": 12.0
+    },
+    "Pay+Promo:CTA": {
+      "w": 55.2,
+      "h": 11.0
+    },
+    "Progress:Crown": {
+      "w": 25.0,
+      "h": 25.0
+    },
+    "Progress:Days": {
+      "w": 177.1,
+      "h": 14.0
+    },
+    "Progress:Left": {
+      "w": 56.7,
+      "h": 10.0
+    },
+    "Progress:Pct": {
+      "w": 35.8,
+      "h": 16.0
+    },
+    "Progress:Bar": {
+      "w": 344.9,
+      "h": 16.0
+    },
+    "Attend": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "Workout": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "PayKPI": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "Body": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "Attend:Wave": {
+      "w": 80.7,
+      "h": 161.0
+    },
+    "Attend:Art": {
+      "w": 86.7,
+      "h": 60.6
+    },
+    "Attend:Label": {
+      "w": 74.7,
+      "h": 15.3
+    },
+    "Attend:Trend": {
+      "w": 52.7,
+      "h": 17.2
+    },
+    "Attend:Val": {
+      "w": 49.0,
+      "h": 24.0
+    },
+    "Attend:Offer:Pill": {
+      "w": 75.7,
+      "h": 23.0
+    },
+    "Attend:Offer": {
+      "w": 69.7,
+      "h": 12.0
+    },
+    "Workout:Wave": {
+      "w": 80.7,
+      "h": 161.0
+    },
+    "Workout:Art": {
+      "w": 86.7,
+      "h": 60.6
+    },
+    "Workout:Label": {
+      "w": 74.7,
+      "h": 17.8
+    },
+    "Workout:Trend": {
+      "w": 57.3,
+      "h": 17.2
+    },
+    "Workout:Val": {
+      "w": 73.9,
+      "h": 24.0
+    },
+    "Workout:Offer:Pill": {
+      "w": 75.7,
+      "h": 23.0
+    },
+    "Workout:Offer": {
+      "w": 85.9,
+      "h": 12.0
+    },
+    "PayKPI:Wave": {
+      "w": 80.7,
+      "h": 161.0
+    },
+    "PayKPI:Art": {
+      "w": 86.7,
+      "h": 60.6
+    },
+    "PayKPI:Label": {
+      "w": 74.7,
+      "h": 17.7
+    },
+    "PayKPI:Trend": {
+      "w": 74.7,
+      "h": 15.1
+    },
+    "PayKPI:Val": {
+      "w": 92.9,
+      "h": 24.0
+    },
+    "PayKPI:Offer:Pill": {
+      "w": 75.7,
+      "h": 23.0
+    },
+    "PayKPI:Due": {
+      "w": 28.0,
+      "h": 15.0
+    },
+    "PayKPI:Offer": {
+      "w": 49.8,
+      "h": 12.0
+    },
+    "Body:Wave": {
+      "w": 79.5,
+      "h": 159.8
+    },
+    "Body:Art": {
+      "w": 85.5,
+      "h": 60.0
+    },
+    "Body:Label": {
+      "w": 70.5,
+      "h": 20.0
+    },
+    "Body:Trend": {
+      "w": 68.9,
+      "h": 17.2
+    },
+    "Body:Val": {
+      "w": 82.3,
+      "h": 24.0
+    },
+    "Body:Offer:Pill": {
+      "w": 74.5,
+      "h": 23.0
+    },
+    "Body:Offer": {
+      "w": 83.4,
+      "h": 12.0
+    },
+    "Rail": {
+      "w": 56.0,
+      "h": 330.7
+    },
+    "Workspace": {
+      "w": 309.8,
+      "h": 301.3
+    },
+    "Rail:Body": {
+      "w": 45.6,
+      "h": 48.7
+    },
+    "Rail:Insights": {
+      "w": 45.6,
+      "h": 48.7
+    },
+    "Rail:Weight": {
+      "w": 45.6,
+      "h": 48.7
+    },
+    "Rail:Measures": {
+      "w": 45.6,
+      "h": 48.7
+    },
+    "Rail:Nutrition": {
+      "w": 45.6,
+      "h": 73.0
+    },
+    "Rail:Goals": {
+      "w": 45.6,
+      "h": 48.7
+    }
+  },
+  "exportedAt": "2026-12-25T21:35:53.227466",
+  "aiMemoryDir": "/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY"
+}
