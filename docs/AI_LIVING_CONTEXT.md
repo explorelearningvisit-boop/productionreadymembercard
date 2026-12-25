@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-25 01:38:32 IST
+- Last work-log update: 2026-12-25 09:24:37 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — Applied Neon Leather Cyber default dashboard (b246 / 1.0.5+246) and integrated GitHub Codespaces + cloud CI setup from PR #17 (with formatter fix, Codespaces PATH remoteEnv, and manual iOS CI trigger)
+- Latest event: edit — Unified Codespaces cloud stack: added Tailscale devcontainer feature, OpenCode CLI + OpenRouter bridge support, start-cloud-studio.sh, and guided Firebase cloud setup script
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

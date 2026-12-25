@@ -2,7 +2,7 @@
 
 ## BAD GYM Codespaces profile
 
-The `.devcontainer` configuration provisions Ubuntu 24.04 with Node.js 22, Python 3.12, OpenJDK 17, Flutter 3.50.1, Dart, Android SDK command-line tools, Android platform API 36, build-tools 36.0.0, platform-tools, Codex CLI, pnpm and Firebase CLI.
+The `.devcontainer` configuration provisions Ubuntu 24.04 with Node.js 22, Python 3.12, OpenJDK 17, Flutter 3.50.1, Dart, Android SDK command-line tools, Android platform API 36, build-tools 36.0.0, platform-tools, Tailscale (`ghcr.io/tailscale/codespace/tailscale`), Codex CLI, OpenCode CLI (`@opencode/cli`), OpenRouter (`OPENROUTER_API_KEY`) support, pnpm, and Firebase CLI — plus BAD GYM's Studio AI Bridge (`tool/studio_bridge_server.py`, forwarded on port `8765`).
 
 Recommended Codespaces machine: 4 cores, 16 GB RAM, 32 GB storage. Actual choices and billing depend on account entitlements and organization policy.
 
@@ -15,9 +15,14 @@ Recommended Codespaces machine: 4 cores, 16 GB RAM, 32 GB storage. Actual choice
 5. Wait for the post-create bootstrap to finish.
 6. Run `bash scripts/dev-doctor.sh` (or `python3 tool/ai_context_sync.py`).
 
-To run the BAD GYM Studio live AI bridge in the cloud container (`port 8765`), run:
+To start Tailscale + OpenCode/OpenRouter/Codex Bridge (`port 8765`) inside the Codespace:
 ```bash
-bash tool/start_bridge.sh
+bash scripts/start-cloud-studio.sh
+```
+
+To link Firebase (`com.badgym.bad_gym_member_intelligence`) and check required GitHub Secrets:
+```bash
+bash scripts/setup-firebase-cloud.sh
 ```
 
 ## Useful commands

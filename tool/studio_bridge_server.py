@@ -185,7 +185,8 @@ CURATED_FLAGSHIP_MODELS = [
 
 def _tool_env_path() -> str:
     home_local = Path.home() / ".local" / "bin"
-    return f"{home_local}:{os.environ.get('PATH', '')}"
+    npm_global = Path.home() / ".npm-global" / "bin"
+    return f"{home_local}:{npm_global}:{os.environ.get('PATH', '')}"
 
 
 def _find_tool_bin(name: str) -> str | None:
@@ -206,8 +207,10 @@ def _detect_cli_tools() -> dict[str, bool]:
 def _detect_auth_readiness() -> dict[str, bool]:
     codex_auth = (Path.home() / ".codex" / "auth.json").exists()
     claude_creds = (Path.home() / ".claude" / ".credentials.json").exists()
+    has_openrouter = bool(os.environ.get("OPENROUTER_API_KEY", "").strip())
     return {
         "opencode": _find_tool_bin("opencode") is not None,
+        "openrouter": has_openrouter,
         "codex": _find_tool_bin("codex") is not None and codex_auth,
         "claude": claude_creds,
         "agy": True,  # Active via current AntiGem account session telemetry
@@ -636,16 +639,51 @@ def _run_cli_prompt(
     auth = _detect_auth_readiness()
     chosen = (tool or "auto").strip().lower()
     if chosen == "auto":
-        if model_id.startswith(("gpt-", "openai/gpt")) and "/" not in model_id and auth.get("codex"):
+        if model_id.startswith("openrouter/") and auth.get("openrouter"):
+            chosen = "openrouter"
+        elif model_id.startswith(("gpt-", "openai/gpt")) and "/" not in model_id and auth.get("codex"):
             chosen = "codex"
         elif tools.get("opencode"):
             chosen = "opencode"
+        elif auth.get("openrouter"):
+            chosen = "openrouter"
         elif auth.get("codex"):
             chosen = "codex"
         elif auth.get("claude"):
             chosen = "claude"
         elif tools.get("agy"):
             chosen = "agy"
+
+    if chosen == "openrouter":
+        api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        if not api_key:
+            return 401, "openrouter", "OPENROUTER_API_KEY is not set in environment"
+        or_model = model_id.removeprefix("openrouter/").strip() or "google/gemini-2.5-flash"
+        import urllib.request
+
+        payload = json.dumps({
+            "model": or_model,
+            "messages": [{"role": "user", "content": prompt}],
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=min(timeout, 60)) as resp:
+                body = json.loads(resp.read().decode("utf-8", errors="replace"))
+            text = (
+                ((body.get("choices") or [{}])[0].get("message") or {}).get("content")
+                or ""
+            )
+            return 0, "openrouter", str(text).strip()
+        except Exception as exc:
+            return 1, "openrouter", f"OpenRouter request error: {exc}"
 
     bin_path = _find_tool_bin(chosen) if chosen in ("claude", "opencode", "codex", "agy") else None
     if not bin_path:

@@ -1,10 +1,19 @@
 {
   "name": "BAD GYM Full-Stack + Flutter Workstation",
   "build": { "dockerfile": "Dockerfile" },
+  "runArgs": [
+    "--device=/dev/net/tun"
+  ],
+  "capAdd": [
+    "CAP_NET_ADMIN",
+    "CAP_MKNOD",
+    "CAP_NET_RAW"
+  ],
   "features": {
     "ghcr.io/devcontainers/features/node:1": { "version": "22" },
     "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
-    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/tailscale/codespace/tailscale": { "version": "latest" }
   },
   "hostRequirements": {
     "cpus": 4,

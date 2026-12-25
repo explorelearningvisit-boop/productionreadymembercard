@@ -25,7 +25,10 @@ if [ -x "${ANDROID_SDK_ROOT:-/opt/android-sdk}/cmdline-tools/latest/bin/sdkmanag
 else
   echo "Android SDK command-line tools not installed"
 fi
-echo "===== AI CLIs ====="
+echo "===== AI CLIs & Cloud Bridge ====="
 command -v codex || true
+command -v opencode || true
 command -v firebase || true
+command -v tailscale || true
 command -v gh || true
+echo "OPENROUTER_API_KEY configured: $([ -n "${OPENROUTER_API_KEY:-}" ] && echo yes || echo no)"
