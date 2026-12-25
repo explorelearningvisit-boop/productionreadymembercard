@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-25 22:05:55 IST
+- Last work-log update: 2026-12-25 23:09:52 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — b254: Restore user 21:35 spec + Scoped Storage MediaStore fallback, universal Glass Frost + Rail blur, remove Verified Plan strip, 4-edge Clip/Overflow + Pay+Promo bottom clip, CheckIn/Pay+Promo font & TextField sync fix, selectable behind-canvas shapes
+- Latest event: device — Verified live Xiaomi install of b254 (versionCode=254) + Runner HUD (versionCode=1, retry succeeded after 1st INSTALL_FAILED_USER_RESTRICTED) & documented Xiaomi retry rule
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
