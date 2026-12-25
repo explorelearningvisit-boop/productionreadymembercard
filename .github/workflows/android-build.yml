@@ -4,6 +4,11 @@ on:
   push:
     branches: ['grok/purple-neon-member-dashboard', 'grok/reference-glass-layered-dashboard', 'user-member-app']
   workflow_dispatch:
+    inputs:
+      fast_apk_only:
+        description: 'Skip widget tests & PulseVault archival for emergency fast APK'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -30,25 +35,28 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Cache Gradle
+      - name: Cache Gradle and Android NDK
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('pubspec.yaml', 'android/**/gradle-wrapper.properties', 'android/**/*.gradle*', 'android/**/*.gradle.kts') }}
+            ~/.android/build-cache
+            ${{ env.ANDROID_HOME }}/ndk
+          key: ${{ runner.os }}-gradle-ndk-${{ hashFiles('pubspec.yaml', 'android/**/gradle-wrapper.properties', 'android/**/*.gradle*', 'android/**/*.gradle.kts') }}
           restore-keys: |
+            ${{ runner.os }}-gradle-ndk-
             ${{ runner.os }}-gradle-
 
       - name: Resolve Flutter dependencies
         run: flutter pub get
 
       - name: Install Pillow for PulseVault image audit
-        if: ${{ github.ref != 'refs/heads/user-member-app' }}
+        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
         run: python -m pip install --disable-pip-version-check "Pillow>=10,<13"
 
       - name: Audit PulseVault dimensions and transparency
-        if: ${{ github.ref != 'refs/heads/user-member-app' }}
+        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
         run: |
           python tools/audit_pulsevault_assets.py \
             --root assets/material_pack/inbox/PulseVault \
@@ -57,7 +65,7 @@ jobs:
             --markdown-out build/audits/pulsevault_asset_audit.md
 
       - name: Upload PulseVault asset audit report
-        if: ${{ github.ref != 'refs/heads/user-member-app' }}
+        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-pulsevault-asset-audit
@@ -68,13 +76,13 @@ jobs:
           retention-days: 14
 
       - name: Archive original PulseVault images for visual review
-        if: ${{ github.ref != 'refs/heads/user-member-app' }}
+        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
         run: |
           mkdir -p build/audits
           zip -q -r build/audits/pulsevault_source_assets.zip assets/material_pack/inbox/PulseVault
 
       - name: Upload read-only PulseVault source images
-        if: ${{ github.ref != 'refs/heads/user-member-app' }}
+        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-pulsevault-source-assets
@@ -92,9 +100,11 @@ jobs:
         run: flutter analyze
 
       - name: Flutter widget tests with coverage
+        if: ${{ inputs.fast_apk_only != true }}
         run: flutter test --reporter expanded --coverage
 
       - name: Upload Flutter test coverage
+        if: ${{ inputs.fast_apk_only != true }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-flutter-test-coverage
