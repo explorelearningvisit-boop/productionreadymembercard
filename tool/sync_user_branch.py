@@ -174,7 +174,7 @@ def main() -> None:
     shutil.copytree(
         ROOT,
         work_dir,
-        ignore=shutil.ignore_patterns(".git", "build", ".dart_tool", ".antigem", "__pycache__"),
+        ignore=shutil.ignore_patterns(".git", "build", ".dart_tool", ".antigem", "__pycache__", "runner_hud_android"),
     )
 
     # 1. Flip compile-time default to User Edition (`true`)

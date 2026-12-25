@@ -3,6 +3,9 @@ name: BAD GYM Android APK
 on:
   push:
     branches: ['grok/purple-neon-member-dashboard', 'grok/reference-glass-layered-dashboard', 'user-member-app']
+    paths-ignore:
+      - 'runner_hud_android/**'
+      - '.github/workflows/runner-hud-build.yml'
   workflow_dispatch:
     inputs:
       fast_apk_only:
