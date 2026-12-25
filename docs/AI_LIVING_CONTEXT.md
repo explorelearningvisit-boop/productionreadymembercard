@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-25 10:15:26 IST
+- Last work-log update: 2026-12-25 10:27:55 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — Fixed 4 Neon Leather Cyber visual defects caught by new headless PNG QA (removed white kpi-advertiser-stage box, unified KPI tile dark glass & Body header, blue Payment arch wave, wider inspector header) as b247 / 1.0.5+247
+- Latest event: CI — CI run 51726712298 (c2df088) succeeded; APK staged with SHA-256 verified
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

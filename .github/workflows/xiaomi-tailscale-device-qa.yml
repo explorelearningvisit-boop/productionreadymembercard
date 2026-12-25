@@ -84,13 +84,16 @@ jobs:
           ping: ${{ inputs.device_host }}
 
       - name: Restore ADB private key from secret
-        if: ${{ secrets.DEVICE_ADB_PRIVATE_KEY_B64 != '' }}
+        env:
+          ADB_KEY_B64: ${{ secrets.DEVICE_ADB_PRIVATE_KEY_B64 }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.android"
-          printf '%s' "${{ secrets.DEVICE_ADB_PRIVATE_KEY_B64 }}" | base64 -d > "$HOME/.android/adbkey"
-          chmod 600 "$HOME/.android/adbkey"
+          if [ -n "${ADB_KEY_B64:-}" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$ADB_KEY_B64" | base64 -d > "$HOME/.android/adbkey"
+            chmod 600 "$HOME/.android/adbkey"
+          fi
 
       - name: Validate phone address and reachability
         shell: bash
