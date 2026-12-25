@@ -1,0 +1,31 @@
+=== BAD GYM AI DESIGN MEMORY CHANGELOG ===
+updated_at: 2026-12-22T16:12:34.870927
+mode: Pro
+active_theme: Futuristic Ice Glass (style=neumorphIce, tokenSet=Neumorph Ice)
+global_styles: box=auto rim=auto textFx=auto
+curve_params: waveH=0.20 swing=0.00 rimGlow=0.85 gridOpacity=0.00 gloss=0.45
+edited_elements_count: 24
+- [CheckIn] size=179.6x70.6dp | bgImg=/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_1797932677490_1797923318249_cutout_1797923318246.png (zoom=4.85x dx=-16 dy=58 anim=none)
+- [CheckIn:Icon] size=unmeasured | HIDDEN
+- [CheckIn:Chevron] size=unmeasured | HIDDEN
+- [CheckIn:Art] size=unmeasured | HIDDEN
+- [Freeze:Icon] size=unmeasured | HIDDEN
+- [Freeze] size=179.6x70.6dp | bgImg=/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/1797932945080_179482194ca7f1698f706fb53d1b1014.jpg (zoom=7.13x dx=63 dy=46 anim=none)
+- [Freeze:Title] size=69.1x19.0dp | pos=(33.0,0.0)
+- [Freeze:Sub] size=116.2x12.0dp | pos=(21.0,0.0)
+- [Freeze:Date] size=74.6x10.0dp | pos=(18.0,0.0)
+- [Freeze:Days] size=94.8x14.4dp | pos=(15.0,0.0)
+- [CheckIn:Title] size=108.1x20.0dp | pos=(21.0,0.0)
+- [Freeze:Chevron] size=unmeasured | HIDDEN
+- [PlanPill] size=168.0x21.0dp | pos=(21.5,-0.2)
+- [PromoGfx] size=90.0x60.0dp | pos=(-30.4,0.4) | clip=false | fgImg=/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_1797847770821_litchi_drink_camel_cutout.png (zoom=2.15x dx=-37 dy=-10 anim=breathe) | elemAnim=breathe@1.0x
+- [Workout:Art] size=86.7x60.6dp | whScale=(1.24,1.00) | clip=false | fgImg=/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_3d_enjoy_peach_tree_2026-12-07.png (zoom=1.84x dx=0 dy=18 anim=none)
+- [Body:Art] size=86.7x60.6dp | pos=(7.5,2.2) | scale=1.33x | clip=false | fgImg=/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_3d_blueberry_hydration_glass_2026-12-07.png (zoom=2.65x dx=-4 dy=-8 anim=none)
+- [Workout] size=89.7x170.0dp | clip=false
+- [KPIStats] size=378.7x178.0dp | clip=false
+- [Attend:Art] size=85.5x60.0dp | clip=false | fgImg=assets/material_pack/inbox/PulseVault/13_blinkit_grocery_bag_cutout.png (zoom=1.58x dx=0 dy=10 anim=none)
+- [PayKPI:Art] size=86.7x60.6dp | pos=(3.7,50.4) | scale=1.90x | whScale=(1.03,1.00) | clip=false | fgImg=/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_1797877987945_cutout_1797877987939.png (zoom=1.45x dx=6 dy=1 anim=none)
+- [Attend] size=89.7x170.0dp | clip=false
+- [PayKPI] size=89.7x170.0dp | clip=false
+- [Body] size=89.7x170.0dp | clip=false
+- [Workout:Offer] size=134.6x18.0dp

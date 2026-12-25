@@ -1,0 +1,958 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:bad_gym_member_intelligence/app_edition.dart';
+import 'package:bad_gym_member_intelligence/data/activity_demo_data.dart';
+import 'package:bad_gym_member_intelligence/data/dashboard_campaigns.dart';
+import 'package:bad_gym_member_intelligence/data/dashboard_navigation.dart';
+import 'package:bad_gym_member_intelligence/data/gym_activity_store.dart';
+import 'package:bad_gym_member_intelligence/data/sample_member.dart';
+import 'package:bad_gym_member_intelligence/main.dart';
+import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
+import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
+import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
+import 'package:bad_gym_member_intelligence/widgets/ad_motion.dart';
+import 'package:bad_gym_member_intelligence/widgets/perspective_tilt.dart';
+
+void setPhoneViewport(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+}
+
+void addViewportReset(WidgetTester tester) {
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
+  await tester.pumpAndSettle();
+  const listKeys = [
+    'activity-member-journey-list',
+    'activity-gym-timeline-list',
+    'activity-incidents-list',
+    'activity-admin-list',
+  ];
+  Finder? activeList;
+  for (final key in listKeys) {
+    final candidate = find.byKey(ValueKey(key)).hitTestable();
+    if (candidate.evaluate().isNotEmpty) {
+      activeList = candidate;
+      break;
+    }
+  }
+  expect(activeList, isNotNull);
+  for (var attempt = 0; attempt < 40; attempt++) {
+    if (target.hitTestable().evaluate().isNotEmpty) return;
+    await tester.drag(activeList!, const Offset(0, -220));
+    await tester.pumpAndSettle();
+  }
+  expect(target.hitTestable(), findsOneWidget);
+}
+
+void main() {
+  testWidgets(
+    'Two-menu dashboard renders KPI shells and Nutrition workspace without bottom bar',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      // Unverified sponsor chrome, the temporary Member Pass example header,
+      // rail stickers, and bottom navigation bar must never appear.
+      expect(find.text('MEMBER PASS'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('member-pass-header-pill')),
+        findsNothing,
+      );
+      expect(find.text('Healthy Nutrition in 10 Mins'), findsNothing);
+      expect(find.text('Updates'), findsNothing);
+      expect(find.byKey(const ValueKey('bottom-nav-bar')), findsNothing);
+      expect(find.byKey(const ValueKey('rail-blinkit-slot')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('rail-zomato-swiggy-slot')),
+        findsNothing,
+      );
+
+      // Gold frame, compact bell badge, and top split strip
+      expect(
+        find.byKey(const ValueKey('gold-member-pass-frame')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('dashboard-notifications-button')),
+        findsOneWidget,
+      );
+      expect(find.text('5'), findsOneWidget);
+
+      expect(find.text('CHECK-IN'), findsOneWidget);
+      expect(find.text('Today, 6:20 AM'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('checkin-blinkit-badge')),
+        findsOneWidget,
+      );
+      expect(find.text('FREEZE'), findsOneWidget);
+      expect(find.text('Stay Cool • Pause Plan'), findsOneWidget);
+      expect(find.text('UP TO 20% OFF'), findsOneWidget);
+      final checkInCardRect = tester.getRect(
+        find.byKey(const ValueKey('intelligence-event-card')),
+      );
+      final usesCompositeShell = find
+          .byKey(const ValueKey('gym-intelligence-top-shell'))
+          .evaluate()
+          .isNotEmpty;
+      final freezeCardRect = tester.getRect(
+        find.byKey(const ValueKey('intelligence-context-card')),
+      );
+      expect(checkInCardRect.width, closeTo(freezeCardRect.width, 0.5));
+      expect(checkInCardRect.height, closeTo(freezeCardRect.height, 0.5));
+      expect(
+        checkInCardRect.height,
+        greaterThan(50),
+        reason: 'The action artwork should use the balanced top strip height',
+      );
+      final checkInTimeRect = tester.getRect(
+        find.byKey(const ValueKey('checkin-activity-time')),
+      );
+      expect(usesCompositeShell, isFalse);
+      expect(find.byKey(const ValueKey('checkin-art-shell')), findsOneWidget);
+      expect(find.byKey(const ValueKey('freeze-art-shell')), findsOneWidget);
+      expect(
+        checkInTimeRect.bottom,
+        lessThan(checkInCardRect.top + checkInCardRect.height * 0.80),
+        reason: 'The check-in timestamp must stay above the ECG signature band',
+      );
+
+      // Spark Pass hanging tag removed; Active pill sits beside Male metadata,
+      // BellBadge sits cleanly inside Name row below Freeze, and Gold Plan stays crisp.
+      expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
+      expect(find.text('BG215'), findsOneWidget);
+      expect(find.text('28 yrs'), findsOneWidget);
+      expect(find.text('Male'), findsOneWidget);
+      expect(find.text('Gold Plan'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
+      expect(find.text('SPARK\nPASS'), findsNothing);
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+      final nameRect = tester.getRect(find.text('Ashwani Kumar Singh'));
+      final activeRect = tester.getRect(
+        find.byKey(const ValueKey('member-status-pill')),
+      );
+      expect(
+        (activeRect.center.dy - nameRect.center.dy).abs(),
+        lessThan(8.0),
+        reason:
+            'Active pill must sit cleanly alongside Member Name in Aura 9:50 layout',
+      );
+      final bellRect = tester.getRect(
+        find.byKey(const ValueKey('dashboard-notifications-button')),
+      );
+      expect(bellRect.width, lessThan(56));
+      expect(
+        bellRect.top,
+        greaterThanOrEqualTo(freezeCardRect.bottom - 2.0),
+        reason:
+            'BellBadge must sit cleanly in Name row without overlapping Freeze',
+      );
+
+      // Payment Due + amazon BIG BILLION DAYS split banner (b162 Demo sponsor)
+      expect(find.text('Payment Due'), findsOneWidget);
+      expect(find.text('₹500 Due'), findsWidgets);
+      final paymentBannerAmount = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('payment-due-action')),
+          matching: find.text('₹500 Due'),
+        ),
+      );
+      expect(paymentBannerAmount.style?.fontSize, 24.0);
+      expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
+      expect(find.text('1st December'), findsOneWidget);
+      expect(find.text('8 Days Left'), findsWidgets);
+      expect(find.text('amazon'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('payment-shaker-offer')),
+          matching: find.text('BIG BILLION DAYS'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Shop Now'), findsOneWidget);
+
+      // Dynamic membership progress
+      expect(find.text('Membership 22 / 30 Days'), findsOneWidget);
+      expect(find.text('73%'), findsOneWidget);
+
+      // 4 equal KPI cards with b162 values, trend pills & category-colored CTAs
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-attendance')),
+          matching: find.text('Attendance'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('81%'), findsOneWidget);
+      expect(find.text('▲ +6%'), findsOneWidget);
+      expect(find.text('Get Fit More'), findsOneWidget);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-workout')),
+          matching: find.text('Workout'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('58 min'), findsOneWidget);
+      expect(find.text('▲ +12%'), findsOneWidget);
+      expect(find.text('Boost Workout'), findsOneWidget);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-payment')),
+          matching: find.text('Payment'),
+        ),
+        findsOneWidget,
+      );
+      final paymentKpiAmount = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-payment')),
+          matching: find.text('₹500'),
+        ),
+      );
+      expect(paymentKpiAmount.style?.fontSize, 21.5);
+      expect(paymentKpiAmount.style?.fontWeight, FontWeight.w800);
+      expect(find.text('SBI • 5% OFF'), findsOneWidget);
+      expect(find.text('Pay Now'), findsOneWidget);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-body')),
+          matching: find.text('Body'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('69.5 kg'), findsOneWidget);
+      expect(find.text('▼ -0.8 kg'), findsOneWidget);
+      expect(find.text('Track Progress'), findsOneWidget);
+
+      // All 4 KPI cards share equal widths and heights
+      final kpiRects = [
+        tester.getRect(find.byKey(const ValueKey('metric-attendance'))),
+        tester.getRect(find.byKey(const ValueKey('metric-workout'))),
+        tester.getRect(find.byKey(const ValueKey('metric-payment'))),
+        tester.getRect(find.byKey(const ValueKey('metric-body'))),
+      ];
+      for (final rect in kpiRects) {
+        expect(rect.width, closeTo(kpiRects.first.width, 0.5));
+        expect(rect.height, closeTo(kpiRects.first.height, 0.5));
+      }
+
+      // KPI horizontal dividers cleanly separate member data from ad artwork.
+      expect(find.byKey(const ValueKey('kpi-divider-Attend')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kpi-divider-Workout')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kpi-divider-PayKPI')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kpi-divider-Body')), findsOneWidget);
+
+      // Bottom Ad Banner is OFF by default; Rail + Workspace sit right under KPIs.
+      // Toggling Ad Banner ON reveals WheyCarouselPromoBanner cleanly.
+      final kpiRect = kpiRects.first;
+      final railRect = tester.getRect(
+        find.byKey(const ValueKey('navigation-rail')),
+      );
+      expect(find.byKey(const ValueKey('promo-carousel-dots')), findsNothing);
+      expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+      expect(railRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
+
+      if (!kIsUserEdition) {
+        await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('promo-carousel-dots')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('whey-offer-preview')),
+          findsOneWidget,
+        );
+        expect(find.text('MUSCLEBLAZE®'), findsWidgets);
+        expect(find.text('PERFORMANCE'), findsOneWidget);
+        expect(find.text('SERIES'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('whey-offer-preview')),
+            matching: find.text('Shop Now'),
+          ),
+          findsOneWidget,
+        );
+        // Restore default OFF before continuing.
+        await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+      }
+
+      // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
+      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+      expect(find.text('Nutrition & Wellness'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gym-store-search')), findsOneWidget);
+      expect(find.text('Shop by category'), findsOneWidget);
+      expect(find.text('Current picks'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('gym-store-preview-offers')),
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        ),
+        findsOneWidget,
+      );
+      final featuredImages = tester
+          .widgetList<Image>(
+            find.descendant(
+              of: find.byKey(const ValueKey('gym-store-featured-campaign')),
+              matching: find.byType(Image),
+            ),
+          )
+          .map((img) => (img.image as AssetImage).assetName)
+          .toList();
+      expect(
+        featuredImages,
+        contains(
+          'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+        ),
+      );
+      expect(
+        featuredImages,
+        isNot(
+          contains(
+            'assets/material_pack/inbox/PulseVault/whey_promo_banner_shell.png',
+          ),
+        ),
+      );
+
+      // Owner b90: collapse ab summary ko stretch nahi karta. Har card ki
+      // width/height/ratio dono states mein bilkul same rehti hai — sirf
+      // workspace panel hide hota hai.
+      final topRectExpanded = tester.getRect(
+        find.byKey(const ValueKey('dashboard-top')),
+      );
+      await tester.tap(find.byKey(const ValueKey('details-workspace-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('navigation-rail')), findsNothing);
+      final topRectCollapsed = tester.getRect(
+        find.byKey(const ValueKey('dashboard-top')),
+      );
+      expect(topRectCollapsed.height, closeTo(topRectExpanded.height, 0.5));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('metric-attendance'))).height,
+        closeTo(kpiRect.height, 0.5),
+      );
+      await tester.tap(find.byKey(const ValueKey('details-workspace-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Programmatic MemberSample changes update text, pills and bar', (
+    tester,
+  ) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    const customMember = MemberSample(
+      name: 'Rohan Pratap Verma',
+      memberId: 'BG-999-GOLD',
+      age: '31 Yrs',
+      gender: 'Male',
+      plan: 'Gold Plan',
+      status: 'Active',
+      passTagTitle: 'GOLD\nPASS',
+      attendance: '92%',
+      attendanceTrend: '▲ +11%',
+      workout: '64 min',
+      workoutTrend: '▲ +15%',
+      bodyWeight: '74.0 kg',
+      bodyTrend: '▼ -2.1 kg',
+      paymentDue: '₹0',
+      membershipDays: 24,
+      membershipTotalDays: 30,
+      daysRemaining: 6,
+      updatesCount: 9,
+      activityLabel: 'Check-in',
+      activityTime: 'Today, 6:15 AM',
+      streakText: '10 Days Streak',
+      freezeTitle: 'Active Streak',
+      freezeSubtitle: 'Zero Breaks',
+      freezeDateRange: '01 Dec – 31 Dec',
+      freezeDaysLeft: 'On Track',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MemberTheme.light,
+        home: const MemberDashboardScreen(member: customMember),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rohan Pratap Verma'), findsOneWidget);
+    expect(find.text('Gold Plan'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('CHECK-IN'), findsOneWidget);
+    expect(find.text('Membership 24 / 30 Days'), findsOneWidget);
+    expect(find.text('80%'), findsOneWidget);
+    expect(find.text('Paid'), findsWidgets);
+    expect(find.text('9'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Profile modal live editor dynamically mutates the dashboard', (
+    tester,
+  ) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('member-profile-button')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('member-profile-preview')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('profile-plan-Gold Plan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-active-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-checkin-switch')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Close profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gold Plan'), findsOneWidget);
+    expect(find.text('Inactive'), findsOneWidget);
+    expect(find.text('CHECK-OUT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'All 4 KPI menus, 6 rail sections, and Gate QR pass toggle work cleanly',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+      GymActivityStore.instance.resetDemoState();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+      expect(find.text('Nutrition & Wellness'), findsOneWidget);
+
+      // Switch through all 4 KPI modules and verify detail trends appear inside
+      for (final module in DashboardNavigation.modules) {
+        await tester.tap(find.byKey(ValueKey('metric-${module.name}')));
+        await tester.pumpAndSettle();
+        if (module == DashboardModule.attendance) {
+          expect(find.text('vs Last Month'), findsOneWidget);
+        } else if (module == DashboardModule.workout) {
+          expect(find.textContaining('vs last week'), findsOneWidget);
+        }
+        final items = DashboardNavigation.itemsFor(module);
+        for (var i = 0; i < items.length; i++) {
+          await tester.tap(
+            find.byKey(ValueKey(DashboardNavigation.keyFor(module, i))),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(items[i].title), findsOneWidget);
+          if (module == DashboardModule.body && i == 0) {
+            expect(find.textContaining('vs last month'), findsOneWidget);
+          }
+        }
+      }
+
+      // Gold Plan pill opens the Member Pass QR sheet cleanly without Spark Pass tag.
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('member-plan-pill')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Body panel shows vitals gauges (b97)', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    GymActivityStore.instance.resetDemoState();
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('metric-body')));
+    await tester.pumpAndSettle();
+    // Body tap section 4 (store) kholta hai — Insights (section 1)
+    // par jao jahan gauges hain.
+    await tester.tap(
+      find.byKey(ValueKey(DashboardNavigation.keyFor(DashboardModule.body, 1))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('vitals-gauge-heart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('vitals-gauge-calories')), findsOneWidget);
+    expect(find.byKey(const ValueKey('vitals-gauge-water')), findsOneWidget);
+    expect(find.text('Heart Rate'), findsOneWidget);
+    expect(find.text('72 BPM'), findsOneWidget);
+    expect(find.textContaining('2400 cal'), findsOneWidget);
+    expect(find.textContaining('Rest Day'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Dashboard fits all mobile viewports without overflow', (
+    tester,
+  ) async {
+    for (final size in <Size>[
+      const Size(320, 560),
+      const Size(320, 640),
+      const Size(360, 640),
+      const Size(360, 780),
+      const Size(390, 844),
+      const Size(393, 873),
+      const Size(800, 600),
+    ]) {
+      setPhoneViewport(tester, size);
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
+      expect(find.byKey(const ValueKey('bottom-nav-bar')), findsNothing);
+      final kpiSize = tester.getSize(
+        find.byKey(const ValueKey('metric-attendance')),
+      );
+      expect(
+        kpiSize.height / kpiSize.width,
+        lessThanOrEqualTo(2.2),
+        reason:
+            'KPI card should stay balanced without vertical stretch at $size',
+      );
+      final err = tester.takeException();
+      expect(err, isNull, reason: 'Overflow or layout error at $size: $err');
+    }
+    addViewportReset(tester);
+  });
+
+  testWidgets('Interactive sheets respond', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('dashboard-notifications-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('notifications-preview-sheet')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('intelligence-context-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Freeze request preview'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('freeze-preview-artwork')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Close preview'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close preview'));
+    await tester.pumpAndSettle();
+
+    // Spark Pass tag stays removed and Bottom Ad Banner stays OFF by default.
+    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+    expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Intelligence event opens Activity Center timelines', (
+    tester,
+  ) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    GymActivityStore.instance.resetDemoState();
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('intelligence-event-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Activity Center'), findsOneWidget);
+    await tester.tap(find.text('Member Journey'));
+    await tester.pumpAndSettle();
+    await scrollActivityTabTo(tester, find.text('Exit time is unknown'));
+    expect(find.text('Exit time is unknown'), findsOneWidget);
+
+    await tester.tap(find.text('Gym Timeline'));
+    await tester.pumpAndSettle();
+    await scrollActivityTabTo(tester, find.text('By Ankit Sharma'));
+    expect(find.text('By Ankit Sharma'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Perspective surface and reduced motion honor accessibility settings',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: BadGymApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final transform = find.byKey(
+        const ValueKey('perspective-tilt-transform'),
+      );
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: false),
+          child: MaterialApp(
+            theme: MemberTheme.light,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 220,
+                  height: 120,
+                  child: PerspectiveTilt(
+                    child: Container(
+                      color: MemberTheme.mint,
+                      alignment: Alignment.center,
+                      child: const Text('3D'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(transform));
+      await mouse.moveTo(tester.getTopLeft(transform) + const Offset(200, 60));
+      await tester.pump();
+      expect(
+        tester.widget<Transform>(transform).transform.entry(3, 2),
+        closeTo(0.0014, 0.000005),
+      );
+      await mouse.removePointer();
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: MemberTheme.light,
+            home: const Scaffold(
+              body: Center(
+                child: ArtworkEntrance(child: Icon(Icons.fitness_center)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.fitness_center), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('Plan palettes adapt across Silver, Gold, Spark and Diamond tiers', () {
+    final silver = MemberPlanPalette.forPlan('Silver Plan');
+    final gold = MemberPlanPalette.forPlan('Gold Plan');
+    final spark = MemberPlanPalette.forPlan('Spark Plan');
+    final diamond = MemberPlanPalette.forPlan('Diamond Plan');
+    expect(silver.planName, 'Silver');
+    expect(gold.planName, 'Gold');
+    expect(spark.planName, 'Spark');
+    expect(diamond.planName, 'Diamond');
+    expect(silver.planBadgeGradient, isNot(gold.planBadgeGradient));
+    expect(DashboardCampaigns.hasUniqueCampaignIds, isTrue);
+    expect(DashboardCampaigns.hasUniqueAdvertisers, isTrue);
+    expect(DashboardCampaigns.hasUniquePlacementIds, isTrue);
+    expect(
+      DashboardCampaigns.placements.map((c) => c.id),
+      containsAll([
+        'latina-apple-3d-15',
+        'blueberry-hydration-3d-25',
+        'enjoy-peach-3d-20',
+        'lanchero-ketchup-3d-30',
+        'female-fitness-3d-25',
+        'alienx-emerald-3d-35',
+      ]),
+    );
+    expect(ActivityDemoData.memberId, MemberSample.demo.memberId);
+  });
+
+  testWidgets(
+    'b160 Royal Purple x Cream Master Directive: category KPI graphics, strikethrough prices, Verified Plan & Live sync footer across 320/360/390',
+    (tester) async {
+      for (final size in const [
+        Size(320, 640),
+        Size(360, 780),
+        Size(390, 844),
+      ]) {
+        setPhoneViewport(tester, size);
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'attendance_sneakers_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'dumbbell_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'body_torso_front_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'freeze_ice_cubes_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'shopping_cart_parcels_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  '08_purple_shaker_bottle_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+
+        // Owner 2026-12-21 directive: mint corner leaves are hidden by default.
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'corner_leaves_3d_cutout.png',
+                ),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('unified-footer-dock')),
+          findsOneWidget,
+        );
+        expect(find.text('Verified Plan'), findsOneWidget);
+        expect(
+          find.text(
+            kIsUserEdition
+                ? 'Live member data • Verified pass'
+                : 'Live member data • Live sync not connected',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('₹1,999'), findsOneWidget);
+        expect(find.text('₹1,177'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      addViewportReset(tester);
+    },
+  );
+
+  testWidgets('b175 AI Alert Notification Drawer & Ringer/Vibrate controls', (
+    tester,
+  ) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+
+    const channel = MethodChannel('bad_gym/asset_picker');
+    final mockAlerts = <Map<String, Object?>>[];
+    final mockSettings = <String, Object?>{
+      'alertsEnabled': true,
+      'repeatMode': 'smart',
+      'overrideDndAlarm': false,
+      'ringerMode': 'normal',
+      'notificationPermission': true,
+    };
+    var startupPermCalls = 0;
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case 'getAiAlertSettings':
+              return Map<String, Object?>.from(mockSettings);
+            case 'setAiAlertSettings':
+              final args = call.arguments as Map<Object?, Object?>? ?? const {};
+              if (args['alertsEnabled'] != null) {
+                mockSettings['alertsEnabled'] = args['alertsEnabled'];
+              }
+              if (args['repeatMode'] != null) {
+                mockSettings['repeatMode'] = args['repeatMode'];
+              }
+              if (args['overrideDndAlarm'] != null) {
+                mockSettings['overrideDndAlarm'] = args['overrideDndAlarm'];
+              }
+              return Map<String, Object?>.from(mockSettings);
+            case 'requestRequiredPermissions':
+              startupPermCalls++;
+              return <String, Object?>{'notification': true, 'gallery': true};
+            case 'triggerAiAlert':
+              final args = call.arguments as Map<Object?, Object?>? ?? const {};
+              mockAlerts.insert(0, <String, Object?>{
+                'id': 'mock_${mockAlerts.length + 1}',
+                'type': args['type'] ?? 'apk_ready',
+                'title': args['title'] ?? '',
+                'body': args['body'] ?? '',
+                'timestampMs': 1797800000000,
+                'ringerMode': mockSettings['ringerMode'],
+                'read': false,
+                'overrideUsed': mockSettings['overrideDndAlarm'],
+              });
+              return true;
+            case 'getAiAlerts':
+              return List<Map<String, Object?>>.from(mockAlerts);
+            case 'markAiAlertsRead':
+              for (final a in mockAlerts) {
+                a['read'] = true;
+              }
+              return true;
+            case 'clearAiAlerts':
+              mockAlerts.clear();
+              return true;
+            case 'dismissAiAlerts':
+            case 'consumeOpenAlertsIntent':
+              return false;
+            default:
+              return null;
+          }
+        });
+
+    AiAlertService.instance.resetForTest();
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      AiAlertService.instance.resetForTest();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+    expect(startupPermCalls, 1);
+
+    await tester.tap(
+      find.byKey(const ValueKey('dashboard-notifications-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('notifications-preview-sheet')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('ai-alerts-panel')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ai-mode-ongoing')));
+    await tester.pumpAndSettle();
+    expect(AiAlertService.instance.settings.repeatMode, 'ongoing');
+
+    await tester.tap(find.byKey(const ValueKey('ai-alerts-dnd-switch')));
+    await tester.pumpAndSettle();
+    expect(AiAlertService.instance.settings.overrideDndAlarm, isTrue);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-test-apk-btn')));
+    await tester.tap(find.byKey(const ValueKey('ai-test-apk-btn')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('ai-test-question-btn')),
+    );
+    await tester.tap(find.byKey(const ValueKey('ai-test-question-btn')));
+    await tester.pumpAndSettle();
+
+    expect(AiAlertService.instance.alerts.length, 2);
+    expect(AiAlertService.instance.unreadCount, 2);
+    expect(find.text('APK Build Ready (Test)'), findsOneWidget);
+    expect(find.text('AI Question Waiting (Test)'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-mark-read-btn')));
+    await tester.tap(find.byKey(const ValueKey('ai-mark-read-btn')));
+    await tester.pumpAndSettle();
+    expect(AiAlertService.instance.unreadCount, 0);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'b252 User Member Edition hides Studio developer controls and shows clean Pass dock',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      await tester.pumpWidget(const BadGymApp(userEdition: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('quick-theme-button')), findsNothing);
+      expect(find.byKey(const ValueKey('quick-ai-button')), findsNothing);
+      expect(find.byKey(const ValueKey('quick-voice-button')), findsNothing);
+      expect(find.byKey(const ValueKey('studio-toggle-button')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('user-gate-pass-button')),
+        findsOneWidget,
+      );
+      expect(find.text('Live member data • Verified pass'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('user-gate-pass-button')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

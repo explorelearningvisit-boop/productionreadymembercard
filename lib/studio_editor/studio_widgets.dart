@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+
+import 'studio_models.dart';
+
+/// Zero-overhead User Edition pass-through wrappers replacing the interactive
+/// Owner Studio overlay & visual bounding-box inspector.
+class StudioZoomCanvas extends StatelessWidget {
+  const StudioZoomCanvas({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class DebugBoundsTag extends StatelessWidget {
+  const DebugBoundsTag({
+    super.key,
+    required this.label,
+    required this.child,
+    this.radius,
+    this.borderWidth,
+    this.fontSize,
+    this.isGraphic = false,
+    this.bottomTag = false,
+    this.defaultText,
+    this.color = const Color(0xFFEF4444),
+  });
+
+  final String label;
+  final Widget child;
+  final double? radius;
+  final double? borderWidth;
+  final double? fontSize;
+  final bool isGraphic;
+  final bool bottomTag;
+  final String? defaultText;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class DebugInspectorOverlay extends StatelessWidget {
+  const DebugInspectorOverlay({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+Widget buildStudioBackShapeLayer(StudioShape shape) => const SizedBox.shrink();

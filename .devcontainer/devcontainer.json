@@ -1,0 +1,69 @@
+{
+  "name": "BAD GYM Full-Stack + Flutter Workstation",
+  "build": { "dockerfile": "Dockerfile" },
+  "runArgs": [
+    "--device=/dev/net/tun"
+  ],
+  "capAdd": [
+    "CAP_NET_ADMIN",
+    "CAP_MKNOD",
+    "CAP_NET_RAW"
+  ],
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/tailscale/codespace/tailscale": { "version": "latest" }
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "containerEnv": {
+    "ANDROID_HOME": "/opt/android-sdk",
+    "ANDROID_SDK_ROOT": "/opt/android-sdk",
+    "FLUTTER_HOME": "/opt/flutter",
+    "FLUTTER_VERSION": "3.50.1",
+    "JAVA_HOME": "/usr/lib/jvm/java-17-openjdk-amd64",
+    "PUB_CACHE": "/home/vscode/.pub-cache"
+  },
+  "remoteEnv": {
+    "PATH": "/opt/flutter/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/home/vscode/.npm-global/bin:/home/vscode/.local/bin:${containerEnv:PATH}"
+  },
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "postCreateCommand": "bash scripts/setup-dev-environment.sh",
+  "forwardPorts": [1270, 1274, 1276, 1277, 3000, 4173, 5000, 5173, 8000, 8080, 8765, 9000],
+  "portsAttributes": {
+    "1270": { "label": "AntiGem Web UI", "onAutoForward": "notify" },
+    "1274": { "label": "AntiGem Phone Connect / Bridge", "onAutoForward": "silent" },
+    "3000": { "label": "Web app", "onAutoForward": "notify" },
+    "5173": { "label": "Vite", "onAutoForward": "notify" },
+    "8000": { "label": "API", "onAutoForward": "notify" },
+    "8765": { "label": "BAD GYM Studio AI Bridge", "onAutoForward": "notify" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "santoshkurmi.antigem-vscode-extension",
+        "Dart-Code.dart-code",
+        "Dart-Code.flutter",
+        "GitHub.vscode-pull-request-github",
+        "eamodio.gitlens",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "redhat.vscode-yaml",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "dart.flutterSdkPath": "/opt/flutter",
+        "editor.formatOnSave": true,
+        "files.trimTrailingWhitespace": true,
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}

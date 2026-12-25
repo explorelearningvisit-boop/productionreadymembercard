@@ -1,0 +1,132 @@
+name: bad_gym_member_intelligence
+description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
+publish_to: none
+version: 1.0.5+252
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  fl_chart: ^1.3.1
+  flutter_shaders_ui: ^1.4.0
+  flutter_glass:
+    git:
+      url: https://github.com/muhittincamdali/FlutterGlass.git
+      ref: main
+  flutter_neumorphic_plus: ^3.5.0
+  flutter_svg: ^2.6.0
+  lottie: ^3.5.1
+  flutter_animate: ^4.5.2
+  mesh_gradient: ^1.3.8
+  http: ^1.3.0
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  shaders:
+    - shaders/studio_photo_grade.frag
+  assets:
+    - assets/studio_default_design.json
+    - assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/04_purple_shaker.webp
+    - assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp
+    - assets/material_pack/inbox/PulseVault/06_whey_recovery_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/08_purple_shaker_bottle_cutout.png
+    - assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png
+    - assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png
+    - assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png
+    - assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp
+    - assets/material_pack/inbox/PulseVault/27_dumbbell_promo_graphic.webp
+    - assets/material_pack/inbox/PulseVault/28_protinex_tub.webp
+    - assets/material_pack/inbox/PulseVault/ad_banner_pack_collage.jpg
+    - assets/material_pack/inbox/PulseVault/alienx_emerald_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/amazon_parcel_box_cutout.png
+    - assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png
+    - assets/material_pack/inbox/PulseVault/attendance_sneakers_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/bad_gym_card_01_fresh.png
+    - assets/material_pack/inbox/PulseVault/bad_gym_intelligence_banner_bg.png
+    - assets/material_pack/inbox/PulseVault/beauty_grooming_partner_cutout.png
+    - assets/material_pack/inbox/PulseVault/berry_frozen_treat_cutout.png
+    - assets/material_pack/inbox/PulseVault/blinkit_attend_badge_owner.png
+    - assets/material_pack/inbox/PulseVault/blueberry_hydration_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/body_torso_front_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/brown_eggs_carton_cutout.png
+    - assets/material_pack/inbox/PulseVault/cartoon_denim_character_cutout.jpg
+    - assets/material_pack/inbox/PulseVault/checkin_3d_popout_hero.png
+    - assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png
+    - assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/creatine_black_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/doraemon_face_cutout.jpg
+    - assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png
+    - assets/material_pack/inbox/PulseVault/enjoy_peach_tree_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/exclusive_offers_purple_banner_bg.png
+    - assets/material_pack/inbox/PulseVault/exclusive_offers_purple_shell.jpg
+    - assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/flipkart_tech_bundle_cutout.png
+    - assets/material_pack/inbox/PulseVault/freeze_ice_cubes_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png
+    - assets/material_pack/inbox/PulseVault/freeze_ice_mountain_shell_alt.jpg
+    - assets/material_pack/inbox/PulseVault/grain_jar_farmer_cutout.jpg
+    - assets/material_pack/inbox/PulseVault/gym_athletes_squad_cutout.png
+    - assets/material_pack/inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png
+    - assets/material_pack/inbox/PulseVault/hydration_7up_camel_cutout.png
+    - assets/material_pack/inbox/PulseVault/intelligence_ecg_glass_shell.jpg
+    - assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/latina_apple_parachute_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/legend_membership_campaign.png
+    - assets/material_pack/inbox/PulseVault/litchi_drink_camel_cutout.png
+    - assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png
+    - assets/material_pack/inbox/PulseVault/member_rewards_foreground_art.png
+    - assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png
+    - assets/material_pack/inbox/PulseVault/ownerpack/blueberry_hydration_glass.png
+    - assets/material_pack/inbox/PulseVault/ownerpack/checkin_pill_popout.png
+    - assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png
+    - assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png
+    - assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png
+    - assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png
+    - assets/material_pack/inbox/PulseVault/oziva_fat_loss_cutout_v2.png
+    - assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/payment_due_shaker_banner_shell.png
+    - assets/material_pack/inbox/PulseVault/payment_red_gloss_banner.png
+    - assets/material_pack/inbox/PulseVault/pink_skincare_model_cutout.jpg
+    - assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png
+    - assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png
+    - assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png
+    - assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png
+    - assets/material_pack/inbox/PulseVault/spark_pass_tag_emerald_plate.png
+    - assets/material_pack/inbox/PulseVault/streetwear_girl_cutout.jpg
+    - assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png
+    - assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png
+    - assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner.jpg
+    - assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner_wide.jpg
+    - assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/whey_gold_emerald_banner_shell.png
+    - assets/material_pack/inbox/PulseVault/zomato_healthy_meal_bowl_cutout.png
+    - assets/material_pack/inbox/PulseVault/zomato_healthy_meals_wide.jpg
+    - assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_owner.png
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

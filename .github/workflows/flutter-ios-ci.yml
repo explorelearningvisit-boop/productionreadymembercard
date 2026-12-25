@@ -1,0 +1,33 @@
+name: Flutter iOS CI (unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-no-codesign:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test --reporter expanded
+      - name: Build iOS without code signing
+        run: flutter build ios --release --no-codesign

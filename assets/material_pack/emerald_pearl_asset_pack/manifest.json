@@ -1,0 +1,114 @@
+{
+  "name": "BAD GYM Emerald + Pearl canonical asset pack",
+  "version": "1.0.0",
+  "binaryPolicy": "No duplicate binaries. Reuse canonical PulseVault files directly.",
+  "sourceRoot": "../inbox/PulseVault",
+  "referenceOnly": [
+    "09_member_dashboard_reference.png",
+    "gym_intelligence_top_activity_shell_reference.png"
+  ],
+  "slots": [
+    {
+      "id": "activity-shell",
+      "role": "Top Check-in/Freeze decorative shell",
+      "asset": "../inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png",
+      "fit": "contain"
+    },
+    {
+      "id": "activity-shell-emerald",
+      "role": "Compact Emerald activity shell",
+      "asset": "../inbox/PulseVault/top_emerald_activity_shell.png",
+      "fit": "contain"
+    },
+    {
+      "id": "member-portrait-frame",
+      "role": "Gold portrait plate",
+      "asset": "../inbox/PulseVault/portrait_gold_plate_v2.png",
+      "fit": "contain"
+    },
+    {
+      "id": "member-portrait",
+      "role": "Ashwani member cut-out",
+      "asset": "../inbox/PulseVault/ashwani_hero_cutout.png",
+      "fit": "contain"
+    },
+    {
+      "id": "gold-plan",
+      "role": "Gold plan badge shell",
+      "asset": "../inbox/PulseVault/gold_laurel_badge_shell.png",
+      "fit": "contain"
+    },
+    {
+      "id": "active-status",
+      "role": "Active status shell",
+      "asset": "../inbox/PulseVault/green_active_pill_shell.png",
+      "fit": "contain"
+    },
+    {
+      "id": "pass-tag",
+      "role": "Member pass tag",
+      "asset": "../inbox/PulseVault/spark_emerald_pass_tag_shell.png",
+      "fit": "contain"
+    },
+    {
+      "id": "payment-banner",
+      "role": "Payment Due plus sponsor banner shell",
+      "asset": "../inbox/PulseVault/payment_ruby_shaker_banner_shell.png",
+      "fit": "contain"
+    },
+    {
+      "id": "whey-banner",
+      "role": "Emerald MuscleBlaze banner shell",
+      "asset": "../inbox/PulseVault/whey_gold_emerald_banner_shell.png",
+      "fit": "contain"
+    },
+    {
+      "id": "kpi-attendance",
+      "role": "Attendance glass card",
+      "asset": "../inbox/PulseVault/kpi_whey_glass_card.png",
+      "fit": "contain"
+    },
+    {
+      "id": "kpi-workout",
+      "role": "Workout glass card",
+      "asset": "../inbox/PulseVault/kpi_creatine_glass_card.png",
+      "fit": "contain"
+    },
+    {
+      "id": "kpi-payment",
+      "role": "Payment glass card",
+      "asset": "../inbox/PulseVault/kpi_payment_glass_card.png",
+      "fit": "contain"
+    },
+    {
+      "id": "kpi-body",
+      "role": "Body glass card",
+      "asset": "../inbox/PulseVault/kpi_body_glass_card.png",
+      "fit": "contain"
+    },
+    {
+      "id": "attendance-product",
+      "role": "Whey product cut-out",
+      "asset": "../inbox/PulseVault/mb_whey_leaves_cutout.png",
+      "fit": "contain"
+    },
+    {
+      "id": "workout-product",
+      "role": "Creatine product cut-out",
+      "asset": "../inbox/PulseVault/mb_creatine_dumbbell_cutout.png",
+      "fit": "contain"
+    },
+    {
+      "id": "payment-product",
+      "role": "SBI payment card cut-out",
+      "asset": "../inbox/PulseVault/11_sbi_payment_card_cutout.png",
+      "fit": "contain"
+    },
+    {
+      "id": "body-product",
+      "role": "Fat-loss product cut-out",
+      "asset": "../inbox/PulseVault/oziva_fat_loss_cutout_v2.png",
+      "fit": "contain"
+    }
+  ]
+}
