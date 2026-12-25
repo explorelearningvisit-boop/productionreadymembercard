@@ -685,6 +685,7 @@ class LayoutDebugController extends ChangeNotifier {
     final next = v.clamp(0.10, 0.92);
     if ((_panelOpacity - next).abs() < 0.005) return;
     _panelOpacity = next;
+    savePersisted();
     notifyListeners();
   }
 
@@ -696,6 +697,7 @@ class LayoutDebugController extends ChangeNotifier {
     } else {
       _panelOpacity = 0.34;
     }
+    savePersisted();
     notifyListeners();
   }
 
@@ -2052,6 +2054,49 @@ class LayoutDebugController extends ChangeNotifier {
     return frame;
   }
 
+  /// Inserts a customizable square/rounded Studio Box container. When
+  /// [wrapTargetId] points to a dashboard element (`CheckIn`, `Freeze`, etc.),
+  /// sizes the square cleanly around it and binds it inside as a child so
+  /// moving or styling the container transforms both together.
+  StudioShape createSquareBoxForTarget(String? wrapTargetId) {
+    _recordUndo();
+    final frameId = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
+    final validWrap =
+        wrapTargetId != null &&
+        wrapTargetId != canvasBgId &&
+        wrapTargetId != frameId &&
+        !wrapTargetId.startsWith('Shape:');
+    final measured = validWrap ? _measuredRects[wrapTargetId] : null;
+    final boxRect = measured != null
+        ? measured.inflate(6.0)
+        : const Rect.fromLTWH(90.0, 220.0, 148.0, 148.0);
+    final side = measured != null ? boxRect.width.clamp(48.0, 900.0) : 148.0;
+    final boxH = measured != null ? boxRect.height.clamp(36.0, 900.0) : side;
+    final theme = effectiveDesignTheme;
+    final frame = StudioShape(
+      id: frameId,
+      kind: StudioShapeKind.rect,
+      x: boxRect.left.clamp(4.0, 880.0),
+      y: boxRect.top.clamp(4.0, 1380.0),
+      width: side,
+      height: boxH,
+      fillValue: theme.isDarkPassCard ? 0x33FFFFFF : 0x220EA5E9,
+      strokeValue: theme.accentPrimary,
+      strokeWidth: 1.6,
+      glass: true,
+      text: '',
+    );
+    _shapes.insert(0, frame);
+    _overrides[frameId] = const ElementOverride(zLayer: -1, borderRadius: 16.0);
+    if (validWrap) {
+      _userParents[wrapTargetId] = frameId;
+    }
+    selectElement(frameId, openPanel: true);
+    savePersisted();
+    notifyListeners();
+    return frame;
+  }
+
   void deleteMultiSelection() {
     if (_multiSelected.isEmpty) return;
     _recordUndo();
@@ -2524,7 +2569,21 @@ class LayoutDebugController extends ChangeNotifier {
 
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
-    if (theme.name == 'Neon Leather Cyber' ||
+    if (theme.surfaceStyle == StudioSurfaceStyle.glass &&
+        theme.name.toLowerCase().contains('frosted')) {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = true;
+      _uiPurelyGlass = true;
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = !theme.isDarkPassCard;
+      _uiEmeraldProgressBar = false;
+    } else if (theme.name == 'Neon Leather Cyber' ||
         theme.name == 'Futuristic Ice Glass' ||
         theme.name == 'Cosmic Neon Glass' ||
         theme.name == 'Training Floor Graphite' ||
@@ -2680,9 +2739,19 @@ class LayoutDebugController extends ChangeNotifier {
       'Rail',
       'Workspace',
     ];
+    const mediaResetSlots = <String>{
+      'PassFrame',
+      'TopActionRow',
+      'CheckIn',
+      'Freeze',
+      'Pay+Promo',
+      'Workspace',
+      'Rail',
+    };
     for (final slotId in themeSlotIds) {
       final cur = _overrides[slotId];
       if (cur == null) continue;
+      final clearMedia = !cur.locked && mediaResetSlots.contains(slotId);
       _setOverrideDirect(
         slotId,
         cur.copyWith(
@@ -2692,6 +2761,8 @@ class LayoutDebugController extends ChangeNotifier {
           clearShadowColor: true,
           clearTextColor: true,
           clearFontFamily: true,
+          clearBgImageSource: clearMedia,
+          clearImageSource: clearMedia,
         ),
       );
     }
@@ -3536,7 +3607,62 @@ class LayoutDebugController extends ChangeNotifier {
         id,
         cur.copyWith(
           clipContent: clip,
+          clearClipEdges: true,
           bgInside: clip ? true : cur.bgInside,
+          extraImages: nextLayers,
+        ),
+      );
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Sets independent per-edge clip/overflow (`top`, `right`, `bottom`, `left`)
+  /// across [targets] and paired `:Art` layers so artwork can overflow past
+  /// only selected borders (e.g. Top + Left overflow, Bottom + Right clipped).
+  void setPerEdgeClip(
+    List<String> targets, {
+    bool? top,
+    bool? right,
+    bool? bottom,
+    bool? left,
+  }) {
+    _recordUndo();
+    final expanded = <String>{...targets};
+    for (final id in targets) {
+      if (id.endsWith(':Art')) {
+        expanded.add(id.substring(0, id.length - 4));
+      } else if (const [
+        'Attend',
+        'Workout',
+        'PayKPI',
+        'Body',
+        'CheckIn',
+        'Freeze',
+        'Portrait',
+      ].contains(id)) {
+        expanded.add('$id:Art');
+      }
+    }
+    for (final id in expanded) {
+      final cur = overrideFor(id);
+      final base = cur.clipContent ?? true;
+      final nTop = top ?? cur.clipTop ?? base;
+      final nRight = right ?? cur.clipRight ?? base;
+      final nBottom = bottom ?? cur.clipBottom ?? base;
+      final nLeft = left ?? cur.clipLeft ?? base;
+      final anyOverflow = !nTop || !nRight || !nBottom || !nLeft;
+      final nextLayers = cur.extraImages
+          .map((l) => l.copyWith(clipInside: !anyOverflow))
+          .toList();
+      _setOverrideDirect(
+        id,
+        cur.copyWith(
+          clipContent: !anyOverflow,
+          clipTop: nTop,
+          clipRight: nRight,
+          clipBottom: nBottom,
+          clipLeft: nLeft,
           extraImages: nextLayers,
         ),
       );

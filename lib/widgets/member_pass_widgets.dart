@@ -54,6 +54,18 @@ class GoldMemberPassFrame extends StatelessWidget {
     final activeTheme = dbg.effectiveDesignTheme;
     final isClassicPearl =
         activeTheme.styleKind == PosterStyleKind.emeraldPearl;
+    final glassSurfaceAlpha = (0.14 + dbg.panelOpacity * 0.74).clamp(
+      0.14,
+      0.88,
+    );
+    final isFrostedGlass =
+        activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
+        activeTheme.name.toLowerCase().contains('frosted');
+    final frostBlurSigma = isFrostedGlass
+        ? (6.0 + dbg.panelOpacity * 16.0).clamp(6.0, 22.0)
+        : 12.0;
+    final cardSurfaceTopColor = Color(activeTheme.cardSurfaceTop);
+    final cardSurfaceBotColor = Color(activeTheme.cardSurfaceBottom);
     final bgSrc = dbg.effectiveBgImage('PassFrame');
     final hasBgImg = bgSrc != null && bgSrc.isNotEmpty;
     final bgColor = frameOv.bgColorValue;
@@ -110,6 +122,19 @@ class GoldMemberPassFrame extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
+                  : isFrostedGlass
+                  ? LinearGradient(
+                      colors: [
+                        cardSurfaceTopColor.withValues(
+                          alpha: glassSurfaceAlpha,
+                        ),
+                        cardSurfaceBotColor.withValues(
+                          alpha: (glassSurfaceAlpha * 0.82).clamp(0.10, 0.84),
+                        ),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
                   : dbg.uiAuraPearlMode
                   ? LinearGradient(
                       colors: [
@@ -149,8 +174,10 @@ class GoldMemberPassFrame extends StatelessWidget {
                     ? Color(frameOv.borderColorValue!)
                     : activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon
                     ? Colors.white.withValues(alpha: 0.48)
-                    : dbg.uiAuraPearlMode && frameOv.borderColorValue == null
-                    ? Colors.white.withValues(alpha: 0.72)
+                    : (isFrostedGlass ||
+                          (dbg.uiAuraPearlMode &&
+                              frameOv.borderColorValue == null))
+                    ? Color(activeTheme.cardBorder).withValues(alpha: 0.78)
                     : cardRim,
                 width: frameBorderW,
               ),
@@ -196,7 +223,10 @@ class GoldMemberPassFrame extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(frameRadius),
                     child: BackdropFilter(
-                      filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      filter: ui.ImageFilter.blur(
+                        sigmaX: frostBlurSigma,
+                        sigmaY: frostBlurSigma,
+                      ),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -613,8 +643,28 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final activeTheme = dbg.effectiveDesignTheme;
         final isNeonRibbon =
             activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon;
+        final isFrostedGlass =
+            activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
+            activeTheme.name.toLowerCase().contains('frosted');
+        final isTrainingGraphite =
+            activeTheme.name == 'Training Floor Graphite';
+        final useLegacyPillTexture =
+            activeTheme.styleKind == PosterStyleKind.emeraldPearl ||
+            activeTheme.styleKind == PosterStyleKind.pastelClay ||
+            activeTheme.styleKind == PosterStyleKind.royalPurple ||
+            activeTheme.styleKind == PosterStyleKind.purelyClean ||
+            activeTheme.styleKind == PosterStyleKind.blinkitEmerald;
+        final frostSigma = isFrostedGlass
+            ? (5.0 + dbg.panelOpacity * 14.0).clamp(5.0, 19.0)
+            : 0.0;
+        final frostPillAlpha = (0.18 + dbg.panelOpacity * 0.68).clamp(
+          0.16,
+          0.86,
+        );
         final isGlassFamily =
             isNeonRibbon ||
+            isFrostedGlass ||
+            activeTheme.surfaceStyle == StudioSurfaceStyle.glass ||
             activeTheme.styleKind == PosterStyleKind.neumorphIce ||
             activeTheme.styleKind == PosterStyleKind.cosmicNeonGlass ||
             activeTheme.styleKind == PosterStyleKind.pearlAuroraWave;
@@ -667,7 +717,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
           return LinearGradient(
             colors: [
               for (final c in defaultColors)
-                Color(c).withValues(alpha: Color(c).a * strength),
+                Color(c).withValues(
+                  alpha: isFrostedGlass
+                      ? (frostPillAlpha * strength).clamp(0.14, 0.90)
+                      : Color(c).a * strength,
+                ),
             ],
             begin: begin,
             end: end,
@@ -710,10 +764,15 @@ class SplitTopActionRowStrip extends StatelessWidget {
 
         final checkInArtOv = dbg.overrideFor('CheckIn:Art');
         final freezeArtOv = dbg.overrideFor('Freeze:Art');
-        final checkInDefaultArt = (!isUrgentAlert && !isNeonRibbon)
+        final hideDefaultPillCutouts =
+            isUrgentAlert ||
+            isNeonRibbon ||
+            isFrostedGlass ||
+            isTrainingGraphite;
+        final checkInDefaultArt = !hideDefaultPillCutouts
             ? 'assets/material_pack/inbox/PulseVault/08_purple_shaker_bottle_cutout.png'
             : '';
-        final freezeDefaultArt = (!isUrgentAlert && !isNeonRibbon)
+        final freezeDefaultArt = !hideDefaultPillCutouts
             ? 'assets/material_pack/inbox/PulseVault/freeze_ice_cubes_3d_cutout.png'
             : '';
         final hasCheckInCustomArt =
@@ -897,8 +956,22 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       ? Clip.antiAlias
                                       : Clip.none,
                                   children: [
+                                    if (isFrostedGlass)
+                                      Positioned.fill(
+                                        child: ClipRRect(
+                                          borderRadius: radius,
+                                          child: BackdropFilter(
+                                            filter: ui.ImageFilter.blur(
+                                              sigmaX: frostSigma,
+                                              sigmaY: frostSigma,
+                                            ),
+                                            child: const SizedBox.expand(),
+                                          ),
+                                        ),
+                                      ),
                                     if (checkInCustomImg == null &&
-                                        checkInGradient != null) ...[
+                                        checkInGradient != null &&
+                                        useLegacyPillTexture) ...[
                                       Positioned.fill(
                                         child: IgnorePointer(
                                           child: ClipRRect(
@@ -1071,6 +1144,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           ? 0.64
                                                           : 0.46))
                                                   .clamp(22.0, 34.0)
+                                            : (!isUrgentAlert &&
+                                                  !showSharedShell &&
+                                                  !isNeonRibbon)
+                                            ? (compact ? 22.0 : 25.0)
                                             : (compact ? 6 : 8),
                                         compact ? 2.5 : 3.0,
                                       ),
@@ -1689,8 +1766,22 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       ? Clip.antiAlias
                                       : Clip.none,
                                   children: [
+                                    if (isFrostedGlass)
+                                      Positioned.fill(
+                                        child: ClipRRect(
+                                          borderRadius: radius,
+                                          child: BackdropFilter(
+                                            filter: ui.ImageFilter.blur(
+                                              sigmaX: frostSigma,
+                                              sigmaY: frostSigma,
+                                            ),
+                                            child: const SizedBox.expand(),
+                                          ),
+                                        ),
+                                      ),
                                     if (freezeCustomImg == null &&
-                                        freezeGradient != null) ...[
+                                        freezeGradient != null &&
+                                        useLegacyPillTexture) ...[
                                       Positioned.fill(
                                         child: IgnorePointer(
                                           child: ClipRRect(
@@ -4475,6 +4566,13 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         // stretch ho raha tha. Ab cover (crop, kabhi distort nahi),
         // aur studio ka BG/Front image pehle jeetta hai.
         final activeTheme = dbg.effectiveDesignTheme;
+        final isFrostedGlass =
+            activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
+            activeTheme.name.toLowerCase().contains('frosted');
+        final frostBannerAlpha = (0.22 + dbg.panelOpacity * 0.68).clamp(
+          0.18,
+          0.90,
+        );
         final payOv = dbg.overrideFor('Pay+Promo');
         final hasPayThemeColor =
             payOv.bgColorValue != null || payOv.bgGradientValue != null;
@@ -4534,6 +4632,22 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                               payOv.bgGradientValue ??
                                   payOv.bgColorValue ??
                                   activeTheme.accentBadge,
+                            ),
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
+                      : isFrostedGlass
+                      ? LinearGradient(
+                          colors: [
+                            Color(
+                              activeTheme.accentPrimary,
+                            ).withValues(alpha: frostBannerAlpha),
+                            Color(activeTheme.accentSecondary).withValues(
+                              alpha: (frostBannerAlpha * 0.85).clamp(
+                                0.16,
+                                0.88,
+                              ),
                             ),
                           ],
                           begin: Alignment.centerLeft,
@@ -4640,6 +4754,25 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                 ),
                 child: Stack(
                   children: [
+                    if (isFrostedGlass)
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: radius,
+                          child: BackdropFilter(
+                            filter: ui.ImageFilter.blur(
+                              sigmaX: (5.0 + dbg.panelOpacity * 15.0).clamp(
+                                5.0,
+                                20.0,
+                              ),
+                              sigmaY: (5.0 + dbg.panelOpacity * 15.0).clamp(
+                                5.0,
+                                20.0,
+                              ),
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ),
                     if (hasStudioPayImg)
                       Positioned.fill(
                         child: IgnorePointer(
@@ -5555,6 +5688,13 @@ class MembershipProgressCard extends StatelessWidget {
     final activeTheme = dbg.effectiveDesignTheme;
     final isClassicPearl =
         activeTheme.styleKind == PosterStyleKind.emeraldPearl;
+    final isFrostedGlass =
+        activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
+        activeTheme.name.toLowerCase().contains('frosted');
+    final frostProgAlpha = (0.18 + dbg.panelOpacity * 0.72).clamp(0.16, 0.88);
+    final frostProgSigma = isFrostedGlass
+        ? (5.0 + dbg.panelOpacity * 15.0).clamp(5.0, 20.0)
+        : 7.0;
     final progOv = dbg.overrideFor('Progress');
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final pct = (member.membershipProgress * 100).round();
@@ -5585,7 +5725,10 @@ class MembershipProgressCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radiusVal),
         child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+          filter: ui.ImageFilter.blur(
+            sigmaX: frostProgSigma,
+            sigmaY: frostProgSigma,
+          ),
           child: Container(
             key: const ValueKey('membership-progress'),
             padding: EdgeInsets.symmetric(
@@ -5595,8 +5738,14 @@ class MembershipProgressCard extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  progTopColor.withValues(alpha: 0.80),
-                  progBotColor.withValues(alpha: 0.72),
+                  progTopColor.withValues(
+                    alpha: isFrostedGlass ? frostProgAlpha : 0.80,
+                  ),
+                  progBotColor.withValues(
+                    alpha: isFrostedGlass
+                        ? (frostProgAlpha * 0.84).clamp(0.14, 0.85)
+                        : 0.72,
+                  ),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,

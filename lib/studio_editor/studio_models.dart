@@ -387,6 +387,9 @@ class ElementOverride {
     this.letterSpacingDelta = 0.0,
     this.textGlow = false,
     this.textUpper = false,
+    this.textUnderline = false,
+    this.underlineThickness = 2.0,
+    this.underlineColorValue,
     this.borderColorValue,
     this.bgColorValue,
     this.bgGradientValue,
@@ -414,6 +417,10 @@ class ElementOverride {
     this.hidden = false,
     this.locked = false,
     this.clipContent,
+    this.clipTop,
+    this.clipRight,
+    this.clipBottom,
+    this.clipLeft,
     this.zLayer = 0,
     this.imageSource,
     this.bgImageSource,
@@ -537,6 +544,9 @@ class ElementOverride {
   final double letterSpacingDelta;
   final bool textGlow;
   final bool textUpper;
+  final bool textUnderline;
+  final double underlineThickness;
+  final int? underlineColorValue;
   final int? borderColorValue;
   final int? bgColorValue;
 
@@ -576,7 +586,31 @@ class ElementOverride {
   final bool locked;
   final bool?
   clipContent; // null = default, true = clip inside box, false = Clip.none
+  /// Independent 4-edge clip/overflow controls (null inherits [clipContent]).
+  /// Set `false` on specific edges (e.g., Top/Left) while keeping Bottom/Right `true`
+  /// to let artwork break only out of the chosen borders.
+  final bool? clipTop;
+  final bool? clipRight;
+  final bool? clipBottom;
+  final bool? clipLeft;
   final int zLayer; // -1 = behind, 0 = normal, 1 = front
+
+  bool get hasPerEdgeClip =>
+      clipTop != null ||
+      clipRight != null ||
+      clipBottom != null ||
+      clipLeft != null;
+
+  bool effectiveEdgeClip(bool fallback, String edge) {
+    return switch (edge) {
+      'top' => clipTop ?? clipContent ?? fallback,
+      'right' => clipRight ?? clipContent ?? fallback,
+      'bottom' => clipBottom ?? clipContent ?? fallback,
+      'left' => clipLeft ?? clipContent ?? fallback,
+      _ => clipContent ?? fallback,
+    };
+  }
+
   final String? imageSource; // asset path, file path, or '' (removed)
   final String? bgImageSource; // background graphic inside container
 
@@ -742,6 +776,9 @@ class ElementOverride {
       letterSpacingDelta == 0.0 &&
       !textGlow &&
       !textUpper &&
+      !textUnderline &&
+      (underlineThickness - 2.0).abs() < 0.01 &&
+      underlineColorValue == null &&
       borderColorValue == null &&
       bgColorValue == null &&
       bgGradientValue == null &&
@@ -769,6 +806,10 @@ class ElementOverride {
       !hidden &&
       !locked &&
       clipContent == null &&
+      clipTop == null &&
+      clipRight == null &&
+      clipBottom == null &&
+      clipLeft == null &&
       zLayer == 0 &&
       imageSource == null &&
       bgImageSource == null &&
@@ -886,6 +927,10 @@ class ElementOverride {
     letterSpacingDelta: source.letterSpacingDelta,
     textGlow: source.textGlow,
     textUpper: source.textUpper,
+    textUnderline: source.textUnderline,
+    underlineThickness: source.underlineThickness,
+    underlineColorValue: source.underlineColorValue,
+    clearUnderlineColor: source.underlineColorValue == null,
     borderColorValue: source.borderColorValue,
     clearBorderColor: source.borderColorValue == null,
     bgColorValue: source.bgColorValue,
@@ -993,6 +1038,10 @@ class ElementOverride {
     double? letterSpacingDelta,
     bool? textGlow,
     bool? textUpper,
+    bool? textUnderline,
+    double? underlineThickness,
+    int? underlineColorValue,
+    bool clearUnderlineColor = false,
     int? borderColorValue,
     bool clearBorderColor = false,
     int? bgColorValue,
@@ -1029,6 +1078,11 @@ class ElementOverride {
     bool? locked,
     bool? clipContent,
     bool clearClipContent = false,
+    bool? clipTop,
+    bool? clipRight,
+    bool? clipBottom,
+    bool? clipLeft,
+    bool clearClipEdges = false,
     int? zLayer,
     String? imageSource,
     bool clearImageSource = false,
@@ -1152,6 +1206,11 @@ class ElementOverride {
       letterSpacingDelta: letterSpacingDelta ?? this.letterSpacingDelta,
       textGlow: textGlow ?? this.textGlow,
       textUpper: textUpper ?? this.textUpper,
+      textUnderline: textUnderline ?? this.textUnderline,
+      underlineThickness: underlineThickness ?? this.underlineThickness,
+      underlineColorValue: clearUnderlineColor
+          ? null
+          : (underlineColorValue ?? this.underlineColorValue),
       borderColorValue: clearBorderColor
           ? null
           : (borderColorValue ?? this.borderColorValue),
@@ -1189,6 +1248,10 @@ class ElementOverride {
       hidden: hidden ?? this.hidden,
       locked: locked ?? this.locked,
       clipContent: clearClipContent ? null : (clipContent ?? this.clipContent),
+      clipTop: clearClipEdges ? null : (clipTop ?? this.clipTop),
+      clipRight: clearClipEdges ? null : (clipRight ?? this.clipRight),
+      clipBottom: clearClipEdges ? null : (clipBottom ?? this.clipBottom),
+      clipLeft: clearClipEdges ? null : (clipLeft ?? this.clipLeft),
       zLayer: zLayer ?? this.zLayer,
       imageSource: clearImageSource ? null : (imageSource ?? this.imageSource),
       bgImageSource: clearBgImageSource
@@ -1310,6 +1373,10 @@ class ElementOverride {
       'letterSpacingDelta': double.parse(letterSpacingDelta.toStringAsFixed(1)),
     if (textGlow) 'textGlow': true,
     if (textUpper) 'textUpper': true,
+    if (textUnderline) 'textUnderline': true,
+    if ((underlineThickness - 2.0).abs() > 0.01)
+      'underlineThickness': double.parse(underlineThickness.toStringAsFixed(1)),
+    if (underlineColorValue != null) 'underlineColorValue': underlineColorValue,
     if (borderColorValue != null) 'borderColorValue': borderColorValue,
     if (bgColorValue != null) 'bgColorValue': bgColorValue,
     if (bgGradientValue != null) 'bgGradientValue': bgGradientValue,
@@ -1346,6 +1413,10 @@ class ElementOverride {
     if (hidden) 'hidden': true,
     if (locked) 'locked': true,
     if (clipContent != null) 'clipContent': clipContent,
+    if (clipTop != null) 'clipTop': clipTop,
+    if (clipRight != null) 'clipRight': clipRight,
+    if (clipBottom != null) 'clipBottom': clipBottom,
+    if (clipLeft != null) 'clipLeft': clipLeft,
     if (zLayer != 0) 'zLayer': zLayer,
     if (imageSource != null) 'imageSource': imageSource,
     if (bgImageSource != null) 'bgImageSource': bgImageSource,
@@ -1494,6 +1565,13 @@ class ElementOverride {
           (json['letterSpacingDelta'] as num?)?.toDouble() ?? 0.0,
       textGlow: json['textGlow'] == true,
       textUpper: json['textUpper'] == true,
+      textUnderline: json['textUnderline'] == true,
+      underlineThickness:
+          ((json['underlineThickness'] as num?)?.toDouble() ?? 2.0).clamp(
+            0.5,
+            8.0,
+          ),
+      underlineColorValue: json['underlineColorValue'] as int?,
       borderColorValue: json['borderColorValue'] as int?,
       bgColorValue: json['bgColorValue'] as int?,
       bgGradientValue: json['bgGradientValue'] as int?,
@@ -1540,6 +1618,10 @@ class ElementOverride {
       hidden: (json['hidden'] as bool?) ?? false,
       locked: (json['locked'] as bool?) ?? false,
       clipContent: json['clipContent'] as bool?,
+      clipTop: json['clipTop'] as bool?,
+      clipRight: json['clipRight'] as bool?,
+      clipBottom: json['clipBottom'] as bool?,
+      clipLeft: json['clipLeft'] as bool?,
       zLayer: (json['zLayer'] as int?) ?? 0,
       imageSource: json['imageSource'] as String?,
       bgImageSource: json['bgImageSource'] as String?,
@@ -4574,6 +4656,123 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     glossSheenIntensity: 0.40,
     fontFamily: 'PlusJakartaSans',
     radiusDelta: 1.0,
+  ),
+  StudioDesignTheme(
+    name: 'Frosted Crystal Obsidian',
+    subtitle:
+        'Full-dashboard optical frost glass · Translucent plates · Vivid ambient depth',
+    styleKind: PosterStyleKind.cosmicNeonGlass,
+    tokenSetName: 'Cosmic Neon Glass',
+    canvasTop: 0xFF0A1228,
+    canvasBottom: 0xFF171033,
+    accentPrimary: 0xFF38BDF8,
+    accentSecondary: 0xFFA855F7,
+    accentBadge: 0xFF22C55E,
+    cardSurfaceTop: 0x661E3A5F,
+    cardSurfaceBottom: 0x52172554,
+    cardBorder: 0x9EBAE6FD,
+    topLeftPillColors: [0x660284C7, 0x771D4ED8],
+    topRightPillColors: [0x666D28D9, 0x660369A1],
+    topRightPillDarkText: false,
+    kpiColors: [0x66271645, 0x660E2A4D, 0x66133554, 0x660A362C],
+    pedestalColor: 0xFF38BDF8,
+    railTop: 0x88101E38,
+    railBottom: 0x991E1B4B,
+    railPillTop: 0xFF38BDF8,
+    railPillBottom: 0xFF6366F1,
+    railText: 0xFFE0F2FE,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xA8111D38,
+    workspaceBorder: 0x88BAE6FD,
+    isDarkPassCard: true,
+    isDarkKpiCard: true,
+    useNeumorph: true,
+    useSCurve: true,
+    surfaceStyle: StudioSurfaceStyle.glass,
+    borderStyle: StudioBorderStyle.glassRim,
+    textEffectMode: StudioTextEffectMode.flat,
+    rimGlowIntensity: 0.92,
+    glossSheenIntensity: 0.72,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
+    name: 'Icy Smoke Frosted Glass',
+    subtitle:
+        'Smoked frost glass panels · Specular hairline rim · Clean sapphire bokeh',
+    styleKind: PosterStyleKind.cosmicNeonGlass,
+    tokenSetName: 'Cosmic Neon Glass',
+    canvasTop: 0xFF0E1726,
+    canvasBottom: 0xFF1A2238,
+    accentPrimary: 0xFF7DD3FC,
+    accentSecondary: 0xFF34D399,
+    accentBadge: 0xFF0EA5E9,
+    cardSurfaceTop: 0x73334155,
+    cardSurfaceBottom: 0x5E1E293B,
+    cardBorder: 0xA6E2E8F0,
+    topLeftPillColors: [0x6B0F766E, 0x6B0369A1],
+    topRightPillColors: [0x6B1E40AF, 0x6B334155],
+    topRightPillDarkText: false,
+    kpiColors: [0x6E2A3447, 0x6E1B3A4B, 0x6E1E3A5F, 0x6E173B34],
+    pedestalColor: 0xFF7DD3FC,
+    railTop: 0x991E293B,
+    railBottom: 0xAA0F172A,
+    railPillTop: 0xFF38BDF8,
+    railPillBottom: 0xFF10B981,
+    railText: 0xFFF1F5F9,
+    railActiveText: 0xFF0F172A,
+    workspaceSurface: 0xB81E293B,
+    workspaceBorder: 0x80CBD5E1,
+    isDarkPassCard: true,
+    isDarkKpiCard: true,
+    useNeumorph: true,
+    useSCurve: true,
+    surfaceStyle: StudioSurfaceStyle.glass,
+    borderStyle: StudioBorderStyle.glassRim,
+    textEffectMode: StudioTextEffectMode.flat,
+    rimGlowIntensity: 0.78,
+    glossSheenIntensity: 0.68,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
+    name: 'Aurora Tinted Frost',
+    subtitle:
+        'Luminous frosted pearl glass · Sky/Lavender mesh · High-contrast ink',
+    styleKind: PosterStyleKind.neumorphIce,
+    tokenSetName: 'Neumorph Ice Blue',
+    canvasTop: 0xFFD2E8FF,
+    canvasBottom: 0xFFE9DEFF,
+    accentPrimary: 0xFF2563EB,
+    accentSecondary: 0xFF7C3AED,
+    accentBadge: 0xFF059669,
+    cardSurfaceTop: 0xADFFFFFF,
+    cardSurfaceBottom: 0x88EBF4FF,
+    cardBorder: 0xEBFFFFFF,
+    topLeftPillColors: [0xD94F46E5, 0xD90284C7],
+    topRightPillColors: [0xCCFFFFFF, 0xCCE0F2FE],
+    topRightPillDarkText: true,
+    kpiColors: [0xB8FFFFFF, 0xB8EFF6FF, 0xB8F5F3FF, 0xB8ECFDF5],
+    pedestalColor: 0xFF2563EB,
+    railTop: 0xCCE0E7FF,
+    railBottom: 0xCCF3E8FF,
+    railPillTop: 0xFF2563EB,
+    railPillBottom: 0xFF7C3AED,
+    railText: 0xFF1E293B,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xB8FFFFFF,
+    workspaceBorder: 0xE6FFFFFF,
+    isDarkPassCard: false,
+    isDarkKpiCard: false,
+    useNeumorph: true,
+    useSCurve: true,
+    surfaceStyle: StudioSurfaceStyle.glass,
+    borderStyle: StudioBorderStyle.glassRim,
+    textEffectMode: StudioTextEffectMode.flat,
+    rimGlowIntensity: 0.85,
+    glossSheenIntensity: 0.78,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 3.0,
   ),
 ];
 

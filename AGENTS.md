@@ -48,9 +48,10 @@ GitHub docs are durable project memory. Every AI tool (Codex, Claude, Gemini, An
 3. **Tier 3 (Deep archive — fallback ONLY if Tier 1 + Tier 2 miss a specific historical detail)**: `docs/IMPLEMENTATION_PROGRESS.md` (132 KB), `docs/CHAT_HANDOFF.md`, `AI_HANDOFF.md`, and pre-2026-12-24 visual specs.
 4. **Update & extract as you go**: Append meaningful requests, edits, test/CI results, and honest device states with `python3 tool/ai_worklog.py ...`, and distill any newly discovered permanent rule/root-cause into `docs/AI_DISTILLED_KNOWLEDGE.md`. Never claim conversational memory is permanent.
 
-## Zero-token Termux CI watch & storage hygiene
+## Zero-token Termux CI watch, Codespace quota & storage hygiene
 - Never waste AI turns/tokens running interactive `gh run watch` loops. Always use `bash tool/ci_watch_and_stage.sh <run_id>` so pure Termux/Bash polls quietly every 25s, extracts test/analyze summaries, verifies `latest-qa` SHA-256, runs `tool/clean_install_apk.sh`, updates `docs/AI_WORK_LOG.md`, and exits once to wake the agent.
 - Never run heavy Android ARM64 Gradle release builds locally on phone storage; use GitHub Actions (`android-build.yml`) and keep local runs to targeted `flutter analyze` / `flutter test`.
+- **Codespaces Quota Discipline (~30 hrs/month)**: Plan first, use GitHub Codespaces ONLY in short ~5-minute bursts when cloud execution/UI inspection is truly needed, and **STOP the Codespace immediately (`Stop codespace` on `https://github.com/codespaces`)** when done — never leave an `Active` Codespace running idle.
 
 ## Native motion and performance skills
 - Read .agents/skills/flutter-motion-engineering/SKILL.md for Flutter gesture protocols, perspective depth, motion lifecycle, reduced-motion handling and widget-test contracts.

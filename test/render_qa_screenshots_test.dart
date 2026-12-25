@@ -114,9 +114,13 @@ void main() {
           RepaintBoundary(key: captureKey, child: const BadGymApp()),
         );
         await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 60));
+          await Future<void>.delayed(const Duration(milliseconds: 160));
         });
-        await tester.pump(const Duration(milliseconds: 140));
+        await tester.pump(const Duration(milliseconds: 160));
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+        });
+        await tester.pump(const Duration(milliseconds: 120));
         if (spec.collapse) {
           final btn = find.byIcon(Icons.keyboard_arrow_up_rounded);
           if (btn.evaluate().isNotEmpty) {
@@ -134,6 +138,37 @@ void main() {
             );
           });
         }
+      }
+
+      // Also capture Frosted Crystal Obsidian (with collapsed & expanded modes) for pixel inspection.
+      if (ctrl.enabled) ctrl.toggleEnabled();
+      final frost = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Frosted Crystal Obsidian',
+      );
+      ctrl.applyDesignTheme(frost);
+      ctrl.setPanelOpacity(0.36);
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(
+        RepaintBoundary(key: captureKey, child: const BadGymApp()),
+      );
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 160));
+      });
+      await tester.pump(const Duration(milliseconds: 160));
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+      if (shouldWrite) {
+        await tester.runAsync(() async {
+          await _captureBoundaryPng(
+            tester,
+            captureKey,
+            'build/qa_screenshots/frosted_glass_360x780.png',
+          );
+        });
       }
 
       ctrl.resetAll();

@@ -10,10 +10,12 @@ When travelling on limited mobile data (2 GB/day), run ALL heavy Flutter/Android
 - **Flutter + Android Toolchain**: Ubuntu 24.04, Flutter `3.50.1`, OpenJDK 17, Android SDK API 36, Build Tools 36.0.0, `adb` (`platform-tools`).
 - **Private Device Bridge**: **Tailscale** (`ghcr.io/tailscale/codespace/tailscale`) + BAD GYM Studio Bridge (`tool/studio_bridge_server.py`, port `8765`).
 
-## Launch in Cloud (No Laptop Needed)
+## Launch in Cloud (No Laptop Needed — Strict Quota Discipline!)
+
+> **CRITICAL (~30 hrs/month Free Quota)**: GitHub Codespaces free tier gives ~30 core-hours/month (on a 4-core machine that burns ~1 hr per 15–30 min!). Always plan edits offline/in Termux first, launch Codespaces ONLY in short **5-minute bursts**, and **STOP (`Stop codespace`) IMMEDIATELY** as soon as the cloud verification/debug burst finishes so quota lasts 10–12+ sessions/month.
 
 1. Open [grok/purple-neon-member-dashboard](https://github.com/explorelearningvisit-boop/productionreadymembercard/tree/grok/purple-neon-member-dashboard) in Chrome (`Desktop site`).
-2. Tap **Code → Codespaces → Create codespace on grok/purple-neon-member-dashboard** (4-core).
+2. Tap **Code → Codespaces → Create codespace** (or resume existing) on `grok/purple-neon-member-dashboard`.
 3. Once the container finishes `scripts/setup-dev-environment.sh`, run:
    ```bash
    bash scripts/start-cloud-studio.sh

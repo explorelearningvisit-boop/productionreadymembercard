@@ -399,8 +399,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               widget.label != 'PassFrame' &&
               widget.label != 'Workspace');
       final effectiveInnerClip = ov.clipContent ?? defaultClip;
+      final usePerEdgeClip = ov.hasPerEdgeClip;
+      final containerClip = usePerEdgeClip
+          ? Clip.none
+          : (effectiveInnerClip ? Clip.antiAlias : Clip.none);
       out = Container(
-        clipBehavior: effectiveInnerClip ? Clip.antiAlias : Clip.none,
+        clipBehavior: containerClip,
         decoration: BoxDecoration(
           // Owner b68: the tint/gradient is NO LONGER painted here —
           // most components carry their own opaque decoration, so a
@@ -450,7 +454,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: (hasBgImg || hasFrontImg || hasExtraLayers)
             ? Stack(
                 fit: StackFit.passthrough,
-                clipBehavior: effectiveInnerClip ? Clip.antiAlias : Clip.none,
+                clipBehavior: containerClip,
                 children: [
                   if (hasBgImg) ctrl.buildBgLayer(widget.label, radius: r),
                   if (hasFrontImg)
@@ -472,9 +476,38 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               )
             : out,
       );
+    } else if (ov.hasPerEdgeClip) {
+      out = ClipRect(
+        clipper: _PerEdgeClipper(
+          clipTop: ov.effectiveEdgeClip(true, 'top'),
+          clipRight: ov.effectiveEdgeClip(true, 'right'),
+          clipBottom: ov.effectiveEdgeClip(true, 'bottom'),
+          clipLeft: ov.effectiveEdgeClip(true, 'left'),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: out,
+      );
     } else if (ov.clipContent == true) {
       out = ClipRRect(
         borderRadius: BorderRadius.circular(widget.radius ?? 0.0),
+        child: out,
+      );
+    }
+    if (ov.hasPerEdgeClip &&
+        (hasBgImg ||
+            hasFrontImg ||
+            hasExtraLayers ||
+            ov.borderColorValue != null ||
+            ov.borderRadius != null ||
+            ov.borderWidth != null)) {
+      out = ClipRect(
+        clipper: _PerEdgeClipper(
+          clipTop: ov.effectiveEdgeClip(true, 'top'),
+          clipRight: ov.effectiveEdgeClip(true, 'right'),
+          clipBottom: ov.effectiveEdgeClip(true, 'bottom'),
+          clipLeft: ov.effectiveEdgeClip(true, 'left'),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: out,
       );
     }
@@ -1005,6 +1038,44 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             ).createShader(Rect.fromLTWH(0, 0, bounds.width, bounds.height)),
             child: content,
           );
+        }
+        if (ov.textUnderline) {
+          final lineClr = Color(
+            ov.underlineColorValue ??
+                ov.textColorValue ??
+                ctrl.effectiveDesignTheme.accentPrimary,
+          );
+          if (ctrl.targetKindFor(widget.label) == 'text') {
+            content = DefaultTextStyle.merge(
+              style: TextStyle(
+                decoration: TextDecoration.underline,
+                decorationColor: lineClr,
+                decorationThickness: ov.underlineThickness,
+              ),
+              child: content,
+            );
+          } else {
+            content = Stack(
+              fit: StackFit.passthrough,
+              children: [
+                content,
+                Positioned(
+                  left: 10,
+                  right: 10,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Container(
+                      height: ov.underlineThickness,
+                      decoration: BoxDecoration(
+                        color: lineClr,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
         }
         if (ov.textBgColorValue != null || ov.textGlow) {
           content = Container(
@@ -1757,6 +1828,38 @@ class _HeightClipRender extends RenderProxyBox {
 /// child lays out naturally; the box reports the cropped size and
 /// paints the child shifted by (-left, -top) inside a clip. All-zero
 /// crops never instantiate this widget.
+class _PerEdgeClipper extends CustomClipper<Rect> {
+  const _PerEdgeClipper({
+    required this.clipTop,
+    required this.clipRight,
+    required this.clipBottom,
+    required this.clipLeft,
+  });
+
+  final bool clipTop;
+  final bool clipRight;
+  final bool clipBottom;
+  final bool clipLeft;
+
+  @override
+  Rect getClip(Size size) {
+    const bleed = 4000.0;
+    return Rect.fromLTRB(
+      clipLeft ? 0.0 : -bleed,
+      clipTop ? 0.0 : -bleed,
+      size.width + (clipRight ? 0.0 : bleed),
+      size.height + (clipBottom ? 0.0 : bleed),
+    );
+  }
+
+  @override
+  bool shouldReclip(covariant _PerEdgeClipper old) =>
+      old.clipTop != clipTop ||
+      old.clipRight != clipRight ||
+      old.clipBottom != clipBottom ||
+      old.clipLeft != clipLeft;
+}
+
 class _CropBox extends StatelessWidget {
   const _CropBox({
     required this.top,
@@ -3685,6 +3788,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                             label: 'Shapes',
                             active: ctrl.shapesPanelOpen,
                             onTap: ctrl.toggleShapesPanel,
+                          ),
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            key: const ValueKey('toolbar-square-box-btn'),
+                            label: '+Box',
+                            active: false,
+                            onTap: () =>
+                                ctrl.createSquareBoxForTarget(ctrl.selectedId),
                           ),
                           const SizedBox(width: 3),
                           _MiniPill(
@@ -8502,6 +8613,37 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               ctrl.setSyncedClipContent([selected], false),
                         ),
                         const SizedBox(width: 4),
+                        for (final edge in const [
+                          ('T', 'top'),
+                          ('R', 'right'),
+                          ('B', 'bottom'),
+                          ('L', 'left'),
+                        ]) ...[
+                          _TabChip(
+                            key: ValueKey('edge-clip-${edge.$2}'),
+                            label:
+                                '${edge.$1}${ctrl.overrideFor(selected).effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
+                            active: !ctrl
+                                .overrideFor(selected)
+                                .effectiveEdgeClip(true, edge.$2),
+                            onTap: () {
+                              final ovCur = ctrl.overrideFor(selected);
+                              final cur = ovCur.effectiveEdgeClip(
+                                true,
+                                edge.$2,
+                              );
+                              ctrl.setPerEdgeClip(
+                                [selected],
+                                top: edge.$2 == 'top' ? !cur : null,
+                                right: edge.$2 == 'right' ? !cur : null,
+                                bottom: edge.$2 == 'bottom' ? !cur : null,
+                                left: edge.$2 == 'left' ? !cur : null,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 3),
+                        ],
+                        const SizedBox(width: 4),
                         _ActionChip(
                           key: const ValueKey('assets-trace-ref-btn'),
                           label: 'Trace Ref',
@@ -11069,6 +11211,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       ),
                       const SizedBox(width: 4),
                       _ActionChip(
+                        key: const ValueKey('quick-add-box-btn'),
+                        label: '+Box',
+                        color: const Color(0xFF8B5CF6),
+                        onTap: () => ctrl.createSquareBoxForTarget(selectedId),
+                      ),
+                      const SizedBox(width: 4),
+                      _ActionChip(
                         label: 'W-',
                         color: const Color(0xFF38BDF8),
                         onTap: () => ctrl.updateElement(
@@ -11740,6 +11889,21 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         ctrl.updateElement(
                           t,
                           cur.copyWith(textGlow: !cur.textGlow),
+                        );
+                      }
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                  _TabChip(
+                    key: const ValueKey('text-fx-underline'),
+                    label: 'Underline',
+                    active: targetOv.textUnderline,
+                    onTap: () {
+                      for (final t in textTargets) {
+                        final cur = ctrl.overrideFor(t);
+                        ctrl.updateElement(
+                          t,
+                          cur.copyWith(textUnderline: !cur.textUnderline),
                         );
                       }
                     },
@@ -12428,6 +12592,42 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   label: 'Clip Inside',
                   active: ov.clipContent == true,
                   onTap: () => ctrl.setSyncedClipContent(targets, true),
+                ),
+                for (final edge in const [
+                  ('T', 'top'),
+                  ('R', 'right'),
+                  ('B', 'bottom'),
+                  ('L', 'left'),
+                ])
+                  _TabChip(
+                    key: ValueKey('box-edge-clip-${edge.$2}'),
+                    label:
+                        '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
+                    active: !ov.effectiveEdgeClip(true, edge.$2),
+                    onTap: () {
+                      final cur = ov.effectiveEdgeClip(true, edge.$2);
+                      ctrl.setPerEdgeClip(
+                        targets,
+                        top: edge.$2 == 'top' ? !cur : null,
+                        right: edge.$2 == 'right' ? !cur : null,
+                        bottom: edge.$2 == 'bottom' ? !cur : null,
+                        left: edge.$2 == 'left' ? !cur : null,
+                      );
+                    },
+                  ),
+                _TabChip(
+                  key: const ValueKey('box-fx-underline'),
+                  label: 'Underline',
+                  active: ov.textUnderline,
+                  onTap: () {
+                    for (final t in targets) {
+                      final cur = ctrl.overrideFor(t);
+                      ctrl.updateElement(
+                        t,
+                        cur.copyWith(textUnderline: !cur.textUnderline),
+                      );
+                    }
+                  },
                 ),
                 _TabChip(
                   label: 'Behind BG',
@@ -15111,6 +15311,15 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _buildReferenceThemesStrip(ctrl),
+        const SizedBox(height: 5),
+        _SliderRow(
+          label: 'Glass %',
+          valueText: '${(ctrl.panelOpacity * 100).round()}%',
+          value: ctrl.panelOpacity,
+          min: 0.10,
+          max: 0.92,
+          onChanged: ctrl.setPanelOpacity,
+        ),
         const SizedBox(height: 6),
         _UiUxFeaturesStrip(ctrl: ctrl),
         const SizedBox(height: 5),

@@ -422,6 +422,9 @@ class DashboardMetricTile extends StatelessWidget {
       final neonPillEdge = isPaymentTrend
           ? const Color(0xFF7DD3FC)
           : const Color(0xFF86EFAC);
+      final darkGlassPillBg = isPaymentTrend
+          ? const Color(0x990284C7)
+          : const Color(0x9916A34A);
       return DebugBoundsTag(
         label: trendId,
         fontSize: compact ? 7.6 : 8.6,
@@ -434,12 +437,14 @@ class DashboardMetricTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: isNeonRibbon
                 ? neonPillBg
+                : activeTheme.isDarkKpiCard
+                ? darkGlassPillBg
                 : (trendPillColor ??
                       (trendColor ?? MemberTheme.green).withOpacity(0.14)),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: isNeonRibbon
-                  ? neonPillEdge.withValues(alpha: 0.65)
+              color: (isNeonRibbon || activeTheme.isDarkKpiCard)
+                  ? neonPillEdge.withValues(alpha: 0.72)
                   : (trendColor ?? MemberTheme.green).withOpacity(0.28),
               width: 0.7,
             ),
@@ -454,7 +459,7 @@ class DashboardMetricTile extends StatelessWidget {
               style: TextStyle(
                 color: trendOv.textColorValue != null
                     ? Color(trendOv.textColorValue!)
-                    : isNeonRibbon
+                    : (isNeonRibbon || activeTheme.isDarkKpiCard)
                     ? Colors.white
                     : trendColor ?? MemberTheme.green,
                 fontFamily: trendOv.fontFamily,
@@ -839,7 +844,17 @@ class DashboardMetricTile extends StatelessWidget {
                             colors: [
                               for (final c in colors)
                                 c.withValues(
-                                  alpha: isNeonRibbon
+                                  alpha:
+                                      activeTheme.surfaceStyle ==
+                                              StudioSurfaceStyle.glass &&
+                                          activeTheme.name
+                                              .toLowerCase()
+                                              .contains('frosted')
+                                      ? (0.16 + dbg.panelOpacity * 0.72).clamp(
+                                          0.14,
+                                          0.88,
+                                        )
+                                      : isNeonRibbon
                                       ? 0.90
                                       : dbg.uiPurelyGlass
                                       ? dbg.panelOpacity
@@ -957,7 +972,8 @@ class DashboardMetricTile extends StatelessWidget {
                             // Same art override chain as the shell path:
                             // Art-level source wins over tile-level (b61).
                             final rawDefaultArt =
-                                (isNeonRibbon && tagId == 'PayKPI')
+                                ((isNeonRibbon || activeTheme.isDarkKpiCard) &&
+                                    tagId == 'PayKPI')
                                 ? 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png'
                                 : asset;
                             final artSrc = dbg.effectiveImage(
@@ -1031,10 +1047,25 @@ class DashboardMetricTile extends StatelessWidget {
                                     child: IgnorePointer(
                                       child: ClipRRect(
                                         borderRadius: radius,
+                                        clipBehavior: Clip.antiAlias,
                                         child: BackdropFilter(
                                           filter: ui.ImageFilter.blur(
-                                            sigmaX: 12,
-                                            sigmaY: 12,
+                                            sigmaX:
+                                                activeTheme.surfaceStyle ==
+                                                    StudioSurfaceStyle.glass
+                                                ? (6.0 +
+                                                          dbg.panelOpacity *
+                                                              15.0)
+                                                      .clamp(6.0, 21.0)
+                                                : 12.0,
+                                            sigmaY:
+                                                activeTheme.surfaceStyle ==
+                                                    StudioSurfaceStyle.glass
+                                                ? (6.0 +
+                                                          dbg.panelOpacity *
+                                                              15.0)
+                                                      .clamp(6.0, 21.0)
+                                                : 12.0,
                                           ),
                                           child: ColoredBox(
                                             color: activeTheme.isDarkKpiCard

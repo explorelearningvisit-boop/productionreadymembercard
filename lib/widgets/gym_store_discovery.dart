@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
 import '../studio_editor/studio_controller.dart';
+import '../studio_editor/studio_models.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
@@ -317,7 +318,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     child: Text(
                       'Shop by category',
                       style: TextStyle(
-                        color: MemberTheme.ink,
+                        color:
+                            LayoutDebugController
+                                    .instance
+                                    .effectiveDesignTheme
+                                    .isDarkPassCard &&
+                                LayoutDebugController
+                                        .instance
+                                        .effectiveDesignTheme
+                                        .surfaceStyle ==
+                                    StudioSurfaceStyle.glass
+                            ? const Color(0xFFF8FAFC)
+                            : MemberTheme.ink,
                         fontSize: tightLayout ? 10.8 : 12.0,
                         height: 1,
                         fontWeight: FontWeight.w800,
@@ -395,7 +407,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       child: Text(
                         'Featured this week',
                         style: TextStyle(
-                          color: MemberTheme.ink,
+                          color:
+                              LayoutDebugController
+                                      .instance
+                                      .effectiveDesignTheme
+                                      .isDarkPassCard &&
+                                  LayoutDebugController
+                                          .instance
+                                          .effectiveDesignTheme
+                                          .surfaceStyle ==
+                                      StudioSurfaceStyle.glass
+                              ? const Color(0xFFF8FAFC)
+                              : MemberTheme.ink,
                           fontSize: tightLayout ? 10.8 : 12.0,
                           height: 1,
                           fontWeight: FontWeight.w800,
@@ -449,7 +472,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     child: Text(
                       'Current picks',
                       style: TextStyle(
-                        color: MemberTheme.ink,
+                        color:
+                            LayoutDebugController
+                                    .instance
+                                    .effectiveDesignTheme
+                                    .isDarkPassCard &&
+                                LayoutDebugController
+                                        .instance
+                                        .effectiveDesignTheme
+                                        .surfaceStyle ==
+                                    StudioSurfaceStyle.glass
+                            ? const Color(0xFFF8FAFC)
+                            : MemberTheme.ink,
                         fontSize: tightLayout ? 10.8 : 12.0,
                         height: 1,
                         fontWeight: FontWeight.w800,
@@ -458,8 +492,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   ),
                   Text(
                     '${picks.length} previews',
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
+                    style: TextStyle(
+                      color:
+                          LayoutDebugController
+                                  .instance
+                                  .effectiveDesignTheme
+                                  .isDarkPassCard &&
+                              LayoutDebugController
+                                      .instance
+                                      .effectiveDesignTheme
+                                      .surfaceStyle ==
+                                  StudioSurfaceStyle.glass
+                          ? const Color(0xFFCBD5E1)
+                          : MemberTheme.muted,
                       fontSize: 9.2,
                       height: 1,
                       fontWeight: FontWeight.w600,
@@ -947,7 +992,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: selected ? const Color(0xFF0C831F) : MemberTheme.ink,
+                    color: selected
+                        ? const Color(0xFF22C55E)
+                        : (LayoutDebugController
+                                  .instance
+                                  .effectiveDesignTheme
+                                  .isDarkPassCard &&
+                              LayoutDebugController
+                                      .instance
+                                      .effectiveDesignTheme
+                                      .surfaceStyle ==
+                                  StudioSurfaceStyle.glass)
+                        ? const Color(0xFFE2E8F0)
+                        : MemberTheme.ink,
                     fontSize: tight
                         ? 7.2
                         : compact
@@ -1639,7 +1696,8 @@ class MemberRewardsBanner extends StatelessWidget {
                       'assets/material_pack/inbox/PulseVault/member_rewards_foreground_art.png',
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
-                      semanticLabel: 'Transparent member rewards artwork with BAD GYM athlete and gift box',
+                      semanticLabel:
+                          'Transparent member rewards artwork with BAD GYM athlete and gift box',
                     ),
                   ),
                 ),

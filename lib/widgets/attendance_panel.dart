@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,7 @@ import '../data/sample_member.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/dashboard_campaigns.dart';
 import '../studio_editor/studio_controller.dart';
+import '../studio_editor/studio_models.dart';
 import '../theme/member_theme.dart';
 import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
@@ -485,18 +487,59 @@ class AttendancePanel extends StatelessWidget {
     final safeIndex = sectionIndex.clamp(0, items.length - 1).toInt();
     final item = items[safeIndex];
 
-    return Container(
+    final dbg = LayoutDebugController.instance;
+    final theme = dbg.effectiveDesignTheme;
+    final isFrosted =
+        theme.surfaceStyle == StudioSurfaceStyle.glass &&
+        theme.name.toLowerCase().contains('frosted');
+    final isDarkGlass =
+        theme.isDarkPassCard &&
+        (isFrosted || theme.surfaceStyle == StudioSurfaceStyle.glass);
+    final cardAlpha = isFrosted
+        ? (0.16 + dbg.panelOpacity * 0.68).clamp(0.14, 0.86)
+        : 0.94;
+    final cardGradient = isFrosted
+        ? LinearGradient(
+            colors: [
+              Color(theme.cardSurfaceTop).withValues(alpha: cardAlpha),
+              Color(
+                theme.cardSurfaceBottom,
+              ).withValues(alpha: (cardAlpha * 0.84).clamp(0.12, 0.84)),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+        : isDarkGlass
+        ? LinearGradient(
+            colors: [
+              Color(theme.cardSurfaceTop).withValues(alpha: 0.78),
+              Color(theme.cardSurfaceBottom).withValues(alpha: 0.72),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+        : const LinearGradient(
+            colors: [Color(0xFFFFF9F0), Color(0xFFFFFFFF)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          );
+    final headingColor = (isFrosted && theme.isDarkPassCard) || isDarkGlass
+        ? const Color(0xFFF8FAFC)
+        : MemberTheme.ink;
+    final panelRadius = BorderRadius.circular(18);
+
+    final panelCard = Container(
       key: ValueKey('member-detail-${module.name}-$sectionIndex'),
       padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
       decoration: BoxDecoration(
-        // Owner b87: pearl card floating softly above the workspace frame.
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF9F0), Color(0xFFFFFFFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        gradient: cardGradient,
+        borderRadius: panelRadius,
+        border: Border.all(
+          color: (isFrosted || isDarkGlass)
+              ? Color(theme.cardBorder).withValues(alpha: 0.65)
+              : const Color(0xFFE9D7FF),
+          width: 1.4,
         ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE9D7FF), width: 1.4),
         boxShadow: MemberTheme.neuSoftShadows,
       ),
       child: Column(
@@ -540,7 +583,7 @@ class AttendancePanel extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: MemberTheme.ink,
+                      color: headingColor,
                       fontSize: compact ? 13.8 : 16.0,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -0.25,
@@ -662,7 +705,10 @@ class AttendancePanel extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: const Color(0xFF655C76),
+                        color:
+                            (isFrosted && theme.isDarkPassCard) || isDarkGlass
+                            ? const Color(0xFFCBD5E1)
+                            : const Color(0xFF655C76),
                         fontSize: compact ? 10.0 : 11.0,
                         fontWeight: FontWeight.w600,
                       ),
@@ -673,6 +719,18 @@ class AttendancePanel extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+    if (!isFrosted) return panelCard;
+    return ClipRRect(
+      borderRadius: panelRadius,
+      clipBehavior: Clip.antiAlias,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(
+          sigmaX: 5.0 + dbg.panelOpacity * 15.0,
+          sigmaY: 5.0 + dbg.panelOpacity * 15.0,
+        ),
+        child: panelCard,
       ),
     );
   }

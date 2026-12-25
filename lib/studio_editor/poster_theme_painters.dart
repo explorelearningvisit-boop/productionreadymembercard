@@ -128,6 +128,48 @@ class PosterBackdropPainter extends CustomPainter {
             ..strokeWidth = 1.4,
         );
       case PosterStyleKind.neumorphIce:
+        if (theme.surfaceStyle == StudioSurfaceStyle.glass &&
+            theme.name.toLowerCase().contains('frosted')) {
+          for (final orb in [
+            (
+              Offset(w * 0.16, h * 0.10),
+              w * 0.36,
+              const Color(0xFF60A5FA),
+              0.44,
+            ),
+            (
+              Offset(w * 0.86, h * 0.28),
+              w * 0.38,
+              const Color(0xFFA78BFA),
+              0.42,
+            ),
+            (
+              Offset(w * 0.24, h * 0.62),
+              w * 0.34,
+              const Color(0xFF34D399),
+              0.32,
+            ),
+            (
+              Offset(w * 0.80, h * 0.84),
+              w * 0.40,
+              const Color(0xFFF472B6),
+              0.30,
+            ),
+          ]) {
+            canvas.drawCircle(
+              orb.$1,
+              orb.$2,
+              Paint()
+                ..shader = RadialGradient(
+                  colors: [
+                    orb.$3.withValues(alpha: orb.$4),
+                    orb.$3.withValues(alpha: orb.$4 * 0.32),
+                    const Color(0x00000000),
+                  ],
+                ).createShader(Rect.fromCircle(center: orb.$1, radius: orb.$2)),
+            );
+          }
+        }
         // Futuristic curved glassmorphism backdrop (electric blue, royal blue,
         // violet & subtle neon-purple translucent silk ribbons over icy blue).
         final topRibbon = Path()
@@ -487,6 +529,35 @@ class PosterBackdropPainter extends CustomPainter {
         );
       case PosterStyleKind.cosmicNeonGlass:
         // Image 3: deep midnight cosmic navy with glowing neon blue/cyan/magenta ribbons.
+        if (theme.surfaceStyle == StudioSurfaceStyle.glass &&
+            theme.name.toLowerCase().contains('frosted')) {
+          // Layered translucent bokeh orbs so optical BackdropFilter cards
+          // visibly refract glowing cyan, violet, and emerald light behind glass.
+          for (final orb in [
+            (Offset(w * 0.14, h * 0.12), w * 0.34, accent, 0.42),
+            (Offset(w * 0.86, h * 0.22), w * 0.38, secondary, 0.44),
+            (
+              Offset(w * 0.22, h * 0.56),
+              w * 0.32,
+              Color(theme.accentBadge),
+              0.30,
+            ),
+            (Offset(w * 0.84, h * 0.72), w * 0.42, accent, 0.34),
+          ]) {
+            canvas.drawCircle(
+              orb.$1,
+              orb.$2,
+              Paint()
+                ..shader = RadialGradient(
+                  colors: [
+                    orb.$3.withValues(alpha: orb.$4),
+                    orb.$3.withValues(alpha: orb.$4 * 0.35),
+                    const Color(0x00000000),
+                  ],
+                ).createShader(Rect.fromCircle(center: orb.$1, radius: orb.$2)),
+            );
+          }
+        }
         final cTop = Path()
           ..moveTo(0, 0)
           ..lineTo(w, 0)

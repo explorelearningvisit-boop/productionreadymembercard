@@ -1061,6 +1061,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       )!;
       final wsRadius = (19.0 + dbg.radiusDelta).clamp(4.0, 32.0);
       final wsBorderW = (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0);
+      final isFrostedGlass =
+          theme.surfaceStyle == StudioSurfaceStyle.glass &&
+          theme.name.toLowerCase().contains('frosted');
+      final wsAlpha = isFrostedGlass
+          ? (0.18 + dbg.panelOpacity * 0.70).clamp(0.16, 0.88)
+          : 0.78;
+      final wsSigma = isFrostedGlass
+          ? (6.0 + dbg.panelOpacity * 16.0).clamp(6.0, 22.0)
+          : 8.0;
       return SizedBox(
         height: contentHeight,
         child: AnimatedContainer(
@@ -1073,12 +1082,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(theme.workspaceSurface).withValues(alpha: 0.78),
+                Color(theme.workspaceSurface).withValues(alpha: wsAlpha),
                 Color.lerp(
                   Color(theme.workspaceSurface),
                   Color(theme.accentSecondary),
                   0.07,
-                )!.withValues(alpha: 0.72),
+                )!.withValues(alpha: (wsAlpha * 0.92).clamp(0.14, 0.86)),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -1108,6 +1117,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             child: _WorkspaceGlassBackdrop(
               enabled: theme.surfaceStyle != StudioSurfaceStyle.skeuoMatte,
+              sigma: wsSigma,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1244,20 +1254,32 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final isDarkDock =
         activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon ||
         activeTheme.isDarkPassCard;
-    return Container(
+    final isFrostedGlass =
+        activeTheme.surfaceStyle == StudioSurfaceStyle.glass &&
+        activeTheme.name.toLowerCase().contains('frosted');
+    final dockAlpha = isFrostedGlass
+        ? (0.22 + dbg.panelOpacity * 0.68).clamp(0.18, 0.90)
+        : 0.90;
+    final dockRadius = BorderRadius.circular(14);
+    final dockContainer = Container(
       key: const ValueKey('unified-footer-dock'),
       height: compact ? 27.0 : 30.0,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDarkDock
-              ? const [Color(0xEB131820), Color(0xEB0B0F15)]
+              ? [
+                  const Color(0xFF131820).withValues(alpha: dockAlpha),
+                  const Color(0xFF0B0F15).withValues(alpha: dockAlpha),
+                ]
               : [
-                  Colors.white.withValues(alpha: 0.90),
-                  const Color(0xFFF3F4FF).withValues(alpha: 0.86),
+                  Colors.white.withValues(alpha: dockAlpha),
+                  const Color(
+                    0xFFF3F4FF,
+                  ).withValues(alpha: (dockAlpha * 0.94).clamp(0.16, 0.90)),
                 ],
         ),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: dockRadius,
         border: Border.all(
           color: isDarkDock
               ? Colors.white.withValues(alpha: 0.38)
@@ -1452,6 +1474,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
           ),
         ],
+      ),
+    );
+    if (!isFrostedGlass) return dockContainer;
+    return ClipRRect(
+      borderRadius: dockRadius,
+      clipBehavior: Clip.antiAlias,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(
+          sigmaX: 6.0 + dbg.panelOpacity * 14.0,
+          sigmaY: 6.0 + dbg.panelOpacity * 14.0,
+        ),
+        child: dockContainer,
       ),
     );
   }
@@ -3196,9 +3230,14 @@ class _ScanBarcodePainter extends CustomPainter {
 /// Full-bleed owner-selected background image for the dashboard canvas
 /// (Global → Set BG Img). Falls back to nothing when the file is gone.
 class _WorkspaceGlassBackdrop extends StatelessWidget {
-  const _WorkspaceGlassBackdrop({required this.enabled, required this.child});
+  const _WorkspaceGlassBackdrop({
+    required this.enabled,
+    this.sigma = 8.0,
+    required this.child,
+  });
 
   final bool enabled;
+  final double sigma;
   final Widget child;
 
   @override
@@ -3206,7 +3245,7 @@ class _WorkspaceGlassBackdrop extends StatelessWidget {
     if (!enabled) return child;
     return BackdropFilter(
       key: const ValueKey('workspace-glass-backdrop'),
-      filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
       child: child,
     );
   }

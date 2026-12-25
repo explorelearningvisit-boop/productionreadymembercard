@@ -7143,4 +7143,89 @@ void main() {
       });
     },
   );
+
+  testWidgets(
+    'b248 Frosted Glass themes, per-edge clip, underline, SquareBox & theme CheckIn/Freeze switching',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+
+      // 1. Unlocked stale CheckIn/Freeze backgrounds clear automatically on theme switch.
+      ctrl.applyBgImageToElement(
+        'CheckIn',
+        'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
+      );
+      ctrl.applyBgImageToElement(
+        'Freeze',
+        'assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png',
+      );
+      final frostTheme = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Frosted Crystal Obsidian',
+      );
+      ctrl.applyDesignTheme(frostTheme);
+      expect(ctrl.effectiveDesignTheme.name, 'Frosted Crystal Obsidian');
+      expect(ctrl.overrideFor('CheckIn').bgImageSource, isNull);
+      expect(ctrl.overrideFor('Freeze').bgImageSource, isNull);
+
+      // 2. Per-edge Clip / Overflow & Underline persist & round-trip cleanly.
+      ctrl.setPerEdgeClip(
+        const ['CheckIn'],
+        top: false,
+        right: true,
+        bottom: true,
+        left: false,
+      );
+      final clipOv = ctrl.overrideFor('CheckIn');
+      expect(clipOv.hasPerEdgeClip, isTrue);
+      expect(clipOv.effectiveEdgeClip(true, 'top'), isFalse);
+      expect(clipOv.effectiveEdgeClip(true, 'bottom'), isTrue);
+      expect(clipOv.effectiveEdgeClip(true, 'left'), isFalse);
+      expect(clipOv.effectiveEdgeClip(true, 'right'), isTrue);
+
+      ctrl.updateElement(
+        'Freeze:Title',
+        ctrl.overrideFor('Freeze:Title').copyWith(textUnderline: true),
+      );
+      final ulRoundTrip = ElementOverride.fromJson(
+        ctrl.overrideFor('Freeze:Title').toJson(),
+      );
+      expect(ulRoundTrip.textUnderline, isTrue);
+
+      // 3. Render Frosted Glass theme + Studio +Box wrap + live Glass % adjustment.
+      ctrl.setPanelOpacity(0.42);
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 80));
+
+      ctrl.toggleEnabled();
+      ctrl.selectElement('CheckIn', openPanel: true);
+      await tester.pump();
+      final squareBox = ctrl.createSquareBoxForTarget('CheckIn');
+      expect(squareBox.kind, StudioShapeKind.rect);
+      expect(ctrl.componentParentOf('CheckIn'), squareBox.id);
+
+      // Verify all 3 Frosted Glass themes render without layout exceptions.
+      for (final name in const [
+        'Frosted Crystal Obsidian',
+        'Icy Smoke Frosted Glass',
+        'Aurora Tinted Frost',
+      ]) {
+        final t = kAllBuiltinDesignThemes.firstWhere((e) => e.name == name);
+        ctrl.applyDesignTheme(t);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          find.byKey(const ValueKey('gold-member-pass-frame')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+
+      ctrl.resetAll();
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+    },
+  );
 }
