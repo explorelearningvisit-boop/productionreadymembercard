@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-27 00:12:40 IST
+- Last work-log update: 2026-12-27 00:31:25 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: Code — b264: Fullscreen 6-Workbench StudioProIdeWorkspace, GLSL 3D MatCap shader, google_fonts ^8.0.2 gf:* catalog, regression tests
+- Latest event: Verify — b264 verified CI & installed on phone: Studio run 51992178287 (130/130 tests, 314.5MB, sha fc23ac27) + User run 51992193059 (37/37 tests, 78.9MB, sha ae7fdb06) both installed versionCode=264
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

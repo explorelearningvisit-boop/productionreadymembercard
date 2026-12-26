@@ -147,3 +147,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-26 23:49:46 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: b263 Studio (Run 51987223499) & User (Run 51987237876) passed CI & staged in BADGYM_APP | result: both passed | device: staged in /sdcard/Download/BADGYM_APP/
 
 - [2026-12-27 00:12:40 IST] actor: Antigravity; model: gemini; kind: Code | summary: b264: Fullscreen 6-Workbench StudioProIdeWorkspace, GLSL 3D MatCap shader, google_fonts ^8.0.2 gf:* catalog, regression tests | device: not checked
+
+- [2026-12-27 00:31:25 IST] actor: Antigravity; model: gemini; kind: Verify | summary: b264 verified CI & installed on phone: Studio run 51992178287 (130/130 tests, 314.5MB, sha fc23ac27) + User run 51992193059 (37/37 tests, 78.9MB, sha ae7fdb06) both installed versionCode=264 | device: not checked
