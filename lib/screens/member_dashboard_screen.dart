@@ -1479,43 +1479,56 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
           ),
           const SizedBox(width: 5),
-          Container(
-            key: const ValueKey('app-edition-badge'),
-            margin: EdgeInsets.only(right: compact ? 4 : 6),
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 4.5 : 6,
-              vertical: 2,
-            ),
-            decoration: BoxDecoration(
-              color: widget.userEdition
-                  ? const Color(0xFF10B981)
-                  : const Color(0xFF6366F1),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              widget.userEdition
-                  ? 'USER • ${FleetSyncService.instance.shortDeviceId}'
-                  : 'STUDIO • ${FleetSyncService.instance.shortDeviceId}',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: compact ? 7.6 : 8.2,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.2,
-              ),
-            ),
-          ),
           Expanded(
-            child: Text(
-              widget.userEdition
-                  ? 'Live member data • Verified pass'
-                  : 'Live member data • Live sync not connected',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: isDarkDock ? Colors.white : const Color(0xFF1E1B4B),
-                fontSize: compact ? 9.4 : 10.2,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Container(
+                    key: const ValueKey('app-edition-badge'),
+                    margin: EdgeInsets.only(right: compact ? 3 : 5),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 4 : 5,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: widget.userEdition
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF6366F1),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      widget.userEdition
+                          ? 'USER • ${FleetSyncService.instance.shortDeviceId}'
+                          : 'STUDIO • ${FleetSyncService.instance.shortDeviceId}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: compact ? 7.4 : 8.0,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.1,
+                      ),
+                    ),
+                  ),
+                ),
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    widget.userEdition
+                        ? 'Live member data • Verified pass'
+                        : 'Live member data • Live sync not connected',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: isDarkDock
+                          ? Colors.white
+                          : const Color(0xFF1E1B4B),
+                      fontSize: compact ? 9.4 : 10.2,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           if (widget.userEdition) ...[
