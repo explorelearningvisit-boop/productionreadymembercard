@@ -12,6 +12,7 @@ import '../data/gym_activity.dart';
 import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../services/ai_alert_service.dart';
+import '../services/fleet_sync_service.dart';
 import '../studio_editor/studio_live_fx_renderer.dart';
 import '../studio_editor/studio_menu_presets.dart';
 import '../theme/member_theme.dart';
@@ -63,6 +64,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     AiAlertService.instance.onOpenDrawerRequested =
         _openNotificationsFromIntent;
     unawaited(AiAlertService.instance.init());
+    FleetSyncService.instance.addListener(_handleFleetSyncChanged);
+    unawaited(
+      FleetSyncService.instance.init(
+        isUserEdition: widget.userEdition,
+        appVersion: '1.0.5+261',
+        onRemoteSpec: (specJson) {
+          LayoutDebugController.instance.refreshUploadedImages();
+          LayoutDebugController.instance.importSpecJson(
+            specJson,
+            restorePages: true,
+          );
+          LayoutDebugController.instance.savePersisted();
+        },
+      ),
+    );
+    if (!widget.userEdition) {
+      LayoutDebugController.instance.onAutoPushSpec =
+          FleetSyncService.instance.scheduleAutoPush;
+    }
     // Only ultra-short windows collapse workspace by default; regular phones
     // show the Vertical Rail & Workspace immediately when ad banner is off.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -168,6 +188,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     WidgetsBinding.instance.removeObserver(this);
     GymActivityStore.instance.removeListener(_handleActivityStoreChanged);
     AiAlertService.instance.removeListener(_handleAiAlertsChanged);
+    FleetSyncService.instance.removeListener(_handleFleetSyncChanged);
+    if (identical(
+      LayoutDebugController.instance.onAutoPushSpec,
+      FleetSyncService.instance.scheduleAutoPush,
+    )) {
+      LayoutDebugController.instance.onAutoPushSpec = null;
+    }
     if (identical(
       AiAlertService.instance.onOpenDrawerRequested,
       _openNotificationsFromIntent,
@@ -184,6 +211,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     if (!mounted) return;
     setState(() => _activityRotationIndex = 0);
     _restartActivityRotation();
+  }
+
+  void _handleFleetSyncChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   void _handleAiAlertsChanged() {
@@ -1447,6 +1479,31 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
           ),
           const SizedBox(width: 5),
+          Container(
+            key: const ValueKey('app-edition-badge'),
+            margin: EdgeInsets.only(right: compact ? 4 : 6),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 4.5 : 6,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: widget.userEdition
+                  ? const Color(0xFF10B981)
+                  : const Color(0xFF6366F1),
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Text(
+              widget.userEdition
+                  ? 'USER • ${FleetSyncService.instance.shortDeviceId}'
+                  : 'STUDIO • ${FleetSyncService.instance.shortDeviceId}',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: compact ? 7.6 : 8.2,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
           Expanded(
             child: Text(
               widget.userEdition

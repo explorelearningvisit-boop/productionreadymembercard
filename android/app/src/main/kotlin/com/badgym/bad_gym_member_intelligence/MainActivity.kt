@@ -60,6 +60,7 @@ class MainActivity : FlutterActivity() {
   private var voiceStartedMs: Long = 0L
   private var pendingFolder: String = ""
   private var assetChannel: MethodChannel? = null
+  private var liveSyncChannel: MethodChannel? = null
   private var pendingOpenAlertsDrawer: Boolean = false
   private val actionLiveSync = "com.badgym.LIVE_DESIGN_SYNC"
   private var liveSyncReceiver: BroadcastReceiver? = null
@@ -105,6 +106,25 @@ class MainActivity : FlutterActivity() {
     }
     val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
     assetChannel = channel
+    val syncChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bad_gym/live_sync")
+    liveSyncChannel = syncChannel
+    syncChannel.setMethodCallHandler { call, result ->
+      when (call.method) {
+        "publishLiveSync" -> {
+          val json = call.argument<String>("json")
+            ?: runCatching { File(filesDir, "debug_studio_overrides.json").readText() }.getOrNull()
+            ?: "{}"
+          val ts = System.currentTimeMillis()
+          lastLiveSyncBroadcastMs = ts
+          publishLiveSyncSpec(json, ts)
+          result.success(true)
+        }
+        "checkLiveSync" -> {
+          result.success(checkAndApplyLiveSyncIfNewer())
+        }
+        else -> result.notImplemented()
+      }
+    }
     registerLiveSyncReceiver()
     val mlKitChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bad_gym/mlkit_segment")
     mlKitChannel.setMethodCallHandler { call, result ->
@@ -1059,7 +1079,7 @@ class MainActivity : FlutterActivity() {
     runCatching { File(filesDir, "debug_studio_overrides.json").writeText(specJson) }
     Thread { syncSharedPhoneVaultIntoLocal() }.start()
     runOnUiThread {
-      assetChannel?.invokeMethod("onLiveSyncSpec", specJson)
+      liveSyncChannel?.invokeMethod("onLiveSyncSpec", specJson)
     }
     return true
   }

@@ -12,6 +12,7 @@ import 'package:bad_gym_member_intelligence/data/sample_member.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
+import 'package:bad_gym_member_intelligence/services/fleet_sync_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_menu_presets.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
 import 'package:bad_gym_member_intelligence/widgets/ad_motion.dart';
@@ -1474,6 +1475,129 @@ void main() {
         );
       }
 
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b261 Edition badges, Fleet multi-phone gzip chunk sync & Canva 8 Text FX',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // 1) Canva Text FX (Hollow, Glitch, Neon) serialization & TextStyle rules
+      for (final fx in [3, 6, 7]) {
+        ctrl.updateElement(
+          'CheckIn:Title',
+          ctrl
+              .overrideFor('CheckIn:Title')
+              .copyWith(
+                fontFamily: 'Outfit',
+                textFxStyle: fx,
+                textColorValue: 0xFF38BDF8,
+              ),
+        );
+        final resolved = ctrl.resolveElementTextStyle(
+          'CheckIn:Title',
+          const TextStyle(fontSize: 20, color: Colors.white),
+        );
+        if (fx == 3) {
+          // Canva Hollow uses stroke foreground Paint and must clear solid color.
+          expect(resolved.foreground, isNotNull);
+          expect(resolved.color, isNull);
+        } else if (fx == 6) {
+          expect(resolved.shadows?.length, greaterThanOrEqualTo(2));
+        } else if (fx == 7) {
+          expect(resolved.shadows?.length, greaterThanOrEqualTo(3));
+        }
+      }
+
+      // 2) FleetSyncService compressed multi-chunk live spec & roster tracking
+      String? appliedRemoteJson;
+      final fleet = FleetSyncService.instance;
+      fleet.onRemoteSpecReceived = (json) {
+        appliedRemoteJson = json;
+      };
+      final bigSpecPayload = ctrl.exportJson();
+      final envelopes = FleetSyncService.encodeSpecToEnvelopes(
+        bigSpecPayload,
+        senderId: 'BADGYM-STU-TEST',
+        timestampMs: DateTime.now().millisecondsSinceEpoch + 50000,
+      );
+      expect(envelopes, isNotEmpty);
+      var anyApplied = false;
+      for (final env in envelopes) {
+        if (fleet.ingestEnvelope(env)) {
+          anyApplied = true;
+        }
+      }
+      expect(anyApplied, isTrue);
+      expect(appliedRemoteJson, bigSpecPayload);
+
+      // Roster heartbeat ingestion
+      fleet.ingestEnvelope(
+        '{"kind":"roster","deviceId":"BADGYM-USR-42FA","edition":"USER","ip":"192.168.1.42","appVersion":"1.0.5+261","lastSeenMs":${DateTime.now().millisecondsSinceEpoch}}',
+        ignoreSelfSender: false,
+      );
+      expect(
+        fleet.connectedDevices.any((d) => d.deviceId == 'BADGYM-USR-42FA'),
+        isTrue,
+      );
+
+      // 3) Visible USER vs STUDIO edition badge on compact 320dp & 360dp viewports
+      for (final vp in const [Size(320, 720), Size(360, 780)]) {
+        setPhoneViewport(tester, vp);
+        await tester.pumpWidget(
+          const MaterialApp(home: MemberDashboardScreen(userEdition: true)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('app-edition-badge')), findsOneWidget);
+        expect(find.textContaining('USER •'), findsOneWidget);
+        expect(find.text('Live member data • Verified pass'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+
+      if (!kIsUserEdition) {
+        setPhoneViewport(tester, const Size(390, 844));
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('app-edition-badge')), findsOneWidget);
+        expect(find.textContaining('STUDIO •'), findsOneWidget);
+
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+        ctrl.toggleProToolsPanel();
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('pro-suite-tab-5')),
+        );
+        await tester.tap(find.byKey(const ValueKey('pro-suite-tab-5')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('fleet-sync-console-card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('fleet-push-all-btn')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('BADGYM-USR-42FA'), findsOneWidget);
+      }
+
+      fleet.onRemoteSpecReceived = null;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
       ctrl.resetAll();
       await tester.pump();
       expect(tester.takeException(), isNull);
