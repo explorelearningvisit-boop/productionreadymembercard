@@ -570,25 +570,25 @@ class DashboardMetricTile extends StatelessWidget {
             // routing — :Due is not a probe suffix).
             DebugBoundsTag(
               label: '$tagId:Due',
-              child: Text(
-                dbg.effectiveText('$tagId:Due', valueSuffix!),
-                maxLines: 1,
-                style: TextStyle(
-                  color: dbg.overrideFor('$tagId:Due').textColorValue != null
-                      ? Color(dbg.overrideFor('$tagId:Due').textColorValue!)
-                      : resolvedColor,
-                  fontFamily:
-                      dbg.overrideFor('$tagId:Due').fontFamily ?? unifiedFont,
-                  fontSize:
-                      ((baseValFont * 0.62) +
-                              dbg.overrideFor('$tagId:Due').fontSizeDelta)
-                          .clamp(6.0, 22.0),
-                  height: 1,
-                  fontWeight:
-                      dbg.overrideFor('$tagId:Due').resolvedFontWeight ??
-                      FontWeight.w800,
-                  letterSpacing: -0.2,
+              child: dbg.wrapElementTextBg(
+                '$tagId:Due',
+                Text(
+                  dbg.effectiveText('$tagId:Due', valueSuffix!),
+                  maxLines: 1,
+                  style: dbg.resolveElementTextStyle(
+                    '$tagId:Due',
+                    TextStyle(
+                      color: resolvedColor,
+                      fontFamily: unifiedFont,
+                      fontSize: (baseValFont * 0.62).clamp(6.0, 22.0),
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
                 ),
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                radius: 5,
               ),
             ),
           ],
@@ -833,564 +833,617 @@ class DashboardMetricTile extends StatelessWidget {
                         },
                       ),
                     )
-                  : ClipRRect(
-                      borderRadius: radius,
-                      clipBehavior: effectiveClip ? Clip.antiAlias : Clip.none,
-                      child: AnimatedContainer(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 200),
-                        curve: Curves.easeOutCubic,
-                        clipBehavior: effectiveClip
-                            ? Clip.antiAlias
-                            : Clip.none,
-                        padding: EdgeInsets.fromLTRB(
-                          3.0,
-                          compact ? 2.5 : 3.5,
-                          3.0,
-                          2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              for (final c in colors)
-                                c.withValues(
-                                  alpha:
-                                      activeTheme.surfaceStyle ==
-                                              StudioSurfaceStyle.glass &&
-                                          activeTheme.name
-                                              .toLowerCase()
-                                              .contains('frosted')
-                                      ? (0.16 + dbg.panelOpacity * 0.72).clamp(
-                                          0.14,
-                                          0.88,
-                                        )
-                                      : isNeonRibbon
-                                      ? 0.90
-                                      : dbg.uiPurelyGlass
-                                      ? dbg.panelOpacity
-                                      : (squadMode ? 0.94 : 0.84),
-                                ),
-                            ],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
+                  : Builder(
+                      builder: (context) {
+                        final fallbackTile = AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          clipBehavior:
+                              (tileOv.hasPerEdgeClip ||
+                                  artOv.hasPerEdgeClip ||
+                                  !effectiveClip)
+                              ? Clip.none
+                              : Clip.antiAlias,
+                          padding: EdgeInsets.fromLTRB(
+                            3.0,
+                            compact ? 2.5 : 3.5,
+                            3.0,
+                            2.5,
                           ),
-                          borderRadius: radius,
-                          boxShadow:
-                              (activeTheme.borderStyle ==
-                                      StudioBorderStyle.dualUnderGlow ||
-                                  activeTheme.styleKind ==
-                                      PosterStyleKind.matteSlateGlow)
-                              ? [
-                                  BoxShadow(
-                                    color: Color(activeTheme.accentPrimary)
-                                        .withValues(
-                                          alpha:
-                                              (0.48 *
-                                                      activeTheme
-                                                          .rimGlowIntensity)
-                                                  .clamp(0.1, 0.9),
-                                        ),
-                                    blurRadius: 16,
-                                    offset: const Offset(-2, -3),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                for (final c in colors)
+                                  c.withValues(
+                                    alpha:
+                                        activeTheme.surfaceStyle ==
+                                                StudioSurfaceStyle.glass &&
+                                            activeTheme.name
+                                                .toLowerCase()
+                                                .contains('frosted')
+                                        ? (0.16 + dbg.panelOpacity * 0.72)
+                                              .clamp(0.14, 0.88)
+                                        : isNeonRibbon
+                                        ? 0.90
+                                        : dbg.uiPurelyGlass
+                                        ? dbg.panelOpacity
+                                        : (squadMode ? 0.94 : 0.84),
                                   ),
-                                  BoxShadow(
-                                    color: activeGlowColor.withValues(
-                                      alpha:
-                                          (0.52 * activeTheme.rimGlowIntensity)
-                                              .clamp(0.1, 0.95),
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                            borderRadius: radius,
+                            boxShadow:
+                                (activeTheme.borderStyle ==
+                                        StudioBorderStyle.dualUnderGlow ||
+                                    activeTheme.styleKind ==
+                                        PosterStyleKind.matteSlateGlow)
+                                ? [
+                                    BoxShadow(
+                                      color: Color(activeTheme.accentPrimary)
+                                          .withValues(
+                                            alpha:
+                                                (0.48 *
+                                                        activeTheme
+                                                            .rimGlowIntensity)
+                                                    .clamp(0.1, 0.9),
+                                          ),
+                                      blurRadius: 16,
+                                      offset: const Offset(-2, -3),
                                     ),
-                                    blurRadius: 18,
-                                    offset: const Offset(2, 4),
-                                  ),
-                                ]
-                              : (activeTheme.borderStyle ==
-                                    StudioBorderStyle.glassRim)
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.white.withValues(
+                                    BoxShadow(
+                                      color: activeGlowColor.withValues(
+                                        alpha:
+                                            (0.52 *
+                                                    activeTheme
+                                                        .rimGlowIntensity)
+                                                .clamp(0.1, 0.95),
+                                      ),
+                                      blurRadius: 18,
+                                      offset: const Offset(2, 4),
+                                    ),
+                                  ]
+                                : (activeTheme.borderStyle ==
+                                      StudioBorderStyle.glassRim)
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.white.withValues(
+                                        alpha: activeTheme.isDarkKpiCard
+                                            ? 0.28
+                                            : 0.85,
+                                      ),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, -1),
+                                    ),
+                                    BoxShadow(
+                                      color: activeGlowColor.withValues(
+                                        alpha: 0.28,
+                                      ),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ]
+                                : (activeTheme.borderStyle ==
+                                          StudioBorderStyle.neumorphBevel ||
+                                      activeTheme.useNeumorph)
+                                ? (activeTheme.isDarkKpiCard
+                                      ? const [
+                                          BoxShadow(
+                                            color: Color(0xCC06090F),
+                                            offset: Offset(5, 5),
+                                            blurRadius: 14,
+                                          ),
+                                          BoxShadow(
+                                            color: Color(0x443B475C),
+                                            offset: Offset(-4, -4),
+                                            blurRadius: 12,
+                                          ),
+                                        ]
+                                      : const [
+                                          BoxShadow(
+                                            color: Color(0x9EA6B4C8),
+                                            offset: Offset(6, 6),
+                                            blurRadius: 16,
+                                          ),
+                                          BoxShadow(
+                                            color: Color(0xCCFFFFFF),
+                                            offset: Offset(-6, -6),
+                                            blurRadius: 14,
+                                          ),
+                                        ])
+                                : [
+                                    ...MemberTheme.neuSoftShadows,
+                                    BoxShadow(
+                                      color: color.withValues(
+                                        alpha: selected ? 0.36 : 0.18,
+                                      ),
+                                      blurRadius: selected ? 14 : 9,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                            border: Border.all(
+                              color:
+                                  activeTheme.borderStyle ==
+                                      StudioBorderStyle.glassRim
+                                  ? Colors.white.withValues(
                                       alpha: activeTheme.isDarkKpiCard
-                                          ? 0.28
-                                          : 0.85,
-                                    ),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, -1),
-                                  ),
-                                  BoxShadow(
-                                    color: activeGlowColor.withValues(
-                                      alpha: 0.28,
-                                    ),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ]
-                              : (activeTheme.borderStyle ==
-                                        StudioBorderStyle.neumorphBevel ||
-                                    activeTheme.useNeumorph)
-                              ? (activeTheme.isDarkKpiCard
-                                    ? const [
-                                        BoxShadow(
-                                          color: Color(0xCC06090F),
-                                          offset: Offset(5, 5),
-                                          blurRadius: 14,
-                                        ),
-                                        BoxShadow(
-                                          color: Color(0x443B475C),
-                                          offset: Offset(-4, -4),
-                                          blurRadius: 12,
-                                        ),
-                                      ]
-                                    : const [
-                                        BoxShadow(
-                                          color: Color(0x9EA6B4C8),
-                                          offset: Offset(6, 6),
-                                          blurRadius: 16,
-                                        ),
-                                        BoxShadow(
-                                          color: Color(0xCCFFFFFF),
-                                          offset: Offset(-6, -6),
-                                          blurRadius: 14,
-                                        ),
-                                      ])
-                              : [
-                                  ...MemberTheme.neuSoftShadows,
-                                  BoxShadow(
-                                    color: color.withValues(
-                                      alpha: selected ? 0.36 : 0.18,
-                                    ),
-                                    blurRadius: selected ? 14 : 9,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
-                          border: Border.all(
-                            color:
-                                activeTheme.borderStyle ==
-                                    StudioBorderStyle.glassRim
-                                ? Colors.white.withValues(
-                                    alpha: activeTheme.isDarkKpiCard
-                                        ? 0.55
-                                        : 0.92,
-                                  )
-                                : resolvedBorderColor,
-                            width:
-                                ((selected ? 2.1 : 1.5) + dbg.borderWidthDelta)
-                                    .clamp(0.4, 5.0),
+                                          ? 0.55
+                                          : 0.92,
+                                    )
+                                  : resolvedBorderColor,
+                              width:
+                                  ((selected ? 2.1 : 1.5) +
+                                          dbg.borderWidthDelta)
+                                      .clamp(0.4, 5.0),
+                            ),
                           ),
-                        ),
-                        child: LayoutBuilder(
-                          builder: (context, tileBox) {
-                            final tileH = tileBox.maxHeight;
-                            // Same art override chain as the shell path:
-                            // Art-level source wins over tile-level (b61).
-                            final rawDefaultArt =
-                                ((isNeonRibbon || activeTheme.isDarkKpiCard) &&
-                                    tagId == 'PayKPI')
-                                ? 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png'
-                                : asset;
-                            final artSrc = dbg.effectiveImage(
-                              '$tagId:Art',
-                              dbg.effectiveImage(tagId, rawDefaultArt),
-                            );
-                            final artImg = artSrc == null
-                                ? const SizedBox.shrink()
-                                : dbg.buildResolvedImage(
-                                    '$tagId:Art',
-                                    artSrc,
-                                    fit: dbg.artFitFor(tagId),
-                                    alignment: Alignment.center,
-                                  );
-                            // Keep product artwork strictly in the lower ad zone
-                            // below the horizontal divider & above the CTA pill
-                            // so zero artwork overlaps numbers or offer buttons.
-                            final artTopBase = (trend != null && !inlineTrend)
-                                ? tileH * 0.49
-                                : tileH * 0.43;
-                            final artBottomBase = compact ? 24.5 : 27.5;
-                            final artSlotWidget = Positioned(
-                              left: breakTileBounds ? -3 : 2,
-                              right: breakTileBounds ? -3 : 2,
-                              top: artOv.zLayer < 0
-                                  ? 0
-                                  : (breakTileBounds
-                                        ? (artTopBase - 6).clamp(12.0, tileH)
-                                        : artTopBase),
-                              bottom: artOv.zLayer < 0 ? 0 : artBottomBase,
-                              child: AnimatedScale(
-                                scale: selected
-                                    ? 1.04
-                                    : (breakTileBounds && artOv.zLayer >= 0)
-                                    ? 1.07
-                                    : 1.0,
-                                alignment: Alignment.center,
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 220),
-                                curve: Curves.easeOutCubic,
-                                child: ArtworkEntrance(
-                                  key: ValueKey('artwork-$label'),
-                                  motion: metricMotion,
-                                  child: effectiveClip
-                                      ? ClipRRect(
-                                          borderRadius: radius,
-                                          child: DebugBoundsTag(
+                          child: LayoutBuilder(
+                            builder: (context, tileBox) {
+                              final tileH = tileBox.maxHeight;
+                              // Same art override chain as the shell path:
+                              // Art-level source wins over tile-level (b61).
+                              final rawDefaultArt =
+                                  ((isNeonRibbon ||
+                                          activeTheme.isDarkKpiCard) &&
+                                      tagId == 'PayKPI')
+                                  ? 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png'
+                                  : asset;
+                              final artSrc = dbg.effectiveImage(
+                                '$tagId:Art',
+                                dbg.effectiveImage(tagId, rawDefaultArt),
+                              );
+                              final artImg = artSrc == null
+                                  ? const SizedBox.shrink()
+                                  : dbg.buildResolvedImage(
+                                      '$tagId:Art',
+                                      artSrc,
+                                      fit: dbg.artFitFor(tagId),
+                                      alignment: Alignment.center,
+                                    );
+                              // Keep product artwork strictly in the lower ad zone
+                              // below the horizontal divider & above the CTA pill
+                              // so zero artwork overlaps numbers or offer buttons.
+                              final artTopBase = (trend != null && !inlineTrend)
+                                  ? tileH * 0.49
+                                  : tileH * 0.43;
+                              final artBottomBase = compact ? 24.5 : 27.5;
+                              final artSlotWidget = Positioned(
+                                left: breakTileBounds ? -3 : 2,
+                                right: breakTileBounds ? -3 : 2,
+                                top: artOv.zLayer < 0
+                                    ? 0
+                                    : (breakTileBounds
+                                          ? (artTopBase - 6).clamp(12.0, tileH)
+                                          : artTopBase),
+                                bottom: artOv.zLayer < 0 ? 0 : artBottomBase,
+                                child: AnimatedScale(
+                                  scale: selected
+                                      ? 1.04
+                                      : (breakTileBounds && artOv.zLayer >= 0)
+                                      ? 1.07
+                                      : 1.0,
+                                  alignment: Alignment.center,
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutCubic,
+                                  child: ArtworkEntrance(
+                                    key: ValueKey('artwork-$label'),
+                                    motion: metricMotion,
+                                    child: effectiveClip
+                                        ? ClipRRect(
+                                            borderRadius: radius,
+                                            child: DebugBoundsTag(
+                                              label: '$tagId:Art',
+                                              isGraphic: true,
+                                              color: const Color(0xFFF97316),
+                                              child: artImg,
+                                            ),
+                                          )
+                                        : DebugBoundsTag(
                                             label: '$tagId:Art',
                                             isGraphic: true,
                                             color: const Color(0xFFF97316),
                                             child: artImg,
                                           ),
-                                        )
-                                      : DebugBoundsTag(
-                                          label: '$tagId:Art',
-                                          isGraphic: true,
-                                          color: const Color(0xFFF97316),
-                                          child: artImg,
-                                        ),
-                                ),
-                              ),
-                            );
-                            return Stack(
-                              clipBehavior: effectiveClip
-                                  ? Clip.antiAlias
-                                  : Clip.none,
-                              children: [
-                                if (dbg.uiPurelyGlass && !isNeonRibbon)
-                                  Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: ClipRRect(
-                                        borderRadius: radius,
-                                        clipBehavior: Clip.antiAlias,
-                                        child: BackdropFilter(
-                                          filter: ui.ImageFilter.blur(
-                                            sigmaX:
-                                                activeTheme.surfaceStyle ==
-                                                    StudioSurfaceStyle.glass
-                                                ? (6.0 +
-                                                          dbg.panelOpacity *
-                                                              15.0)
-                                                      .clamp(6.0, 21.0)
-                                                : 12.0,
-                                            sigmaY:
-                                                activeTheme.surfaceStyle ==
-                                                    StudioSurfaceStyle.glass
-                                                ? (6.0 +
-                                                          dbg.panelOpacity *
-                                                              15.0)
-                                                      .clamp(6.0, 21.0)
-                                                : 12.0,
-                                          ),
-                                          child: ColoredBox(
-                                            color: activeTheme.isDarkKpiCard
-                                                ? Colors.black.withValues(
-                                                    alpha: 0.14,
-                                                  )
-                                                : Colors.white.withValues(
-                                                    alpha:
-                                                        dbg.panelOpacity * 0.30,
-                                                  ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                if (artOv.zLayer >= 0 && !hasCustomTileOrArtImg)
-                                  Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: ClipRRect(
-                                        borderRadius: radius,
-                                        child: BackdropFilter(
-                                          filter: ui.ImageFilter.blur(
-                                            sigmaX: 10,
-                                            sigmaY: 10,
-                                          ),
-                                          child: const SizedBox.expand(),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                // Paint arch wave BEHIND custom BG & behind-artwork
-                                // so images sent to Back (zLayer < 0) stay sharp!
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: CustomPaint(
-                                      painter: PosterKpiArchPainter(
-                                        theme: activeTheme,
-                                        tileTint: tileTint,
-                                        accentColor: color,
-                                      ),
-                                    ),
                                   ),
                                 ),
-                                // Owner b101: background asset layer.
-                                dbg.buildBgLayer(tagId, radius: radiusVal),
-                                if (artOv.zLayer < 0) artSlotWidget,
-                                // Subtle text-zone backdrop strictly BEHIND
-                                // artwork so bottle/jar lids stay sharp & un-veiled.
-                                if (!isNeonRibbon)
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    top: 0,
-                                    height: tileH * 0.32,
+                              );
+                              return Stack(
+                                clipBehavior: effectiveClip
+                                    ? Clip.antiAlias
+                                    : Clip.none,
+                                children: [
+                                  if (dbg.uiPurelyGlass && !isNeonRibbon)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: ClipRRect(
+                                          borderRadius: radius,
+                                          clipBehavior: Clip.antiAlias,
+                                          child: BackdropFilter(
+                                            filter: ui.ImageFilter.blur(
+                                              sigmaX:
+                                                  activeTheme.surfaceStyle ==
+                                                      StudioSurfaceStyle.glass
+                                                  ? (6.0 +
+                                                            dbg.panelOpacity *
+                                                                15.0)
+                                                        .clamp(6.0, 21.0)
+                                                  : 12.0,
+                                              sigmaY:
+                                                  activeTheme.surfaceStyle ==
+                                                      StudioSurfaceStyle.glass
+                                                  ? (6.0 +
+                                                            dbg.panelOpacity *
+                                                                15.0)
+                                                        .clamp(6.0, 21.0)
+                                                  : 12.0,
+                                            ),
+                                            child: ColoredBox(
+                                              color: activeTheme.isDarkKpiCard
+                                                  ? Colors.black.withValues(
+                                                      alpha: 0.14,
+                                                    )
+                                                  : Colors.white.withValues(
+                                                      alpha:
+                                                          dbg.panelOpacity *
+                                                          0.30,
+                                                    ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (artOv.zLayer >= 0 &&
+                                      !hasCustomTileOrArtImg)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: ClipRRect(
+                                          borderRadius: radius,
+                                          child: BackdropFilter(
+                                            filter: ui.ImageFilter.blur(
+                                              sigmaX: 10,
+                                              sigmaY: 10,
+                                            ),
+                                            child: const SizedBox.expand(),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  // Paint arch wave BEHIND custom BG & behind-artwork
+                                  // so images sent to Back (zLayer < 0) stay sharp!
+                                  Positioned.fill(
                                     child: IgnorePointer(
-                                      child: DecoratedBox(
+                                      child: CustomPaint(
+                                        painter: PosterKpiArchPainter(
+                                          theme: activeTheme,
+                                          tileTint: tileTint,
+                                          accentColor: color,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  // Owner b101: background asset layer.
+                                  dbg.buildBgLayer(tagId, radius: radiusVal),
+                                  if (artOv.zLayer < 0) artSlotWidget,
+                                  // Subtle text-zone backdrop strictly BEHIND
+                                  // artwork so bottle/jar lids stay sharp & un-veiled.
+                                  if (!isNeonRibbon)
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      top: 0,
+                                      height: tileH * 0.32,
+                                      child: IgnorePointer(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                (tileOv.bgColorValue != null
+                                                        ? Color(
+                                                            tileOv
+                                                                .bgColorValue!,
+                                                          )
+                                                        : isClassicPearl
+                                                        ? Colors.white
+                                                        : tileTint)
+                                                    .withValues(alpha: 0.65),
+                                                tileTint.withValues(alpha: 0.0),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  Positioned.fill(
+                                    // Owner b72: the crystal-wave backdrop is
+                                    // its own selectable layer ($tagId:Wave)
+                                    // — hide/tint/move it like any component
+                                    // instead of an untouchable painter.
+                                    child: DebugBoundsTag(
+                                      label: '$tagId:Wave',
+                                      radius: 14,
+                                      child: const SizedBox.shrink(),
+                                    ),
+                                  ),
+                                  if (selected)
+                                    Positioned(
+                                      top: 0,
+                                      left: 16,
+                                      right: 16,
+                                      child: Container(
+                                        height: 2.2,
                                         decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              (tileOv.bgColorValue != null
-                                                      ? Color(
-                                                          tileOv.bgColorValue!,
-                                                        )
-                                                      : isClassicPearl
-                                                      ? Colors.white
-                                                      : tileTint)
-                                                  .withValues(alpha: 0.65),
-                                              tileTint.withValues(alpha: 0.0),
-                                            ],
+                                          color: activeGlowColor.withOpacity(
+                                            0.85,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            99,
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                Positioned.fill(
-                                  // Owner b72: the crystal-wave backdrop is
-                                  // its own selectable layer ($tagId:Wave)
-                                  // — hide/tint/move it like any component
-                                  // instead of an untouchable painter.
-                                  child: DebugBoundsTag(
-                                    label: '$tagId:Wave',
-                                    radius: 14,
-                                    child: const SizedBox.shrink(),
-                                  ),
-                                ),
-                                if (selected)
-                                  Positioned(
-                                    top: 0,
-                                    left: 16,
-                                    right: 16,
-                                    child: Container(
-                                      height: 2.2,
-                                      decoration: BoxDecoration(
-                                        color: activeGlowColor.withOpacity(
-                                          0.85,
+                                  // Owner b91: ZERO-style sage photo well —
+                                  // layered tonal circles behind the product
+                                  // (product art unchanged, bas peeche ka
+                                  // visual language badla).
+                                  if (isClassicPearl)
+                                    Positioned(
+                                      left: 5,
+                                      right: 5,
+                                      top: artTopBase - 2,
+                                      bottom: 4,
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                color.withValues(alpha: 0.06),
+                                                color.withValues(alpha: 0.12),
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                        borderRadius: BorderRadius.circular(99),
                                       ),
                                     ),
-                                  ),
-                                // Owner b91: ZERO-style sage photo well —
-                                // layered tonal circles behind the product
-                                // (product art unchanged, bas peeche ka
-                                // visual language badla).
-                                if (isClassicPearl)
+                                  // Owner b90: art ke niche soft ground shadow,
+                                  // taaki photo tile ke bottom edge par cut na
+                                  // lage (camel/7UP wali complaint).
                                   Positioned(
-                                    left: 5,
-                                    right: 5,
-                                    top: artTopBase - 2,
-                                    bottom: 4,
+                                    left: 12,
+                                    right: 12,
+                                    bottom: 2,
+                                    height: 15,
                                     child: IgnorePointer(
                                       child: Container(
                                         decoration: BoxDecoration(
                                           borderRadius: BorderRadius.circular(
-                                            10,
+                                            999,
                                           ),
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
+                                          gradient: const RadialGradient(
                                             colors: [
-                                              color.withValues(alpha: 0.06),
-                                              color.withValues(alpha: 0.12),
+                                              Color(0x24000000),
+                                              Color(0x00000000),
                                             ],
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                // Owner b90: art ke niche soft ground shadow,
-                                // taaki photo tile ke bottom edge par cut na
-                                // lage (camel/7UP wali complaint).
-                                Positioned(
-                                  left: 12,
-                                  right: 12,
-                                  bottom: 2,
-                                  height: 15,
-                                  child: IgnorePointer(
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(
-                                          999,
+                                  if (artOv.zLayer == 0) artSlotWidget,
+                                  Column(
+                                    children: [
+                                      SizedBox(height: selected ? 1.0 : 0.5),
+                                      // Single blended Header + Trend + Metric block
+                                      // with crisp 4-sided frosted border so data
+                                      // stands apart cleanly above the advertiser zone.
+                                      Container(
+                                        key: ValueKey('kpi-data-box-$tagId'),
+                                        width: double.infinity,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 0.5,
                                         ),
-                                        gradient: const RadialGradient(
-                                          colors: [
-                                            Color(0x24000000),
-                                            Color(0x00000000),
-                                          ],
+                                        padding: EdgeInsets.fromLTRB(
+                                          2.5,
+                                          compact ? 2.0 : 2.5,
+                                          2.5,
+                                          compact ? 2.5 : 3.5,
                                         ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (artOv.zLayer == 0) artSlotWidget,
-                                Column(
-                                  children: [
-                                    SizedBox(height: selected ? 1.0 : 0.5),
-                                    // Single blended Header + Trend + Metric block
-                                    // with crisp 4-sided frosted border so data
-                                    // stands apart cleanly above the advertiser zone.
-                                    Container(
-                                      key: ValueKey('kpi-data-box-$tagId'),
-                                      width: double.infinity,
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 0.5,
-                                      ),
-                                      padding: EdgeInsets.fromLTRB(
-                                        2.5,
-                                        compact ? 2.0 : 2.5,
-                                        2.5,
-                                        compact ? 2.5 : 3.5,
-                                      ),
-                                      decoration:
-                                          (isNeonRibbon ||
-                                              (dbg.uiAuraPearlMode &&
-                                                  !isClassicPearl &&
-                                                  !selected))
-                                          ? null
-                                          : BoxDecoration(
-                                              gradient: LinearGradient(
-                                                colors:
-                                                    activeTheme.isDarkKpiCard
-                                                    ? [
-                                                        Color(
-                                                          activeTheme
-                                                              .cardSurfaceTop,
-                                                        ).withValues(
-                                                          alpha: 0.88,
-                                                        ),
-                                                        Color(
-                                                          activeTheme
-                                                              .cardSurfaceBottom,
-                                                        ).withValues(
-                                                          alpha: 0.82,
-                                                        ),
-                                                      ]
-                                                    : [
-                                                        (isThemeKpi
+                                        decoration:
+                                            (isNeonRibbon ||
+                                                (dbg.uiAuraPearlMode &&
+                                                    !isClassicPearl &&
+                                                    !selected))
+                                            ? null
+                                            : BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  colors:
+                                                      activeTheme.isDarkKpiCard
+                                                      ? [
+                                                          Color(
+                                                            activeTheme
+                                                                .cardSurfaceTop,
+                                                          ).withValues(
+                                                            alpha: 0.88,
+                                                          ),
+                                                          Color(
+                                                            activeTheme
+                                                                .cardSurfaceBottom,
+                                                          ).withValues(
+                                                            alpha: 0.82,
+                                                          ),
+                                                        ]
+                                                      : [
+                                                          (isThemeKpi
+                                                                  ? themeKpiBg
+                                                                  : const Color(
+                                                                      0xF2FFFFFF,
+                                                                    ))
+                                                              .withValues(
+                                                                alpha: 0.92,
+                                                              ),
+                                                          Color.lerp(
+                                                            isThemeKpi
                                                                 ? themeKpiBg
-                                                                : const Color(
-                                                                    0xF2FFFFFF,
-                                                                  ))
-                                                            .withValues(
-                                                              alpha: 0.92,
-                                                            ),
-                                                        Color.lerp(
-                                                          isThemeKpi
-                                                              ? themeKpiBg
-                                                              : Colors.white,
+                                                                : Colors.white,
+                                                            color,
+                                                            0.08,
+                                                          )!.withValues(
+                                                            alpha: 0.86,
+                                                          ),
+                                                        ],
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(11),
+                                                border: Border.all(
+                                                  color: selected
+                                                      ? color.withValues(
+                                                          alpha: 0.84,
+                                                        )
+                                                      : Color.lerp(
+                                                          Colors.white,
                                                           color,
-                                                          0.08,
-                                                        )!.withValues(
-                                                          alpha: 0.86,
-                                                        ),
-                                                      ],
-                                                begin: Alignment.topLeft,
-                                                end: Alignment.bottomRight,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(11),
-                                              border: Border.all(
-                                                color: selected
-                                                    ? color.withValues(
-                                                        alpha: 0.84,
-                                                      )
-                                                    : Color.lerp(
-                                                        Colors.white,
-                                                        color,
-                                                        0.34,
-                                                      )!,
-                                                width: selected ? 1.5 : 1.05,
-                                              ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: color.withValues(
-                                                    alpha: 0.14,
+                                                          0.34,
+                                                        )!,
+                                                  width: selected ? 1.5 : 1.05,
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: color.withValues(
+                                                      alpha: 0.14,
+                                                    ),
+                                                    blurRadius: 7,
+                                                    offset: const Offset(
+                                                      0,
+                                                      2.5,
+                                                    ),
                                                   ),
-                                                  blurRadius: 7,
-                                                  offset: const Offset(0, 2.5),
-                                                ),
-                                                const BoxShadow(
-                                                  color: Color(0xD8FFFFFF),
-                                                  blurRadius: 4,
-                                                  offset: Offset(-1.5, -1.5),
-                                                ),
-                                              ],
-                                            ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          buildHeaderRow(),
-                                          SizedBox(height: compact ? 2.0 : 2.5),
-                                          if (trend != null &&
-                                              !inlineTrend) ...[
-                                            buildTrendBadge(isInline: false),
-                                            SizedBox(
-                                              height: compact ? 1.5 : 2.2,
-                                            ),
-                                          ],
-                                          buildValueSection(),
-                                        ],
-                                      ),
-                                    ),
-                                    // Full-width crisp horizontal divider marking
-                                    // the separate Advertiser zone below.
-                                    Container(
-                                      key: ValueKey('kpi-divider-$tagId'),
-                                      height: dbg.uiAuraPearlMode ? 0.8 : 1.7,
-                                      margin: EdgeInsets.symmetric(
-                                        horizontal: 0.0,
-                                        vertical: dbg.uiAuraPearlMode
-                                            ? 1.0
-                                            : (compact ? 2.0 : 2.5),
-                                      ),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(2),
-                                        gradient: LinearGradient(
-                                          colors: dbg.uiAuraPearlMode
-                                              ? const [
-                                                  Color(0x00FFFFFF),
-                                                  Color(0x33FFFFFF),
-                                                  Color(0x00FFFFFF),
-                                                ]
-                                              : [
-                                                  color.withValues(alpha: 0.45),
-                                                  color.withValues(alpha: 0.90),
-                                                  color.withValues(alpha: 0.45),
+                                                  const BoxShadow(
+                                                    color: Color(0xD8FFFFFF),
+                                                    blurRadius: 4,
+                                                    offset: Offset(-1.5, -1.5),
+                                                  ),
                                                 ],
+                                              ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            buildHeaderRow(),
+                                            SizedBox(
+                                              height: compact ? 2.0 : 2.5,
+                                            ),
+                                            if (trend != null &&
+                                                !inlineTrend) ...[
+                                              buildTrendBadge(isInline: false),
+                                              SizedBox(
+                                                height: compact ? 1.5 : 2.2,
+                                              ),
+                                            ],
+                                            buildValueSection(),
+                                          ],
                                         ),
                                       ),
-                                    ),
-                                    const Spacer(),
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        2.5,
-                                        0,
-                                        2.5,
-                                        1.5,
+                                      // Full-width crisp horizontal divider marking
+                                      // the separate Advertiser zone below.
+                                      Container(
+                                        key: ValueKey('kpi-divider-$tagId'),
+                                        height: dbg.uiAuraPearlMode ? 0.8 : 1.7,
+                                        margin: EdgeInsets.symmetric(
+                                          horizontal: 0.0,
+                                          vertical: dbg.uiAuraPearlMode
+                                              ? 1.0
+                                              : (compact ? 2.0 : 2.5),
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                          gradient: LinearGradient(
+                                            colors: dbg.uiAuraPearlMode
+                                                ? const [
+                                                    Color(0x00FFFFFF),
+                                                    Color(0x33FFFFFF),
+                                                    Color(0x00FFFFFF),
+                                                  ]
+                                                : [
+                                                    color.withValues(
+                                                      alpha: 0.45,
+                                                    ),
+                                                    color.withValues(
+                                                      alpha: 0.90,
+                                                    ),
+                                                    color.withValues(
+                                                      alpha: 0.45,
+                                                    ),
+                                                  ],
+                                          ),
+                                        ),
                                       ),
-                                      child: CampaignFooterLabel(
-                                        campaign: campaign,
-                                        compact: compact,
-                                        studioId: '$tagId:Offer',
+                                      const Spacer(),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          2.5,
+                                          0,
+                                          2.5,
+                                          1.5,
+                                        ),
+                                        child: CampaignFooterLabel(
+                                          campaign: campaign,
+                                          compact: compact,
+                                          studioId: '$tagId:Offer',
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                if (artOv.zLayer > 0) artSlotWidget,
-                              ],
-                            );
-                          },
-                        ),
-                      ),
+                                    ],
+                                  ),
+                                  if (artOv.zLayer > 0) artSlotWidget,
+                                ],
+                              );
+                            },
+                          ),
+                        );
+                        if (tileOv.hasPerEdgeClip || artOv.hasPerEdgeClip) {
+                          return ClipRect(
+                            clipper: StudioPerEdgeClipper(
+                              clipTop:
+                                  artOv.clipTop ??
+                                  tileOv.clipTop ??
+                                  effectiveClip,
+                              clipRight:
+                                  artOv.clipRight ??
+                                  tileOv.clipRight ??
+                                  effectiveClip,
+                              clipBottom:
+                                  artOv.clipBottom ??
+                                  tileOv.clipBottom ??
+                                  effectiveClip,
+                              clipLeft:
+                                  artOv.clipLeft ??
+                                  tileOv.clipLeft ??
+                                  effectiveClip,
+                            ),
+                            child: fallbackTile,
+                          );
+                        }
+                        return ClipRRect(
+                          borderRadius: radius,
+                          clipBehavior: effectiveClip
+                              ? Clip.antiAlias
+                              : Clip.none,
+                          child: fallbackTile,
+                        );
+                      },
                     ),
             ),
           ),

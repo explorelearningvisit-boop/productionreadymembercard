@@ -149,23 +149,32 @@ class CampaignFooterLabel extends StatelessWidget {
         : _advertiserPalette(campaign);
     final useCleanContrast =
         isLimeCta || isYellowPromo || (isCleanPearl && isKpiOffer);
-    final offerLabel = Text(
+    final baseOfferStyle = TextStyle(
+      color: defaultTextColor,
+      fontFamily: 'PlusJakartaSans',
+      fontSize: compact ? 8.2 : 9.0,
+      height: 1.0,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.1,
+      shadows: useCleanContrast
+          ? null
+          : const [Shadow(color: Color(0x55000000), blurRadius: 2)],
+    );
+    final rawOfferText = Text(
       offerText,
       maxLines: 1,
-      style: TextStyle(
-        color: ov.textColorValue != null
-            ? Color(ov.textColorValue!)
-            : defaultTextColor,
-        fontFamily: ov.fontFamily ?? 'PlusJakartaSans',
-        fontSize: ((compact ? 8.4 : 9.1) + ov.fontSizeDelta).clamp(6.0, 72.0),
-        height: 1.0,
-        fontWeight: ov.resolvedFontWeight ?? FontWeight.w800,
-        letterSpacing: (-0.1 + ov.letterSpacingDelta).clamp(-1.5, 8.0),
-        shadows: useCleanContrast
-            ? null
-            : const [Shadow(color: Color(0x55000000), blurRadius: 2)],
-      ),
+      style: studioId != null
+          ? dbg.resolveElementTextStyle(studioId!, baseOfferStyle)
+          : baseOfferStyle,
     );
+    final offerLabel = studioId != null
+        ? dbg.wrapElementTextBg(
+            studioId!,
+            rawOfferText,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            radius: 5,
+          )
+        : rawOfferText;
     final pillHeight = compact ? 22.0 : 24.0;
     final circleSize = compact ? 15.0 : 16.5;
     final pillBody = Container(

@@ -17,6 +17,7 @@ import 'external_workspace_sheet.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
+import 'reference_ui_decoder.dart';
 import 'shade_catalog.dart';
 import 'studio_ai_copilot.dart';
 import 'studio_bridge_lint.dart';
@@ -14201,8 +14202,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     for (final module in const [
                       null,
                       'attendance',
-                      'workout',
-                      'payment',
+                      'workouts',
+                      'payments',
                       'body',
                     ])
                       Padding(
@@ -20943,6 +20944,95 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                           label: dp.$2,
                           active: ctrl.studioDeviceProfile == dp.$1,
                           onTap: () => ctrl.setStudioDeviceProfile(dp.$1),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Pinterest Visual DNA & 360/420dp Reference Decoder',
+                    style: TextStyle(
+                      color: Color(0xFFFDE68A),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (
+                        var i = 0;
+                        i < ReferenceUiDecoder.kPinterestExtractedThemes.length;
+                        i++
+                      )
+                        _ActionChip(
+                          key: ValueKey('pinterest-theme-btn-$i'),
+                          label: ReferenceUiDecoder
+                              .kPinterestExtractedThemes[i]
+                              .name,
+                          color: const Color(0xFFEC4899),
+                          onTap: () => ctrl.applyDecodedReferenceTheme(
+                            ReferenceUiDecoder.kPinterestExtractedThemes[i],
+                            fontScale: 0.94,
+                          ),
+                        ),
+                      _ActionChip(
+                        key: const ValueKey('decode-latest-upload-btn'),
+                        label: ctrl.uploadedImages.isEmpty
+                            ? 'Decode Upload (420->360)'
+                            : 'Decode Upload -> Theme',
+                        color: const Color(0xFFF59E0B),
+                        onTap: () async {
+                          if (ctrl.uploadedImages.isEmpty) {
+                            ctrl.openGalleryInAssetsTray();
+                            return;
+                          }
+                          final dna = await ctrl
+                              .decodeUploadedScreenshotToTheme(
+                                ctrl.uploadedImages.last,
+                                assumedSourceWidthDp: 420,
+                              );
+                          if (context.mounted && dna != null) {
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${dna.metrics.summary} (${dna.surfaceHint})',
+                                  ),
+                                  duration: const Duration(milliseconds: 1800),
+                                ),
+                              );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Canva Magic Resize (Auto Font & Viewport Scale)',
+                    style: TextStyle(
+                      color: Color(0xFFC4B5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final mr in ReferenceUiDecoder.kMagicResizePresets)
+                        _ActionChip(
+                          key: ValueKey('magic-resize-btn-${mr.id}'),
+                          label: mr.label,
+                          color: const Color(0xFF7C3AED),
+                          onTap: () {
+                            ctrl.setStudioDeviceProfile(mr.deviceProfileIndex);
+                            ctrl.setPreviewWidth(mr.widthDp);
+                            ctrl.updateGlobals(fontScale: mr.fontScale);
+                          },
                         ),
                     ],
                   ),

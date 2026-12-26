@@ -13,6 +13,7 @@ import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/services/fleet_sync_service.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/reference_ui_decoder.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_menu_presets.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
 import 'package:bad_gym_member_intelligence/widgets/ad_motion.dart';
@@ -1595,6 +1596,128 @@ void main() {
       }
 
       fleet.onRemoteSpecReceived = null;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      if (ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b262 Toolbar text FX wiring, 4-edge directional clip & ReferenceUiDecoder 420->360dp',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (ctrl.enabled) ctrl.toggleEnabled();
+
+      // 1) ReferenceUiDecoder 420dp -> 360dp adaptation + RGBA theme decode
+      final adapt = ReferenceUiDecoder.computeViewportAdaptation(
+        sourceWidthPx: 1260,
+        sourceHeightPx: 2736,
+        targetWidthDp: 360,
+      );
+      expect(adapt.sourceWidthDp, 430.0);
+      expect(adapt.fontScale, lessThan(0.95));
+
+      final sampleRgba = Uint8List(4 * 4 * 4);
+      for (var i = 0; i < sampleRgba.length; i += 4) {
+        sampleRgba[i] = 12;
+        sampleRgba[i + 1] = 220;
+        sampleRgba[i + 2] = 255;
+        sampleRgba[i + 3] = 255;
+      }
+      final dna = ReferenceUiDecoder.decodeRgbaToTheme(
+        name: 'Decoded Ref UI',
+        widthPx: 4,
+        heightPx: 4,
+        rgbaBytes: sampleRgba,
+        targetWidthDp: 360,
+        assumedSourceWidthDp: 420,
+      );
+      expect(dna.metrics.fontScale, closeTo(0.86, 0.03));
+      ctrl.applyDecodedReferenceTheme(
+        dna.theme,
+        fontScale: dna.metrics.fontScale,
+      );
+      final encoded = ctrl.exportJson();
+      ctrl.resetAll();
+      expect(ctrl.importSpecJson(encoded), isTrue);
+      expect(ctrl.effectiveDesignTheme.name, 'Decoded Ref UI');
+
+      // 2) Universal resolveElementTextStyle + directional clip across card & KPI targets
+      for (final id in const [
+        'CheckIn:Time',
+        'Info:Badge',
+        'Pay+Promo:Val',
+        'Pay+Promo:CTA',
+        'Progress:Days',
+        'PerfAd:Title',
+        'Attend:Due',
+        'Attend:Offer',
+        'Rail:Body',
+      ]) {
+        ctrl.updateElement(
+          id,
+          ctrl
+              .overrideFor(id)
+              .copyWith(
+                fontFamily: 'Bangers',
+                textFxStyle: 6, // Canva Glitch
+                textBgColorValue: 0xFF0F172A,
+              ),
+        );
+      }
+      ctrl.setPerEdgeClip(
+        ['Pay+Promo', 'Progress', 'Attend', 'Rail'],
+        top: false,
+        right: false,
+        bottom: true,
+        left: false,
+      );
+
+      setPhoneViewport(tester, const Size(390, 844));
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+        ctrl.toggleProToolsPanel();
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('pro-suite-tab-5')),
+        );
+        await tester.tap(find.byKey(const ValueKey('pro-suite-tab-5')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('pinterest-theme-btn-0')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('magic-resize-btn-phone_420')),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('magic-resize-btn-phone_420')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('magic-resize-btn-phone_420')),
+        );
+        await tester.pumpAndSettle();
+        expect(ctrl.fontScale, closeTo(0.88, 0.01));
+      }
+
       addTearDown(() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();

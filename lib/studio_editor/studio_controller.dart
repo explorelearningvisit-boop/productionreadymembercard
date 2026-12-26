@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import 'image_studio_editor.dart';
 import 'pro_studio_engines.dart';
+import 'reference_ui_decoder.dart';
 import 'studio_image_fx.dart';
 import 'studio_menu_presets.dart';
 import 'studio_models.dart';
@@ -2701,6 +2702,61 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   /// Applies a full 1-tap reference visual language (canvas, poster geometry,
+  /// Applies a dynamically decoded reference/Pinterest theme and stores it as
+  /// the active live theme draft so it persists & syncs to User Edition.
+  void applyDecodedReferenceTheme(
+    StudioDesignTheme theme, {
+    double? fontScale,
+    double? radiusDelta,
+  }) {
+    applyDesignTheme(theme);
+    _liveThemeDraft = theme;
+    if (fontScale != null) {
+      _fontScale = fontScale.clamp(0.75, 1.35);
+    }
+    if (radiusDelta != null) {
+      _radiusDelta = radiusDelta.clamp(-6.0, 12.0);
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Decodes any uploaded or Pinterest screenshot [imagePath] (adapting from
+  /// [assumedSourceWidthDp], e.g., 420dp, down to the active viewport width),
+  /// extracts palette + glass DNA, and applies it as a live editable theme.
+  Future<DecodedReferenceDna?> decodeUploadedScreenshotToTheme(
+    String imagePath, {
+    double? assumedSourceWidthDp,
+    bool preferGlass = true,
+  }) async {
+    try {
+      final bytes = await File(imagePath).readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 160);
+      final frame = await codec.getNextFrame();
+      final img = frame.image;
+      final byteData = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (byteData == null) return null;
+      final targetW = _viewport.width > 120 ? _viewport.width : 360.0;
+      final dna = ReferenceUiDecoder.decodeRgbaToTheme(
+        name: 'Decoded Ref UI',
+        widthPx: img.width,
+        heightPx: img.height,
+        rgbaBytes: byteData.buffer.asUint8List(),
+        targetWidthDp: targetW,
+        assumedSourceWidthDp: assumedSourceWidthDp,
+        preferGlass: preferGlass,
+      );
+      applyDecodedReferenceTheme(
+        dna.theme,
+        fontScale: dna.metrics.fontScale,
+        radiusDelta: dna.metrics.radiusDelta,
+      );
+      return dna;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// frame, font, radius/border deltas, palette, pedestals, and rail/workspace
   /// look) across every card on the dashboard.
   void applyDesignTheme(StudioDesignTheme theme) {

@@ -1506,57 +1506,31 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                             DebugBoundsTag(
                                                               label:
                                                                   'CheckIn:Time',
-                                                              child: Builder(
-                                                                builder: (context) {
-                                                                  final timeOv =
-                                                                      dbg.overrideFor(
-                                                                        'CheckIn:Time',
-                                                                      );
-                                                                  return Text(
-                                                                    dbg.effectiveText(
-                                                                      'CheckIn:Time',
-                                                                      activityTime,
-                                                                    ),
-                                                                    key: const ValueKey(
-                                                                      'checkin-activity-time',
-                                                                    ),
-                                                                    maxLines: 1,
-                                                                    style: TextStyle(
-                                                                      color:
-                                                                          timeOv.textColorValue !=
-                                                                              null
-                                                                          ? Color(
-                                                                              timeOv.textColorValue!,
-                                                                            )
-                                                                          : leftFg.withValues(
-                                                                              alpha: 0.92,
-                                                                            ),
+                                                              child: dbg.wrapElementTextBg(
+                                                                'CheckIn:Time',
+                                                                Text(
+                                                                  dbg.effectiveText(
+                                                                    'CheckIn:Time',
+                                                                    activityTime,
+                                                                  ),
+                                                                  key: const ValueKey(
+                                                                    'checkin-activity-time',
+                                                                  ),
+                                                                  maxLines: 1,
+                                                                  style: dbg.resolveElementTextStyle(
+                                                                    'CheckIn:Time',
+                                                                    TextStyle(
+                                                                      color: leftFg.withValues(
+                                                                        alpha:
+                                                                            0.92,
+                                                                      ),
                                                                       fontSize:
-                                                                          ((compact
-                                                                                      ? 10.8
-                                                                                      : 13.0) +
-                                                                                  timeOv.fontSizeDelta)
-                                                                              .clamp(
-                                                                                6.0,
-                                                                                72.0,
-                                                                              ),
+                                                                          compact
+                                                                          ? 10.8
+                                                                          : 13.0,
                                                                       height:
                                                                           1.05,
-                                                                      fontFamily:
-                                                                          timeOv
-                                                                              .fontFamily ??
-                                                                          dbg.dashboardFontFamily,
-                                                                      letterSpacing:
-                                                                          timeOv
-                                                                              .letterSpacingDelta,
-                                                                      decoration:
-                                                                          timeOv
-                                                                              .textUnderline
-                                                                          ? TextDecoration.underline
-                                                                          : null,
                                                                       fontWeight:
-                                                                          timeOv
-                                                                              .resolvedFontWeight ??
                                                                           FontWeight
                                                                               .w900,
                                                                       shadows:
@@ -1576,8 +1550,8 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                             ]
                                                                           : null,
                                                                     ),
-                                                                  );
-                                                                },
+                                                                  ),
+                                                                ),
                                                               ),
                                                             ),
                                                           ],
@@ -2358,62 +2332,34 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           ),
                                                         ],
                                                       ),
-                                                      child: Text(
-                                                        dbg.effectiveText(
-                                                          'Freeze:Days',
-                                                          freezeDaysLeft,
-                                                        ),
-                                                        maxLines: 1,
-                                                        style: TextStyle(
-                                                          color:
-                                                              dbg
-                                                                      .overrideFor(
-                                                                        'Freeze:Days',
-                                                                      )
-                                                                      .textColorValue !=
-                                                                  null
-                                                              ? Color(
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'Freeze:Days',
-                                                                      )
-                                                                      .textColorValue!,
-                                                                )
-                                                              : const Color(
-                                                                  0xFF0F1E3D,
-                                                                ),
-                                                          fontFamily: dbg
-                                                              .overrideFor(
+                                                      child: dbg.wrapElementTextBg(
+                                                        'Freeze:Days',
+                                                        Text(
+                                                          dbg.effectiveText(
+                                                            'Freeze:Days',
+                                                            freezeDaysLeft,
+                                                          ),
+                                                          maxLines: 1,
+                                                          style: dbg
+                                                              .resolveElementTextStyle(
                                                                 'Freeze:Days',
-                                                              )
-                                                              .fontFamily,
-                                                          letterSpacing: dbg
-                                                              .overrideFor(
-                                                                'Freeze:Days',
-                                                              )
-                                                              .letterSpacingDelta,
-                                                          fontSize:
-                                                              ((compact
-                                                                          ? 8.2
-                                                                          : 9.4) +
-                                                                      dbg
-                                                                          .overrideFor(
-                                                                            'Freeze:Days',
-                                                                          )
-                                                                          .fontSizeDelta)
-                                                                  .clamp(
-                                                                    6.0,
-                                                                    72.0,
+                                                                TextStyle(
+                                                                  color: const Color(
+                                                                    0xFF0F1E3D,
                                                                   ),
-                                                          height: 1,
-                                                          fontWeight:
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Freeze:Days',
-                                                                  )
-                                                                  .resolvedFontWeight ??
-                                                              FontWeight.w900,
+                                                                  height: 1,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w900,
+                                                                  fontSize:
+                                                                      compact
+                                                                      ? 8.2
+                                                                      : 9.4,
+                                                                ),
+                                                              ),
                                                         ),
+                                                        padding:
+                                                            EdgeInsets.zero,
                                                       ),
                                                     ),
                                                   ),
@@ -3584,60 +3530,34 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               ),
                                                                               DebugBoundsTag(
                                                                                 label: 'Info:Badge',
-                                                                                child: Text(
-                                                                                  dbg.effectiveText(
-                                                                                    'Info:Badge',
-                                                                                    member.memberBadge,
-                                                                                  ),
-                                                                                  maxLines: 1,
-                                                                                  style: TextStyle(
-                                                                                    color:
-                                                                                        dbg
-                                                                                                .overrideFor(
-                                                                                                  'Info:Badge',
-                                                                                                )
-                                                                                                .textColorValue !=
-                                                                                            null
-                                                                                        ? Color(
-                                                                                            dbg
-                                                                                                .overrideFor(
-                                                                                                  'Info:Badge',
-                                                                                                )
-                                                                                                .textColorValue!,
-                                                                                          )
-                                                                                        : cardInk,
-                                                                                    fontSize:
-                                                                                        ((compact
-                                                                                                    ? 9.8
-                                                                                                    : 11.0) +
-                                                                                                dbg
-                                                                                                    .overrideFor(
-                                                                                                      'Info:Badge',
-                                                                                                    )
-                                                                                                    .fontSizeDelta)
-                                                                                            .clamp(
-                                                                                              6.0,
-                                                                                              26.0,
-                                                                                            ),
-                                                                                    height: 1,
-                                                                                    fontFamily:
-                                                                                        dbg
-                                                                                            .overrideFor(
-                                                                                              'Info:Badge',
-                                                                                            )
-                                                                                            .fontFamily ??
-                                                                                        dbg
+                                                                                child: dbg.wrapElementTextBg(
+                                                                                  'Info:Badge',
+                                                                                  Text(
+                                                                                    dbg.effectiveText(
+                                                                                      'Info:Badge',
+                                                                                      member.memberBadge,
+                                                                                    ),
+                                                                                    maxLines: 1,
+                                                                                    style: dbg.resolveElementTextStyle(
+                                                                                      'Info:Badge',
+                                                                                      TextStyle(
+                                                                                        color: cardInk,
+                                                                                        fontSize: compact
+                                                                                            ? 9.8
+                                                                                            : 11.0,
+                                                                                        height: 1,
+                                                                                        fontFamily: dbg
                                                                                             .overrideFor(
                                                                                               'Info',
                                                                                             )
                                                                                             .fontFamily,
-                                                                                    fontWeight:
-                                                                                        dbg
-                                                                                            .overrideFor(
-                                                                                              'Info:Badge',
-                                                                                            )
-                                                                                            .resolvedFontWeight ??
-                                                                                        FontWeight.w700,
+                                                                                        fontWeight: FontWeight.w700,
+                                                                                      ),
+                                                                                    ),
+                                                                                  ),
+                                                                                  padding: const EdgeInsets.symmetric(
+                                                                                    horizontal: 3,
+                                                                                    vertical: 1,
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -3666,60 +3586,34 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               ),
                                                                               DebugBoundsTag(
                                                                                 label: 'Info:Age',
-                                                                                child: Text(
-                                                                                  dbg.effectiveText(
-                                                                                    'Info:Age',
-                                                                                    member.age,
-                                                                                  ),
-                                                                                  maxLines: 1,
-                                                                                  style: TextStyle(
-                                                                                    color:
-                                                                                        dbg
-                                                                                                .overrideFor(
-                                                                                                  'Info:Age',
-                                                                                                )
-                                                                                                .textColorValue !=
-                                                                                            null
-                                                                                        ? Color(
-                                                                                            dbg
-                                                                                                .overrideFor(
-                                                                                                  'Info:Age',
-                                                                                                )
-                                                                                                .textColorValue!,
-                                                                                          )
-                                                                                        : cardInk,
-                                                                                    fontSize:
-                                                                                        ((compact
-                                                                                                    ? 9.8
-                                                                                                    : 11.0) +
-                                                                                                dbg
-                                                                                                    .overrideFor(
-                                                                                                      'Info:Age',
-                                                                                                    )
-                                                                                                    .fontSizeDelta)
-                                                                                            .clamp(
-                                                                                              6.0,
-                                                                                              26.0,
-                                                                                            ),
-                                                                                    height: 1,
-                                                                                    fontFamily:
-                                                                                        dbg
-                                                                                            .overrideFor(
-                                                                                              'Info:Age',
-                                                                                            )
-                                                                                            .fontFamily ??
-                                                                                        dbg
+                                                                                child: dbg.wrapElementTextBg(
+                                                                                  'Info:Age',
+                                                                                  Text(
+                                                                                    dbg.effectiveText(
+                                                                                      'Info:Age',
+                                                                                      member.age,
+                                                                                    ),
+                                                                                    maxLines: 1,
+                                                                                    style: dbg.resolveElementTextStyle(
+                                                                                      'Info:Age',
+                                                                                      TextStyle(
+                                                                                        color: cardInk,
+                                                                                        fontSize: compact
+                                                                                            ? 9.8
+                                                                                            : 11.0,
+                                                                                        height: 1,
+                                                                                        fontFamily: dbg
                                                                                             .overrideFor(
                                                                                               'Info',
                                                                                             )
                                                                                             .fontFamily,
-                                                                                    fontWeight:
-                                                                                        dbg
-                                                                                            .overrideFor(
-                                                                                              'Info:Age',
-                                                                                            )
-                                                                                            .resolvedFontWeight ??
-                                                                                        FontWeight.w700,
+                                                                                        fontWeight: FontWeight.w700,
+                                                                                      ),
+                                                                                    ),
+                                                                                  ),
+                                                                                  padding: const EdgeInsets.symmetric(
+                                                                                    horizontal: 3,
+                                                                                    vertical: 1,
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -3738,60 +3632,34 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               ),
                                                                               DebugBoundsTag(
                                                                                 label: 'Info:Gender',
-                                                                                child: Text(
-                                                                                  dbg.effectiveText(
-                                                                                    'Info:Gender',
-                                                                                    member.gender,
-                                                                                  ),
-                                                                                  maxLines: 1,
-                                                                                  style: TextStyle(
-                                                                                    color:
-                                                                                        dbg
-                                                                                                .overrideFor(
-                                                                                                  'Info:Gender',
-                                                                                                )
-                                                                                                .textColorValue !=
-                                                                                            null
-                                                                                        ? Color(
-                                                                                            dbg
-                                                                                                .overrideFor(
-                                                                                                  'Info:Gender',
-                                                                                                )
-                                                                                                .textColorValue!,
-                                                                                          )
-                                                                                        : cardInk,
-                                                                                    fontSize:
-                                                                                        ((compact
-                                                                                                    ? 9.8
-                                                                                                    : 11.0) +
-                                                                                                dbg
-                                                                                                    .overrideFor(
-                                                                                                      'Info:Gender',
-                                                                                                    )
-                                                                                                    .fontSizeDelta)
-                                                                                            .clamp(
-                                                                                              6.0,
-                                                                                              26.0,
-                                                                                            ),
-                                                                                    height: 1,
-                                                                                    fontFamily:
-                                                                                        dbg
-                                                                                            .overrideFor(
-                                                                                              'Info:Gender',
-                                                                                            )
-                                                                                            .fontFamily ??
-                                                                                        dbg
+                                                                                child: dbg.wrapElementTextBg(
+                                                                                  'Info:Gender',
+                                                                                  Text(
+                                                                                    dbg.effectiveText(
+                                                                                      'Info:Gender',
+                                                                                      member.gender,
+                                                                                    ),
+                                                                                    maxLines: 1,
+                                                                                    style: dbg.resolveElementTextStyle(
+                                                                                      'Info:Gender',
+                                                                                      TextStyle(
+                                                                                        color: cardInk,
+                                                                                        fontSize: compact
+                                                                                            ? 9.8
+                                                                                            : 11.0,
+                                                                                        height: 1,
+                                                                                        fontFamily: dbg
                                                                                             .overrideFor(
                                                                                               'Info',
                                                                                             )
                                                                                             .fontFamily,
-                                                                                    fontWeight:
-                                                                                        dbg
-                                                                                            .overrideFor(
-                                                                                              'Info:Gender',
-                                                                                            )
-                                                                                            .resolvedFontWeight ??
-                                                                                        FontWeight.w800,
+                                                                                        fontWeight: FontWeight.w800,
+                                                                                      ),
+                                                                                    ),
+                                                                                  ),
+                                                                                  padding: const EdgeInsets.symmetric(
+                                                                                    horizontal: 3,
+                                                                                    vertical: 1,
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -4240,19 +4108,35 @@ class _DynamicPill extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
               ],
-              Text(
-                resolvedText,
-                maxLines: 1,
-                style: TextStyle(
-                  color: resolvedTxtColor,
-                  fontSize: ((compact ? 10.2 : 11.6) + ov.fontSizeDelta).clamp(
-                    6.0,
-                    22.0,
+              if (studioId != null)
+                dbg.wrapElementTextBg(
+                  studioId!,
+                  Text(
+                    resolvedText,
+                    maxLines: 1,
+                    style: dbg.resolveElementTextStyle(
+                      studioId!,
+                      TextStyle(
+                        color: resolvedTxtColor,
+                        fontSize: compact ? 10.2 : 11.6,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                  height: 1,
-                  fontWeight: ov.resolvedFontWeight ?? FontWeight.w800,
+                  padding: EdgeInsets.zero,
+                )
+              else
+                Text(
+                  resolvedText,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: resolvedTxtColor,
+                    fontSize: compact ? 10.2 : 11.6,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
               if (trailingIcon != null) ...[
                 const SizedBox(width: 2),
                 Icon(
@@ -4701,7 +4585,9 @@ class PaymentShakerPromoBanner extends StatelessWidget {
               color: const Color(0xFFE11D48),
               child: Container(
                 key: const ValueKey('payment-creatine-row'),
-                clipBehavior: Clip.antiAlias,
+                clipBehavior: (usePerEdgeWrapper || !payClip)
+                    ? Clip.none
+                    : Clip.antiAlias,
                 decoration: BoxDecoration(
                   gradient: hasPayThemeColor
                       ? LinearGradient(
@@ -4983,79 +4869,51 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                 children: [
                                                   DebugBoundsTag(
                                                     label: 'Pay+Promo:Label',
-                                                    child: Text(
-                                                      dbg.effectiveText(
-                                                        'Pay+Promo:Label',
-                                                        statusLabel,
-                                                      ),
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        color:
-                                                            dbg
-                                                                    .overrideFor(
-                                                                      'Pay+Promo:Label',
-                                                                    )
-                                                                    .textColorValue !=
-                                                                null
-                                                            ? Color(
+                                                    child: dbg.wrapElementTextBg(
+                                                      'Pay+Promo:Label',
+                                                      Text(
+                                                        dbg.effectiveText(
+                                                          'Pay+Promo:Label',
+                                                          statusLabel,
+                                                        ),
+                                                        maxLines: 1,
+                                                        style: dbg.resolveElementTextStyle(
+                                                          'Pay+Promo:Label',
+                                                          TextStyle(
+                                                            color:
+                                                                useWhitePayText
+                                                                ? const Color(
+                                                                    0xFFFEF08A,
+                                                                  )
+                                                                : paymentIsDue
+                                                                ? const Color(
+                                                                    0xFFD6336C,
+                                                                  )
+                                                                : const Color(
+                                                                    0xFF12A150,
+                                                                  ),
+                                                            fontFamily:
                                                                 dbg
                                                                     .overrideFor(
-                                                                      'Pay+Promo:Label',
+                                                                      'Pay+Promo',
                                                                     )
-                                                                    .textColorValue!,
-                                                              )
-                                                            : useWhitePayText
-                                                            ? const Color(
-                                                                0xFFFEF08A,
-                                                              )
-                                                            : paymentIsDue
-                                                            ? const Color(
-                                                                0xFFD6336C,
-                                                              )
-                                                            : const Color(
-                                                                0xFF12A150,
-                                                              ),
-                                                        fontFamily:
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:Label',
-                                                                )
-                                                                .fontFamily ??
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo',
-                                                                )
-                                                                .fontFamily ??
-                                                            'PlusJakartaSans',
-                                                        letterSpacing:
-                                                            0.2 +
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:Label',
-                                                                )
-                                                                .letterSpacingDelta,
-                                                        fontSize:
-                                                            ((compact
-                                                                        ? 9.6
-                                                                        : 10.8) +
-                                                                    dbg
-                                                                        .overrideFor(
-                                                                          'Pay+Promo:Label',
-                                                                        )
-                                                                        .fontSizeDelta)
-                                                                .clamp(
-                                                                  6.0,
-                                                                  72.0,
-                                                                ),
-                                                        height: 1,
-                                                        fontWeight:
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:Label',
-                                                                )
-                                                                .resolvedFontWeight ??
-                                                            FontWeight.w900,
+                                                                    .fontFamily ??
+                                                                'PlusJakartaSans',
+                                                            letterSpacing: 0.2,
+                                                            fontSize: compact
+                                                                ? 9.6
+                                                                : 10.8,
+                                                            height: 1,
+                                                            fontWeight:
+                                                                FontWeight.w900,
+                                                          ),
+                                                        ),
                                                       ),
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 3,
+                                                            vertical: 1,
+                                                          ),
                                                     ),
                                                   ),
                                                   if (paymentIsDue) ...[
@@ -5073,82 +4931,57 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                               const SizedBox(height: 1.5),
                                               DebugBoundsTag(
                                                 label: 'Pay+Promo:Val',
-                                                child: Text(
-                                                  dbg.effectiveText(
-                                                    'Pay+Promo:Val',
-                                                    amountText,
-                                                  ),
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color:
-                                                        dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:Val',
-                                                                )
-                                                                .textColorValue !=
-                                                            null
-                                                        ? Color(
+                                                child: dbg.wrapElementTextBg(
+                                                  'Pay+Promo:Val',
+                                                  Text(
+                                                    dbg.effectiveText(
+                                                      'Pay+Promo:Val',
+                                                      amountText,
+                                                    ),
+                                                    maxLines: 1,
+                                                    style: dbg.resolveElementTextStyle(
+                                                      'Pay+Promo:Val',
+                                                      TextStyle(
+                                                        color: useWhitePayText
+                                                            ? Colors.white
+                                                            : MemberTheme.ink,
+                                                        fontSize: compact
+                                                            ? 20.0
+                                                            : 24.0,
+                                                        height: 0.98,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                        fontFamily:
                                                             dbg
                                                                 .overrideFor(
-                                                                  'Pay+Promo:Val',
+                                                                  'Pay+Promo',
                                                                 )
-                                                                .textColorValue!,
-                                                          )
-                                                        : useWhitePayText
-                                                        ? Colors.white
-                                                        : MemberTheme.ink,
-                                                    fontSize:
-                                                        ((compact
-                                                                    ? 20.0
-                                                                    : 24.0) +
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Pay+Promo:Val',
-                                                                    )
-                                                                    .fontSizeDelta)
-                                                            .clamp(8.0, 72.0),
-                                                    height: 0.98,
-                                                    fontWeight:
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Pay+Promo:Val',
-                                                            )
-                                                            .resolvedFontWeight ??
-                                                        FontWeight.w900,
-                                                    fontFamily:
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Pay+Promo:Val',
-                                                            )
-                                                            .fontFamily ??
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Pay+Promo',
-                                                            )
-                                                            .fontFamily ??
-                                                        'PlusJakartaSans',
-                                                    letterSpacing:
-                                                        -0.3 +
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Pay+Promo:Val',
-                                                            )
-                                                            .letterSpacingDelta,
-                                                    shadows: useWhitePayText
-                                                        ? const [
-                                                            Shadow(
-                                                              color: Color(
-                                                                0x66000000,
-                                                              ),
-                                                              blurRadius: 4,
-                                                              offset: Offset(
-                                                                0,
-                                                                1.5,
-                                                              ),
-                                                            ),
-                                                          ]
-                                                        : null,
+                                                                .fontFamily ??
+                                                            'PlusJakartaSans',
+                                                        letterSpacing: -0.3,
+                                                        shadows: useWhitePayText
+                                                            ? const [
+                                                                Shadow(
+                                                                  color: Color(
+                                                                    0x66000000,
+                                                                  ),
+                                                                  blurRadius: 4,
+                                                                  offset:
+                                                                      Offset(
+                                                                        0,
+                                                                        1.5,
+                                                                      ),
+                                                                ),
+                                                              ]
+                                                            : null,
+                                                      ),
+                                                    ),
                                                   ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 3,
+                                                        vertical: 1,
+                                                      ),
                                                 ),
                                               ),
                                               const SizedBox(height: 2.0),
@@ -5965,39 +5798,30 @@ class MembershipProgressCard extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: DebugBoundsTag(
                           label: 'Progress:Days',
-                          child: Text(
-                            dbg.effectiveText(
-                              'Progress:Days',
-                              'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
+                          child: dbg.wrapElementTextBg(
+                            'Progress:Days',
+                            Text(
+                              dbg.effectiveText(
+                                'Progress:Days',
+                                'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
+                              ),
+                              maxLines: 1,
+                              style: dbg.resolveElementTextStyle(
+                                'Progress:Days',
+                                TextStyle(
+                                  color: progInk,
+                                  fontSize: compact ? 11.0 : 12.6,
+                                  height: 1,
+                                  fontFamily: dbg
+                                      .overrideFor('Progress')
+                                      .fontFamily,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                             ),
-                            maxLines: 1,
-                            style: TextStyle(
-                              color:
-                                  dbg
-                                          .overrideFor('Progress:Days')
-                                          .textColorValue !=
-                                      null
-                                  ? Color(
-                                      dbg
-                                          .overrideFor('Progress:Days')
-                                          .textColorValue!,
-                                    )
-                                  : progInk,
-                              fontSize:
-                                  ((compact ? 11.0 : 12.6) +
-                                          dbg
-                                              .overrideFor('Progress:Days')
-                                              .fontSizeDelta)
-                                      .clamp(6.0, 26.0),
-                              height: 1,
-                              fontFamily:
-                                  dbg.overrideFor('Progress:Days').fontFamily ??
-                                  dbg.overrideFor('Progress').fontFamily,
-                              fontWeight:
-                                  dbg
-                                      .overrideFor('Progress:Days')
-                                      .resolvedFontWeight ??
-                                  FontWeight.w900,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 1,
                             ),
                           ),
                         ),
@@ -6551,20 +6375,30 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                             children: [
                                               DebugBoundsTag(
                                                 label: 'PerfAd:Brand',
-                                                child: Text(
-                                                  dbg.effectiveText(
-                                                    'PerfAd:Brand',
-                                                    slide.brand,
+                                                child: dbg.wrapElementTextBg(
+                                                  'PerfAd:Brand',
+                                                  Text(
+                                                    dbg.effectiveText(
+                                                      'PerfAd:Brand',
+                                                      slide.brand,
+                                                    ),
+                                                    maxLines: 1,
+                                                    style: dbg
+                                                        .resolveElementTextStyle(
+                                                          'PerfAd:Brand',
+                                                          TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize:
+                                                                widget.compact
+                                                                ? 7.8
+                                                                : 8.8,
+                                                            height: 1.0,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                          ),
+                                                        ),
                                                   ),
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: widget.compact
-                                                        ? 7.8
-                                                        : 8.8,
-                                                    height: 1.0,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
+                                                  padding: EdgeInsets.zero,
                                                 ),
                                               ),
                                               const SizedBox(height: 1.5),
@@ -6604,49 +6438,75 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                               ] else ...[
                                                 DebugBoundsTag(
                                                   label: 'PerfAd:Title',
-                                                  child: Text(
-                                                    dbg.effectiveText(
-                                                      'PerfAd:Title',
-                                                      slide.title,
-                                                    ),
-                                                    maxLines: 1,
-                                                    style: TextStyle(
-                                                      color: const Color(
-                                                        0xFFFFDE3B,
+                                                  child: dbg.wrapElementTextBg(
+                                                    'PerfAd:Title',
+                                                    Text(
+                                                      dbg.effectiveText(
+                                                        'PerfAd:Title',
+                                                        slide.title,
                                                       ),
-                                                      fontSize: widget.compact
-                                                          ? 14.0
-                                                          : 16.5,
-                                                      height: 1.0,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      fontStyle:
-                                                          FontStyle.italic,
-                                                      letterSpacing: -0.3,
+                                                      maxLines: 1,
+                                                      style: dbg
+                                                          .resolveElementTextStyle(
+                                                            'PerfAd:Title',
+                                                            TextStyle(
+                                                              color:
+                                                                  const Color(
+                                                                    0xFFFFDE3B,
+                                                                  ),
+                                                              fontSize:
+                                                                  widget.compact
+                                                                  ? 14.0
+                                                                  : 16.5,
+                                                              height: 1.0,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900,
+                                                              fontStyle:
+                                                                  FontStyle
+                                                                      .italic,
+                                                              letterSpacing:
+                                                                  -0.3,
+                                                            ),
+                                                          ),
                                                     ),
+                                                    padding: EdgeInsets.zero,
                                                   ),
                                                 ),
                                                 const SizedBox(height: 3),
                                                 DebugBoundsTag(
                                                   label: 'PerfAd:Features',
-                                                  child: Text(
-                                                    dbg.effectiveText(
-                                                      'PerfAd:Features',
-                                                      slide.features.join(
-                                                        '  |  ',
+                                                  child: dbg.wrapElementTextBg(
+                                                    'PerfAd:Features',
+                                                    Text(
+                                                      dbg.effectiveText(
+                                                        'PerfAd:Features',
+                                                        slide.features.join(
+                                                          '  |  ',
+                                                        ),
                                                       ),
+                                                      maxLines: 1,
+                                                      style: dbg
+                                                          .resolveElementTextStyle(
+                                                            'PerfAd:Features',
+                                                            TextStyle(
+                                                              color: Colors
+                                                                  .white
+                                                                  .withOpacity(
+                                                                    0.95,
+                                                                  ),
+                                                              fontSize:
+                                                                  widget.compact
+                                                                  ? 7.2
+                                                                  : 8.2,
+                                                              height: 1,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                          ),
                                                     ),
-                                                    maxLines: 1,
-                                                    style: TextStyle(
-                                                      color: Colors.white
-                                                          .withOpacity(0.95),
-                                                      fontSize: widget.compact
-                                                          ? 7.2
-                                                          : 8.2,
-                                                      height: 1,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
+                                                    padding: EdgeInsets.zero,
                                                   ),
                                                 ),
                                               ],
