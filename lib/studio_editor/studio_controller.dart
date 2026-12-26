@@ -31,6 +31,9 @@ class LayoutDebugController extends ChangeNotifier {
   bool _showBounds = false;
   bool _showAllTags = false;
   bool _canvasZoomEnabled = false;
+  double _canvasZoomScale = 1.0;
+  bool _quickTransformDockOpen = false;
+  bool _motionPanelOpen = false;
   bool _panelExpanded = false;
   bool _assetsTrayOpen = false;
   bool _shapesPanelOpen = false;
@@ -298,6 +301,9 @@ class LayoutDebugController extends ChangeNotifier {
   bool get showBounds => _showBounds;
   bool get showAllTags => _showAllTags;
   bool get canvasZoomEnabled => _enabled && _canvasZoomEnabled;
+  double get canvasZoomScale => _canvasZoomScale;
+  bool get quickTransformDockOpen => _enabled && _quickTransformDockOpen;
+  bool get motionPanelOpen => _enabled && _motionPanelOpen;
   bool get panelExpanded => _panelExpanded;
   bool get simpleCreativeMode => _simpleCreativeMode;
 
@@ -4507,8 +4513,11 @@ class LayoutDebugController extends ChangeNotifier {
       _assetsTrayOpen = false;
       _layersPanelOpen = false;
       _proToolsPanelOpen = false;
+      _motionPanelOpen = false;
+      _quickTransformDockOpen = false;
       _toolBarHidden = false;
       _canvasZoomEnabled = false;
+      _canvasZoomScale = 1.0;
     }
     notifyListeners();
   }
@@ -4552,6 +4561,7 @@ class LayoutDebugController extends ChangeNotifier {
     _codePanelOpen = false;
     _aiPanelOpen = false;
     _teamPanelOpen = false;
+    _motionPanelOpen = false;
     _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
     if (!keepHistory) _activeDrawerId = null;
@@ -4575,6 +4585,103 @@ class LayoutDebugController extends ChangeNotifier {
       _shapesPanelOpen = true;
     }
     notifyListeners();
+  }
+
+  void toggleMotionPanel() {
+    _motionPanelOpen = !_motionPanelOpen;
+    if (_motionPanelOpen) {
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('motion');
+      _motionPanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  void toggleQuickTransformDock() {
+    _quickTransformDockOpen = !_quickTransformDockOpen;
+    notifyListeners();
+  }
+
+  void setCanvasZoomScale(double next) {
+    final v = next.clamp(0.65, 3.2);
+    if ((v - _canvasZoomScale).abs() < 0.005) return;
+    _canvasZoomScale = v;
+    _canvasZoomEnabled = (v - 1.0).abs() > 0.02 || _canvasZoomEnabled;
+    notifyListeners();
+  }
+
+  void adjustQuickZoom(double delta) {
+    final id = _selectedId;
+    if (id != null && !id.startsWith('Shape:') && id != canvasBgId) {
+      final ov = overrideFor(id);
+      updateElement(
+        id,
+        ov.copyWith(scale: (ov.scale + delta).clamp(0.25, 4.0)),
+      );
+      return;
+    }
+    if (id != null && id.startsWith('Shape:')) {
+      final s = shapeById(id);
+      if (s != null) {
+        final factor = (1.0 + delta).clamp(0.5, 2.0);
+        updateShape(
+          s.copyWith(
+            width: (s.width * factor).clamp(24.0, 720.0),
+            height: (s.height * factor).clamp(24.0, 720.0),
+          ),
+        );
+        return;
+      }
+    }
+    setCanvasZoomScale(_canvasZoomScale + delta);
+  }
+
+  void setQuickRotation(double deg) {
+    final id = _selectedId;
+    final clamped = deg.clamp(-180.0, 180.0);
+    if (id == null) return;
+    if (id.startsWith('Shape:')) {
+      final s = shapeById(id);
+      if (s != null) updateShape(s.copyWith(rotationDeg: clamped));
+      return;
+    }
+    final ov = overrideFor(id);
+    updateElement(id, ov.copyWith(rotationDeg: clamped));
+  }
+
+  void toggleQuickRotation() {
+    final id = _selectedId;
+    if (id == null) {
+      toggleQuickTransformDock();
+      return;
+    }
+    if (id.startsWith('Shape:')) {
+      final s = shapeById(id);
+      if (s != null) {
+        updateShape(
+          s.copyWith(rotationDeg: s.rotationDeg.abs() > 0.5 ? 0.0 : 12.0),
+        );
+      }
+      return;
+    }
+    final ov = overrideFor(id);
+    updateElement(
+      id,
+      ov.copyWith(rotationDeg: ov.rotationDeg.abs() > 0.5 ? 0.0 : 12.0),
+    );
+  }
+
+  void setQuickBlur(double sigma) {
+    final id = _selectedId;
+    final clamped = sigma.clamp(0.0, 24.0);
+    if (id == null) return;
+    if (id.startsWith('Shape:')) {
+      final s = shapeById(id);
+      if (s != null) updateShape(s.copyWith(blurSigma: clamped));
+      return;
+    }
+    final ov = overrideFor(id);
+    updateElement(id, ov.copyWith(blur: clamped, frostBlur: clamped));
   }
 
   void toggleAssetsTray() {
@@ -6138,6 +6245,81 @@ class LayoutDebugController extends ChangeNotifier {
     savePersisted();
     notifyListeners();
     return shape;
+  }
+
+  /// Inserts a predefault 60fps procedural Motion Graphic directly onto the
+  /// dashboard canvas (wave, grid, sparkles, neon rings, plasma, laser, etc.).
+  StudioShape addMotionGraphicShape(
+    String preset, {
+    double width = 220,
+    double height = 140,
+    int zLayer = -1,
+  }) {
+    _recordUndo();
+    final id = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
+    final shape = StudioShape(
+      id: id,
+      kind: StudioShapeKind.rect,
+      x: ((_viewport.width - width) / 2).clamp(6.0, 720.0),
+      y: (_viewport.height * 0.24).clamp(40.0, 1400.0),
+      width: width,
+      height: height,
+      fillValue: 0x00000000,
+      zLayer: zLayer,
+      motionGraphicPreset: preset,
+    );
+    _shapes.add(shape);
+    registerElement(id);
+    _shapesPanelOpen = false;
+    _selectedId = id;
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  /// Inserts a predefault looping Motion Video backdrop/FX panel or local `.mp4`
+  /// onto the dashboard canvas cleanly.
+  StudioShape addMotionVideoShape(
+    String preset, {
+    String? videoPath,
+    double width = 240,
+    double height = 148,
+    int zLayer = -1,
+  }) {
+    _recordUndo();
+    final id = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
+    final shape = StudioShape(
+      id: id,
+      kind: StudioShapeKind.rect,
+      x: ((_viewport.width - width) / 2).clamp(6.0, 720.0),
+      y: (_viewport.height * 0.20).clamp(40.0, 1400.0),
+      width: width,
+      height: height,
+      fillValue: 0x00000000,
+      zLayer: zLayer,
+      motionVideoPreset: preset,
+      videoPath: videoPath,
+    );
+    _shapes.add(shape);
+    registerElement(id);
+    _shapesPanelOpen = false;
+    _selectedId = id;
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  Future<bool> pickAndAddMotionVideoShape() async {
+    try {
+      final picked = await _channel.invokeMethod<String>('pickImage', {
+        'folder': 'clips',
+      });
+      if (picked == null || picked.isEmpty) return false;
+      addMotionVideoShape('custom_clip', videoPath: picked, zLayer: -1);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   void setCanvasShaderPreset(int index) {
