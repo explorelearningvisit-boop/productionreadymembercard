@@ -11747,8 +11747,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         _buildComponentLayerTree(ctrl, selectedId),
                         const SizedBox(height: 5),
                       ],
-                      _MultiGroupQuickStrip(ctrl: ctrl),
-                      const SizedBox(height: 5),
+                      if (selectedId == null ||
+                          _tabIndex == 0 ||
+                          _tabIndex == 1 ||
+                          ctrl.multiMode) ...[
+                        _MultiGroupQuickStrip(ctrl: ctrl),
+                        const SizedBox(height: 5),
+                      ],
                       if (selectedId == null)
                         _buildGlobalSliders(ctrl)
                       else ...[

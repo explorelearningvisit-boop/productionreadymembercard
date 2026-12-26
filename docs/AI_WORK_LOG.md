@@ -89,3 +89,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-26 11:04:16 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51903118419 (3e5931c) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51903118419` | result: conclusion=failure | device: not installed
 
 - [2026-12-26 11:06:04 IST] actor: Antigravity; model: gemini; kind: edit | summary: b257 fix: Move Multi/Sync chips left of spec readout, restore 368/300 inspector maxHeight for b59 resize test & add ensureVisible | files: lib/studio_editor/studio_widgets.dart,test/widget_test.dart | result: Local dart format + flutter analyze 0 issues; pushing to Cloud CI | device: not checked
+
+- [2026-12-26 11:56:46 IST] actor: Antigravity; model: gemini; kind: edit | summary: b257: Keep MultiGroupQuickStrip off Icon tab unless multiMode so Icon swap stays inside 300dp fold (b140) | files: lib/studio_editor/studio_widgets.dart | result: Local dart format + flutter analyze 0 issues; pushing for Cloud CI | device: not checked
