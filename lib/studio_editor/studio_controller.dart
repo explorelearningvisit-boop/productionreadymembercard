@@ -264,14 +264,20 @@ class LayoutDebugController extends ChangeNotifier {
           cur.copyWith(tiltYDeg: 18.0, depthZ: 14.0),
         );
       case 'Spin360':
-        _setOverrideDirect(targetId, cur.copyWith(animPreset: 'float3d'));
+        _setOverrideDirect(
+          targetId,
+          cur.copyWith(animType: DebugAnimType.floatY),
+        );
       case 'PulseGlow':
         _setOverrideDirect(
           targetId,
           cur.copyWith(textFxStyle: 7, textGlow: true),
         );
       default:
-        _setOverrideDirect(targetId, cur.copyWith(animPreset: 'springPop'));
+        _setOverrideDirect(
+          targetId,
+          cur.copyWith(animType: DebugAnimType.springPop),
+        );
     }
     savePersisted();
     notifyListeners();
