@@ -9243,7 +9243,7 @@ class LayoutDebugController extends ChangeNotifier {
         y: 0.0,
         width: colW,
         height: _viewport.height > 200 ? _viewport.height : 720.0,
-        fillColor: stripes[i],
+        fillValue: stripes[i],
         cornerRadius: 0.0,
         zLayer: -1,
         opacity: 0.88,
