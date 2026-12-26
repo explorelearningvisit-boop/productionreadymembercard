@@ -12,6 +12,7 @@ import 'package:full_svg_flutter/full_svg_flutter.dart'
 import 'package:lottie/lottie.dart';
 
 import '../services/ai_alert_service.dart';
+import '../services/fleet_sync_service.dart';
 import 'external_workspace_sheet.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
@@ -12552,6 +12553,44 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
             const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Canva FX ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final fx in const [
+                    (0, 'None'),
+                    (1, 'Shadow'),
+                    (2, 'Lift'),
+                    (3, 'Hollow'),
+                    (4, 'Splice'),
+                    (5, 'Echo'),
+                    (6, 'Glitch'),
+                    (7, 'Neon'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('text-fx-style-${fx.$1}'),
+                        label: fx.$2,
+                        active: targetOv.textFxStyle == fx.$1,
+                        onTap: () {
+                          for (final t in textTargets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl.overrideFor(t).copyWith(textFxStyle: fx.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
             _ColorSwatchRow(
               label: 'TxtGrad2',
               selected: targetOv.textGradientValue,
@@ -20817,16 +20856,23 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         label: '⚡ Sync → User App',
                         color: const Color(0xFF22C55E),
                         onTap: () async {
-                          final ok = await ctrl.publishLiveSyncToUser();
+                          final okLocal = await ctrl.publishLiveSyncToUser();
+                          final okFleet = await FleetSyncService.instance
+                              .pushSpecToFleet(
+                                ctrl.exportJson(),
+                                reason: 'canva-sync',
+                              );
                           if (context.mounted) {
                             ScaffoldMessenger.of(context)
                               ..hideCurrentSnackBar()
                               ..showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    ok
-                                        ? 'Live synced to BAD GYM User app (zero rebuild)!'
-                                        : 'Live sync staged in BADGYM_ASSETS_INBOX.',
+                                    okFleet
+                                        ? 'Pushed live to BAD GYM User & cloud fleet!'
+                                        : (okLocal
+                                              ? 'Live synced locally to BAD GYM User!'
+                                              : 'Live sync staged cleanly.'),
                                   ),
                                   duration: const Duration(milliseconds: 1600),
                                 ),
@@ -20900,6 +20946,8 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 6),
+                  _FleetSyncConsoleCard(ctrl: ctrl),
                   const SizedBox(height: 6),
                   Container(
                     width: double.infinity,
@@ -23727,6 +23775,212 @@ class _MenuRailStudioDrawerPanelState
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FleetSyncConsoleCard extends StatelessWidget {
+  const _FleetSyncConsoleCard({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  Future<void> _promptChannelEdit(
+    BuildContext context,
+    FleetSyncService fleet,
+  ) async {
+    final textCtrl = TextEditingController(text: fleet.channelId);
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: const Text(
+          'Fleet Push Channel ID',
+          style: TextStyle(color: Colors.white, fontSize: 15),
+        ),
+        content: TextField(
+          controller: textCtrl,
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+          decoration: const InputDecoration(
+            hintText: 'badgym-fleet-v1',
+            hintStyle: TextStyle(color: Colors.white54),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, textCtrl.text.trim()),
+            child: const Text('Save Channel'),
+          ),
+        ],
+      ),
+    );
+    textCtrl.dispose();
+    if (updated != null && updated.isNotEmpty) {
+      await fleet.setChannelId(updated);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fleet = FleetSyncService.instance;
+    return AnimatedBuilder(
+      animation: fleet,
+      builder: (context, _) {
+        final devices = fleet.connectedDevices;
+        final lanTag = fleet.lanPort > 0
+            ? '${fleet.localIp}:${fleet.lanPort}'
+            : fleet.localIp;
+        return Container(
+          key: const ValueKey('fleet-sync-console-card'),
+          width: double.infinity,
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.sensors, size: 13, color: Color(0xFF4ADE80)),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      'Fleet Host · ${fleet.deviceId} · IP $lanTag',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    key: const ValueKey('fleet-channel-edit-btn'),
+                    onTap: () => _promptChannelEdit(context, fleet),
+                    child: Text(
+                      '#${fleet.channelId}',
+                      style: const TextStyle(
+                        color: Color(0xFF38BDF8),
+                        fontSize: 9.0,
+                        fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  _ActionChip(
+                    key: const ValueKey('fleet-push-all-btn'),
+                    label: fleet.isPushing
+                        ? 'Pushing Fleet...'
+                        : '⚡ Push ALL User Mobiles',
+                    color: const Color(0xFF10B981),
+                    onTap: () async {
+                      await ctrl.publishLiveSyncToUser();
+                      final ok = await fleet.pushSpecToFleet(
+                        ctrl.exportJson(),
+                        reason: 'fleet-all',
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? 'Broadcast live to #${fleet.channelId} (${devices.length} devices)'
+                                    : 'Local sync done; cloud push offline/queued.',
+                              ),
+                              duration: const Duration(milliseconds: 1600),
+                            ),
+                          );
+                      }
+                    },
+                  ),
+                  _TabChip(
+                    key: const ValueKey('fleet-autopush-toggle'),
+                    label: fleet.autoPushOnEdit
+                        ? 'Auto-Push: ON'
+                        : 'Auto-Push: OFF',
+                    active: fleet.autoPushOnEdit,
+                    onTap: () => fleet.setAutoPushOnEdit(!fleet.autoPushOnEdit),
+                  ),
+                  _ActionChip(
+                    key: const ValueKey('fleet-refresh-btn'),
+                    label: 'Refresh (${devices.length})',
+                    color: const Color(0xFF6366F1),
+                    onTap: () async {
+                      await fleet.sendHeartbeat();
+                      await fleet.refreshRoster();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                'Status: ${fleet.lastStatus} · Pushes: ${fleet.pushCount}',
+                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 8.6),
+              ),
+              if (devices.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 3),
+                  child: Text(
+                    'Open BAD GYM User on any mobile (same #channel) to auto-track ID & IP.',
+                    style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 8.6),
+                  ),
+                )
+              else
+                ...devices
+                    .take(4)
+                    .map(
+                      (d) => Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: d.isOnline
+                                    ? const Color(0xFF4ADE80)
+                                    : const Color(0xFFFBBF24),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                '${d.edition} • ${d.deviceId} (${d.ip}) v${d.appVersion}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFE2E8F0),
+                                  fontSize: 8.7,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

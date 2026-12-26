@@ -19,10 +19,13 @@ import 'studio_models.dart';
 /// Undo/Redo transactions, and persistent JSON spec export.
 class LayoutDebugController extends ChangeNotifier {
   LayoutDebugController._() {
-    _channel.setMethodCallHandler(_handleNativeChannelCall);
+    _liveSyncChannel.setMethodCallHandler(_handleNativeChannelCall);
     loadPersisted();
     loadBundledAssets();
   }
+
+  /// Optional auto-push hook wired by `FleetSyncService` in Studio Edition.
+  void Function(String specJson)? onAutoPushSpec;
 
   Future<dynamic> _handleNativeChannelCall(MethodCall call) async {
     if (call.method == 'onLiveSyncSpec') {
@@ -41,7 +44,7 @@ class LayoutDebugController extends ChangeNotifier {
   Future<bool> checkLiveSyncFromStudio() async {
     try {
       final updated =
-          await _channel.invokeMethod<bool>('checkLiveSync') ?? false;
+          await _liveSyncChannel.invokeMethod<bool>('checkLiveSync') ?? false;
       if (updated) {
         await refreshUploadedImages();
       }
@@ -56,7 +59,7 @@ class LayoutDebugController extends ChangeNotifier {
     try {
       await savePersisted();
       final sent =
-          await _channel.invokeMethod<bool>('publishLiveSync', {
+          await _liveSyncChannel.invokeMethod<bool>('publishLiveSync', {
             'json': exportJson(),
           }) ??
           false;
@@ -68,6 +71,9 @@ class LayoutDebugController extends ChangeNotifier {
 
   static final LayoutDebugController instance = LayoutDebugController._();
   static const MethodChannel _channel = MethodChannel('bad_gym/asset_picker');
+  static const MethodChannel _liveSyncChannel = MethodChannel(
+    'bad_gym/live_sync',
+  );
 
   bool _enabled = false;
   bool _editMode = true;
@@ -8932,11 +8938,11 @@ class LayoutDebugController extends ChangeNotifier {
 
   Future<void> savePersisted() async {
     try {
-      await _channel.invokeMethod<void>('saveOverrides', {
-        'json': exportJson(),
-      });
+      final spec = exportJson();
+      await _channel.invokeMethod<void>('saveOverrides', {'json': spec});
       await _syncAiDesignMemory();
       _lastSavedAt = DateTime.now();
+      onAutoPushSpec?.call(spec);
     } catch (_) {}
   }
 
@@ -9336,24 +9342,110 @@ class LayoutDebugController extends ChangeNotifier {
     final resolvedSize = base.fontSize != null
         ? (base.fontSize! + ov.fontSizeDelta).clamp(5.5, 72.0)
         : null;
-    final glowColor =
-        resolvedColor ?? Color(effectiveDesignTheme.accentPrimary);
-    final glowShadows = ov.textGlow
-        ? <Shadow>[
-            ...(base.shadows ?? const <Shadow>[]),
-            Shadow(color: glowColor.withValues(alpha: 0.82), blurRadius: 9),
-            Shadow(color: glowColor.withValues(alpha: 0.45), blurRadius: 18),
-          ]
-        : base.shadows;
+    final fxColor = resolvedColor ?? Color(effectiveDesignTheme.accentPrimary);
+    final shadows = <Shadow>[...(base.shadows ?? const <Shadow>[])];
+
+    switch (ov.textFxStyle) {
+      case 1: // Canva Shadow
+        shadows.add(
+          Shadow(
+            color: Colors.black.withValues(alpha: 0.72),
+            offset: const Offset(1.8, 2.2),
+            blurRadius: 3.5,
+          ),
+        );
+      case 2: // Canva Lift
+        shadows.add(
+          Shadow(
+            color: Colors.black.withValues(alpha: 0.65),
+            offset: const Offset(0, 4.0),
+            blurRadius: 12.0,
+          ),
+        );
+      case 4: // Canva Splice
+        shadows.add(
+          Shadow(
+            color: Color(
+              effectiveDesignTheme.accentSecondary,
+            ).withValues(alpha: 0.90),
+            offset: const Offset(2.0, 2.0),
+            blurRadius: 0.0,
+          ),
+        );
+      case 5: // Canva Echo
+        shadows.addAll([
+          Shadow(
+            color: fxColor.withValues(alpha: 0.48),
+            offset: const Offset(2.4, 2.4),
+            blurRadius: 0.0,
+          ),
+          Shadow(
+            color: fxColor.withValues(alpha: 0.24),
+            offset: const Offset(4.8, 4.8),
+            blurRadius: 0.0,
+          ),
+        ]);
+      case 6: // Canva Glitch
+        shadows.addAll([
+          Shadow(
+            color: const Color(0xFF00F0FF).withValues(alpha: 0.92),
+            offset: const Offset(-2.0, 0),
+            blurRadius: 0.5,
+          ),
+          Shadow(
+            color: const Color(0xFFFF0055).withValues(alpha: 0.92),
+            offset: const Offset(2.0, 0),
+            blurRadius: 0.5,
+          ),
+        ]);
+      case 7: // Canva Neon
+        shadows.addAll([
+          Shadow(color: Colors.white.withValues(alpha: 0.85), blurRadius: 5),
+          Shadow(color: fxColor.withValues(alpha: 0.92), blurRadius: 14),
+          Shadow(color: fxColor.withValues(alpha: 0.58), blurRadius: 26),
+        ]);
+    }
+
+    if (ov.textGlow) {
+      shadows.addAll([
+        Shadow(color: fxColor.withValues(alpha: 0.82), blurRadius: 9),
+        Shadow(color: fxColor.withValues(alpha: 0.45), blurRadius: 18),
+      ]);
+    }
+
+    final resolvedFamily =
+        ov.fontFamily ?? (applyFontFallback ? _dashboardFontFamily : null);
+
+    if (ov.textFxStyle == 3) {
+      final strokePaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = fxColor;
+      return TextStyle(
+        inherit: base.inherit,
+        fontSize: resolvedSize ?? base.fontSize,
+        fontFamily: resolvedFamily ?? base.fontFamily,
+        fontWeight: ov.resolvedFontWeight ?? base.fontWeight,
+        fontStyle: base.fontStyle,
+        letterSpacing: (base.letterSpacing ?? 0.0) + ov.letterSpacingDelta,
+        wordSpacing: base.wordSpacing,
+        height: base.height,
+        decoration: ov.textUnderline
+            ? TextDecoration.underline
+            : base.decoration,
+        foreground: strokePaint,
+        shadows: shadows.isEmpty ? null : shadows,
+      );
+    }
+
     return base.copyWith(
       color: resolvedColor,
       fontSize: resolvedSize,
-      fontFamily:
-          ov.fontFamily ?? (applyFontFallback ? _dashboardFontFamily : null),
+      fontFamily: resolvedFamily,
       fontWeight: ov.resolvedFontWeight ?? base.fontWeight,
       letterSpacing: (base.letterSpacing ?? 0.0) + ov.letterSpacingDelta,
       decoration: ov.textUnderline ? TextDecoration.underline : base.decoration,
-      shadows: glowShadows,
+      shadows: shadows.isEmpty ? null : shadows,
     );
   }
 

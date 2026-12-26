@@ -400,6 +400,7 @@ class ElementOverride {
     this.textGradientValue,
     this.letterSpacingDelta = 0.0,
     this.textGlow = false,
+    this.textFxStyle = 0,
     this.textUpper = false,
     this.textUnderline = false,
     this.underlineThickness = 2.0,
@@ -557,6 +558,10 @@ class ElementOverride {
   final int? textGradientValue;
   final double letterSpacingDelta;
   final bool textGlow;
+
+  /// Canva-style text effect preset (`0=None`, `1=Shadow`, `2=Lift`,
+  /// `3=Hollow`, `4=Splice`, `5=Echo`, `6=Glitch`, `7=Neon`).
+  final int textFxStyle;
   final bool textUpper;
   final bool textUnderline;
   final double underlineThickness;
@@ -789,6 +794,7 @@ class ElementOverride {
       textGradientValue == null &&
       letterSpacingDelta == 0.0 &&
       !textGlow &&
+      textFxStyle == 0 &&
       !textUpper &&
       !textUnderline &&
       (underlineThickness - 2.0).abs() < 0.01 &&
@@ -940,6 +946,7 @@ class ElementOverride {
     clearTextGradient: source.textGradientValue == null,
     letterSpacingDelta: source.letterSpacingDelta,
     textGlow: source.textGlow,
+    textFxStyle: source.textFxStyle,
     textUpper: source.textUpper,
     textUnderline: source.textUnderline,
     underlineThickness: source.underlineThickness,
@@ -1051,6 +1058,7 @@ class ElementOverride {
     bool clearTextGradient = false,
     double? letterSpacingDelta,
     bool? textGlow,
+    int? textFxStyle,
     bool? textUpper,
     bool? textUnderline,
     double? underlineThickness,
@@ -1219,6 +1227,7 @@ class ElementOverride {
           : (textGradientValue ?? this.textGradientValue),
       letterSpacingDelta: letterSpacingDelta ?? this.letterSpacingDelta,
       textGlow: textGlow ?? this.textGlow,
+      textFxStyle: textFxStyle ?? this.textFxStyle,
       textUpper: textUpper ?? this.textUpper,
       textUnderline: textUnderline ?? this.textUnderline,
       underlineThickness: underlineThickness ?? this.underlineThickness,
@@ -1386,6 +1395,7 @@ class ElementOverride {
     if (letterSpacingDelta != 0.0)
       'letterSpacingDelta': double.parse(letterSpacingDelta.toStringAsFixed(1)),
     if (textGlow) 'textGlow': true,
+    if (textFxStyle != 0) 'textFxStyle': textFxStyle,
     if (textUpper) 'textUpper': true,
     if (textUnderline) 'textUnderline': true,
     if ((underlineThickness - 2.0).abs() > 0.01)
@@ -1578,6 +1588,7 @@ class ElementOverride {
       letterSpacingDelta:
           (json['letterSpacingDelta'] as num?)?.toDouble() ?? 0.0,
       textGlow: json['textGlow'] == true,
+      textFxStyle: ((json['textFxStyle'] as num?)?.toInt() ?? 0).clamp(0, 7),
       textUpper: json['textUpper'] == true,
       textUnderline: json['textUnderline'] == true,
       underlineThickness:

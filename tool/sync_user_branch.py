@@ -224,6 +224,9 @@ def main() -> None:
     manifest_path = work_dir / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     manifest_text = manifest_path.read_text(encoding="utf-8")
     manifest_text = manifest_text.replace(
+        'android:label="BAD GYM Studio"',
+        'android:label="BAD GYM User"',
+    ).replace(
         'android:label="BAD GYM"',
         'android:label="BAD GYM User"',
     ).replace(
