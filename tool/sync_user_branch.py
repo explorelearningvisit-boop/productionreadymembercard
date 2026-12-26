@@ -81,6 +81,7 @@ def find_used_member_assets(repo: Path) -> set[str]:
         repo / "lib" / "services",
         repo / "lib" / "studio_editor" / "studio_models.dart",
         repo / "assets" / "studio_default_design.json",
+        repo / "assets" / "owner_snapshot_spec.json",
     ]
     used: set[str] = set()
     asset_re = re.compile(r"assets/[A-Za-z0-9_./-]+")

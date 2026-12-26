@@ -705,17 +705,22 @@ class SplitTopActionRowStrip extends StatelessWidget {
           final strength = (ov.bgStrength ?? 1.0).clamp(0.0, 1.0);
           if (strength <= 0.01) return null;
           if (ov.bgColorValue != null) {
-            final c1 = Color(ov.bgColorValue!);
-            final c2 = Color(ov.bgGradientValue ?? ov.bgColorValue!);
-            if (c1.a <= 0.01 && c2.a <= 0.01) return null;
-            return LinearGradient(
-              colors: [
-                c1.withValues(alpha: c1.a * strength),
-                c2.withValues(alpha: c2.a * strength),
-              ],
-              begin: begin,
-              end: end,
-            );
+            if (ov.bgColorValue == 0 && customImg == null) {
+              // Fall through to theme pill colors when a stale transparent
+              // override has no image backing, avoiding unreadable contrast.
+            } else {
+              final c1 = Color(ov.bgColorValue!);
+              final c2 = Color(ov.bgGradientValue ?? ov.bgColorValue!);
+              if (c1.a <= 0.01 && c2.a <= 0.01) return null;
+              return LinearGradient(
+                colors: [
+                  c1.withValues(alpha: c1.a * strength),
+                  c2.withValues(alpha: c2.a * strength),
+                ],
+                begin: begin,
+                end: end,
+              );
+            }
           }
           // When a custom background graphic is chosen without an explicit tint
           // color, drop the default theme green/blue solid gradient so the
@@ -794,17 +799,23 @@ class SplitTopActionRowStrip extends StatelessWidget {
             !freezeArtOv.hidden && (freezeArtOv.imageSource ?? '').isNotEmpty;
         final cardBaseBg = Color(activeTheme.cardSurfaceTop);
         double effectiveGradientLum(LinearGradient g) {
-          final first = Color.alphaBlend(g.colors.first, cardBaseBg);
-          final last = Color.alphaBlend(g.colors.last, cardBaseBg);
-          return (first.computeLuminance() + last.computeLuminance()) * 0.5;
+          final opaqueFirst = g.colors.first.a > 0.85
+              ? g.colors.first
+              : Color.alphaBlend(g.colors.first, cardBaseBg);
+          final opaqueLast = g.colors.last.a > 0.85
+              ? g.colors.last
+              : Color.alphaBlend(g.colors.last, cardBaseBg);
+          return (opaqueFirst.computeLuminance() +
+                  opaqueLast.computeLuminance()) *
+              0.5;
         }
 
         // Owner b156: custom art shell lagne par text hamesha dark ink —
         // pehle white text light artwork par invisible ho jata tha.
         final leftDarkGlass =
             isGlassFamily &&
-            (activeTheme.isDarkPassCard ||
-                activeTheme.isDarkKpiCard ||
+            ((checkInGradient == null && activeTheme.isDarkPassCard) ||
+                (checkInGradient == null && activeTheme.isDarkKpiCard) ||
                 (checkInGradient != null &&
                     effectiveGradientLum(checkInGradient) < 0.48));
         final leftLight = leftDarkGlass

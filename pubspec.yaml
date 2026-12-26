@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.5+258
+version: 1.0.5+259
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
@@ -83,6 +83,7 @@ flutter:
     - assets/material_pack/inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png
     - assets/material_pack/inbox/PulseVault/hydration_7up_camel_cutout.png
     - assets/material_pack/inbox/PulseVault/intelligence_ecg_glass_shell.jpg
+    - assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png
     - assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/latina_apple_parachute_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/legend_membership_campaign.png
@@ -90,6 +91,8 @@ flutter:
     - assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png
     - assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png
     - assets/material_pack/inbox/PulseVault/member_rewards_foreground_art.png
+    - assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338281_1798042152303.jpg
+    - assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338285_1798042151952.jpg
     - assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png
     - assets/material_pack/inbox/PulseVault/ownerpack/blueberry_hydration_glass.png
     - assets/material_pack/inbox/PulseVault/ownerpack/checkin_pill_popout.png

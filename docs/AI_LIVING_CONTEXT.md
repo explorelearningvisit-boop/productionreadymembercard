@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-26 19:31:49 IST
+- Last work-log update: 2026-12-26 19:48:18 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — Set User Edition side-by-side applicationId (.user) & label (BAD GYM User) + fix clean_install_apk termux-open on INSTALL_FAILED_USER_RESTRICTED
+- Latest event: edit — b259: Menus & Vertical Rail Studio (12 CodePen/Pinterest/Blinkit/Zepto/Snapdeal presets, search+synthesizer, drag-and-drop onto Rail, indicator styles, sliders), fix User Edition missing owner_snapshot_spec assets & CheckIn/Freeze contrast
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

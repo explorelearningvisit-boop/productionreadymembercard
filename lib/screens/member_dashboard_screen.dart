@@ -13,6 +13,7 @@ import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../services/ai_alert_service.dart';
 import '../studio_editor/studio_live_fx_renderer.dart';
+import '../studio_editor/studio_menu_presets.dart';
 import '../theme/member_theme.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
@@ -1132,92 +1133,136 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    key: const ValueKey('navigation-rail'),
-                    width: railWidth,
-                    height: contentHeight - 4,
-                    child: DebugBoundsTag(
-                      label: 'Rail',
-                      radius: 17,
-                      borderWidth: 1.5,
-                      color: const Color(0xFF8B5CF6),
-                      child: Builder(
-                        builder: (context) {
-                          final railOv = dbg.overrideFor('Rail');
-                          final railBaseTop = railOv.bgColorValue != null
-                              ? Color(railOv.bgColorValue!)
-                              : Color(theme.railTop);
-                          final railBaseBot = railOv.bgGradientValue != null
-                              ? Color(railOv.bgGradientValue!)
-                              : railOv.bgColorValue != null
-                              ? Color.lerp(
-                                  Color(railOv.bgColorValue!),
-                                  Colors.black,
-                                  0.20,
-                                )!
-                              : Color(theme.railBottom);
-                          final railAlpha = isFrostedGlass
-                              ? (0.22 + dbg.panelOpacity * 0.56).clamp(
-                                  0.18,
-                                  0.78,
-                                )
-                              : 1.0;
-                          final topClr = isFrostedGlass
-                              ? railBaseTop.withValues(alpha: railAlpha)
-                              : railBaseTop;
-                          final botClr = isFrostedGlass
-                              ? railBaseBot.withValues(alpha: railAlpha)
-                              : railBaseBot;
-                          final borderClr = railOv.borderColorValue != null
-                              ? Color(railOv.borderColorValue!)
-                              : Color(theme.cardBorder).withValues(alpha: 0.55);
-                          final railRadius = BorderRadius.circular(
-                            railOv.borderRadius ??
-                                (wsRadius - 3).clamp(8.0, 26.0),
-                          );
-                          final railBox = AnimatedContainer(
-                            duration: MediaQuery.of(context).disableAnimations
-                                ? Duration.zero
-                                : const Duration(milliseconds: 240),
-                            curve: Curves.easeOutCubic,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 3,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [topClr, botClr],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
-                              borderRadius: railRadius,
-                              border: Border.all(
-                                color: borderClr,
-                                width:
-                                    railOv.borderWidth ??
-                                    (1.2 + dbg.borderWidthDelta).clamp(
-                                      0.4,
-                                      5.0,
+                  DragTarget<StudioMenuPreset>(
+                    onAcceptWithDetails: (details) {
+                      dbg.applyMenuPreset(details.data);
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('Menu updated: ${details.data.name}'),
+                            duration: const Duration(milliseconds: 1400),
+                          ),
+                        );
+                    },
+                    builder: (context, candidates, _) {
+                      final dragHovering = candidates.isNotEmpty;
+                      return SizedBox(
+                        key: const ValueKey('navigation-rail'),
+                        width: railWidth,
+                        height: contentHeight - 4,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          decoration: dragHovering
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x8822C55E),
+                                      blurRadius: 14,
+                                      spreadRadius: 2,
                                     ),
-                              ),
+                                  ],
+                                )
+                              : null,
+                          child: DebugBoundsTag(
+                            label: 'Rail',
+                            radius: 17,
+                            borderWidth: 1.5,
+                            color: const Color(0xFF8B5CF6),
+                            child: Builder(
+                              builder: (context) {
+                                final railOv = dbg.overrideFor('Rail');
+                                final railBaseTop = railOv.bgColorValue != null
+                                    ? Color(railOv.bgColorValue!)
+                                    : Color(theme.railTop);
+                                final railBaseBot =
+                                    railOv.bgGradientValue != null
+                                    ? Color(railOv.bgGradientValue!)
+                                    : railOv.bgColorValue != null
+                                    ? Color.lerp(
+                                        Color(railOv.bgColorValue!),
+                                        Colors.black,
+                                        0.20,
+                                      )!
+                                    : Color(theme.railBottom);
+                                final customRailFrost = railOv.frostBlur > 0.1;
+                                final useRailBlur =
+                                    isFrostedGlass || customRailFrost;
+                                final railSigma = customRailFrost
+                                    ? railOv.frostBlur.clamp(2.0, 24.0)
+                                    : wsSigma;
+                                final railAlpha = useRailBlur
+                                    ? (0.22 + dbg.panelOpacity * 0.56).clamp(
+                                        0.18,
+                                        0.84,
+                                      )
+                                    : 1.0;
+                                final topClr = useRailBlur
+                                    ? railBaseTop.withValues(alpha: railAlpha)
+                                    : railBaseTop;
+                                final botClr = useRailBlur
+                                    ? railBaseBot.withValues(alpha: railAlpha)
+                                    : railBaseBot;
+                                final borderClr = dragHovering
+                                    ? const Color(0xFF22C55E)
+                                    : railOv.borderColorValue != null
+                                    ? Color(railOv.borderColorValue!)
+                                    : Color(
+                                        theme.cardBorder,
+                                      ).withValues(alpha: 0.55);
+                                final railRadius = BorderRadius.circular(
+                                  railOv.borderRadius ??
+                                      (wsRadius - 3).clamp(8.0, 26.0),
+                                );
+                                final railBox = AnimatedContainer(
+                                  duration:
+                                      MediaQuery.of(context).disableAnimations
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutCubic,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 3,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [topClr, botClr],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                    ),
+                                    borderRadius: railRadius,
+                                    border: Border.all(
+                                      color: borderClr,
+                                      width:
+                                          (dragHovering ? 2.4 : null) ??
+                                          railOv.borderWidth ??
+                                          (1.2 + dbg.borderWidthDelta).clamp(
+                                            0.4,
+                                            5.0,
+                                          ),
+                                    ),
+                                  ),
+                                  child: _navigationRail(railBgTop: topClr),
+                                );
+                                if (!useRailBlur) return railBox;
+                                return ClipRRect(
+                                  borderRadius: railRadius,
+                                  clipBehavior: Clip.antiAlias,
+                                  child: BackdropFilter(
+                                    filter: ui.ImageFilter.blur(
+                                      sigmaX: railSigma,
+                                      sigmaY: railSigma,
+                                    ),
+                                    child: railBox,
+                                  ),
+                                );
+                              },
                             ),
-                            child: _navigationRail(railBgTop: topClr),
-                          );
-                          if (!isFrostedGlass) return railBox;
-                          return ClipRRect(
-                            borderRadius: railRadius,
-                            clipBehavior: Clip.antiAlias,
-                            child: BackdropFilter(
-                              filter: ui.ImageFilter.blur(
-                                sigmaX: wsSigma,
-                                sigmaY: wsSigma,
-                              ),
-                              child: railBox,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(width: 5.5),
                   Expanded(
@@ -1608,13 +1653,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               : isLightRail
               ? const Color(0xFF1E293B)
               : Color(railTheme.railText).withValues(alpha: 0.92);
-          final activePillTop = Color(railTheme.railPillTop);
+          final activePillTop = dbg.menuPillTop != null
+              ? Color(dbg.menuPillTop!)
+              : Color(railTheme.railPillTop);
           final isLightPill =
               ThemeData.estimateBrightnessForColor(activePillTop) ==
               Brightness.light;
-          final activeColor = isLightPill
+          final activeColor = dbg.menuActiveText != null
+              ? Color(dbg.menuActiveText!)
+              : isLightPill
               ? const Color(0xFF1E1B4B)
               : Colors.white;
+          final indicatorStyle = dbg.menuIndicatorStyle;
+          final effPillRadius = BorderRadius.circular(dbg.menuPillRadius);
           final isMasterPurpleRail =
               railTheme.styleKind == PosterStyleKind.purelyClean;
           return Column(
@@ -1631,30 +1682,40 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       // Section 11 Master Directive:
                       // Active Nutrition state -> Bright Lime (#B8EF32)
                       // Active Body / other states -> Royal Purple gradient (#853BEF -> #7028D9)
-                      final pillTop =
-                          (isSelectedItem &&
-                              isMasterPurpleRail &&
-                              isNutritionItem)
+                      final pillTop = dbg.menuPillTop != null
+                          ? Color(dbg.menuPillTop!)
+                          : (isSelectedItem &&
+                                isMasterPurpleRail &&
+                                isNutritionItem)
                           ? const Color(0xFFB8EF32)
                           : (isSelectedItem && isMasterPurpleRail)
                           ? const Color(0xFF853BEF)
                           : activePillTop;
-                      final pillBottom =
-                          (isSelectedItem &&
-                              isMasterPurpleRail &&
-                              isNutritionItem)
+                      final pillBottom = dbg.menuPillBottom != null
+                          ? Color(dbg.menuPillBottom!)
+                          : (isSelectedItem &&
+                                isMasterPurpleRail &&
+                                isNutritionItem)
                           ? const Color(0xFF9BE51F)
                           : (isSelectedItem && isMasterPurpleRail)
                           ? const Color(0xFF7028D9)
                           : Color(railTheme.railPillBottom);
-                      final pillFg =
-                          (isSelectedItem &&
-                              isMasterPurpleRail &&
-                              isNutritionItem)
+                      final pillFg = dbg.menuActiveText != null
+                          ? Color(dbg.menuActiveText!)
+                          : (isSelectedItem &&
+                                isMasterPurpleRail &&
+                                isNutritionItem)
                           ? const Color(0xFF26154C)
                           : (isSelectedItem && isMasterPurpleRail)
                           ? Colors.white
                           : activeColor;
+                      final pillEdgeColor = dbg.menuPillBorder != null
+                          ? Color(dbg.menuPillBorder!)
+                          : (isMasterPurpleRail && isNutritionItem)
+                          ? const Color(0xFFDDFB72)
+                          : Color(
+                              railTheme.accentSecondary,
+                            ).withValues(alpha: 0.85);
                       return DebugBoundsTag(
                         label: 'Rail:${items[i].label}',
                         fontSize: labelSize,
@@ -1668,129 +1729,205 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             key: ValueKey(
                               DashboardNavigation.keyFor(_activeModule, i),
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: effPillRadius,
                             onTap: () => _selectSubmenu(i),
                             child: Transform.translate(
                               offset: Offset.zero,
-                              child: AnimatedContainer(
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 180),
-                                curve: Curves.easeOutCubic,
-                                margin: const EdgeInsets.symmetric(
-                                  vertical: 1.5,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: isSelectedItem
-                                      ? LinearGradient(
-                                          colors: [pillTop, pillBottom],
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                        )
-                                      : null,
-                                  color: isSelectedItem
-                                      ? null
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: isSelectedItem
-                                      ? Border.all(
-                                          color:
-                                              (isMasterPurpleRail &&
-                                                  isNutritionItem)
-                                              ? const Color(0xFFDDFB72)
-                                              : Color(
-                                                  railTheme.accentSecondary,
-                                                ).withValues(alpha: 0.85),
-                                          width: 1.2,
-                                        )
-                                      : null,
-                                  boxShadow: isSelectedItem
-                                      ? [
-                                          BoxShadow(
-                                            color: pillTop.withValues(
-                                              alpha: 0.34,
-                                            ),
-                                            blurRadius: 6,
-                                            offset: const Offset(0, 1.5),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Center(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Builder(
-                                      builder: (_) {
-                                        final itemId = 'Rail:${items[i].label}';
-                                        final ov = dbg.overrideFor(itemId);
-                                        final resolvedLabel = dbg.effectiveText(
-                                          itemId,
-                                          items[i].label,
-                                        );
-                                        final itemColor = isSelectedItem
-                                            ? pillFg
-                                            : inactiveColor;
-                                        return Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Container(
-                                              width: iconSize + 9,
-                                              height: iconSize + 9,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: isSelectedItem
-                                                    ? pillFg.withValues(
+                              child: Stack(
+                                children: [
+                                  AnimatedContainer(
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutCubic,
+                                    margin: const EdgeInsets.symmetric(
+                                      vertical: 1.5,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: isSelectedItem
+                                          ? LinearGradient(
+                                              colors: [
+                                                indicatorStyle == 'glowRim'
+                                                    ? pillTop.withValues(
+                                                        alpha: 0.24,
+                                                      )
+                                                    : pillTop,
+                                                indicatorStyle == 'glowRim'
+                                                    ? pillBottom.withValues(
                                                         alpha: 0.16,
                                                       )
-                                                    : Colors.white.withValues(
-                                                        alpha: isLightRail
-                                                            ? 0.45
-                                                            : 0.12,
-                                                      ),
+                                                    : pillBottom,
+                                              ],
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                            )
+                                          : null,
+                                      color: isSelectedItem
+                                          ? null
+                                          : Colors.transparent,
+                                      borderRadius: effPillRadius,
+                                      border: isSelectedItem
+                                          ? Border.all(
+                                              color: pillEdgeColor,
+                                              width: indicatorStyle == 'glowRim'
+                                                  ? 1.7
+                                                  : 1.2,
+                                            )
+                                          : null,
+                                      boxShadow: isSelectedItem
+                                          ? [
+                                              BoxShadow(
+                                                color:
+                                                    (indicatorStyle == 'glowRim'
+                                                            ? pillEdgeColor
+                                                            : pillTop)
+                                                        .withValues(
+                                                          alpha:
+                                                              indicatorStyle ==
+                                                                  'glowRim'
+                                                              ? 0.56
+                                                              : 0.34,
+                                                        ),
+                                                blurRadius:
+                                                    indicatorStyle == 'glowRim'
+                                                    ? 11
+                                                    : 6,
+                                                offset: const Offset(0, 1.5),
                                               ),
-                                              child: Icon(
-                                                dbg.effectiveIcon(
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Center(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Builder(
+                                          builder: (_) {
+                                            final itemId =
+                                                'Rail:${items[i].label}';
+                                            final ov = dbg.overrideFor(itemId);
+                                            final resolvedLabel = dbg
+                                                .effectiveText(
                                                   itemId,
-                                                  items[i].icon,
+                                                  items[i].label,
+                                                );
+                                            final itemColor = isSelectedItem
+                                                ? pillFg
+                                                : inactiveColor;
+                                            return Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Container(
+                                                  width: iconSize + 9,
+                                                  height: iconSize + 9,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: isSelectedItem
+                                                        ? pillFg.withValues(
+                                                            alpha: 0.16,
+                                                          )
+                                                        : Colors.white
+                                                              .withValues(
+                                                                alpha:
+                                                                    isLightRail
+                                                                    ? 0.45
+                                                                    : 0.12,
+                                                              ),
+                                                  ),
+                                                  child: Icon(
+                                                    dbg.effectiveIcon(
+                                                      itemId,
+                                                      items[i].icon,
+                                                    ),
+                                                    color: itemColor,
+                                                    size: iconSize,
+                                                  ),
                                                 ),
-                                                color: itemColor,
-                                                size: iconSize,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 1.5),
-                                            Text(
-                                              resolvedLabel,
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                color: ov.textColorValue != null
-                                                    ? Color(ov.textColorValue!)
-                                                    : itemColor,
-                                                fontFamily:
-                                                    ov.fontFamily ??
-                                                    railOv.fontFamily,
-                                                fontSize:
-                                                    (labelSize +
-                                                            ov.fontSizeDelta)
-                                                        .clamp(6.0, 22.0),
-                                                height: 1.02,
-                                                fontWeight:
-                                                    ov.resolvedFontWeight ??
-                                                    (isSelectedItem
-                                                        ? FontWeight.w900
-                                                        : FontWeight.w700),
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      },
+                                                const SizedBox(height: 1.5),
+                                                Text(
+                                                  resolvedLabel,
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color:
+                                                        ov.textColorValue !=
+                                                            null
+                                                        ? Color(
+                                                            ov.textColorValue!,
+                                                          )
+                                                        : itemColor,
+                                                    fontFamily:
+                                                        ov.fontFamily ??
+                                                        railOv.fontFamily,
+                                                    fontSize:
+                                                        (labelSize +
+                                                                ov.fontSizeDelta)
+                                                            .clamp(6.0, 22.0),
+                                                    height: 1.02,
+                                                    fontWeight:
+                                                        ov.resolvedFontWeight ??
+                                                        (isSelectedItem
+                                                            ? FontWeight.w900
+                                                            : FontWeight.w700),
+                                                  ),
+                                                ),
+                                              ],
+                                            );
+                                          },
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  if (isSelectedItem &&
+                                      indicatorStyle == 'leftBar')
+                                    Positioned(
+                                      left: 1,
+                                      top: 6,
+                                      bottom: 6,
+                                      width: 3.5,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: pillEdgeColor,
+                                          borderRadius: BorderRadius.circular(
+                                            99,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else if (isSelectedItem &&
+                                      indicatorStyle == 'notch')
+                                    Positioned(
+                                      right: 1,
+                                      top: 8,
+                                      bottom: 8,
+                                      width: 3.5,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: pillEdgeColor,
+                                          borderRadius: BorderRadius.circular(
+                                            99,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else if (isSelectedItem &&
+                                      indicatorStyle == 'floatingDot')
+                                    Positioned(
+                                      right: 4,
+                                      top: 4,
+                                      child: Container(
+                                        width: 5.5,
+                                        height: 5.5,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: pillEdgeColor,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),

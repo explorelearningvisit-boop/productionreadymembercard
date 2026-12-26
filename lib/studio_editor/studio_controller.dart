@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'image_studio_editor.dart';
 import 'pro_studio_engines.dart';
 import 'studio_image_fx.dart';
+import 'studio_menu_presets.dart';
 import 'studio_models.dart';
 
 /// Global controller for the reusable Figma-style Visual Studio Editor:
@@ -34,6 +35,14 @@ class LayoutDebugController extends ChangeNotifier {
   double _canvasZoomScale = 1.0;
   bool _quickTransformDockOpen = false;
   bool _motionPanelOpen = false;
+  bool _menuPanelOpen = false;
+  String? _activeMenuPresetId;
+  String _menuIndicatorStyle = 'capsule';
+  double _menuPillRadius = 12.0;
+  int? _menuPillTop;
+  int? _menuPillBottom;
+  int? _menuPillBorder;
+  int? _menuActiveText;
   bool _panelExpanded = false;
   bool _assetsTrayOpen = false;
   bool _shapesPanelOpen = false;
@@ -304,6 +313,14 @@ class LayoutDebugController extends ChangeNotifier {
   double get canvasZoomScale => _canvasZoomScale;
   bool get quickTransformDockOpen => _enabled && _quickTransformDockOpen;
   bool get motionPanelOpen => _enabled && _motionPanelOpen;
+  bool get menuPanelOpen => _enabled && _menuPanelOpen;
+  String? get activeMenuPresetId => _activeMenuPresetId;
+  String get menuIndicatorStyle => _menuIndicatorStyle;
+  double get menuPillRadius => _menuPillRadius;
+  int? get menuPillTop => _menuPillTop;
+  int? get menuPillBottom => _menuPillBottom;
+  int? get menuPillBorder => _menuPillBorder;
+  int? get menuActiveText => _menuActiveText;
   bool get panelExpanded => _panelExpanded;
   bool get simpleCreativeMode => _simpleCreativeMode;
 
@@ -378,6 +395,8 @@ class LayoutDebugController extends ChangeNotifier {
         _layersPanelOpen = true;
       case 'shapes':
         _shapesPanelOpen = true;
+      case 'menus':
+        _menuPanelOpen = true;
       case 'pages':
         _pagesPanelOpen = true;
       case 'features':
@@ -4061,6 +4080,15 @@ class LayoutDebugController extends ChangeNotifier {
           0.08,
           0.92,
         );
+    _activeMenuPresetId = decoded['activeMenuPresetId'] as String?;
+    _menuIndicatorStyle =
+        (decoded['menuIndicatorStyle'] as String?) ?? 'capsule';
+    _menuPillRadius = ((decoded['menuPillRadius'] as num?)?.toDouble() ?? 12.0)
+        .clamp(4.0, 28.0);
+    _menuPillTop = (decoded['menuPillTop'] as num?)?.toInt();
+    _menuPillBottom = (decoded['menuPillBottom'] as num?)?.toInt();
+    _menuPillBorder = (decoded['menuPillBorder'] as num?)?.toInt();
+    _menuActiveText = (decoded['menuActiveText'] as num?)?.toInt();
     _spotlightEnabled = decoded['spotOn'] as bool? ?? false;
     _spotlightX = ((decoded['spotX'] as num?)?.toDouble() ?? 0.5).clamp(
       0.0,
@@ -4662,6 +4690,7 @@ class LayoutDebugController extends ChangeNotifier {
     _aiPanelOpen = false;
     _teamPanelOpen = false;
     _motionPanelOpen = false;
+    _menuPanelOpen = false;
     _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
     if (!keepHistory) _activeDrawerId = null;
@@ -4694,6 +4723,76 @@ class LayoutDebugController extends ChangeNotifier {
       _recordDrawerOpen('motion');
       _motionPanelOpen = true;
     }
+    notifyListeners();
+  }
+
+  void toggleMenuPanel() {
+    _menuPanelOpen = !_menuPanelOpen;
+    if (_menuPanelOpen) {
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('menus');
+      _menuPanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  /// Applies a curated CodePen / Pinterest / Quick-Commerce [StudioMenuPreset]
+  /// to the vertical Navigation Rail (`Rail`) and its active pill indicator.
+  void applyMenuPreset(StudioMenuPreset preset) {
+    _recordUndo();
+    _activeMenuPresetId = preset.id;
+    _menuIndicatorStyle = preset.indicatorStyle;
+    _menuPillRadius = preset.pillRadius;
+    _menuPillTop = preset.pillTop;
+    _menuPillBottom = preset.pillBottom;
+    _menuPillBorder = preset.pillBorder;
+    _menuActiveText = preset.activeIconText;
+    _railWidthDelta = (preset.railWidth - 62.0).clamp(-16.0, 26.0);
+    final cur = overrideFor('Rail');
+    _setOverrideDirect(
+      'Rail',
+      cur.copyWith(
+        bgColorValue: preset.railTop,
+        bgGradientValue: preset.railBottom,
+        borderColorValue: preset.railBorder,
+        borderWidth: preset.railBorderWidth,
+        borderRadius: preset.railRadius,
+        frostBlur: preset.frostSigma,
+        textColorValue: preset.inactiveIconText,
+      ),
+    );
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setMenuIndicatorStyle(String style) {
+    if (_menuIndicatorStyle == style) return;
+    _recordUndo();
+    _menuIndicatorStyle = style;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setMenuPillRadius(double radius) {
+    final next = radius.clamp(4.0, 28.0);
+    if ((_menuPillRadius - next).abs() < 0.2) return;
+    _menuPillRadius = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void resetMenuPreset() {
+    _recordUndo();
+    _activeMenuPresetId = null;
+    _menuIndicatorStyle = 'capsule';
+    _menuPillRadius = 12.0;
+    _menuPillTop = null;
+    _menuPillBottom = null;
+    _menuPillBorder = null;
+    _menuActiveText = null;
+    _railWidthDelta = 0.0;
+    _overrides.remove('Rail');
+    savePersisted();
     notifyListeners();
   }
 
@@ -8598,6 +8697,13 @@ class LayoutDebugController extends ChangeNotifier {
     _paymentHeightDelta = 0.0;
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
+    _activeMenuPresetId = null;
+    _menuIndicatorStyle = 'capsule';
+    _menuPillRadius = 12.0;
+    _menuPillTop = null;
+    _menuPillBottom = null;
+    _menuPillBorder = null;
+    _menuActiveText = null;
     _showBottomPromoBanner = false;
     _uiCloudScallop = false;
     _uiBoundaryOverflow = true;
@@ -9013,6 +9119,16 @@ class LayoutDebugController extends ChangeNotifier {
         'canvasShaderOpacity': double.parse(
           _canvasShaderOpacity.toStringAsFixed(2),
         ),
+      if (_activeMenuPresetId != null)
+        'activeMenuPresetId': _activeMenuPresetId,
+      if (_menuIndicatorStyle != 'capsule')
+        'menuIndicatorStyle': _menuIndicatorStyle,
+      if ((_menuPillRadius - 12.0).abs() >= 0.1)
+        'menuPillRadius': double.parse(_menuPillRadius.toStringAsFixed(1)),
+      if (_menuPillTop != null) 'menuPillTop': _menuPillTop,
+      if (_menuPillBottom != null) 'menuPillBottom': _menuPillBottom,
+      if (_menuPillBorder != null) 'menuPillBorder': _menuPillBorder,
+      if (_menuActiveText != null) 'menuActiveText': _menuActiveText,
       if (_spotlightEnabled) 'spotOn': true,
       if (_spotlightEnabled) ...{
         'spotX': double.parse(_spotlightX.toStringAsFixed(2)),
