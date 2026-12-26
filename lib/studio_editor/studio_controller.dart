@@ -19,8 +19,51 @@ import 'studio_models.dart';
 /// Undo/Redo transactions, and persistent JSON spec export.
 class LayoutDebugController extends ChangeNotifier {
   LayoutDebugController._() {
+    _channel.setMethodCallHandler(_handleNativeChannelCall);
     loadPersisted();
     loadBundledAssets();
+  }
+
+  Future<dynamic> _handleNativeChannelCall(MethodCall call) async {
+    if (call.method == 'onLiveSyncSpec') {
+      final raw = call.arguments as String?;
+      if (raw != null && raw.trim().length > 2) {
+        await refreshUploadedImages();
+        importSpecJson(raw, restorePages: true);
+        return true;
+      }
+    }
+    return null;
+  }
+
+  /// Called when User Edition resumes to pull any newer live edits emitted by
+  /// Studio directly over Android shared memory/MediaStore (zero GitHub rebuild).
+  Future<bool> checkLiveSyncFromStudio() async {
+    try {
+      final updated =
+          await _channel.invokeMethod<bool>('checkLiveSync') ?? false;
+      if (updated) {
+        await refreshUploadedImages();
+      }
+      return updated;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Pushes the active Studio design immediately to User Edition on this phone.
+  Future<bool> publishLiveSyncToUser() async {
+    try {
+      await savePersisted();
+      final sent =
+          await _channel.invokeMethod<bool>('publishLiveSync', {
+            'json': exportJson(),
+          }) ??
+          false;
+      return sent;
+    } catch (_) {
+      return false;
+    }
   }
 
   static final LayoutDebugController instance = LayoutDebugController._();

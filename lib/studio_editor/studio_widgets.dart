@@ -19237,6 +19237,7 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         (2, 'Spline 3D'),
                         (3, 'Adobe XD'),
                         (4, 'Stitch & TV'),
+                        (5, 'Canva & Sync'),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 5),
@@ -20618,7 +20619,7 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       );
                     },
                   ),
-                ] else ...[
+                ] else if (_suiteTab == 4) ...[
                   const Text(
                     'Google Stitch & 4-Platform Engine · Prompt-to-UI, Wireframe & Multi-Device',
                     style: TextStyle(color: Colors.white70, fontSize: 9.5),
@@ -20777,6 +20778,142 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       ),
                     ),
                   ],
+                ] else ...[
+                  const Text(
+                    'Canva Magic Studio & Instant Studio → User Live Sync',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      _ActionChip(
+                        key: const ValueKey('canva-bg-remover-btn'),
+                        label: '✂️ 1-Tap AI BG Remover',
+                        color: const Color(0xFFEC4899),
+                        onTap: () => _openQuickPhotoLab(context, ctrl),
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('canva-elements-shapes-btn'),
+                        label: '+ Elements / Shapes',
+                        color: const Color(0xFF8B5CF6),
+                        onTap: ctrl.toggleShapesPanel,
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('canva-magic-layers-btn'),
+                        label: 'Magic Layers',
+                        color: const Color(0xFF0EA5E9),
+                        onTap: ctrl.toggleLayersPanel,
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('canva-uploads-vault-btn'),
+                        label: 'Uploads / Vault',
+                        color: const Color(0xFF10B981),
+                        onTap: ctrl.toggleAssetsTray,
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('sync-studio-to-user-btn'),
+                        label: '⚡ Sync → User App',
+                        color: const Color(0xFF22C55E),
+                        onTap: () async {
+                          final ok = await ctrl.publishLiveSyncToUser();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? 'Live synced to BAD GYM User app (zero rebuild)!'
+                                        : 'Live sync staged in BADGYM_ASSETS_INBOX.',
+                                  ),
+                                  duration: const Duration(milliseconds: 1600),
+                                ),
+                              );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Canva Font Pairings (Apply to All / Selection)',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final pair in const [
+                        ('Outfit', 'Modern Sans'),
+                        ('CinzelDecorative', 'Royal Serif'),
+                        ('Bangers', 'Poster Bold'),
+                        ('MouseMemoirs', 'Disney Display'),
+                        ('Righteous', 'Cyber HUD'),
+                      ])
+                        _ActionChip(
+                          label: pair.$2,
+                          color: const Color(0xFF6366F1),
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                ctrl.textTargetFor(t),
+                                ctrl
+                                    .overrideFor(ctrl.textTargetFor(t))
+                                    .copyWith(fontFamily: pair.$1),
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Responsive Canvas (Mobile / Tablet / Laptop / Desktop)',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final dp in const [
+                        (0, 'Phone 360'),
+                        (1, 'Tablet 680'),
+                        (2, 'Laptop 960'),
+                        (3, 'Desktop / TV'),
+                      ])
+                        _TabChip(
+                          label: dp.$2,
+                          active: ctrl.studioDeviceProfile == dp.$1,
+                          onTap: () => ctrl.setStudioDeviceProfile(dp.$1),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: const Text(
+                      'Shared Phone Vault: /sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault/\nBoth Studio & BAD GYM User read this folder directly without APK bloat.',
+                      style: TextStyle(color: Color(0xFFBAE6FD), fontSize: 9.0),
+                    ),
+                  ),
                 ],
               ],
             ),

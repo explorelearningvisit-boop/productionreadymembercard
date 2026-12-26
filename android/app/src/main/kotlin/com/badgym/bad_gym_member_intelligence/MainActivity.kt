@@ -2,9 +2,12 @@ package com.badgym.bad_gym_member_intelligence
 
 import android.Manifest
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -61,6 +64,9 @@ class MainActivity : FlutterActivity() {
   private var pendingFolder: String = ""
   private var assetChannel: MethodChannel? = null
   private var pendingOpenAlertsDrawer: Boolean = false
+  private val actionLiveSync = "com.badgym.LIVE_DESIGN_SYNC"
+  private var liveSyncReceiver: BroadcastReceiver? = null
+  @Volatile private var lastLiveSyncBroadcastMs: Long = 0L
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
@@ -72,8 +78,19 @@ class MainActivity : FlutterActivity() {
     }
   }
 
+  override fun onResume() {
+    super.onResume()
+    if (packageName.endsWith(".user")) {
+      checkAndApplyLiveSyncIfNewer()
+    }
+  }
+
   override fun onDestroy() {
     AiAlertEngine.onAlertsChangedListener = null
+    liveSyncReceiver?.let {
+      runCatching { unregisterReceiver(it) }
+    }
+    liveSyncReceiver = null
     try {
       speechRecognizer?.destroy()
     } catch (_: Exception) {
@@ -91,6 +108,7 @@ class MainActivity : FlutterActivity() {
     }
     val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
     assetChannel = channel
+    registerLiveSyncReceiver()
     val mlKitChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bad_gym/mlkit_segment")
     mlKitChannel.setMethodCallHandler { call, result ->
       when (call.method) {
@@ -330,7 +348,26 @@ class MainActivity : FlutterActivity() {
           "saveOverrides" -> {
             val json = call.argument<String>("json") ?: "{}"
             File(filesDir, "debug_studio_overrides.json").writeText(json)
+            if (packageName == "com.badgym.bad_gym_member_intelligence") {
+              val now = System.currentTimeMillis()
+              if (now - lastLiveSyncBroadcastMs >= 250L) {
+                lastLiveSyncBroadcastMs = now
+                publishLiveSyncSpec(json, now)
+              }
+            }
             result.success(true)
+          }
+          "publishLiveSync" -> {
+            val json = call.argument<String>("json")
+              ?: runCatching { File(filesDir, "debug_studio_overrides.json").readText() }.getOrNull()
+              ?: "{}"
+            val ts = System.currentTimeMillis()
+            lastLiveSyncBroadcastMs = ts
+            publishLiveSyncSpec(json, ts)
+            result.success(true)
+          }
+          "checkLiveSync" -> {
+            result.success(checkAndApplyLiveSyncIfNewer())
           }
           "loadOverrides" -> {
             result.success(loadPersistedOverridesSpec())
@@ -956,37 +993,197 @@ class MainActivity : FlutterActivity() {
     } catch (_: Exception) {}
   }
 
+  private fun registerLiveSyncReceiver() {
+    if (liveSyncReceiver != null) return
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(context: Context?, intent: Intent?) {
+        if (intent?.action != actionLiveSync) return
+        val spec = intent.getStringExtra("spec")
+        val ts = intent.getLongExtra("ts", System.currentTimeMillis())
+        if (spec != null && spec.isNotBlank()) {
+          applyIncomingLiveSync(spec, ts)
+        } else {
+          Thread { checkAndApplyLiveSyncIfNewer() }.start()
+        }
+      }
+    }
+    liveSyncReceiver = receiver
+    val filter = IntentFilter(actionLiveSync)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+    } else {
+      @Suppress("DEPRECATION")
+      registerReceiver(receiver, filter)
+    }
+  }
+
+  private fun publishLiveSyncSpec(specJson: String, ts: Long) {
+    if (!isValidStudioJsonSpec(specJson)) return
+    Thread {
+      val envelope = org.json.JSONObject().apply {
+        put("ts", ts)
+        put("spec", specJson)
+      }.toString()
+      val baseDir = File(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+        "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY",
+      )
+      var savedDirect = false
+      try {
+        if (baseDir.exists() || baseDir.mkdirs()) {
+          File(baseDir, "BADGYM_LIVE_SYNC.json").writeText(envelope)
+          savedDirect = true
+        }
+      } catch (_: Exception) {}
+      if (!savedDirect) {
+        try {
+          writeMediaStoreSubfile("BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY", "BADGYM_LIVE_SYNC.json", envelope, "application/json")
+        } catch (_: Exception) {}
+      }
+    }.start()
+    try {
+      val i = Intent(actionLiveSync).apply {
+        setPackage("com.badgym.bad_gym_member_intelligence.user")
+        if (specJson.length < 200000) {
+          putExtra("spec", specJson)
+        }
+        putExtra("ts", ts)
+      }
+      sendBroadcast(i)
+    } catch (_: Exception) {}
+  }
+
+  private fun applyIncomingLiveSync(specJson: String, ts: Long): Boolean {
+    if (!isValidStudioJsonSpec(specJson)) return false
+    val prefs = getSharedPreferences("badgym_live_sync", Context.MODE_PRIVATE)
+    val prevTs = prefs.getLong("last_ts", 0L)
+    if (ts <= prevTs) return false
+    prefs.edit().putLong("last_ts", ts).apply()
+    runCatching { File(filesDir, "debug_studio_overrides.json").writeText(specJson) }
+    Thread { syncSharedPhoneVaultIntoLocal() }.start()
+    runOnUiThread {
+      assetChannel?.invokeMethod("onLiveSyncSpec", specJson)
+    }
+    return true
+  }
+
+  private fun checkAndApplyLiveSyncIfNewer(): Boolean {
+    val prefs = getSharedPreferences("badgym_live_sync", Context.MODE_PRIVATE)
+    val prevTs = prefs.getLong("last_ts", 0L)
+    var bestTs = prevTs
+    var bestSpec: String? = null
+    fun inspectEnvelope(raw: String?) {
+      if (raw == null || raw.isBlank()) return
+      try {
+        val obj = org.json.JSONObject(raw)
+        val ts = obj.optLong("ts", 0L)
+        val spec = obj.optString("spec", "")
+        if (ts > bestTs && isValidStudioJsonSpec(spec)) {
+          bestTs = ts
+          bestSpec = spec
+        }
+      } catch (_: Exception) {}
+    }
+    val directFile = File(
+      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+      "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/BADGYM_LIVE_SYNC.json",
+    )
+    if (directFile.exists()) {
+      inspectEnvelope(runCatching { directFile.readText() }.getOrNull())
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      try {
+        contentResolver.query(
+          MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+          arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
+          "${MediaStore.Downloads.DISPLAY_NAME} = ?",
+          arrayOf("BADGYM_LIVE_SYNC.json"),
+          "${MediaStore.Downloads.DATE_MODIFIED} DESC",
+        )?.use { cur ->
+          val idCol = cur.getColumnIndex(MediaStore.Downloads._ID)
+          if (cur.moveToFirst() && idCol >= 0) {
+            val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(idCol))
+            inspectEnvelope(contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() })
+          }
+        }
+      } catch (_: Exception) {}
+    }
+    val spec = bestSpec ?: return false
+    return applyIncomingLiveSync(spec, bestTs)
+  }
+
   /** Hydrates any externally saved or previously vaulted images from
-   * /sdcard/Download/BADGYM_ASSETS_INBOX/ into the local Asset Pack `vault` folder
-   * so reinstalling the app never loses past/present/future user assets. */
+   * /sdcard/Download/BADGYM_ASSETS_INBOX/ (both direct File AND Android 11+
+   * Scoped Storage MediaStore Downloads + Pictures/BADGYM_Studio) into the
+   * local Asset Pack `vault` folder so both Studio and User apps share one
+   * compact protected vault without APK bloat. */
   private fun syncSharedPhoneVaultIntoLocal() {
     val vaultLocal = File(assetsRoot(), "vault")
+    fun copyIfImage(name: String, streamProvider: () -> java.io.InputStream?) {
+      val lower = name.lowercase()
+      val isImg = lower.endsWith(".png") || lower.endsWith(".webp") ||
+        lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+      if (!isImg) return
+      val clean = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+      val localCopy = File(vaultLocal, "vault_$clean")
+      if (localCopy.exists() || File(assetsRoot(), "edited/$clean").exists()) return
+      try {
+        vaultLocal.mkdirs()
+        streamProvider()?.use { input ->
+          FileOutputStream(localCopy).use { out -> input.copyTo(out) }
+        }
+      } catch (_: Exception) {}
+    }
     try {
       val root = File(
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
         "BADGYM_ASSETS_INBOX"
       )
-      val subDirs = listOf("shared_vault", "drop_here", "from_chat", "gallery_selected")
+      val subDirs = listOf("shared_vault", "drop_here", "from_chat", "gallery_selected", "AI_DESIGN_MEMORY/assets")
       for (sub in subDirs) {
         val dir = File(root, sub)
         if (!dir.exists() || !dir.isDirectory) continue
         dir.listFiles()?.forEach { f ->
-          val lower = f.name.lowercase()
-          val isImg = lower.endsWith(".png") || lower.endsWith(".webp") ||
-            lower.endsWith(".jpg") || lower.endsWith(".jpeg")
-          if (f.isFile && isImg) {
-            vaultLocal.mkdirs()
-            val clean = f.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            val localCopy = File(vaultLocal, "vault_$clean")
-            if (!localCopy.exists() && !File(assetsRoot(), "edited/$clean").exists()) {
-              try {
-                f.copyTo(localCopy, overwrite = false)
-              } catch (_: Exception) {}
-            }
-          }
+          if (f.isFile) copyIfImage(f.name) { FileInputStream(f) }
         }
       }
     } catch (_: Exception) {}
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      try {
+        contentResolver.query(
+          MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+          arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
+          "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
+          arrayOf("%BADGYM_ASSETS_INBOX%"),
+          null,
+        )?.use { cur ->
+          val idCol = cur.getColumnIndex(MediaStore.Downloads._ID)
+          val nameCol = cur.getColumnIndex(MediaStore.Downloads.DISPLAY_NAME)
+          while (cur.moveToNext()) {
+            if (idCol < 0 || nameCol < 0) continue
+            val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(idCol))
+            copyIfImage(cur.getString(nameCol) ?: continue) { contentResolver.openInputStream(uri) }
+          }
+        }
+      } catch (_: Exception) {}
+      try {
+        contentResolver.query(
+          MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+          arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME),
+          "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
+          arrayOf("%BADGYM_Studio%"),
+          null,
+        )?.use { cur ->
+          val idCol = cur.getColumnIndex(MediaStore.Images.Media._ID)
+          val nameCol = cur.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME)
+          while (cur.moveToNext()) {
+            if (idCol < 0 || nameCol < 0) continue
+            val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cur.getLong(idCol))
+            copyIfImage(cur.getString(nameCol) ?: continue) { contentResolver.openInputStream(uri) }
+          }
+        }
+      } catch (_: Exception) {}
+    }
   }
 
   private fun assetsRoot(): File = File(filesDir, "uploaded_assets")

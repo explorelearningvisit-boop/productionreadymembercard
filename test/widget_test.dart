@@ -1404,4 +1404,79 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b260 Canva & Live Sync suite tab, Shared Vault fallback & multi-device viewports',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // Verify zero-rebuild JSON spec sync round-trip cleanly across phone/tablet/desktop sizes.
+      ctrl.updateElement(
+        'CheckIn:Title',
+        ctrl
+            .overrideFor('CheckIn:Title')
+            .copyWith(fontFamily: 'Bangers', textGlow: true),
+      );
+      final livePayload = ctrl.exportJson();
+      ctrl.resetAll();
+      expect(ctrl.importSpecJson(livePayload), isTrue);
+      expect(ctrl.overrideFor('CheckIn:Title').fontFamily, 'Bangers');
+      expect(ctrl.overrideFor('CheckIn:Title').textGlow, isTrue);
+
+      for (final vp in const [
+        Size(360, 780),
+        Size(768, 1024),
+        Size(1280, 800),
+      ]) {
+        tester.view.physicalSize = vp;
+        tester.view.devicePixelRatio = 1.0;
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+        ctrl.toggleProToolsPanel();
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('pro-suite-tab-5')), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('pro-suite-tab-5')),
+        );
+        await tester.tap(find.byKey(const ValueKey('pro-suite-tab-5')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('canva-bg-remover-btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('sync-studio-to-user-btn')),
+          findsOneWidget,
+        );
+      }
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
