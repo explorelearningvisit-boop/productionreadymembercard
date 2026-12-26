@@ -16,6 +16,7 @@ import '../services/fleet_sync_service.dart';
 import 'external_workspace_sheet.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
+import 'pro_ecosystem_engines.dart';
 import 'pro_studio_engines.dart';
 import 'reference_ui_decoder.dart';
 import 'shade_catalog.dart';
@@ -19630,6 +19631,74 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Figma Variables Mode, True Boolean Ops & Comment Pins',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final vm in ProEcosystemCatalog.variableModes)
+                        _TabChip(
+                          key: ValueKey('pro-var-mode-${vm.id}'),
+                          label: vm.label,
+                          active: ctrl.activeVariableModeId == vm.id,
+                          onTap: () => ctrl.applyProVariableMode(vm),
+                        ),
+                      for (final bop in const [
+                        (1, 'Union'),
+                        (2, 'Subtract'),
+                        (3, 'Intersect'),
+                        (4, 'XOR'),
+                      ])
+                        _ActionChip(
+                          key: ValueKey('pro-bool-op-${bop.$1}'),
+                          label: '+ ${bop.$2}',
+                          color: const Color(0xFF6366F1),
+                          onTap: () => ctrl.spawnBooleanVectorShape(
+                            bop.$1,
+                            targetId: selId,
+                          ),
+                        ),
+                      _ActionChip(
+                        key: const ValueKey('pro-add-comment-btn'),
+                        label: '+ Pin Comment (${ctrl.commentPins.length})',
+                        color: const Color(0xFFF59E0B),
+                        onTap: () => ctrl.addCommentPin(
+                          selId,
+                          'Polish $selId spacing & contrast',
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (ctrl.commentPins.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [
+                        for (final pin in ctrl.commentPins.take(3))
+                          _TabChip(
+                            label:
+                                '${pin.resolved ? "✓" : "💬"} ${pin.targetId}',
+                            active: !pin.resolved,
+                            onTap: () => ctrl.toggleCommentResolved(pin.id),
+                          ),
+                        _ActionChip(
+                          label: 'Clear Done',
+                          color: const Color(0xFF64748B),
+                          onTap: ctrl.clearResolvedComments,
+                        ),
+                      ],
+                    ),
+                  ],
                 ] else if (_suiteTab == 1) ...[
                   const Text(
                     'Framer: Spring Physics, Hover/Tap Squeeze, Glass Blur & Screen Links',
@@ -20051,6 +20120,44 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       },
                     ),
                   ],
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Framer CMS Collection Binder & Breakpoint Cascade',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (
+                        var i = 0;
+                        i < ProEcosystemCatalog.gymCmsItems.length;
+                        i++
+                      )
+                        _ActionChip(
+                          key: ValueKey('pro-cms-bind-$i'),
+                          label:
+                              'Bind: ${ProEcosystemCatalog.gymCmsItems[i].title}',
+                          color: const Color(0xFF10B981),
+                          onTap: () => ctrl.bindCmsItemToSelection(
+                            ProEcosystemCatalog.gymCmsItems[i],
+                          ),
+                        ),
+                      _TabChip(
+                        key: const ValueKey('pro-breakpoint-isolate-btn'),
+                        label: ctrl.isolateBreakpointOverrides
+                            ? 'Breakpoint Isolate: ON'
+                            : 'Breakpoint Isolate: OFF',
+                        active: ctrl.isolateBreakpointOverrides,
+                        onTap: ctrl.toggleIsolateBreakpointOverrides,
+                      ),
+                    ],
+                  ),
                 ] else if (_suiteTab == 2) ...[
                   const Text(
                     'Spline 3D: Live 3D Pitch/Yaw Camera, Isometric Depth & Lighting',
@@ -20380,6 +20487,38 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       }
                     },
                   ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Spline Events Graph (OnTap -> 3D / Bounce) & MatCap Presets',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final ev in const [
+                        ('Bounce', Color(0xFF22C55E)),
+                        ('Flip3D', Color(0xFF38BDF8)),
+                        ('Spin360', Color(0xFFA855F7)),
+                        ('PulseGlow', Color(0xFFEC4899)),
+                      ])
+                        _ActionChip(
+                          key: ValueKey('pro-spline-event-${ev.$1}'),
+                          label: 'OnTap -> ${ev.$1}',
+                          color: ev.$2,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.setProEventRule(t, 'OnTap', ev.$1);
+                            }
+                          },
+                        ),
+                    ],
+                  ),
                   _SliderRow(
                     label: '3D Extrude',
                     valueText: '${ov.extrudeDepth.toStringAsFixed(1)}dp',
@@ -20425,8 +20564,23 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       _ActionChip(
                         label: 'Paste Style',
                         color: const Color(0xFF22C55E),
-                        onTap: () => ctrl.pasteStyle(selId),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.pasteStyle(t);
+                          }
+                        },
                       ),
+                      for (final spd in const [
+                        (220, 'XD 220ms'),
+                        (380, 'XD 380ms'),
+                        (560, 'XD 560ms'),
+                      ])
+                        _TabChip(
+                          key: ValueKey('pro-xd-anim-${spd.$1}'),
+                          label: spd.$2,
+                          active: ctrl.xdAutoAnimateMs == spd.$1,
+                          onTap: () => ctrl.setXdAutoAnimateMs(spd.$1),
+                        ),
                       _ActionChip(
                         label: '+Layer Above',
                         color: const Color(0xFFA855F7),
