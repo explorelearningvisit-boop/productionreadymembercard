@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1988,6 +1990,157 @@ void main() {
         );
         await tester.tap(find.byKey(const ValueKey('ide-close-btn')));
         await tester.pumpAndSettle();
+      }
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      if (ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b265 Editable backdrop curves/veil, KPIStageBg, sharp corner clip, GoogleFonts propagation, mini resize & live asset sync',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (ctrl.enabled) ctrl.toggleEnabled();
+
+      // 1) Editable backdrop curves + veil opacity + convert to movable wave layers
+      ctrl.setBackdropVeilOpacity(0.0);
+      ctrl.setBackdropWaveOpacity(0.55);
+      final waves = ctrl.convertBackdropWavesToEditableLayers();
+      expect(waves.length, 2);
+      expect(waves.every((s) => s.zLayer < 0 && s.kind.name == 'wave'), isTrue);
+      expect(ctrl.backdropWavesVisible, isFalse);
+
+      final roundTripJson = ctrl.exportJson();
+      ctrl.resetAll();
+      expect(ctrl.importSpecJson(roundTripJson), isTrue);
+      expect(ctrl.backdropWavesVisible, isFalse);
+      expect(ctrl.backdropWaveOpacity, closeTo(0.55, 0.02));
+      expect(ctrl.backdropVeilOpacity, closeTo(0.0, 0.02));
+
+      // 2) Glass/frost transparency modulation + expanded KPI text/font propagation
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl.overrideFor('CheckIn').copyWith(frostBlur: 18.0),
+      );
+      expect(ctrl.surfaceAlphaFor('CheckIn'), lessThan(0.85));
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl.overrideFor('CheckIn').copyWith(glassOpacity: 0.25),
+      );
+      expect(ctrl.surfaceAlphaFor('CheckIn'), closeTo(0.25, 0.01));
+
+      ctrl.applyFontToTarget('KPIStats', 'gf:Orbitron');
+      expect(ctrl.overrideFor('Attend:Offer').fontFamily, 'gf:Orbitron');
+      expect(ctrl.overrideFor('Workout:Offer').fontFamily, 'gf:Orbitron');
+      expect(ctrl.overrideFor('PayKPI:Offer').fontFamily, 'gf:Orbitron');
+      expect(ctrl.overrideFor('Body:Offer').fontFamily, 'gf:Orbitron');
+      ctrl.setDashboardFontFamily('gf:Orbitron');
+      expect(
+        ctrl
+            .resolveDashboardTextStyle(const TextStyle(fontSize: 12))
+            .fontFamily,
+        'Orbitron',
+      );
+
+      // 3) Compact toolbar & floating panel resize limits (104x46 & 136x84)
+      ctrl.resizeToolBarBy(const Offset(-900, -900));
+      expect(ctrl.toolBarSize!.width, 104.0);
+      expect(ctrl.toolBarSize!.height, 46.0);
+      ctrl.resizePanelBy(const Offset(-900, -900));
+      expect(ctrl.panelSize!.width, 136.0);
+      expect(ctrl.panelSize!.height, 84.0);
+
+      // 4) Live Sync embedded custom image round-trip (zero GitHub rebuild asset transfer)
+      await tester.runAsync(() async {
+        final tmpDir = Directory.systemTemp.createTempSync('b265_sync_');
+        final fakeImg = File('${tmpDir.path}/custom_wall.png')
+          ..writeAsBytesSync(const [137, 80, 78, 71, 13, 10, 26, 10, 0, 1, 2]);
+        ctrl.setDashboardBgImagePath(fakeImg.path);
+        final pkgJson = await ctrl.exportLiveSyncPackageJson();
+        expect(pkgJson.contains('"embeddedAssets"'), isTrue);
+
+        ctrl.resetAll();
+        try {
+          fakeImg.deleteSync();
+        } catch (_) {}
+        expect(ctrl.importSpecJson(pkgJson), isTrue);
+        expect(ctrl.dashboardBgImage, isNotNull);
+        expect(File(ctrl.dashboardBgImage!).existsSync(), isTrue);
+        try {
+          tmpDir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+
+      // 5) Studio UI checks: Drag Bar Push All pill, Layers backdrop/KPIStageBg controls,
+      // hiding KPIStats:StageBg removes outer tray box, ProTools DashboardBg smart fallback
+      if (!kIsUserEdition) {
+        ctrl.resetAll();
+        setPhoneViewport(tester, const Size(360, 780));
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pumpAndSettle();
+
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+
+        expect(
+          find.byKey(const ValueKey('toolbar-push-all-btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('kpi-advertiser-stage')),
+          findsOneWidget,
+        );
+
+        ctrl.toggleLayersPanel();
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('layers-toggle-waves-btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('layers-split-waves-btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('layers-kpi-stage-bg-btn')),
+          findsOneWidget,
+        );
+
+        // Hiding KPIStats:StageBg removes outer tray container while keeping 4 tiles intact
+        ctrl.updateElement(
+          'KPIStats:StageBg',
+          ctrl.overrideFor('KPIStats:StageBg').copyWith(hidden: true),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('kpi-advertiser-stage')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('metric-attendance-menu')),
+          findsOneWidget,
+        );
+
+        // Select DashboardBg then open ProTools -> smartly targets PassFrame
+        ctrl.toggleLayersPanel();
+        await tester.pumpAndSettle();
+        ctrl.selectElement(LayoutDebugController.canvasBgId);
+        ctrl.toggleProToolsPanel();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('PassFrame'), findsWidgets);
       }
 
       addTearDown(() {

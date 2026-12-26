@@ -1039,6 +1039,10 @@ class MainActivity : FlutterActivity() {
 
   private fun publishLiveSyncSpec(specJson: String, ts: Long) {
     if (!isValidStudioJsonSpec(specJson)) return
+    getSharedPreferences("badgym_live_sync", Context.MODE_PRIVATE)
+      .edit()
+      .putLong("studio_last_ts", ts)
+      .apply()
     Thread {
       val envelope = org.json.JSONObject().apply {
         put("ts", ts)
@@ -1064,7 +1068,8 @@ class MainActivity : FlutterActivity() {
     try {
       val i = Intent(actionLiveSync).apply {
         setPackage("com.badgym.bad_gym_member_intelligence.user")
-        if (specJson.length < 200000) {
+        addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+        if (specJson.length < 180000) {
           putExtra("spec", specJson)
         }
         putExtra("ts", ts)
@@ -1078,11 +1083,16 @@ class MainActivity : FlutterActivity() {
     val prefs = getSharedPreferences("badgym_live_sync", Context.MODE_PRIVATE)
     val prevTs = prefs.getLong("last_ts", 0L)
     if (ts <= prevTs) return false
+    val localized = if (packageName.endsWith(".user")) {
+      LiveSyncReceiver.localizeStudioAssetPaths(this, specJson)
+    } else {
+      specJson
+    }
     prefs.edit().putLong("last_ts", ts).apply()
-    runCatching { File(filesDir, "debug_studio_overrides.json").writeText(specJson) }
+    runCatching { File(filesDir, "debug_studio_overrides.json").writeText(localized) }
     Thread { syncSharedPhoneVaultIntoLocal() }.start()
     runOnUiThread {
-      liveSyncChannel?.invokeMethod("onLiveSyncSpec", specJson)
+      liveSyncChannel?.invokeMethod("onLiveSyncSpec", localized)
     }
     return true
   }
@@ -1124,6 +1134,23 @@ class MainActivity : FlutterActivity() {
           if (cur.moveToFirst() && idCol >= 0) {
             val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(idCol))
             inspectEnvelope(contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() })
+          }
+        }
+      } catch (_: Exception) {}
+    }
+    if (packageName.endsWith(".user")) {
+      try {
+        val providerUri = Uri.parse("content://com.badgym.bad_gym_member_intelligence.livesync/spec")
+        contentResolver.query(providerUri, null, null, null, null)?.use { cur ->
+          if (cur.moveToFirst()) {
+            val tsCol = cur.getColumnIndex("ts")
+            val specCol = cur.getColumnIndex("spec")
+            val pTs = if (tsCol >= 0) cur.getLong(tsCol) else 0L
+            val pSpec = if (specCol >= 0) cur.getString(specCol) else ""
+            if (pTs > bestTs && isValidStudioJsonSpec(pSpec)) {
+              bestTs = pTs
+              bestSpec = pSpec
+            }
           }
         }
       } catch (_: Exception) {}

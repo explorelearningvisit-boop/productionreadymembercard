@@ -64,11 +64,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     AiAlertService.instance.onOpenDrawerRequested =
         _openNotificationsFromIntent;
     unawaited(AiAlertService.instance.init());
+    unawaited(LayoutDebugController.instance.warmFleetSyncDirectory());
+    FleetSyncService.instance.resolvePushPayload = (_) =>
+        LayoutDebugController.instance.exportLiveSyncPackageJson();
     FleetSyncService.instance.addListener(_handleFleetSyncChanged);
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+264',
+        appVersion: '1.0.5+265',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -306,11 +309,37 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         Color faded(Color c) =>
             bgOpacity >= 0.999 ? c : c.withValues(alpha: c.a * bgOpacity);
         final fontFam = dbgCtrl.dashboardFontFamily ?? activeTheme.fontFamily;
-        final themedData = fontFam == null
+        final resolvedGlobalFont = fontFam == null
+            ? null
+            : dbgCtrl
+                  .resolveDashboardTextStyle(TextStyle(fontFamily: fontFam))
+                  .fontFamily;
+        final themedData = resolvedGlobalFont == null
             ? planTheme
             : planTheme.copyWith(
-                textTheme: planTheme.textTheme.apply(fontFamily: fontFam),
+                textTheme: planTheme.textTheme.apply(
+                  fontFamily: resolvedGlobalFont,
+                ),
               );
+        final bgOv = dbgCtrl.overrideFor(LayoutDebugController.canvasBgId);
+        final veilAlpha = dbgCtrl.backdropVeilOpacity >= 0
+            ? dbgCtrl.backdropVeilOpacity.clamp(0.0, 0.95)
+            : (hasImg ? 0.0 : 1.0);
+        final effectiveWaveH = dbgCtrl.backdropWaveHeight >= 0
+            ? dbgCtrl.backdropWaveHeight
+            : activeTheme.waveHeightRatio;
+        final effectiveSwing = dbgCtrl.backdropCurveSwing < 500
+            ? dbgCtrl.backdropCurveSwing
+            : activeTheme.curveSwing;
+        final effectiveBackdropTheme =
+            (effectiveWaveH != activeTheme.waveHeightRatio ||
+                effectiveSwing != activeTheme.curveSwing)
+            ? activeTheme.copyWith(
+                waveHeightRatio: effectiveWaveH,
+                curveSwing: effectiveSwing,
+              )
+            : activeTheme;
+        final bgBlurSigma = bgOv.frostBlur > 0.1 ? bgOv.frostBlur : bgOv.blur;
         final frameCol = dbgCtrl.dashboardFrameColor ?? activeTheme.frameColor;
         final isDarkBg = bgColor.computeLuminance() < 0.35;
         return MemberPlanTheme(
@@ -337,46 +366,71 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       Positioned.fill(
                         child: Opacity(
                           opacity: bgOpacity,
-                          // Theme motion is applied to theme-owned artwork
-                          // slots by LayoutDebugController.applyDesignTheme.
-                          // Keep a user-selected canvas background stationary;
-                          // otherwise selecting an animation for a menu/art
-                          // slot unexpectedly moves the full-screen backdrop.
-                          child: _DashboardBgImage(src: bgImg, fit: bgFit),
+                          // Keep a user-selected canvas background clear and
+                          // stationary; only blur if Canvas Blur/Frost is set.
+                          child: bgBlurSigma > 0.1
+                              ? ImageFiltered(
+                                  imageFilter: ui.ImageFilter.blur(
+                                    sigmaX: bgBlurSigma,
+                                    sigmaY: bgBlurSigma,
+                                  ),
+                                  child: _DashboardBgImage(
+                                    src: bgImg,
+                                    fit: bgFit,
+                                  ),
+                                )
+                              : _DashboardBgImage(src: bgImg, fit: bgFit),
                         ),
                       ),
+                    ...dbgCtrl.buildExtraImageLayers(
+                      LayoutDebugController.canvasBgId,
+                      aboveContent: false,
+                    ),
                     DecoratedBox(
                       decoration: BoxDecoration(
                         border: frameCol != null
                             ? Border.all(color: Color(frameCol), width: 1.8)
                             : null,
-                        gradient: !hasImg
+                        gradient: (!hasImg || veilAlpha > 0.01)
                             ? LinearGradient(
-                                colors: [faded(bgColor), faded(bgGradient)],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              )
-                            : LinearGradient(
                                 colors: [
-                                  faded(bgColor.withValues(alpha: 0.28)),
-                                  faded(bgGradient.withValues(alpha: 0.34)),
+                                  faded(
+                                    bgColor.withValues(
+                                      alpha: hasImg
+                                          ? (bgColor.a * veilAlpha)
+                                          : bgColor.a,
+                                    ),
+                                  ),
+                                  faded(
+                                    bgGradient.withValues(
+                                      alpha: hasImg
+                                          ? (bgGradient.a * veilAlpha)
+                                          : bgGradient.a,
+                                    ),
+                                  ),
                                 ],
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                              ),
+                              )
+                            : null,
                       ),
                       child: Stack(
                         children: [
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: CustomPaint(
-                                painter: PosterBackdropPainter(
-                                  theme: activeTheme,
-                                  showCloudScallop: dbgCtrl.uiCloudScallop,
+                          if (dbgCtrl.backdropWavesVisible &&
+                              dbgCtrl.backdropWaveOpacity > 0.01)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: dbgCtrl.backdropWaveOpacity,
+                                  child: CustomPaint(
+                                    painter: PosterBackdropPainter(
+                                      theme: effectiveBackdropTheme,
+                                      showCloudScallop: dbgCtrl.uiCloudScallop,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                           StudioCanvasShaderLayer(
                             presetIndex: dbgCtrl.canvasShaderPresetIndex,
                             opacity: dbgCtrl.canvasShaderOpacity,
@@ -985,40 +1039,102 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final isMasterPurple =
         dbg.effectiveDesignTheme.styleKind == PosterStyleKind.purelyClean;
     final isDarkKpi = dbg.effectiveDesignTheme.isDarkKpiCard;
+    final stageOv = dbg.overrideFor('KPIStats:StageBg');
+    final showStageContainer =
+        (dbg.uiAdvertiserStage && !isDarkKpi && !stageOv.hidden) ||
+        stageOv.bgColorValue != null ||
+        stageOv.bgImageSource != null ||
+        stageOv.extraImages.isNotEmpty;
+    final stageRadius = stageOv.borderRadius ?? 17.0;
+    final stageAlpha = dbg.surfaceAlphaFor(
+      'KPIStats:StageBg',
+      baseAlpha: stageOv.bgColorValue != null ? 0.90 : 1.0,
+    );
+    Widget kpiStageBody = rowContent;
+    if (showStageContainer && !stageOv.hidden) {
+      final topClr = stageOv.bgColorValue != null
+          ? Color(stageOv.bgColorValue!).withValues(alpha: stageAlpha)
+          : isMasterPurple
+          ? Color(
+              0x24FFFFFF,
+            ).withValues(alpha: (0.14 * stageAlpha).clamp(0.0, 1.0))
+          : const Color(0xFFF8FAFC).withValues(alpha: stageAlpha);
+      final botClr = stageOv.bgGradientValue != null
+          ? Color(stageOv.bgGradientValue!).withValues(alpha: stageAlpha)
+          : stageOv.bgColorValue != null
+          ? Color(stageOv.bgColorValue!).withValues(alpha: stageAlpha)
+          : isMasterPurple
+          ? const Color(0x14E9D7FF)
+          : const Color(0xFFF1F5F9).withValues(alpha: stageAlpha);
+      final borderClr = stageOv.borderColorValue != null
+          ? Color(stageOv.borderColorValue!)
+          : isMasterPurple
+          ? const Color(0x44E9D7FF)
+          : const Color(0xFFD4AF37).withValues(alpha: 0.45);
+      Widget stageBox = Container(
+        key: const ValueKey('kpi-advertiser-stage'),
+        padding: EdgeInsets.all(
+          (isMasterPurple ? 1.5 : 3.0) + stageOv.paddingDelta,
+        ),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [topClr, botClr],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(stageRadius),
+          border: Border.all(
+            color: borderClr,
+            width: stageOv.borderWidth ?? 1.0,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x140F172A),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            dbg.buildBgLayer('KPIStats:StageBg', radius: stageRadius),
+            ...dbg.buildExtraImageLayers(
+              'KPIStats:StageBg',
+              aboveContent: false,
+              radius: stageRadius,
+            ),
+            rowContent,
+            ...dbg.buildExtraImageLayers(
+              'KPIStats:StageBg',
+              aboveContent: true,
+              radius: stageRadius,
+            ),
+          ],
+        ),
+      );
+      if (stageOv.frostBlur > 0.1) {
+        stageBox = ClipRRect(
+          borderRadius: BorderRadius.circular(stageRadius),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(
+              sigmaX: stageOv.frostBlur,
+              sigmaY: stageOv.frostBlur,
+            ),
+            child: stageBox,
+          ),
+        );
+      }
+      kpiStageBody = DebugBoundsTag(
+        label: 'KPIStats:StageBg',
+        radius: stageRadius,
+        color: const Color(0xFF0EA5E9),
+        child: stageBox,
+      );
+    }
     return Column(
       children: [
-        Expanded(
-          child: (dbg.uiAdvertiserStage && !isDarkKpi)
-              ? Container(
-                  key: const ValueKey('kpi-advertiser-stage'),
-                  padding: EdgeInsets.all(isMasterPurple ? 1.5 : 3.0),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isMasterPurple
-                          ? const [Color(0x24FFFFFF), Color(0x14E9D7FF)]
-                          : const [Color(0xFFF8FAFC), Color(0xFFF1F5F9)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(17),
-                    border: Border.all(
-                      color: isMasterPurple
-                          ? const Color(0x44E9D7FF)
-                          : const Color(0xFFD4AF37).withValues(alpha: 0.45),
-                      width: 1.0,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x140F172A),
-                        blurRadius: 10,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: rowContent,
-                )
-              : rowContent,
-        ),
+        Expanded(child: kpiStageBody),
         if (widget.autoRotateModules) ...[
           const SizedBox(height: 3),
           AnimatedBuilder(

@@ -3077,16 +3077,16 @@ class DebugInspectorOverlay extends StatelessWidget {
                     ? 48.0
                     : 196.0)
               : 42.0;
-          final maxPanelW = (screen.width - 4) < 220.0
-              ? 220.0
+          final maxPanelW = (screen.width - 4) < 136.0
+              ? 136.0
               : (screen.width - 4);
           final w = dockInspectorRight
-              ? (size?.width ?? screen.width - 12).clamp(280.0, maxPanelW)
+              ? (size?.width ?? screen.width - 12).clamp(136.0, maxPanelW)
               : maximized
               ? maxPanelW
               : (size?.width ??
                         (screen.width > 480 ? 440.0 : screen.width - 16))
-                    .clamp(220.0, maxPanelW);
+                    .clamp(136.0, maxPanelW);
           final panelBody = Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -3146,13 +3146,13 @@ class DebugInspectorOverlay extends StatelessWidget {
             );
             final top = (72.0 + ctrl.panelOffset.dy).clamp(
               0.0,
-              screen.height - 170.0,
+              screen.height - 84.0,
             );
             return Positioned(
               right: right,
               top: top,
               width: w,
-              height: size?.height.clamp(170.0, screen.height - top - 24),
+              height: size?.height.clamp(84.0, screen.height - top - 24),
               child: decorated,
             );
           }
@@ -3176,7 +3176,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               child: decorated,
             );
           }
-          final h = size.height.clamp(170.0, screen.height - 24);
+          final h = size.height.clamp(84.0, screen.height - 24);
           final left = (8.0 + ctrl.panelOffset.dx).clamp(0.0, screen.width - w);
           final top = (screen.height - baseBottom - h + ctrl.panelOffset.dy)
               .clamp(0.0, screen.height - h);
@@ -3503,24 +3503,27 @@ class DebugInspectorOverlay extends StatelessWidget {
               Positioned(
                 right: 8,
                 bottom: 118,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xB30F172A),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF334155)),
-                  ),
-                  // FittedBox keeps the bar on-screen at 360dp even with
-                  // the extra Space pills (intrinsic row would overflow).
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: _multiActionPills(ctrl),
+                child: _DraggableFloatingMiniDock(
+                  title: 'Multi (${ctrl.multiSelectedIds.length})',
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xB30F172A),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFF334155)),
+                    ),
+                    // FittedBox keeps the bar on-screen at 360dp even with
+                    // the extra Space pills (intrinsic row would overflow).
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: _multiActionPills(ctrl),
+                      ),
                     ),
                   ),
                 ),
@@ -3560,7 +3563,10 @@ class DebugInspectorOverlay extends StatelessWidget {
                 left: 8,
                 right: 8,
                 bottom: ctrl.toolBarMinimized ? 46 : 74,
-                child: _QuickTransformFloatingDock(ctrl: ctrl),
+                child: _DraggableFloatingMiniDock(
+                  title: 'Quick FX',
+                  child: _QuickTransformFloatingDock(ctrl: ctrl),
+                ),
               ),
             if (ctrl.enabled && ctrl.toolBarHidden)
               Positioned(
@@ -3682,15 +3688,15 @@ class DebugInspectorOverlay extends StatelessWidget {
                     ctrl.glassSkin,
                     ctrl.panelOpacity,
                   );
-                  final tbMaxW = (screen.width - 8).clamp(200.0, 960.0);
+                  final tbMaxW = (screen.width - 8).clamp(104.0, 960.0);
                   final tbW = ctrl.toolBarMaximized
                       ? tbMaxW
-                      : ctrl.toolBarSize?.width.clamp(200.0, tbMaxW) ??
+                      : ctrl.toolBarSize?.width.clamp(104.0, tbMaxW) ??
                             (screen.width <= 480 ? tbMaxW : null);
                   final tbH = ctrl.toolBarMaximized
-                      ? (screen.height * 0.44).clamp(160.0, 380.0)
+                      ? (screen.height * 0.44).clamp(120.0, 380.0)
                       : ctrl.toolBarSize?.height.clamp(
-                          64.0,
+                          46.0,
                           screen.height - 60,
                         );
                   final wrapPills = Row(
@@ -3863,6 +3869,41 @@ class DebugInspectorOverlay extends StatelessWidget {
                           active: false,
                           onTap: () =>
                               StudioProIdeWorkspace.show(context, ctrl),
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-push-all-btn'),
+                          label: FleetSyncService.instance.isPushing
+                              ? 'Syncing...'
+                              : 'Push All',
+                          active: FleetSyncService.instance.autoPushOnEdit,
+                          onTap: () async {
+                            final messenger = ScaffoldMessenger.maybeOf(
+                              context,
+                            );
+                            final okLocal = await ctrl.publishLiveSyncToUser();
+                            final pkg = await ctrl.exportLiveSyncPackageJson();
+                            final okFleet = await FleetSyncService.instance
+                                .pushSpecToFleet(pkg, reason: 'toolbar-push');
+                            if (messenger != null) {
+                              messenger
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      okFleet
+                                          ? 'Pushed live (${ctrl.collectActiveAssetMappings().length} assets) to User app & all online phones!'
+                                          : okLocal
+                                          ? 'Live synced (${ctrl.collectActiveAssetMappings().length} assets) directly to BAD GYM User!'
+                                          : 'Live spec staged locally for User app.',
+                                    ),
+                                    duration: const Duration(
+                                      milliseconds: 1800,
+                                    ),
+                                  ),
+                                );
+                            }
+                          },
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -4147,11 +4188,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ? 4.0
                         : (8 + ctrl.toolBarOffset.dx).clamp(
                             0.0,
-                            math.max(0.0, screen.width - 140),
+                            math.max(0.0, screen.width - 104),
                           ),
                     bottom: (4 + ctrl.toolBarOffset.dy).clamp(
                       4.0,
-                      math.max(4.0, screen.height - 96),
+                      math.max(4.0, screen.height - 72),
                     ),
                     child: ctrl.enabled
                         ? Stack(
@@ -4201,6 +4242,10 @@ class DebugInspectorOverlay extends StatelessWidget {
                                               key: const ValueKey(
                                                 'studio-toolbar-control-rail',
                                               ),
+                                              physics: const BouncingScrollPhysics(
+                                                parent:
+                                                    AlwaysScrollableScrollPhysics(),
+                                              ),
                                               scrollDirection: Axis.horizontal,
                                               padding:
                                                   const EdgeInsets.fromLTRB(
@@ -4241,6 +4286,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                               child: SingleChildScrollView(
                                 key: const ValueKey(
                                   'studio-toolbar-control-rail',
+                                ),
+                                physics: const BouncingScrollPhysics(
+                                  parent: AlwaysScrollableScrollPhysics(),
                                 ),
                                 scrollDirection: Axis.horizontal,
                                 child: wrapPills,
@@ -7120,6 +7168,9 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
               ),
               const SizedBox(height: 4),
               SingleChildScrollView(
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
@@ -7139,6 +7190,32 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                           onTap: () => setState(() => _filterMode = f.$1),
                         ),
                       ),
+                    _ActionChip(
+                      key: const ValueKey('layers-toggle-waves-btn'),
+                      label: ctrl.backdropWavesVisible
+                          ? 'Curves:ON (Hide)'
+                          : 'Curves:OFF',
+                      color: ctrl.backdropWavesVisible
+                          ? const Color(0xFF0EA5E9)
+                          : const Color(0xFF64748B),
+                      onTap: ctrl.toggleBackdropWavesVisible,
+                    ),
+                    const SizedBox(width: 4),
+                    _ActionChip(
+                      key: const ValueKey('layers-split-waves-btn'),
+                      label: 'Split Curves',
+                      color: const Color(0xFFA855F7),
+                      onTap: ctrl.convertBackdropWavesToEditableLayers,
+                    ),
+                    const SizedBox(width: 4),
+                    _ActionChip(
+                      key: const ValueKey('layers-kpi-stage-bg-btn'),
+                      label: ctrl.overrideFor('KPIStats:StageBg').hidden
+                          ? 'KPI BG:Hidden'
+                          : 'KPI Outer BG',
+                      color: const Color(0xFF22C55E),
+                      onTap: () => ctrl.selectElement('KPIStats:StageBg'),
+                    ),
                   ],
                 ),
               ),
@@ -7281,6 +7358,19 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                                 ),
                               ),
                             ),
+                            if (id.startsWith('Shape:'))
+                              InkWell(
+                                key: ValueKey('layers-delete-$id'),
+                                onTap: () => ctrl.removeShape(id),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  child: Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 14,
+                                    color: Color(0xFFF87171),
+                                  ),
+                                ),
+                              ),
                             if (!ov.isDefault)
                               InkWell(
                                 onTap: () => ctrl.resetElement(id),
@@ -11996,29 +12086,84 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             onChanged: ctrl.setDashboardBgOpacity,
           ),
           _SliderRow(
+            label: 'White Veil',
+            valueText: ctrl.backdropVeilOpacity < 0
+                ? (ctrl.dashboardBgImage != null ? 'Auto 0%' : 'Auto')
+                : '${(ctrl.backdropVeilOpacity * 100).round()}%',
+            value: ctrl.backdropVeilOpacity < 0
+                ? (ctrl.dashboardBgImage != null ? 0.0 : 0.9)
+                : ctrl.backdropVeilOpacity.clamp(0.0, 0.95),
+            min: 0.0,
+            max: 0.95,
+            onChanged: ctrl.setBackdropVeilOpacity,
+          ),
+          _SliderRow(
+            label: 'Waves Op',
+            valueText: '${(ctrl.backdropWaveOpacity * 100).round()}%',
+            value: ctrl.backdropWaveOpacity,
+            min: 0.0,
+            max: 1.0,
+            onChanged: ctrl.setBackdropWaveOpacity,
+          ),
+          _SliderRow(
             label: 'Curve H',
             valueText:
-                '${(ctrl.effectiveDesignTheme.waveHeightRatio * 100).round()}%',
-            value: ctrl.effectiveDesignTheme.waveHeightRatio.clamp(0.05, 0.72),
-            min: 0.05,
+                '${((ctrl.backdropWaveHeight >= 0 ? ctrl.backdropWaveHeight : ctrl.effectiveDesignTheme.waveHeightRatio) * 100).round()}%',
+            value:
+                (ctrl.backdropWaveHeight >= 0
+                        ? ctrl.backdropWaveHeight
+                        : ctrl.effectiveDesignTheme.waveHeightRatio)
+                    .clamp(0.02, 0.72),
+            min: 0.02,
             max: 0.72,
-            onChanged: (v) =>
-                ctrl.editActiveTheme((cur) => cur.copyWith(waveHeightRatio: v)),
+            onChanged: (v) {
+              ctrl.setBackdropWaveHeight(v);
+              ctrl.editActiveTheme((cur) => cur.copyWith(waveHeightRatio: v));
+            },
           ),
           _SliderRow(
             label: 'Swing',
             valueText:
-                '${(ctrl.effectiveDesignTheme.curveSwing * 100).round()}%',
-            value: ctrl.effectiveDesignTheme.curveSwing.clamp(-0.6, 0.6),
+                '${((ctrl.backdropCurveSwing < 500 ? ctrl.backdropCurveSwing : ctrl.effectiveDesignTheme.curveSwing) * 100).round()}%',
+            value:
+                (ctrl.backdropCurveSwing < 500
+                        ? ctrl.backdropCurveSwing
+                        : ctrl.effectiveDesignTheme.curveSwing)
+                    .clamp(-0.6, 0.6),
             min: -0.6,
             max: 0.6,
-            onChanged: (v) =>
-                ctrl.editActiveTheme((cur) => cur.copyWith(curveSwing: v)),
+            onChanged: (v) {
+              ctrl.setBackdropCurveSwing(v);
+              ctrl.editActiveTheme((cur) => cur.copyWith(curveSwing: v));
+            },
           ),
           SingleChildScrollView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    key: const ValueKey('backdrop-waves-toggle-btn'),
+                    label: ctrl.backdropWavesVisible
+                        ? 'Curves: ON'
+                        : 'Curves: OFF',
+                    active: ctrl.backdropWavesVisible,
+                    onTap: ctrl.toggleBackdropWavesVisible,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _ActionChip(
+                    key: const ValueKey('backdrop-split-waves-btn'),
+                    label: 'Split Waves → Layers',
+                    color: const Color(0xFF0EA5E9),
+                    onTap: ctrl.convertBackdropWavesToEditableLayers,
+                  ),
+                ),
                 const Text(
                   'Back Layer ',
                   style: TextStyle(color: Colors.white70, fontSize: 10),
@@ -12188,6 +12333,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             'NotoSansDevanagari',
             'DroidMono',
           },
+          'Google Fonts': {
+            'gf:Orbitron',
+            'gf:Syne',
+            'gf:Chakra Petch',
+            'gf:Bricolage Grotesque',
+            'gf:Anton',
+            'gf:JetBrains Mono',
+          },
         };
         final filteredFonts = _fontFilterCategory == 'All'
             ? kStudioFontChoices
@@ -12208,11 +12361,15 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
                         for (final fc in const [
                           'All',
+                          'Google Fonts',
                           'Disney/FX',
                           'Script',
                           'Sans',
@@ -19214,7 +19371,10 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
-    final selId = ctrl.selectedId ?? 'Portrait:Art';
+    final rawSel = ctrl.selectedId;
+    final selId = (rawSel == null || rawSel == LayoutDebugController.canvasBgId)
+        ? 'PassFrame'
+        : rawSel;
     final targets = ctrl.multiMode && ctrl.multiSelectedIds.isNotEmpty
         ? ctrl.multiSelectedIds
         : [selId];
@@ -19293,6 +19453,9 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                 ),
                 const SizedBox(height: 5),
                 SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
@@ -23948,7 +24111,8 @@ class _MenuRailStudioDrawerPanelState
                         ),
                       ),
                     );
-                    return Draggable<StudioMenuPreset>(
+                    return LongPressDraggable<StudioMenuPreset>(
+                      delay: const Duration(milliseconds: 220),
                       data: preset,
                       feedback: Material(
                         color: Colors.transparent,
@@ -23965,6 +24129,9 @@ class _MenuRailStudioDrawerPanelState
               ),
               const SizedBox(height: 6),
               SingleChildScrollView(
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
@@ -24249,6 +24416,105 @@ class _FleetSyncConsoleCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Draggable and collapsible mini dock wrapper so secondary floating bars
+/// (Quick FX, Multi-select actions) can slide freely anywhere on screen.
+class _DraggableFloatingMiniDock extends StatefulWidget {
+  const _DraggableFloatingMiniDock({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  State<_DraggableFloatingMiniDock> createState() =>
+      _DraggableFloatingMiniDockState();
+}
+
+class _DraggableFloatingMiniDockState
+    extends State<_DraggableFloatingMiniDock> {
+  Offset _offset = Offset.zero;
+  int? _pointerId;
+  Offset _lastPos = Offset.zero;
+  bool _collapsed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.translate(
+      offset: _offset,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (e) {
+              _pointerId = e.pointer;
+              _lastPos = e.position;
+            },
+            onPointerMove: (e) {
+              if (e.pointer != _pointerId) return;
+              final d = e.position - _lastPos;
+              _lastPos = e.position;
+              setState(() {
+                _offset = Offset(
+                  (_offset.dx + d.dx).clamp(-260.0, 260.0),
+                  (_offset.dy + d.dy).clamp(-520.0, 120.0),
+                );
+              });
+            },
+            onPointerUp: (e) {
+              if (e.pointer == _pointerId) _pointerId = null;
+            },
+            onPointerCancel: (_) => _pointerId = null,
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xD80F172A),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: const Color(0xFF38BDF8).withValues(alpha: 0.55),
+                  width: 0.8,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.drag_indicator_rounded,
+                    size: 11,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    widget.title,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  GestureDetector(
+                    onTap: () => setState(() => _collapsed = !_collapsed),
+                    child: Icon(
+                      _collapsed
+                          ? Icons.unfold_more_rounded
+                          : Icons.unfold_less_rounded,
+                      size: 12,
+                      color: const Color(0xFF7DD3FC),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!_collapsed) widget.child,
+        ],
+      ),
     );
   }
 }

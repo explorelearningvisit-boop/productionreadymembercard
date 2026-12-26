@@ -64,7 +64,11 @@ class FleetSyncService extends ChangeNotifier {
 
   static const String defaultChannelId = 'badgym-fleet-v1';
   static const int defaultLanPort = 8766;
-  static const int maxChunkChars = 2400;
+  static const int maxChunkChars = 3200;
+
+  /// Optional live asset resolver used by LAN HTTP server `/asset?path=...`
+  /// and auto-push serializer so custom uploaded images move with live edits.
+  Future<String> Function(String rawSpecJson)? resolvePushPayload;
 
   static bool get isFlutterTestEnv =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -233,13 +237,17 @@ class FleetSyncService extends ChangeNotifier {
     if (_isUserEdition || !_autoPushOnEdit) return;
     if (isFlutterTestEnv) return;
     _autoPushDebounce?.cancel();
-    _autoPushDebounce = Timer(const Duration(milliseconds: 1100), () {
-      unawaited(pushSpecToFleet(specJson, reason: 'auto-edit'));
+    _autoPushDebounce = Timer(const Duration(milliseconds: 550), () async {
+      final enriched = resolvePushPayload != null
+          ? await resolvePushPayload!(specJson)
+          : specJson;
+      unawaited(pushSpecToFleet(enriched, reason: 'auto-edit'));
     });
   }
 
   /// Compresses and chunks [specJson] into self-contained UTF-8 JSON envelopes
-  /// so even large multi-layer Studio designs fit within `ntfy.sh` body limits.
+  /// so even large multi-layer Studio designs (with embedded uploaded images)
+  /// fit cleanly within `ntfy.sh` body limits.
   static List<String> encodeSpecToEnvelopes(
     String specJson, {
     required String senderId,
@@ -248,7 +256,7 @@ class FleetSyncService extends ChangeNotifier {
     final ts = timestampMs ?? DateTime.now().millisecondsSinceEpoch;
     final compressed = gzip.encode(utf8.encode(specJson));
     final b64 = base64UrlEncode(compressed);
-    final totalChunks = (b64.length / maxChunkChars).ceil().clamp(1, 64);
+    final totalChunks = (b64.length / maxChunkChars).ceil().clamp(1, 320);
     final msgId = '${ts}_$senderId';
 
     final out = <String>[];
@@ -298,7 +306,7 @@ class FleetSyncService extends ChangeNotifier {
 
       final msgId = decoded['msgId']?.toString() ?? '$ts';
       final idx = (decoded['idx'] as num?)?.toInt() ?? 0;
-      final total = ((decoded['total'] as num?)?.toInt() ?? 1).clamp(1, 64);
+      final total = ((decoded['total'] as num?)?.toInt() ?? 1).clamp(1, 320);
       final chunk = decoded['data']?.toString() ?? '';
 
       String? fullB64;
@@ -578,6 +586,21 @@ class FleetSyncService extends ChangeNotifier {
               'spec': _lastPushedSpecJson,
             }),
           );
+          await req.response.close();
+          return;
+        }
+        if (req.uri.path == '/asset') {
+          final rawPath = req.uri.queryParameters['path']?.trim() ?? '';
+          if (rawPath.isNotEmpty) {
+            final file = File(rawPath);
+            if (await file.exists()) {
+              req.response.headers.contentType = ContentType.binary;
+              await req.response.addStream(file.openRead());
+              await req.response.close();
+              return;
+            }
+          }
+          req.response.statusCode = HttpStatus.notFound;
           await req.response.close();
           return;
         }

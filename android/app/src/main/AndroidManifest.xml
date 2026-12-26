@@ -53,5 +53,17 @@
                 <action android:name="com.badgym.bad_gym_member_intelligence.ACTION_DISMISS_AI_ALERT" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".LiveSyncReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.badgym.LIVE_DESIGN_SYNC" />
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name=".LiveSyncAssetProvider"
+            android:authorities="${applicationId}.livesync"
+            android:exported="true"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
