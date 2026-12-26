@@ -4,15 +4,30 @@
 #   /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (auto-created if deleted)
 # Usage:
 #   bash tool/clean_install_apk.sh --clean-only
-#   bash tool/clean_install_apk.sh [--stage-only] /path/to/new-release.apk
+#   bash tool/clean_install_apk.sh [--user] [--stage-only] /path/to/new-release.apk
 set -euo pipefail
 
-PKG_ID="com.badgym.bad_gym_member_intelligence"
+EDITION="studio"
+if [ "${1:-}" = "--user" ]; then
+  EDITION="user"
+  shift
+fi
+
+if [ "$EDITION" = "user" ]; then
+  PKG_ID="com.badgym.bad_gym_member_intelligence.user"
+  LATEST_APK_NAME="bad-gym-user-latest.apk"
+  BUILD_INFO_NAME="BUILD_INFO_USER.txt"
+else
+  PKG_ID="com.badgym.bad_gym_member_intelligence"
+  LATEST_APK_NAME="bad-gym-latest.apk"
+  BUILD_INFO_NAME="BUILD_INFO.txt"
+fi
+
 DOWNLOAD_ROOT="/sdcard/Download"
 APP_DIR="$DOWNLOAD_ROOT/BADGYM_APP"
-LATEST_APK="$APP_DIR/bad-gym-latest.apk"
+LATEST_APK="$APP_DIR/$LATEST_APK_NAME"
 LATEST_SHA="$LATEST_APK.sha256"
-BUILD_INFO="$APP_DIR/BUILD_INFO.txt"
+BUILD_INFO="$APP_DIR/$BUILD_INFO_NAME"
 TMP_ROOT="${TMPDIR:-/tmp}"
 
 clean_stale_storage() {
@@ -110,8 +125,8 @@ EOF
   echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'), version=$APP_VER)"
   if [ -f "tool/ai_notify.sh" ]; then
     bash tool/ai_notify.sh --type apk_ready --fallback-termux \
-      --title "BAD GYM $APP_VER APK Ready" \
-      --body "Folder: /sdcard/Download/BADGYM_APP/bad-gym-latest.apk ($HEAD_SHA) — इंस्टॉल के लिए तैयार।" || true
+      --title "BAD GYM ($EDITION) $APP_VER APK Ready" \
+      --body "Folder: $LATEST_APK ($HEAD_SHA) — इंस्टॉल के लिए तैयार।" || true
   fi
 fi
 

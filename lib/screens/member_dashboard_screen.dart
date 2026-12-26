@@ -68,7 +68,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+261',
+        appVersion: '1.0.5+262',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -1279,16 +1279,40 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   child: _navigationRail(railBgTop: topClr),
                                 );
                                 if (!useRailBlur) return railBox;
+                                final blurredRail = BackdropFilter(
+                                  filter: ui.ImageFilter.blur(
+                                    sigmaX: railSigma,
+                                    sigmaY: railSigma,
+                                  ),
+                                  child: railBox,
+                                );
+                                if (railOv.hasPerEdgeClip) {
+                                  return ClipRect(
+                                    clipper: StudioPerEdgeClipper(
+                                      clipTop: railOv.effectiveEdgeClip(
+                                        true,
+                                        'top',
+                                      ),
+                                      clipRight: railOv.effectiveEdgeClip(
+                                        true,
+                                        'right',
+                                      ),
+                                      clipBottom: railOv.effectiveEdgeClip(
+                                        true,
+                                        'bottom',
+                                      ),
+                                      clipLeft: railOv.effectiveEdgeClip(
+                                        true,
+                                        'left',
+                                      ),
+                                    ),
+                                    child: blurredRail,
+                                  );
+                                }
                                 return ClipRRect(
                                   borderRadius: railRadius,
                                   clipBehavior: Clip.antiAlias,
-                                  child: BackdropFilter(
-                                    filter: ui.ImageFilter.blur(
-                                      sigmaX: railSigma,
-                                      sigmaY: railSigma,
-                                    ),
-                                    child: railBox,
-                                  ),
+                                  child: blurredRail,
                                 );
                               },
                             ),
@@ -1919,31 +1943,37 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                   ),
                                                 ),
                                                 const SizedBox(height: 1.5),
-                                                Text(
-                                                  resolvedLabel,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color:
-                                                        ov.textColorValue !=
-                                                            null
-                                                        ? Color(
-                                                            ov.textColorValue!,
-                                                          )
-                                                        : itemColor,
-                                                    fontFamily:
-                                                        ov.fontFamily ??
-                                                        railOv.fontFamily,
-                                                    fontSize:
-                                                        (labelSize +
-                                                                ov.fontSizeDelta)
-                                                            .clamp(6.0, 22.0),
-                                                    height: 1.02,
-                                                    fontWeight:
-                                                        ov.resolvedFontWeight ??
-                                                        (isSelectedItem
-                                                            ? FontWeight.w900
-                                                            : FontWeight.w700),
+                                                dbg.wrapElementTextBg(
+                                                  itemId,
+                                                  Text(
+                                                    resolvedLabel,
+                                                    maxLines: 1,
+                                                    style: dbg
+                                                        .resolveElementTextStyle(
+                                                          itemId,
+                                                          TextStyle(
+                                                            color: itemColor,
+                                                            fontFamily:
+                                                                ov.fontFamily ??
+                                                                railOv
+                                                                    .fontFamily,
+                                                            fontSize: labelSize,
+                                                            height: 1.02,
+                                                            fontWeight:
+                                                                isSelectedItem
+                                                                ? FontWeight
+                                                                      .w900
+                                                                : FontWeight
+                                                                      .w700,
+                                                          ),
+                                                        ),
                                                   ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 3,
+                                                        vertical: 1,
+                                                      ),
+                                                  radius: 5,
                                                 ),
                                               ],
                                             );
