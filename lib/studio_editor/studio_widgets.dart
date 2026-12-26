@@ -18647,7 +18647,7 @@ class _ThemeEditorPanel extends StatelessWidget {
                     (cur) => cur.copyWith(
                       surfaceStyle: nextGlass
                           ? StudioSurfaceStyle.glass
-                          : StudioSurfaceStyle.solid,
+                          : StudioSurfaceStyle.auto,
                     ),
                   );
                   ctrl.setUiUxFeature('purelyGlass', nextGlass);

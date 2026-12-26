@@ -4833,7 +4833,7 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     name: 'Crystal Liquid Glass',
     subtitle:
         'Whole-dashboard frosted liquid crystal · Translucent glass cards · Ambient bleed',
-    styleKind: PosterStyleKind.auroraHolo,
+    styleKind: PosterStyleKind.pearlAuroraWave,
     tokenSetName: 'Crystal Liquid Glass',
     canvasTop: 0xFFBAE6FD,
     canvasBottom: 0xFFE9D5FF,
