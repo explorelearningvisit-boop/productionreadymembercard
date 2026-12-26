@@ -3089,6 +3089,12 @@ const kStudioFontChoices = <(String?, String)>[
   ('PermanentMarker', 'Marker'),
   ('Satisfy', 'Satisfy'),
   ('Creepster', 'Poster FX'),
+  ('gf:Orbitron', 'Orbitron (GF)'),
+  ('gf:Syne', 'Syne (GF)'),
+  ('gf:Chakra Petch', 'Chakra (GF)'),
+  ('gf:Bricolage Grotesque', 'Bricolage (GF)'),
+  ('gf:Anton', 'Anton (GF)'),
+  ('gf:JetBrains Mono', 'JetBrains (GF)'),
 ];
 
 /// Signature layout geometry cloned from the owner's poster & dashboard refs.

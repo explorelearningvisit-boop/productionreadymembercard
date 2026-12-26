@@ -51,3 +51,10 @@
   - Integrated real GLSL fragment shader (`shaders/spline_3d_matcap.frag`) raymarched 3D Sphere/Torus/Cube viewport (Clay/Chrome/Obsidian/Emerald/Holo MatCap, Fresnel, Volumetric Fog) with automatic headless CustomPainter fallback.
   - Integrated `google_fonts: ^8.0.2` dynamic `gf:<Family>` runtime resolver in `LayoutDebugController.resolveElementTextStyle` (guarded cleanly in `flutter test` via `GoogleFonts.config.allowRuntimeFetching = false` + `GoogleFonts.asMap()` check).
   - Embedded interactive `SpringSimulation` snapback card + `StudioSpringCurveGraph`, live editable CMS records (`addCustomCmsItem`), Skia `Path.combine` boolean previewer, Adobe XD flow/repeat-grid inspector, live `fl_chart`, AI stitch architect & GitHub OSS directory.
+
+- **Canvas Veil/Curves, KPI Outer Stage, Sharp Corner Clip, Mini Toolbars & Live Cross-App Asset Sync (`b265`)**:
+  - Added Android `LiveSyncAssetProvider` + `LiveSyncReceiver` ([LiveSyncComponents.kt](file:///data/user/0/ai.antigem/files/home/projects/bad-gym/android/app/src/main/kotlin/com/badgym/bad_gym_member_intelligence/LiveSyncComponents.kt)) with `${applicationId}.livesync` manifest authority so `BAD GYM User` receives specs + private Studio uploaded photos seamlessly without Scoped Storage errors or GitHub rebuilds.
+  - Added base64 `embeddedAssets` + LAN `/asset` transfer for remote phones + Drag Bar `Push All` pill (`toolbar-push-all-btn`) + 550ms auto-push.
+  - Removed forced whitish veil over custom `DashboardBg` images (`backdropVeilOpacity` defaults to `0.0` with photo) + added editable `backdropWavesVisible` / `backdropWaveOpacity` / `convertBackdropWavesToEditableLayers()`.
+  - Made `KPIStats:StageBg` outer tray selectable/deletable/multi-layer + wrapped `DashboardMetricTile` background waves inside rounded `ClipRRect` to eliminate bottom-corner spikes under `Boost Workout` / `Pay Now`.
+  - Wired `surfaceAlphaFor` across `PassFrame`, `CheckIn`, `Freeze`, `Progress`, and KPI cards + `gf:*` Google Fonts resolution globally + compact `104×46` / `136×84` resize limits + `LongPressDraggable` in Menu Studio + `AlwaysScrollableScrollPhysics` across pill bars.

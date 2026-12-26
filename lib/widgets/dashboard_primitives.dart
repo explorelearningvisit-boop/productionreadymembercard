@@ -857,19 +857,22 @@ class DashboardMetricTile extends StatelessWidget {
                               colors: [
                                 for (final c in colors)
                                   c.withValues(
-                                    alpha:
-                                        activeTheme.surfaceStyle ==
-                                                StudioSurfaceStyle.glass &&
-                                            activeTheme.name
-                                                .toLowerCase()
-                                                .contains('frosted')
-                                        ? (0.16 + dbg.panelOpacity * 0.72)
-                                              .clamp(0.14, 0.88)
-                                        : isNeonRibbon
-                                        ? 0.90
-                                        : dbg.uiPurelyGlass
-                                        ? dbg.panelOpacity
-                                        : (squadMode ? 0.94 : 0.84),
+                                    alpha: dbg.surfaceAlphaFor(
+                                      tagId,
+                                      baseAlpha:
+                                          activeTheme.surfaceStyle ==
+                                                  StudioSurfaceStyle.glass &&
+                                              activeTheme.name
+                                                  .toLowerCase()
+                                                  .contains('frosted')
+                                          ? (0.16 + dbg.panelOpacity * 0.72)
+                                                .clamp(0.14, 0.88)
+                                          : isNeonRibbon
+                                          ? 0.90
+                                          : dbg.uiPurelyGlass
+                                          ? dbg.panelOpacity
+                                          : (squadMode ? 0.94 : 0.84),
+                                    ),
                                   ),
                               ],
                               begin: Alignment.topCenter,
@@ -1052,119 +1055,204 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ),
                               );
+                              final surfaceRadius = BorderRadius.circular(
+                                ((tileOv.borderRadius ?? radiusVal) - 1.0)
+                                    .clamp(2.0, 28.0),
+                              );
+                              final tileFrostSigma = tileOv.frostBlur > 0.1
+                                  ? tileOv.frostBlur
+                                  : (activeTheme.surfaceStyle ==
+                                            StudioSurfaceStyle.glass
+                                        ? (6.0 + dbg.panelOpacity * 15.0).clamp(
+                                            6.0,
+                                            21.0,
+                                          )
+                                        : 12.0);
                               return Stack(
                                 clipBehavior: effectiveClip
                                     ? Clip.antiAlias
                                     : Clip.none,
                                 children: [
-                                  if (dbg.uiPurelyGlass && !isNeonRibbon)
-                                    Positioned.fill(
-                                      child: IgnorePointer(
-                                        child: ClipRRect(
-                                          borderRadius: radius,
-                                          clipBehavior: Clip.antiAlias,
-                                          child: BackdropFilter(
-                                            filter: ui.ImageFilter.blur(
-                                              sigmaX:
-                                                  activeTheme.surfaceStyle ==
-                                                      StudioSurfaceStyle.glass
-                                                  ? (6.0 +
-                                                            dbg.panelOpacity *
-                                                                15.0)
-                                                        .clamp(6.0, 21.0)
-                                                  : 12.0,
-                                              sigmaY:
-                                                  activeTheme.surfaceStyle ==
-                                                      StudioSurfaceStyle.glass
-                                                  ? (6.0 +
-                                                            dbg.panelOpacity *
-                                                                15.0)
-                                                        .clamp(6.0, 21.0)
-                                                  : 12.0,
-                                            ),
-                                            child: ColoredBox(
-                                              color: activeTheme.isDarkKpiCard
-                                                  ? Colors.black.withValues(
-                                                      alpha: 0.14,
-                                                    )
-                                                  : Colors.white.withValues(
-                                                      alpha:
-                                                          dbg.panelOpacity *
-                                                          0.30,
-                                                    ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (artOv.zLayer >= 0 &&
-                                      !hasCustomTileOrArtImg)
-                                    Positioned.fill(
-                                      child: IgnorePointer(
-                                        child: ClipRRect(
-                                          borderRadius: radius,
-                                          child: BackdropFilter(
-                                            filter: ui.ImageFilter.blur(
-                                              sigmaX: 10,
-                                              sigmaY: 10,
-                                            ),
-                                            child: const SizedBox.expand(),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  // Paint arch wave BEHIND custom BG & behind-artwork
-                                  // so images sent to Back (zLayer < 0) stay sharp!
+                                  // Clip the tile's own inner surface waves,
+                                  // frost blur, and shadows inside the rounded
+                                  // card boundary so sharp corners never poke
+                                  // out behind Boost Workout / Pay Now pills.
                                   Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: CustomPaint(
-                                        painter: PosterKpiArchPainter(
-                                          theme: activeTheme,
-                                          tileTint: tileTint,
-                                          accentColor: color,
-                                        ),
+                                    child: ClipRRect(
+                                      borderRadius: surfaceRadius,
+                                      clipBehavior: Clip.antiAlias,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          if ((dbg.uiPurelyGlass &&
+                                                  !isNeonRibbon) ||
+                                              tileOv.frostBlur > 0.1)
+                                            Positioned.fill(
+                                              child: IgnorePointer(
+                                                child: BackdropFilter(
+                                                  filter: ui.ImageFilter.blur(
+                                                    sigmaX: tileFrostSigma,
+                                                    sigmaY: tileFrostSigma,
+                                                  ),
+                                                  child: ColoredBox(
+                                                    color:
+                                                        activeTheme
+                                                            .isDarkKpiCard
+                                                        ? Colors.black
+                                                              .withValues(
+                                                                alpha: 0.14,
+                                                              )
+                                                        : Colors.white.withValues(
+                                                            alpha:
+                                                                (tileOv.glassOpacity <
+                                                                        0.99
+                                                                    ? tileOv
+                                                                          .glassOpacity
+                                                                    : dbg.panelOpacity) *
+                                                                0.30,
+                                                          ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          if (artOv.zLayer >= 0 &&
+                                              !hasCustomTileOrArtImg)
+                                            Positioned.fill(
+                                              child: IgnorePointer(
+                                                child: BackdropFilter(
+                                                  filter: ui.ImageFilter.blur(
+                                                    sigmaX: 10,
+                                                    sigmaY: 10,
+                                                  ),
+                                                  child:
+                                                      const SizedBox.expand(),
+                                                ),
+                                              ),
+                                            ),
+                                          if (!dbg
+                                              .overrideFor('$tagId:Wave')
+                                              .hidden)
+                                            Positioned.fill(
+                                              child: IgnorePointer(
+                                                child: CustomPaint(
+                                                  painter: PosterKpiArchPainter(
+                                                    theme: activeTheme,
+                                                    tileTint: tileTint,
+                                                    accentColor: color,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          dbg.buildBgLayer(
+                                            tagId,
+                                            radius: radiusVal,
+                                          ),
+                                          ...dbg.buildExtraImageLayers(
+                                            tagId,
+                                            aboveContent: false,
+                                            radius: radiusVal,
+                                          ),
+                                          if (!isNeonRibbon)
+                                            Positioned(
+                                              left: 0,
+                                              right: 0,
+                                              top: 0,
+                                              height: tileH * 0.32,
+                                              child: IgnorePointer(
+                                                child: DecoratedBox(
+                                                  decoration: BoxDecoration(
+                                                    gradient: LinearGradient(
+                                                      begin:
+                                                          Alignment.topCenter,
+                                                      end: Alignment
+                                                          .bottomCenter,
+                                                      colors: [
+                                                        (tileOv.bgColorValue !=
+                                                                    null
+                                                                ? Color(
+                                                                    tileOv
+                                                                        .bgColorValue!,
+                                                                  )
+                                                                : isClassicPearl
+                                                                ? Colors.white
+                                                                : tileTint)
+                                                            .withValues(
+                                                              alpha: dbg
+                                                                  .surfaceAlphaFor(
+                                                                    tagId,
+                                                                    baseAlpha:
+                                                                        0.65,
+                                                                  ),
+                                                            ),
+                                                        tileTint.withValues(
+                                                          alpha: 0.0,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          if (isClassicPearl)
+                                            Positioned(
+                                              left: 5,
+                                              right: 5,
+                                              top: artTopBase - 2,
+                                              bottom: 4,
+                                              child: IgnorePointer(
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          10,
+                                                        ),
+                                                    gradient: LinearGradient(
+                                                      begin:
+                                                          Alignment.topCenter,
+                                                      end: Alignment
+                                                          .bottomCenter,
+                                                      colors: [
+                                                        color.withValues(
+                                                          alpha: 0.06,
+                                                        ),
+                                                        color.withValues(
+                                                          alpha: 0.12,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          Positioned(
+                                            left: 12,
+                                            right: 12,
+                                            bottom: 2,
+                                            height: 15,
+                                            child: IgnorePointer(
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                  gradient:
+                                                      const RadialGradient(
+                                                        colors: [
+                                                          Color(0x24000000),
+                                                          Color(0x00000000),
+                                                        ],
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                  // Owner b101: background asset layer.
-                                  dbg.buildBgLayer(tagId, radius: radiusVal),
                                   if (artOv.zLayer < 0) artSlotWidget,
-                                  // Subtle text-zone backdrop strictly BEHIND
-                                  // artwork so bottle/jar lids stay sharp & un-veiled.
-                                  if (!isNeonRibbon)
-                                    Positioned(
-                                      left: 0,
-                                      right: 0,
-                                      top: 0,
-                                      height: tileH * 0.32,
-                                      child: IgnorePointer(
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                (tileOv.bgColorValue != null
-                                                        ? Color(
-                                                            tileOv
-                                                                .bgColorValue!,
-                                                          )
-                                                        : isClassicPearl
-                                                        ? Colors.white
-                                                        : tileTint)
-                                                    .withValues(alpha: 0.65),
-                                                tileTint.withValues(alpha: 0.0),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
                                   Positioned.fill(
-                                    // Owner b72: the crystal-wave backdrop is
-                                    // its own selectable layer ($tagId:Wave)
-                                    // — hide/tint/move it like any component
-                                    // instead of an untouchable painter.
                                     child: DebugBoundsTag(
                                       label: '$tagId:Wave',
                                       radius: 14,
@@ -1188,59 +1276,12 @@ class DashboardMetricTile extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                  // Owner b91: ZERO-style sage photo well —
-                                  // layered tonal circles behind the product
-                                  // (product art unchanged, bas peeche ka
-                                  // visual language badla).
-                                  if (isClassicPearl)
-                                    Positioned(
-                                      left: 5,
-                                      right: 5,
-                                      top: artTopBase - 2,
-                                      bottom: 4,
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                color.withValues(alpha: 0.06),
-                                                color.withValues(alpha: 0.12),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  // Owner b90: art ke niche soft ground shadow,
-                                  // taaki photo tile ke bottom edge par cut na
-                                  // lage (camel/7UP wali complaint).
-                                  Positioned(
-                                    left: 12,
-                                    right: 12,
-                                    bottom: 2,
-                                    height: 15,
-                                    child: IgnorePointer(
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                          gradient: const RadialGradient(
-                                            colors: [
-                                              Color(0x24000000),
-                                              Color(0x00000000),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
                                   if (artOv.zLayer == 0) artSlotWidget,
+                                  ...dbg.buildExtraImageLayers(
+                                    tagId,
+                                    aboveContent: true,
+                                    radius: radiusVal,
+                                  ),
                                   Column(
                                     children: [
                                       SizedBox(height: selected ? 1.0 : 0.5),

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'image_studio_editor.dart';
 import 'pro_ecosystem_engines.dart';
@@ -64,13 +65,15 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
-  /// Pushes the active Studio design immediately to User Edition on this phone.
+  /// Pushes the active Studio design AND embedded uploaded custom images
+  /// immediately to User Edition on this phone + local Sync vault.
   Future<bool> publishLiveSyncToUser() async {
     try {
       await savePersisted();
+      final payload = await exportLiveSyncPackageJson();
       final sent =
           await _liveSyncChannel.invokeMethod<bool>('publishLiveSync', {
-            'json': exportJson(),
+            'json': payload,
           }) ??
           false;
       return sent;
@@ -392,6 +395,13 @@ class LayoutDebugController extends ChangeNotifier {
   int _canvasShaderPresetIndex = 0;
   double _canvasShaderOpacity = 0.36;
 
+  // --- Editable Backdrop Waves & Canvas Veil Controls (b265) ---
+  bool _backdropWavesVisible = true;
+  double _backdropWaveOpacity = 1.0;
+  double _backdropVeilOpacity = -1.0; // -1.0 = auto (0.0 over custom bgImg)
+  double _backdropWaveHeight = -1.0; // -1.0 = theme default
+  double _backdropCurveSwing = 999.0; // 999.0 = theme default
+
   // --- Movable Canvas Radial Spotlight Engine (stage lighting) ---
   bool _spotlightEnabled = false;
   double _spotlightX = 0.5;
@@ -410,6 +420,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   /// Built-in component hierarchy (widget parents).
   static const _builtinParents = <String, String>{
+    'KPIStats:StageBg': 'KPIStats',
     'Attend': 'KPIStats',
     'Workout': 'KPIStats',
     'PayKPI': 'KPIStats',
@@ -980,10 +991,10 @@ class LayoutDebugController extends ChangeNotifier {
 
   void resizeToolBarBy(Offset delta) {
     final cur =
-        _toolBarSize ?? Size((_viewport.width - 16).clamp(220.0, 760.0), 140.0);
+        _toolBarSize ?? Size((_viewport.width - 16).clamp(160.0, 760.0), 110.0);
     _toolBarSize = Size(
-      (cur.width + delta.dx).clamp(200.0, 960.0),
-      (cur.height + delta.dy).clamp(64.0, 520.0),
+      (cur.width + delta.dx).clamp(104.0, 960.0),
+      (cur.height + delta.dy).clamp(46.0, 520.0),
     );
     notifyListeners();
   }
@@ -1028,10 +1039,10 @@ class LayoutDebugController extends ChangeNotifier {
 
   void resizePanelBy(Offset delta) {
     final cur =
-        _panelSize ?? Size((_viewport.width - 16).clamp(240.0, 900.0), 325);
+        _panelSize ?? Size((_viewport.width - 16).clamp(160.0, 900.0), 260);
     _panelSize = Size(
-      (cur.width + delta.dx).clamp(240.0, 1200.0),
-      (cur.height + delta.dy).clamp(170.0, 1100.0),
+      (cur.width + delta.dx).clamp(136.0, 1200.0),
+      (cur.height + delta.dy).clamp(84.0, 1100.0),
     );
     notifyListeners();
   }
@@ -1492,13 +1503,94 @@ class LayoutDebugController extends ChangeNotifier {
     try {
       final decoded = jsonDecode(rawJson);
       if (decoded is! Map<String, dynamic>) return false;
+      final restoredJson = _restoreEmbeddedAssetsInMap(decoded);
       _recordUndo(force: true);
-      _applySpecMap(decoded, restorePages: restorePages);
+      _applySpecMap(restoredJson, restorePages: restorePages);
       savePersisted();
       notifyListeners();
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Packs active custom uploaded images (`<= 380 KB` each, up to `1.1 MB` total)
+  /// as base64 inside `'embeddedAssets'` so live sync transfers uploaded
+  /// backgrounds & cards automatically across devices without GitHub rebuilds.
+  Future<String> exportLiveSyncPackageJson() async {
+    final baseJson = exportJson();
+    final map = jsonDecode(baseJson) as Map<String, dynamic>;
+    final mappings = collectActiveAssetMappings();
+    final embedded = <String, String>{};
+    var totalBytes = 0;
+    for (final item in mappings) {
+      final src = item['srcPath'] ?? '';
+      if (src.isEmpty) continue;
+      try {
+        final f = File(src);
+        if (!await f.exists()) continue;
+        final len = await f.length();
+        if (len <= 0 || len > 390000 || totalBytes + len > 1150000) continue;
+        final bytes = await f.readAsBytes();
+        embedded[src] = base64Encode(bytes);
+        totalBytes += bytes.length;
+      } catch (_) {}
+    }
+    if (embedded.isNotEmpty) {
+      map['embeddedAssets'] = embedded;
+    }
+    return jsonEncode(map);
+  }
+
+  Directory? _cachedFleetSyncDir;
+
+  Future<void> warmFleetSyncDirectory() async {
+    if (_cachedFleetSyncDir != null || _isFlutterTestEnv) return;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/fleet_synced');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      _cachedFleetSyncDir = dir;
+    } catch (_) {}
+  }
+
+  Map<String, dynamic> _restoreEmbeddedAssetsInMap(
+    Map<String, dynamic> decoded,
+  ) {
+    final rawEmb = decoded['embeddedAssets'];
+    if (rawEmb is! Map || rawEmb.isEmpty) return decoded;
+    final dir =
+        _cachedFleetSyncDir ??
+        Directory('${Directory.systemTemp.path}/badgym_fleet_synced');
+    try {
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      var serialized = jsonEncode(decoded);
+      for (final entry in rawEmb.entries) {
+        final oldPath = entry.key.toString();
+        final b64 = entry.value?.toString() ?? '';
+        if (oldPath.isEmpty || b64.isEmpty) continue;
+        final safeName = oldPath
+            .split('/')
+            .last
+            .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        if (safeName.isEmpty) continue;
+        final outFile = File('${dir.path}/$safeName');
+        if (!outFile.existsSync() || outFile.lengthSync() == 0) {
+          outFile.writeAsBytesSync(base64Decode(b64), flush: true);
+        }
+        serialized = serialized.replaceAll(
+          jsonEncode(oldPath),
+          jsonEncode(outFile.path),
+        );
+        if (!_uploadedImages.contains(outFile.path)) {
+          _uploadedImages.add(outFile.path);
+        }
+      }
+      final next = jsonDecode(serialized) as Map<String, dynamic>;
+      next.remove('embeddedAssets');
+      return next;
+    } catch (_) {
+      return decoded;
     }
   }
 
@@ -3576,6 +3668,8 @@ class LayoutDebugController extends ChangeNotifier {
           '$tile:Label',
           '$tile:Val',
           '$tile:Due',
+          '$tile:Offer',
+          '$tile:Trend',
         ],
       ];
     }
@@ -3587,6 +3681,7 @@ class LayoutDebugController extends ChangeNotifier {
         'Freeze:Title',
         'Freeze:Sub',
         'Freeze:Date',
+        'Freeze:Days',
       ];
     }
     if (targetId == 'CheckIn') {
@@ -3597,6 +3692,48 @@ class LayoutDebugController extends ChangeNotifier {
         'CheckIn:Icon',
         'CheckIn:Art',
         'CheckIn:Chevron',
+      ];
+    }
+    if (targetId == 'Freeze') {
+      return const ['Freeze:Title', 'Freeze:Sub', 'Freeze:Date', 'Freeze:Days'];
+    }
+    if (targetId == 'PassFrame') {
+      return const [
+        'CheckIn:Title',
+        'CheckIn:Time',
+        'CheckIn:Sponsor',
+        'Freeze:Title',
+        'Freeze:Sub',
+        'Freeze:Date',
+        'Freeze:Days',
+        'StatusPill',
+        'PlanPill',
+        'Info:Name',
+        'Info:Badge',
+        'Info:Age',
+        'Info:Gender',
+        'Pay+Promo:Label',
+        'Pay+Promo:Amt',
+        'Pay+Promo:Sub',
+        'Pay+Promo:OfferLead',
+        'Pay+Promo:OfferVal',
+        'Pay+Promo:OfferSub',
+        'Pay+Promo:CTA',
+        'Progress:Days',
+        'Progress:Left',
+        'Progress:Pct',
+      ];
+    }
+    if (targetId == 'Attend' ||
+        targetId == 'Workout' ||
+        targetId == 'PayKPI' ||
+        targetId == 'Body') {
+      return [
+        '$targetId:Label',
+        '$targetId:Val',
+        '$targetId:Due',
+        '$targetId:Offer',
+        '$targetId:Trend',
       ];
     }
     if (targetId == 'Portrait') {
@@ -4183,12 +4320,162 @@ class LayoutDebugController extends ChangeNotifier {
   double get dashboardBgOpacity => _dashboardBgOpacity;
   int get canvasShaderPresetIndex => _canvasShaderPresetIndex;
   double get canvasShaderOpacity => _canvasShaderOpacity;
+  bool get backdropWavesVisible => _backdropWavesVisible;
+  double get backdropWaveOpacity => _backdropWaveOpacity;
+  double get backdropVeilOpacity => _backdropVeilOpacity;
+  double get backdropWaveHeight => _backdropWaveHeight;
+  double get backdropCurveSwing => _backdropCurveSwing;
   bool get spotlightEnabled => _spotlightEnabled;
   double get spotlightX => _spotlightX;
   double get spotlightY => _spotlightY;
   double get spotlightRadius => _spotlightRadius;
   int get spotlightColor => _spotlightColor;
   double get spotlightOpacity => _spotlightOpacity;
+
+  void setBackdropWavesVisible(bool visible) {
+    if (_backdropWavesVisible == visible) return;
+    _recordUndo();
+    _backdropWavesVisible = visible;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void toggleBackdropWavesVisible() =>
+      setBackdropWavesVisible(!_backdropWavesVisible);
+
+  void setBackdropWaveOpacity(double value) {
+    final next = value.clamp(0.0, 1.0);
+    if ((_backdropWaveOpacity - next).abs() < 0.005) return;
+    _recordUndo();
+    _backdropWaveOpacity = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setBackdropVeilOpacity(double value) {
+    final next = value < 0 ? -1.0 : value.clamp(0.0, 0.95);
+    if ((_backdropVeilOpacity - next).abs() < 0.005) return;
+    _recordUndo();
+    _backdropVeilOpacity = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setBackdropWaveHeight(double value) {
+    final next = value < 0 ? -1.0 : value.clamp(0.02, 0.78);
+    if ((_backdropWaveHeight - next).abs() < 0.005) return;
+    _recordUndo();
+    _backdropWaveHeight = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setBackdropCurveSwing(double value) {
+    final next = value > 500 ? 999.0 : value.clamp(-0.6, 0.6);
+    if ((_backdropCurveSwing - next).abs() < 0.005) return;
+    _recordUndo();
+    _backdropCurveSwing = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Converts the static PosterBackdropPainter curves into individually
+  /// selectable, draggable, resizable & deletable behind-canvas curve layers
+  /// (`zLayer: -1`) and hides the hardcoded backdrop painter.
+  List<StudioShape> convertBackdropWavesToEditableLayers() {
+    _recordUndo();
+    final t = effectiveDesignTheme;
+    final w = (_viewport.width > 120 ? _viewport.width : 360.0);
+    final h = (_viewport.height > 200 ? _viewport.height : 780.0);
+    final topWave = StudioShape(
+      id: 'Shape:backdrop_top_wave_${_shapes.length + 1}',
+      kind: StudioShapeKind.wave,
+      x: 0.0,
+      y: 0.0,
+      width: w,
+      height: (h * 0.24).clamp(110.0, 220.0),
+      fillValue: Color(t.accentPrimary).toARGB32(),
+      fillGradientValue: Color(t.accentSecondary).toARGB32(),
+      strokeValue: 0xFFFFFFFF,
+      strokeWidth: 1.4,
+      pointsCount: 4,
+      waveAmplitude: 0.28,
+      zLayer: -1,
+      opacity: 0.42,
+      rotationDeg: 180.0,
+    );
+    final botWave = StudioShape(
+      id: 'Shape:backdrop_bot_wave_${_shapes.length + 2}',
+      kind: StudioShapeKind.wave,
+      x: 0.0,
+      y: (h * 0.78).clamp(420.0, h - 100.0),
+      width: w,
+      height: (h * 0.22).clamp(110.0, 210.0),
+      fillValue: Color(t.accentSecondary).toARGB32(),
+      fillGradientValue: Color(t.accentPrimary).toARGB32(),
+      strokeValue: 0xFFFFFFFF,
+      strokeWidth: 1.4,
+      pointsCount: 4,
+      waveAmplitude: 0.26,
+      zLayer: -1,
+      opacity: 0.45,
+    );
+    _shapes.addAll([topWave, botWave]);
+    registerElement(topWave.id);
+    registerElement(botWave.id);
+    _backdropWavesVisible = false;
+    _selectedId = topWave.id;
+    _panelExpanded = true;
+    savePersisted();
+    notifyListeners();
+    return [topWave, botWave];
+  }
+
+  /// Dynamic glass surface alpha for dashboard cards, honoring per-element
+  /// `glassOpacity` and `frostBlur` so Transparency & Frost sliders visibly
+  /// reveal the wallpaper behind any card.
+  double surfaceAlphaFor(String id, {double baseAlpha = 0.88}) {
+    final ov = overrideFor(id);
+    if (ov.bgStrength != null) {
+      return (baseAlpha * ov.bgStrength!).clamp(0.0, 1.0);
+    }
+    if (ov.glassOpacity < 0.99) {
+      return ov.glassOpacity.clamp(0.04, 0.96);
+    }
+    if (ov.frostBlur > 0.1) {
+      return (baseAlpha * (1.0 - (ov.frostBlur / 26.0).clamp(0.0, 0.74))).clamp(
+        0.08,
+        0.94,
+      );
+    }
+    return baseAlpha;
+  }
+
+  /// Resolves the dashboard-wide font family (including dynamic `gf:*` Google
+  /// Fonts) cleanly for fallback `DefaultTextStyle` inheritance.
+  TextStyle resolveDashboardTextStyle(TextStyle base) {
+    final fam = _dashboardFontFamily;
+    if (fam == null || fam.isEmpty) return base;
+    if (fam.startsWith('gf:')) {
+      final gfName = fam.substring(3).trim();
+      if (gfName.isEmpty) return base;
+      try {
+        if (_isFlutterTestEnv) {
+          GoogleFonts.config.allowRuntimeFetching = false;
+          final ok = GoogleFonts.asMap().containsKey(gfName);
+          return base.copyWith(fontFamily: ok ? gfName : base.fontFamily);
+        }
+        final gf = GoogleFonts.getFont(gfName, fontWeight: base.fontWeight);
+        return base.copyWith(
+          fontFamily: gf.fontFamily,
+          fontFamilyFallback: gf.fontFamilyFallback,
+        );
+      } catch (_) {
+        return base.copyWith(fontFamily: gfName);
+      }
+    }
+    return base.copyWith(fontFamily: fam);
+  }
 
   void setSpotlight({
     bool? enabled,
@@ -4363,6 +4650,18 @@ class LayoutDebugController extends ChangeNotifier {
           0.08,
           0.92,
         );
+    _backdropWavesVisible = (decoded['backdropWavesVisible'] as bool?) ?? true;
+    _backdropWaveOpacity =
+        ((decoded['backdropWaveOpacity'] as num?)?.toDouble() ?? 1.0).clamp(
+          0.0,
+          1.0,
+        );
+    _backdropVeilOpacity =
+        (decoded['backdropVeilOpacity'] as num?)?.toDouble() ?? -1.0;
+    _backdropWaveHeight =
+        (decoded['backdropWaveHeight'] as num?)?.toDouble() ?? -1.0;
+    _backdropCurveSwing =
+        (decoded['backdropCurveSwing'] as num?)?.toDouble() ?? 999.0;
     _activeMenuPresetId = decoded['activeMenuPresetId'] as String?;
     _menuIndicatorStyle =
         (decoded['menuIndicatorStyle'] as String?) ?? 'capsule';
@@ -9034,6 +9333,11 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardBgOpacity = 1.0;
     _canvasShaderPresetIndex = 0;
     _canvasShaderOpacity = 0.36;
+    _backdropWavesVisible = true;
+    _backdropWaveOpacity = 1.0;
+    _backdropVeilOpacity = -1.0;
+    _backdropWaveHeight = -1.0;
+    _backdropCurveSwing = 999.0;
     _spotlightEnabled = false;
     _spotlightX = 0.5;
     _spotlightY = 0.36;
@@ -9428,6 +9732,23 @@ class LayoutDebugController extends ChangeNotifier {
       if ((_canvasShaderOpacity - 0.36).abs() >= 0.01)
         'canvasShaderOpacity': double.parse(
           _canvasShaderOpacity.toStringAsFixed(2),
+        ),
+      if (!_backdropWavesVisible) 'backdropWavesVisible': false,
+      if ((_backdropWaveOpacity - 1.0).abs() >= 0.01)
+        'backdropWaveOpacity': double.parse(
+          _backdropWaveOpacity.toStringAsFixed(2),
+        ),
+      if (_backdropVeilOpacity >= 0.0)
+        'backdropVeilOpacity': double.parse(
+          _backdropVeilOpacity.toStringAsFixed(2),
+        ),
+      if (_backdropWaveHeight >= 0.0)
+        'backdropWaveHeight': double.parse(
+          _backdropWaveHeight.toStringAsFixed(2),
+        ),
+      if (_backdropCurveSwing < 500.0)
+        'backdropCurveSwing': double.parse(
+          _backdropCurveSwing.toStringAsFixed(2),
         ),
       if (_activeMenuPresetId != null)
         'activeMenuPresetId': _activeMenuPresetId,

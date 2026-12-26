@@ -54,14 +54,17 @@ class GoldMemberPassFrame extends StatelessWidget {
     final activeTheme = dbg.effectiveDesignTheme;
     final isClassicPearl =
         activeTheme.styleKind == PosterStyleKind.emeraldPearl;
-    final glassSurfaceAlpha = (0.14 + dbg.panelOpacity * 0.74).clamp(
-      0.14,
-      0.88,
+    final glassSurfaceAlpha = dbg.surfaceAlphaFor(
+      'PassFrame',
+      baseAlpha: (0.14 + dbg.panelOpacity * 0.74).clamp(0.14, 0.88),
     );
-    final isFrostedGlass = activeTheme.isGlassSurface;
-    final frostBlurSigma = isFrostedGlass
-        ? (6.0 + dbg.panelOpacity * 16.0).clamp(6.0, 22.0)
-        : 12.0;
+    final isFrostedGlass =
+        activeTheme.isGlassSurface || frameOv.frostBlur > 0.1;
+    final frostBlurSigma = frameOv.frostBlur > 0.1
+        ? frameOv.frostBlur
+        : (activeTheme.isGlassSurface
+              ? (6.0 + dbg.panelOpacity * 16.0).clamp(6.0, 22.0)
+              : 12.0);
     final cardSurfaceTopColor = Color(activeTheme.cardSurfaceTop);
     final cardSurfaceBotColor = Color(activeTheme.cardSurfaceBottom);
     final bgSrc = dbg.effectiveBgImage('PassFrame');
@@ -94,11 +97,27 @@ class GoldMemberPassFrame extends StatelessWidget {
               gradient: customBg
                   ? LinearGradient(
                       colors: [
-                        Color(bgColor ?? activeTheme.cardSurfaceTop),
+                        Color(bgColor ?? activeTheme.cardSurfaceTop).withValues(
+                          alpha: dbg.surfaceAlphaFor(
+                            'PassFrame',
+                            baseAlpha: Color(
+                              bgColor ?? activeTheme.cardSurfaceTop,
+                            ).a,
+                          ),
+                        ),
                         Color(
                           bgGradient ??
                               bgColor ??
                               activeTheme.cardSurfaceBottom,
+                        ).withValues(
+                          alpha: dbg.surfaceAlphaFor(
+                            'PassFrame',
+                            baseAlpha: Color(
+                              bgGradient ??
+                                  bgColor ??
+                                  activeTheme.cardSurfaceBottom,
+                            ).a,
+                          ),
                         ),
                       ],
                       begin: Alignment.topLeft,
@@ -692,6 +711,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final freezeCustomImg = freezeBg ?? freezeFg;
 
         LinearGradient? buildPillGradient(
+          String pillId,
           ElementOverride ov,
           String? customImg,
           List<int> defaultColors, {
@@ -702,7 +722,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
           if (isNeonRibbon && ov.bgColorValue == null && customImg == null) {
             return null;
           }
-          final strength = (ov.bgStrength ?? 1.0).clamp(0.0, 1.0);
+          final strength = dbg.surfaceAlphaFor(
+            pillId,
+            baseAlpha: (ov.bgStrength ?? 1.0).clamp(0.0, 1.0),
+          );
           if (strength <= 0.01) return null;
           if (ov.bgColorValue != null) {
             if (ov.bgColorValue == 0 && customImg == null) {
@@ -731,7 +754,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
               for (final c in defaultColors)
                 Color(c).withValues(
                   alpha: isFrostedGlass
-                      ? (frostPillAlpha * strength).clamp(0.14, 0.90)
+                      ? (frostPillAlpha * strength).clamp(0.10, 0.90)
                       : Color(c).a * strength,
                 ),
             ],
@@ -751,6 +774,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                 end: Alignment.bottomRight,
               )
             : buildPillGradient(
+                'CheckIn',
                 checkInOv,
                 checkInCustomImg,
                 activeTheme.topLeftPillColors,
@@ -767,6 +791,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                 end: Alignment.bottomRight,
               )
             : buildPillGradient(
+                'Freeze',
                 freezeOv,
                 freezeCustomImg,
                 freezeDefaultColors,
@@ -5675,12 +5700,17 @@ class MembershipProgressCard extends StatelessWidget {
     final activeTheme = dbg.effectiveDesignTheme;
     final isClassicPearl =
         activeTheme.styleKind == PosterStyleKind.emeraldPearl;
-    final isFrostedGlass = activeTheme.isGlassSurface;
-    final frostProgAlpha = (0.18 + dbg.panelOpacity * 0.72).clamp(0.16, 0.88);
-    final frostProgSigma = isFrostedGlass
-        ? (5.0 + dbg.panelOpacity * 15.0).clamp(5.0, 20.0)
-        : 7.0;
     final progOv = dbg.overrideFor('Progress');
+    final isFrostedGlass = activeTheme.isGlassSurface || progOv.frostBlur > 0.1;
+    final frostProgAlpha = dbg.surfaceAlphaFor(
+      'Progress',
+      baseAlpha: (0.18 + dbg.panelOpacity * 0.72).clamp(0.16, 0.88),
+    );
+    final frostProgSigma = progOv.frostBlur > 0.1
+        ? progOv.frostBlur
+        : (activeTheme.isGlassSurface
+              ? (5.0 + dbg.panelOpacity * 15.0).clamp(5.0, 20.0)
+              : 7.0);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final pct = (member.membershipProgress * 100).round();
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
