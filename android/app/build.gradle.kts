@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.badgym.bad_gym_member_intelligence"
+        applicationId = "com.badgym.bad_gym_member_intelligence.user"
         minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -204,15 +204,53 @@ def main() -> None:
         if p.exists():
             p.unlink()
 
-    # Remove ML Kit segmentation dependency & stub Android channel (Studio PhotoLab only)
+    # Remove ML Kit segmentation dependency, give User Edition a distinct
+    # side-by-side applicationId (`.user`) so both Studio + User can coexist
+    # on one Android phone, and stub Studio-only ML Kit channels.
     gradle_path = work_dir / "android" / "app" / "build.gradle.kts"
     gradle_text = gradle_path.read_text(encoding="utf-8")
+    gradle_text = gradle_text.replace(
+        'applicationId = "com.badgym.bad_gym_member_intelligence"',
+        'applicationId = "com.badgym.bad_gym_member_intelligence.user"',
+    )
     gradle_text = re.sub(
         r'\s*implementation\("com\.google\.android\.gms:play-services-mlkit-subject-segmentation:[^"]+"\)\s*',
         "\n",
         gradle_text,
     )
     gradle_path.write_text(gradle_text, encoding="utf-8")
+
+    manifest_path = work_dir / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+    manifest_text = manifest_path.read_text(encoding="utf-8")
+    manifest_text = manifest_text.replace(
+        'android:label="BAD GYM"',
+        'android:label="BAD GYM User"',
+    ).replace(
+        "com.badgym.bad_gym_member_intelligence.ACTION_",
+        "com.badgym.bad_gym_member_intelligence.user.ACTION_",
+    )
+    manifest_path.write_text(manifest_text, encoding="utf-8")
+
+    alert_kt = (
+        work_dir
+        / "android"
+        / "app"
+        / "src"
+        / "main"
+        / "kotlin"
+        / "com"
+        / "badgym"
+        / "bad_gym_member_intelligence"
+        / "AiAlertEngine.kt"
+    )
+    if alert_kt.exists():
+        alert_kt.write_text(
+            alert_kt.read_text(encoding="utf-8").replace(
+                "com.badgym.bad_gym_member_intelligence.ACTION_",
+                "com.badgym.bad_gym_member_intelligence.user.ACTION_",
+            ),
+            encoding="utf-8",
+        )
 
     main_kt = (
         work_dir

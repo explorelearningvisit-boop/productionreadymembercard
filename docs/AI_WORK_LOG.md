@@ -107,3 +107,7 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-26 18:53:31 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51953338485 (9e7dd41) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51953338485` | result: conclusion=failure | device: not installed
 
 - [2026-12-26 18:54:42 IST] actor: Antigravity; model: gemini; kind: edit | summary: b258 fix: Keep CheckIn:Art/Freeze:Art default cutouts intact on default theme for b133/b160 while hiding on Crystal/Smoked Prism Glass | files: lib/widgets/member_pass_widgets.dart | result: Formatted; pushing to Cloud CI | device: not checked
+
+- [2026-12-26 19:08:45 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51954035902 (d32c5dc) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 51954035902` | result: build Flutter widget tests with coverage 2026-12-26T13:28:54.6758939Z 01:49 +124: All tests passed!; sha256=5676179e25ff9c448d55b2b9eb722862fa66a173864edef67e3168044278a6a2; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)
+
+- [2026-12-26 19:31:49 IST] actor: Antigravity; model: gemini; kind: edit | summary: Set User Edition side-by-side applicationId (.user) & label (BAD GYM User) + fix clean_install_apk termux-open on INSTALL_FAILED_USER_RESTRICTED | files: tool/sync_user_branch.py,tool/clean_install_apk.sh | result: Compiled & pushing to build latest-user side-by-side APK | device: not checked

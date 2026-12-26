@@ -73,8 +73,8 @@ class AiAlertReceiver : BroadcastReceiver() {
  *   hardware vibration waveforms unless `override_dnd_alarm` is toggled on.
  */
 object AiAlertEngine {
-  const val ACTION_AI_ALERT = "com.badgym.bad_gym_member_intelligence.ACTION_AI_ALERT"
-  const val ACTION_DISMISS_AI_ALERT = "com.badgym.bad_gym_member_intelligence.ACTION_DISMISS_AI_ALERT"
+  const val ACTION_AI_ALERT = "com.badgym.bad_gym_member_intelligence.user.ACTION_AI_ALERT"
+  const val ACTION_DISMISS_AI_ALERT = "com.badgym.bad_gym_member_intelligence.user.ACTION_DISMISS_AI_ALERT"
   const val EXTRA_OPEN_ALERTS = "open_ai_alerts"
 
   const val TYPE_APK_READY = "apk_ready"
