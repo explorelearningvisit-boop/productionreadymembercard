@@ -384,10 +384,10 @@ class DashboardMetricTile extends StatelessWidget {
                     dbg.effectiveIcon(lblId, headerIcon!),
                     color: resolvedIconClr,
                     size: isAuraClean
-                        ? (compact ? 12.0 : 14.0)
-                        : (compact ? 10.5 : 12.0),
+                        ? (compact ? 11.0 : 12.5)
+                        : (compact ? 9.5 : 11.0),
                   ),
-                  const SizedBox(width: 3),
+                  const SizedBox(width: 2.5),
                 ],
                 Text(
                   dbg.effectiveText(lblId, displayLabel ?? label),
@@ -395,11 +395,14 @@ class DashboardMetricTile extends StatelessWidget {
                   softWrap: false,
                   style: TextStyle(
                     color: resolvedLblClr,
-                    fontFamily: lblOv.fontFamily,
-                    fontSize: ((compact ? 9.6 : 11.0) + lblOv.fontSizeDelta)
+                    fontFamily:
+                        lblOv.fontFamily ??
+                        activeTheme.fontFamily ??
+                        'PlusJakartaSans',
+                    fontSize: ((compact ? 8.8 : 9.6) + lblOv.fontSizeDelta)
                         .clamp(6.0, 72.0),
                     height: 1,
-                    letterSpacing: (0.25 + lblOv.letterSpacingDelta).clamp(
+                    letterSpacing: (0.05 + lblOv.letterSpacingDelta).clamp(
                       -1.5,
                       8.0,
                     ),

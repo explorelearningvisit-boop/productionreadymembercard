@@ -52,5 +52,62 @@ for rf in assets/material_pack/inbox/PulseVault/*; do
   cp -u "$rf" "$INBOX_ROOT/from_github_assets/" 2>/dev/null || true
 done
 
+# Pull newest valid user design JSON from MediaStore/Downloads into assets/owner_snapshot_spec.json
+# and rewrite local image paths to bundled PulseVault/shared_vault assets cleanly.
+python3 - <<'PY' || true
+import glob, json, os, shutil
+
+vault_dir = "assets/material_pack/inbox/PulseVault/shared_vault"
+os.makedirs(vault_dir, exist_ok=True)
+candidates = sorted(
+    glob.glob("/sdcard/Download/BADGYM_STUDIO_SPEC*.json")
+    + glob.glob("/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/LATEST_DESIGN_SPEC*.json"),
+    key=lambda p: os.path.getmtime(p),
+    reverse=True,
+)
+chosen = None
+chosen_data = None
+for p in candidates:
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict) and d.get("elements") and len(d["elements"]) > 0:
+            chosen = p
+            chosen_data = d
+            break
+    except Exception:
+        continue
+
+if chosen_data is not None:
+    def rewrite_src(src):
+        if not isinstance(src, str) or not src or src.startswith("assets/"):
+            return src
+        base = os.path.basename(src)
+        for search_dir in [
+            "/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault",
+            "/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/assets",
+            "/sdcard/Pictures/BADGYM_Studio",
+        ]:
+            cand = os.path.join(search_dir, base)
+            if os.path.isfile(cand):
+                dst = os.path.join(vault_dir, base)
+                if not os.path.exists(dst):
+                    shutil.copy2(cand, dst)
+                return f"{vault_dir}/{base}"
+        return src
+
+    for el in (chosen_data.get("elements") or {}).values():
+        if isinstance(el, dict):
+            for k in ("imageSource", "bgImageSource"):
+                if el.get(k):
+                    el[k] = rewrite_src(el[k])
+            for layer in el.get("extraImages") or []:
+                if isinstance(layer, dict) and layer.get("source"):
+                    layer["source"] = rewrite_src(layer["source"])
+    with open("assets/owner_snapshot_spec.json", "w", encoding="utf-8") as out:
+        json.dump(chosen_data, out, indent=2)
+    print(f"[vault-sync] Snapshotted {os.path.basename(chosen)} -> assets/owner_snapshot_spec.json")
+PY
+
 echo "[vault-sync] Synced $COPIED new unique asset(s) into $REPO_VAULT"
 echo "[vault-sync] External vault protected at: $INBOX_ROOT"

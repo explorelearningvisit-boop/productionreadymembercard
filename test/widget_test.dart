@@ -1177,4 +1177,97 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b257 Uniform KPI headings/buttons, live spec readout, Multi tap-to-Text & 1-tap Sync Style',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      // Uniform KPI heading font size & CTA pill heights across all 4 cards
+      final hdrAttend = tester.widget<Text>(find.text('Attendance').first);
+      final hdrBody = tester.widget<Text>(find.text('Body').first);
+      expect(hdrAttend.style?.fontSize, equals(hdrBody.style?.fontSize));
+
+      final ctaFit = tester.widget<Text>(find.text('Get Fit More').first);
+      final ctaPay = tester.widget<Text>(find.text('Pay Now').first);
+      final ctaTrack = tester.widget<Text>(find.text('Track Progress').first);
+      expect(ctaFit.style?.fontSize, equals(ctaPay.style?.fontSize));
+      expect(ctaPay.style?.fontSize, equals(ctaTrack.style?.fontSize));
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+
+        // Selecting PayKPI:Label opens Inspector with Live Spec Chip & Sync button
+        ctrl.selectElement('PayKPI:Label', openPanel: true);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('inspector-live-spec-chip')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('sync-style-siblings-btn')),
+          findsOneWidget,
+        );
+
+        // Mutate PayKPI:Label style and 1-tap Sync Style across all 4 KPI headings
+        ctrl.updateElement(
+          'PayKPI:Label',
+          ctrl
+              .overrideFor('PayKPI:Label')
+              .copyWith(
+                fontFamily: 'MouseMemoirs',
+                fontSizeDelta: 2.0,
+                textColorValue: 0xFFEF4444,
+              ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('sync-style-siblings-btn')));
+        await tester.pumpAndSettle();
+
+        expect(ctrl.multiMode, isTrue);
+        expect(
+          ctrl.multiSelectedIds,
+          containsAll([
+            'Attend:Label',
+            'Workout:Label',
+            'PayKPI:Label',
+            'Body:Label',
+          ]),
+        );
+        for (final lbl in const [
+          'Attend:Label',
+          'Workout:Label',
+          'PayKPI:Label',
+          'Body:Label',
+        ]) {
+          expect(ctrl.overrideFor(lbl).fontFamily, 'MouseMemoirs');
+          expect(ctrl.overrideFor(lbl).fontSizeDelta, 2.0);
+          expect(ctrl.overrideFor(lbl).textColorValue, 0xFFEF4444);
+        }
+
+        // Multi-mode tap automatically opens Text tab when selecting Freeze:Title
+        ctrl.toggleMultiSelection('Freeze:Title');
+        await tester.pumpAndSettle();
+        expect(ctrl.selectedId, 'Freeze:Title');
+        expect(ctrl.panelExpanded, isTrue);
+      }
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

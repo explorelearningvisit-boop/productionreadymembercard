@@ -1240,7 +1240,9 @@ class MainActivity : FlutterActivity() {
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
         if (uri != null) {
-          resolver.openOutputStream(uri)?.use { it.write(content.toByteArray()) }
+          (resolver.openOutputStream(uri, "wt") ?: resolver.openOutputStream(uri))?.use {
+            it.write(content.toByteArray())
+          }
           return "/sdcard/Download/$fileName"
         }
       }
@@ -1254,13 +1256,36 @@ class MainActivity : FlutterActivity() {
     }
   }
 
+  private fun isValidStudioJsonSpec(raw: String?): Boolean {
+    if (raw == null || raw.trim().length <= 2) return false
+    return try {
+      val obj = org.json.JSONObject(raw)
+      obj.has("specVersion") || obj.has("elements") || obj.has("activeDesignThemeName") || obj.has("shapes")
+    } catch (_: Exception) {
+      false
+    }
+  }
+
+  private fun hasNonEmptyDesignContent(raw: String): Boolean {
+    return try {
+      val obj = org.json.JSONObject(raw)
+      val els = obj.optJSONObject("elements")
+      val shps = obj.optJSONArray("shapes")
+      (els != null && els.length() > 0) || (shps != null && shps.length() > 0)
+    } catch (_: Exception) {
+      false
+    }
+  }
+
   /** Resolves persisted Studio overrides across in-place updates AND fresh
    * reinstalls (Scoped Storage MediaStore + AI_DESIGN_MEMORY + app external dir). */
   private fun loadPersistedOverridesSpec(): String? {
     val localFile = File(filesDir, "debug_studio_overrides.json")
-    if (localFile.exists() && localFile.length() > 2L) {
-      return localFile.readText()
+    if (localFile.exists()) {
+      val localRaw = runCatching { localFile.readText() }.getOrNull()
+      if (isValidStudioJsonSpec(localRaw)) return localRaw
     }
+    var fallbackValid: String? = null
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       try {
         val resolver = contentResolver
@@ -1279,8 +1304,9 @@ class MainActivity : FlutterActivity() {
             if (idCol < 0) continue
             val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(idCol))
             val txt = resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            if (!txt.isNullOrBlank() && txt.trim().length > 2) {
-              return txt
+            if (isValidStudioJsonSpec(txt)) {
+              if (hasNonEmptyDesignContent(txt!!)) return txt
+              if (fallbackValid == null) fallbackValid = txt
             }
           }
         }
@@ -1290,18 +1316,27 @@ class MainActivity : FlutterActivity() {
       Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
       "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/LATEST_DESIGN_SPEC.json",
     )
-    if (externalSpec.exists() && externalSpec.length() > 2L) {
-      return externalSpec.readText()
+    if (externalSpec.exists()) {
+      val extRaw = runCatching { externalSpec.readText() }.getOrNull()
+      if (isValidStudioJsonSpec(extRaw)) {
+        if (hasNonEmptyDesignContent(extRaw!!)) return extRaw
+        if (fallbackValid == null) fallbackValid = extRaw
+      }
     }
     val appExtSpec = File(getExternalFilesDir("AI_DESIGN_MEMORY"), "LATEST_DESIGN_SPEC.json")
-    if (appExtSpec.exists() && appExtSpec.length() > 2L) {
-      return appExtSpec.readText()
+    if (appExtSpec.exists()) {
+      val appRaw = runCatching { appExtSpec.readText() }.getOrNull()
+      if (isValidStudioJsonSpec(appRaw)) {
+        if (hasNonEmptyDesignContent(appRaw!!)) return appRaw
+        if (fallbackValid == null) fallbackValid = appRaw
+      }
     }
+    if (fallbackValid != null) return fallbackValid
     try {
       val bundledOwnerSpec = assets.open("flutter_assets/assets/owner_snapshot_spec.json")
         .bufferedReader()
         .use { it.readText() }
-      if (bundledOwnerSpec.trim().length > 2) {
+      if (isValidStudioJsonSpec(bundledOwnerSpec)) {
         return bundledOwnerSpec
       }
     } catch (_: Exception) {}
@@ -1325,7 +1360,9 @@ class MainActivity : FlutterActivity() {
       put(MediaStore.Downloads.RELATIVE_PATH, "$relPath/")
     }
     val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
-    resolver.openOutputStream(uri)?.use { it.write(content.toByteArray()) }
+    (resolver.openOutputStream(uri, "wt") ?: resolver.openOutputStream(uri))?.use {
+      it.write(content.toByteArray())
+    }
   }
 
   /** Persists complete AI-readable design memory (LATEST_DESIGN_SPEC.json,

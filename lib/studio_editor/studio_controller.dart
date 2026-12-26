@@ -1691,7 +1691,11 @@ class LayoutDebugController extends ChangeNotifier {
 
   void setMultiMode(bool on) {
     _multiMode = on;
-    if (!on) _multiSelected.clear();
+    if (!on) {
+      _multiSelected.clear();
+    } else if (_selectedId != null && _multiSelected.isEmpty) {
+      _multiSelected.add(_selectedId!);
+    }
     notifyListeners();
   }
 
@@ -1710,7 +1714,102 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleMultiSelection(String id) {
     if (!_multiSelected.remove(id)) {
       _multiSelected.add(id);
+      _selectedId = id;
+      _selectedSize = _measuredSizes[id];
+      _panelMinimized = false;
+      _panelExpanded = true;
+      _requestedInspectorTab = switch (targetKindFor(id)) {
+        'text' => 1,
+        'box' => 2,
+        'icon' => 3,
+        'image' => 4,
+        _ => 0,
+      };
+    } else if (_multiSelected.isNotEmpty) {
+      _selectedId = _multiSelected.last;
+      _selectedSize = _measuredSizes[_selectedId!];
     }
+    notifyListeners();
+  }
+
+  /// Resolves logical sibling elements for 1-tap style cloning (e.g. copying
+  /// Payment heading/button/card styling onto Attendance, Workout & Body).
+  List<String> siblingGroupFor(String id) {
+    if (id == 'CheckIn' || id == 'Freeze') return const ['CheckIn', 'Freeze'];
+    if (id.startsWith('CheckIn:') || id.startsWith('Freeze:')) {
+      final suffix = id.substring(id.indexOf(':'));
+      return ['CheckIn$suffix', 'Freeze$suffix'];
+    }
+    const kpis = ['Attend', 'Workout', 'PayKPI', 'Body'];
+    if (kpis.contains(id)) return kpis;
+    for (final k in kpis) {
+      if (id.startsWith('$k:')) {
+        final suffix = id.substring(k.length);
+        return [for (final other in kpis) '$other$suffix'];
+      }
+    }
+    return _multiSelected.length > 1 ? _multiSelected.toList() : [id];
+  }
+
+  /// Clones the selected element's visual/text properties to all siblings in
+  /// its group (or all currently multi-selected elements) & keeps them active.
+  void syncStyleToSiblings(String sourceId) {
+    final targets = _multiSelected.length > 1
+        ? _multiSelected.toList()
+        : siblingGroupFor(sourceId);
+    if (targets.length < 2) return;
+    final ref = overrideFor(sourceId);
+    _recordUndo();
+    for (final t in targets) {
+      if (t == sourceId) continue;
+      final cur = overrideFor(t);
+      if (cur.locked) continue;
+      _setOverrideDirect(
+        t,
+        cur.copyWith(
+          fontFamily: ref.fontFamily,
+          clearFontFamily: ref.fontFamily == null,
+          fontSizeDelta: ref.fontSizeDelta,
+          fontWeightLevel: ref.fontWeightLevel,
+          letterSpacingDelta: ref.letterSpacingDelta,
+          textColorValue: ref.textColorValue,
+          clearTextColor: ref.textColorValue == null,
+          textBgColorValue: ref.textBgColorValue,
+          clearTextBgColor: ref.textBgColorValue == null,
+          textUnderline: ref.textUnderline,
+          textUpper: ref.textUpper,
+          textGlow: ref.textGlow,
+          bgColorValue: ref.bgColorValue,
+          clearBgColor: ref.bgColorValue == null,
+          bgGradientValue: ref.bgGradientValue,
+          clearBgGradient: ref.bgGradientValue == null,
+          borderColorValue: ref.borderColorValue,
+          clearBorderColor: ref.borderColorValue == null,
+          borderWidth: ref.borderWidth,
+          borderRadius: ref.borderRadius,
+          blur: ref.blur,
+          frostBlur: ref.frostBlur,
+          opacity: ref.opacity,
+          paddingDelta: ref.paddingDelta,
+          animType: ref.animType,
+          animSpeed: ref.animSpeed,
+        ),
+      );
+    }
+    _multiMode = true;
+    _multiSelected
+      ..clear()
+      ..addAll(targets);
+    _selectedId = sourceId;
+    _requestedInspectorTab = switch (targetKindFor(sourceId)) {
+      'text' => 1,
+      'box' => 2,
+      'icon' => 3,
+      'image' => 4,
+      _ => 0,
+    };
+    _panelExpanded = true;
+    savePersisted();
     notifyListeners();
   }
 
@@ -4323,6 +4422,7 @@ class LayoutDebugController extends ChangeNotifier {
       ':Age',
       ':Gender',
       ':Label',
+      ':Trend',
       ':Val',
       ':Due',
       ':Amt',
@@ -5004,16 +5104,13 @@ class LayoutDebugController extends ChangeNotifier {
       // tapping the same spot again instead of being trapped inside.
       _lastTapPosition = position;
       _lastTapTarget = target;
-      selectElement(target, openPanel: position.dy < _viewport.height * 0.52);
+      selectElement(target, openPanel: true);
       return;
     }
     _lastTapPosition = position;
     _lastTapTarget = target;
     if (_selectedId != target) {
-      selectElement(
-        target,
-        openPanel: (position?.dy ?? 0) < _viewport.height * 0.52,
-      );
+      selectElement(target, openPanel: true);
     }
   }
 
@@ -5246,13 +5343,18 @@ class LayoutDebugController extends ChangeNotifier {
             innermost.startsWith('FooterLeaves:'))) {
       target = innermost;
     } else if (editable.length > 1 &&
-        target != 'CheckIn' &&
-        target != 'Freeze' &&
+        (_multiMode || (target != 'CheckIn' && target != 'Freeze')) &&
         (innermost.endsWith(':Name') ||
             innermost.endsWith(':Title') ||
+            innermost.endsWith(':Label') ||
+            innermost.endsWith(':Trend') ||
+            innermost.endsWith(':Due') ||
             innermost.endsWith(':Time') ||
             innermost.endsWith(':Date') ||
             innermost.endsWith(':Days') ||
+            innermost.endsWith(':Age') ||
+            innermost.endsWith(':Gender') ||
+            innermost.endsWith(':Icon') ||
             innermost.endsWith(':Val') ||
             innermost.endsWith(':Pct') ||
             innermost.endsWith(':Offer') ||
