@@ -9162,6 +9162,104 @@ class LayoutDebugController extends ChangeNotifier {
     return out;
   }
 
+  /// Resolves per-element typography overrides (font family + fallback,
+  /// weight, size delta, letter spacing, color, underline & outer glow)
+  /// uniformly across every dashboard text surface.
+  TextStyle resolveElementTextStyle(
+    String id,
+    TextStyle base, {
+    bool applyFontFallback = true,
+  }) {
+    final ov = overrideFor(id);
+    final resolvedColor = ov.textColorValue != null
+        ? Color(ov.textColorValue!)
+        : base.color;
+    final resolvedSize = base.fontSize != null
+        ? (base.fontSize! + ov.fontSizeDelta).clamp(5.5, 72.0)
+        : null;
+    final glowColor =
+        resolvedColor ?? Color(effectiveDesignTheme.accentPrimary);
+    final glowShadows = ov.textGlow
+        ? <Shadow>[
+            ...(base.shadows ?? const <Shadow>[]),
+            Shadow(color: glowColor.withValues(alpha: 0.82), blurRadius: 9),
+            Shadow(color: glowColor.withValues(alpha: 0.45), blurRadius: 18),
+          ]
+        : base.shadows;
+    return base.copyWith(
+      color: resolvedColor,
+      fontSize: resolvedSize,
+      fontFamily:
+          ov.fontFamily ?? (applyFontFallback ? _dashboardFontFamily : null),
+      fontWeight: ov.resolvedFontWeight ?? base.fontWeight,
+      letterSpacing: (base.letterSpacing ?? 0.0) + ov.letterSpacingDelta,
+      decoration: ov.textUnderline ? TextDecoration.underline : base.decoration,
+      shadows: glowShadows,
+    );
+  }
+
+  /// Wraps a dashboard text widget in a subtle rounded highlight pill when
+  /// the user picked a custom `textBgColorValue` in Text Studio.
+  Widget wrapElementTextBg(
+    String id,
+    Widget child, {
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: 5,
+      vertical: 1.5,
+    ),
+    double radius = 6,
+  }) {
+    final bg = overrideFor(id).textBgColorValue;
+    if (bg == null) return child;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Color(bg).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: child,
+    );
+  }
+
+  /// Converts the active theme's backdrop stripes/waves into real selectable,
+  /// draggable & resizable `StudioShape` layers behind the dashboard (`zLayer: -1`).
+  List<StudioShape> convertThemeStripesToEditableShapes() {
+    final t = effectiveDesignTheme;
+    final stripes =
+        t.stripeColors ??
+        <int>[t.canvasTop, t.accentPrimary, t.accentSecondary];
+    final created = <StudioShape>[];
+    final colW = (_viewport.width / stripes.length.clamp(1, 4)).clamp(
+      70.0,
+      200.0,
+    );
+    _recordUndo();
+    for (var i = 0; i < stripes.length && i < 4; i++) {
+      final id = 'Shape:theme_stripe_${_shapes.length + 1}';
+      final shape = StudioShape(
+        id: id,
+        kind: StudioShapeKind.rect,
+        x: (i * colW).clamp(0.0, _viewport.width - 20),
+        y: 0.0,
+        width: colW,
+        height: _viewport.height > 200 ? _viewport.height : 720.0,
+        fillColor: stripes[i],
+        cornerRadius: 0.0,
+        zLayer: -1,
+        opacity: 0.88,
+      );
+      _shapes.add(shape);
+      created.add(shape);
+    }
+    if (created.isNotEmpty) {
+      _selectedId = created.first.id;
+      _panelExpanded = true;
+    }
+    savePersisted();
+    notifyListeners();
+    return created;
+  }
+
   /// Builds a clean human + AI readable precision changelog of every edited
   /// theme parameter, surface/border/text mode, image placement, dimension,
   /// animation & vector shape so any future AI session continues cleanly.

@@ -1273,4 +1273,62 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b258 resolveElementTextStyle underline/glow/textBg, Frost Glass themes & Stripes->Shapes',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      final crystal = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Crystal Liquid Glass',
+      );
+      final smoked = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Smoked Prism Glass',
+      );
+      expect(crystal.isGlassSurface, isTrue);
+      expect(smoked.isGlassSurface, isTrue);
+
+      ctrl.applyDesignTheme(
+        kAllBuiltinDesignThemes.firstWhere(
+          (t) => t.name == 'ICE POP Tri-Stripe',
+        ),
+      );
+      final spawned = ctrl.convertThemeStripesToEditableShapes();
+      expect(spawned.length, 3);
+      expect(spawned.every((s) => s.zLayer == -1), isTrue);
+
+      ctrl.applyDesignTheme(crystal);
+      ctrl.updateElement(
+        'Freeze:Title',
+        ctrl
+            .overrideFor('Freeze:Title')
+            .copyWith(
+              fontFamily: 'Poppins',
+              textUnderline: true,
+              textGlow: true,
+              textBgColorValue: 0xFF0EA5E9,
+            ),
+      );
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      final freezeText = tester.widget<Text>(find.text('FREEZE'));
+      expect(freezeText.style?.fontFamily, 'Poppins');
+      expect(freezeText.style?.decoration, TextDecoration.underline);
+      expect(freezeText.style?.shadows, isNotEmpty);
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

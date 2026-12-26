@@ -774,6 +774,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final hideDefaultPillCutouts =
             isUrgentAlert ||
             isNeonRibbon ||
+            activeTheme.surfaceStyle == StudioSurfaceStyle.glass ||
             (isFrostedGlass && activeTheme.isDarkPassCard) ||
             isTrainingGraphite;
         final checkInDefaultArt = !hideDefaultPillCutouts
@@ -1187,20 +1188,63 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                 height: circleSize,
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
-                                                  color: isUrgentAlert
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'CheckIn:Icon',
+                                                              )
+                                                              .bgColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'CheckIn:Icon',
+                                                              )
+                                                              .bgColorValue!,
+                                                        )
+                                                      : isUrgentAlert
                                                       ? const Color(
                                                           0xFFEF4444,
                                                         ).withValues(
                                                           alpha: 0.22,
                                                         )
                                                       : null,
-                                                  gradient: isUrgentAlert
+                                                  gradient:
+                                                      (isUrgentAlert ||
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'CheckIn:Icon',
+                                                                  )
+                                                                  .bgColorValue !=
+                                                              null)
                                                       ? null
-                                                      : const LinearGradient(
-                                                          colors: [
-                                                            Color(0xFF853BEF),
-                                                            Color(0xFF7028D9),
-                                                          ],
+                                                      : LinearGradient(
+                                                          colors: isGlassFamily
+                                                              ? const [
+                                                                  Color(
+                                                                    0xFF853BEF,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFF7028D9,
+                                                                  ),
+                                                                ]
+                                                              : [
+                                                                  Color(
+                                                                    activeTheme
+                                                                        .accentPrimary,
+                                                                  ),
+                                                                  Color.lerp(
+                                                                    Color(
+                                                                      activeTheme
+                                                                          .accentPrimary,
+                                                                    ),
+                                                                    Color(
+                                                                      activeTheme
+                                                                          .accentSecondary,
+                                                                    ),
+                                                                    0.45,
+                                                                  )!,
+                                                                ],
                                                           begin:
                                                               Alignment.topLeft,
                                                           end: Alignment
@@ -1224,8 +1268,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                   ? const Color(
                                                                       0xFFFF4D4D,
                                                                     )
-                                                                  : const Color(
-                                                                      0xFF7028D9,
+                                                                  : Color(
+                                                                      activeTheme
+                                                                          .accentPrimary,
                                                                     ))
                                                               .withValues(
                                                                 alpha: 0.36,
@@ -1250,7 +1295,21 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           ? Icons.logout_rounded
                                                           : Icons
                                                                 .fingerprint_rounded),
-                                                  color: Colors.white,
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'CheckIn:Icon',
+                                                              )
+                                                              .textColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'CheckIn:Icon',
+                                                              )
+                                                              .textColorValue!,
+                                                        )
+                                                      : Colors.white,
                                                   size: circleSize * 0.60,
                                                 ),
                                               ),
@@ -1336,58 +1395,49 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                         DebugBoundsTag(
                                                           label:
                                                               'CheckIn:Title',
-                                                          child: Text(
-                                                            dbg
-                                                                .effectiveText(
-                                                                  'CheckIn:Title',
-                                                                  activityTitle,
-                                                                )
-                                                                .toUpperCase(),
-                                                            maxLines: 1,
-                                                            style: TextStyle(
-                                                              color:
-                                                                  ov.textColorValue !=
-                                                                      null
-                                                                  ? Color(
-                                                                      ov.textColorValue!,
-                                                                    )
-                                                                  : leftFg,
-                                                              // Owner: the top text must be enlargeable.
-                                                              fontSize:
-                                                                  titleFontSize,
-                                                              height: 1.0,
-                                                              fontFamily:
-                                                                  ov.fontFamily ??
-                                                                  dbg.dashboardFontFamily,
-                                                              letterSpacing: ov
-                                                                  .letterSpacingDelta,
-                                                              decoration:
-                                                                  ov.textUnderline
-                                                                  ? TextDecoration
-                                                                        .underline
-                                                                  : null,
-                                                              fontWeight:
-                                                                  ov.resolvedFontWeight ??
-                                                                  FontWeight
-                                                                      .w900,
-                                                              shadows:
-                                                                  useArtShell &&
-                                                                      !leftLight
-                                                                  ? const [
-                                                                      Shadow(
-                                                                        color: Color(
-                                                                          0x9900220C,
-                                                                        ),
-                                                                        blurRadius:
-                                                                            2,
-                                                                        offset:
-                                                                            Offset(
+                                                          child: dbg.wrapElementTextBg(
+                                                            'CheckIn:Title',
+                                                            Text(
+                                                              dbg
+                                                                  .effectiveText(
+                                                                    'CheckIn:Title',
+                                                                    activityTitle,
+                                                                  )
+                                                                  .toUpperCase(),
+                                                              maxLines: 1,
+                                                              style: dbg.resolveElementTextStyle(
+                                                                'CheckIn:Title',
+                                                                TextStyle(
+                                                                  color: leftFg,
+                                                                  fontSize:
+                                                                      (compact
+                                                                          ? 15.0
+                                                                          : 18.5) +
+                                                                      (titleFontSize -
+                                                                          baseSize),
+                                                                  height: 1.0,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w900,
+                                                                  shadows:
+                                                                      useArtShell &&
+                                                                          !leftLight
+                                                                      ? const [
+                                                                          Shadow(
+                                                                            color: Color(
+                                                                              0x9900220C,
+                                                                            ),
+                                                                            blurRadius:
+                                                                                2,
+                                                                            offset: Offset(
                                                                               0,
                                                                               1,
                                                                             ),
-                                                                      ),
-                                                                    ]
-                                                                  : null,
+                                                                          ),
+                                                                        ]
+                                                                      : null,
+                                                                ),
+                                                              ),
                                                             ),
                                                           ),
                                                         ),
@@ -1970,16 +2020,59 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                 height: circleSize,
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
-                                                  color: isUrgentAlert
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'Freeze:Icon',
+                                                              )
+                                                              .bgColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Freeze:Icon',
+                                                              )
+                                                              .bgColorValue!,
+                                                        )
+                                                      : isUrgentAlert
                                                       ? const Color(0xFFFEE2E2)
                                                       : null,
-                                                  gradient: isUrgentAlert
+                                                  gradient:
+                                                      (isUrgentAlert ||
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'Freeze:Icon',
+                                                                  )
+                                                                  .bgColorValue !=
+                                                              null)
                                                       ? null
-                                                      : const LinearGradient(
-                                                          colors: [
-                                                            Color(0xFF38BDF8),
-                                                            Color(0xFF2695ED),
-                                                          ],
+                                                      : LinearGradient(
+                                                          colors: isGlassFamily
+                                                              ? const [
+                                                                  Color(
+                                                                    0xFF38BDF8,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFF2695ED,
+                                                                  ),
+                                                                ]
+                                                              : [
+                                                                  Color(
+                                                                    activeTheme
+                                                                        .accentSecondary,
+                                                                  ),
+                                                                  Color.lerp(
+                                                                    Color(
+                                                                      activeTheme
+                                                                          .accentSecondary,
+                                                                    ),
+                                                                    Color(
+                                                                      activeTheme
+                                                                          .accentPrimary,
+                                                                    ),
+                                                                    0.35,
+                                                                  )!,
+                                                                ],
                                                           begin:
                                                               Alignment.topLeft,
                                                           end: Alignment
@@ -1998,16 +2091,21 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                   ),
                                                   boxShadow: isUrgentAlert
                                                       ? null
-                                                      : const [
+                                                      : [
                                                           BoxShadow(
-                                                            color: Color(
-                                                              0x382695ED,
-                                                            ),
+                                                            color:
+                                                                Color(
+                                                                  activeTheme
+                                                                      .accentSecondary,
+                                                                ).withValues(
+                                                                  alpha: 0.30,
+                                                                ),
                                                             blurRadius: 6,
-                                                            offset: Offset(
-                                                              0,
-                                                              1.5,
-                                                            ),
+                                                            offset:
+                                                                const Offset(
+                                                                  0,
+                                                                  1.5,
+                                                                ),
                                                           ),
                                                         ],
                                                 ),
@@ -2022,7 +2120,21 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                 .warning_amber_rounded
                                                           : Icons
                                                                 .ac_unit_rounded),
-                                                  color: isUrgentAlert
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'Freeze:Icon',
+                                                              )
+                                                              .textColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Freeze:Icon',
+                                                              )
+                                                              .textColorValue!,
+                                                        )
+                                                      : isUrgentAlert
                                                       ? const Color(0xFFDC2626)
                                                       : Colors.white,
                                                   size: circleSize * 0.60,
@@ -2044,165 +2156,102 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                 children: [
                                                   DebugBoundsTag(
                                                     label: 'Freeze:Title',
-                                                    child: Text(
-                                                      dbg.effectiveText(
-                                                        'Freeze:Title',
-                                                        freezeTitle,
-                                                      ),
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        color:
-                                                            dbg
-                                                                    .overrideFor(
-                                                                      'Freeze:Title',
-                                                                    )
-                                                                    .textColorValue !=
-                                                                null
-                                                            ? Color(
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Freeze:Title',
-                                                                    )
-                                                                    .textColorValue!,
-                                                              )
-                                                            : useArtShell
-                                                            ? rightFg
-                                                            : isUrgentAlert
-                                                            ? const Color(
-                                                                0xFFFF6B6B,
-                                                              )
-                                                            : MemberTheme.ink,
-                                                        fontSize:
-                                                            ((compact
-                                                                        ? 13.5
-                                                                        : 15.5) +
-                                                                    dbg
-                                                                        .overrideFor(
-                                                                          'Freeze:Title',
-                                                                        )
-                                                                        .fontSizeDelta)
-                                                                .clamp(
-                                                                  8.0,
-                                                                  72.0,
-                                                                ),
-                                                        height: 1.0,
-                                                        fontFamily: dbg
-                                                            .overrideFor(
-                                                              'Freeze:Title',
-                                                            )
-                                                            .fontFamily,
-                                                        letterSpacing: dbg
-                                                            .overrideFor(
-                                                              'Freeze:Title',
-                                                            )
-                                                            .letterSpacingDelta,
-                                                        fontWeight:
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Freeze:Title',
-                                                                )
-                                                                .resolvedFontWeight ??
-                                                            FontWeight.w900,
-                                                        shadows:
-                                                            useArtShell &&
-                                                                !rightDarkText
-                                                            ? const [
-                                                                Shadow(
-                                                                  color: Color(
-                                                                    0x99021A44,
-                                                                  ),
-                                                                  blurRadius:
-                                                                      2.5,
-                                                                  offset:
-                                                                      Offset(
-                                                                        0,
-                                                                        1,
+                                                    child: dbg.wrapElementTextBg(
+                                                      'Freeze:Title',
+                                                      Text(
+                                                        dbg.effectiveText(
+                                                          'Freeze:Title',
+                                                          freezeTitle,
+                                                        ),
+                                                        maxLines: 1,
+                                                        style: dbg.resolveElementTextStyle(
+                                                          'Freeze:Title',
+                                                          TextStyle(
+                                                            color: useArtShell
+                                                                ? rightFg
+                                                                : isUrgentAlert
+                                                                ? const Color(
+                                                                    0xFFFF6B6B,
+                                                                  )
+                                                                : MemberTheme
+                                                                      .ink,
+                                                            fontSize: compact
+                                                                ? 13.5
+                                                                : 15.5,
+                                                            height: 1.0,
+                                                            fontWeight:
+                                                                FontWeight.w900,
+                                                            shadows:
+                                                                useArtShell &&
+                                                                    !rightDarkText
+                                                                ? const [
+                                                                    Shadow(
+                                                                      color: Color(
+                                                                        0x99021A44,
                                                                       ),
-                                                                ),
-                                                              ]
-                                                            : null,
+                                                                      blurRadius:
+                                                                          2.5,
+                                                                      offset:
+                                                                          Offset(
+                                                                            0,
+                                                                            1,
+                                                                          ),
+                                                                    ),
+                                                                  ]
+                                                                : null,
+                                                          ),
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
                                                   const SizedBox(height: 1),
                                                   DebugBoundsTag(
                                                     label: 'Freeze:Sub',
-                                                    child: Text(
-                                                      dbg.effectiveText(
-                                                        'Freeze:Sub',
-                                                        freezeSubtitle,
-                                                      ),
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        color:
-                                                            dbg
-                                                                    .overrideFor(
-                                                                      'Freeze:Sub',
-                                                                    )
-                                                                    .textColorValue !=
-                                                                null
-                                                            ? Color(
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Freeze:Sub',
-                                                                    )
-                                                                    .textColorValue!,
-                                                              )
-                                                            : useArtShell
-                                                            ? rightFg
-                                                                  .withValues(
-                                                                    alpha: 0.88,
-                                                                  )
-                                                            : MemberTheme.muted,
-                                                        fontSize:
-                                                            ((compact
-                                                                        ? 8.4
-                                                                        : 9.6) +
-                                                                    dbg
-                                                                        .overrideFor(
-                                                                          'Freeze:Sub',
-                                                                        )
-                                                                        .fontSizeDelta)
-                                                                .clamp(
-                                                                  6.0,
-                                                                  72.0,
-                                                                ),
-                                                        height: 1.1,
-                                                        fontFamily: dbg
-                                                            .overrideFor(
-                                                              'Freeze:Sub',
-                                                            )
-                                                            .fontFamily,
-                                                        letterSpacing: dbg
-                                                            .overrideFor(
-                                                              'Freeze:Sub',
-                                                            )
-                                                            .letterSpacingDelta,
-                                                        fontWeight:
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Freeze:Sub',
-                                                                )
-                                                                .resolvedFontWeight ??
-                                                            FontWeight.w800,
-                                                        shadows:
-                                                            useArtShell &&
-                                                                !rightDarkText
-                                                            ? const [
-                                                                Shadow(
-                                                                  color: Color(
-                                                                    0x99021A44,
-                                                                  ),
-                                                                  blurRadius:
-                                                                      2.5,
-                                                                  offset:
-                                                                      Offset(
-                                                                        0,
-                                                                        1,
+                                                    child: dbg.wrapElementTextBg(
+                                                      'Freeze:Sub',
+                                                      Text(
+                                                        dbg.effectiveText(
+                                                          'Freeze:Sub',
+                                                          freezeSubtitle,
+                                                        ),
+                                                        maxLines: 1,
+                                                        style: dbg.resolveElementTextStyle(
+                                                          'Freeze:Sub',
+                                                          TextStyle(
+                                                            color: useArtShell
+                                                                ? rightFg
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.88,
+                                                                      )
+                                                                : MemberTheme
+                                                                      .muted,
+                                                            fontSize: compact
+                                                                ? 8.4
+                                                                : 9.6,
+                                                            height: 1.1,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            shadows:
+                                                                useArtShell &&
+                                                                    !rightDarkText
+                                                                ? const [
+                                                                    Shadow(
+                                                                      color: Color(
+                                                                        0x99021A44,
                                                                       ),
-                                                                ),
-                                                              ]
-                                                            : null,
+                                                                      blurRadius:
+                                                                          2.5,
+                                                                      offset:
+                                                                          Offset(
+                                                                            0,
+                                                                            1,
+                                                                          ),
+                                                                    ),
+                                                                  ]
+                                                                : null,
+                                                          ),
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
@@ -2210,79 +2259,47 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                     const SizedBox(height: 1.5),
                                                     DebugBoundsTag(
                                                       label: 'Freeze:Date',
-                                                      child: Text(
-                                                        dbg.effectiveText(
-                                                          'Freeze:Date',
-                                                          freezeDateRange,
-                                                        ),
-                                                        maxLines: 1,
-                                                        style: TextStyle(
-                                                          color:
-                                                              dbg
-                                                                      .overrideFor(
-                                                                        'Freeze:Date',
-                                                                      )
-                                                                      .textColorValue !=
-                                                                  null
-                                                              ? Color(
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'Freeze:Date',
-                                                                      )
-                                                                      .textColorValue!,
-                                                                )
-                                                              : rightFg
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.88,
-                                                                    ),
-                                                          fontSize:
-                                                              ((compact
-                                                                          ? 8.0
-                                                                          : 9.2) +
-                                                                      dbg
-                                                                          .overrideFor(
-                                                                            'Freeze:Date',
-                                                                          )
-                                                                          .fontSizeDelta)
-                                                                  .clamp(
-                                                                    6.0,
-                                                                    72.0,
+                                                      child: dbg.wrapElementTextBg(
+                                                        'Freeze:Date',
+                                                        Text(
+                                                          dbg.effectiveText(
+                                                            'Freeze:Date',
+                                                            freezeDateRange,
+                                                          ),
+                                                          maxLines: 1,
+                                                          style: dbg.resolveElementTextStyle(
+                                                            'Freeze:Date',
+                                                            TextStyle(
+                                                              color: rightFg
+                                                                  .withValues(
+                                                                    alpha: 0.88,
                                                                   ),
-                                                          height: 1,
-                                                          fontFamily: dbg
-                                                              .overrideFor(
-                                                                'Freeze:Date',
-                                                              )
-                                                              .fontFamily,
-                                                          letterSpacing: dbg
-                                                              .overrideFor(
-                                                                'Freeze:Date',
-                                                              )
-                                                              .letterSpacingDelta,
-                                                          fontWeight:
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Freeze:Date',
-                                                                  )
-                                                                  .resolvedFontWeight ??
-                                                              FontWeight.w800,
-                                                          shadows: rightDarkText
-                                                              ? null
-                                                              : const [
-                                                                  Shadow(
-                                                                    color: Color(
-                                                                      0x99021A44,
-                                                                    ),
-                                                                    blurRadius:
-                                                                        2,
-                                                                    offset:
-                                                                        Offset(
-                                                                          0,
-                                                                          1,
+                                                              fontSize: compact
+                                                                  ? 8.0
+                                                                  : 9.2,
+                                                              height: 1,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              shadows:
+                                                                  rightDarkText
+                                                                  ? null
+                                                                  : const [
+                                                                      Shadow(
+                                                                        color: Color(
+                                                                          0x99021A44,
                                                                         ),
-                                                                  ),
-                                                                ],
+                                                                        blurRadius:
+                                                                            2,
+                                                                        offset:
+                                                                            Offset(
+                                                                              0,
+                                                                              1,
+                                                                            ),
+                                                                      ),
+                                                                    ],
+                                                            ),
+                                                          ),
                                                         ),
                                                       ),
                                                     ),
@@ -3453,33 +3470,40 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                             nameLayerOv.resolvedFontWeight ??
                                                                                             nameOv.resolvedFontWeight ??
                                                                                             FontWeight.w900;
-                                                                                        final baseNameStyle = TextStyle(
-                                                                                          color: nameColor,
-                                                                                          fontSize: effSize,
-                                                                                          height: 1.04,
-                                                                                          letterSpacing: -0.5,
-                                                                                          fontFamily: effFont,
-                                                                                          fontWeight: effWeight,
+                                                                                        final baseNameStyle = dbg.resolveElementTextStyle(
+                                                                                          'Info:Name',
+                                                                                          TextStyle(
+                                                                                            color: nameColor,
+                                                                                            fontSize: effSize,
+                                                                                            height: 1.04,
+                                                                                            letterSpacing: -0.5,
+                                                                                            fontFamily: effFont,
+                                                                                            fontWeight: effWeight,
+                                                                                          ),
+                                                                                          applyFontFallback: false,
                                                                                         );
                                                                                         return FittedBox(
                                                                                           fit: BoxFit.scaleDown,
                                                                                           alignment: Alignment.centerLeft,
-                                                                                          child: dbg.uiTwoToneHeaders
-                                                                                              ? Text.rich(
-                                                                                                  buildTwoToneTextSpan(
-                                                                                                    text: nameText,
-                                                                                                    baseStyle: baseNameStyle,
-                                                                                                    highlightColor: Color(
-                                                                                                      cardTheme.accentPrimary,
+                                                                                          child: dbg.wrapElementTextBg(
+                                                                                            'Info:Name',
+                                                                                            dbg.uiTwoToneHeaders
+                                                                                                ? Text.rich(
+                                                                                                    buildTwoToneTextSpan(
+                                                                                                      text: nameText,
+                                                                                                      baseStyle: baseNameStyle,
+                                                                                                      highlightColor: Color(
+                                                                                                        cardTheme.accentPrimary,
+                                                                                                      ),
                                                                                                     ),
+                                                                                                    maxLines: 1,
+                                                                                                  )
+                                                                                                : Text(
+                                                                                                    nameText,
+                                                                                                    maxLines: 1,
+                                                                                                    style: baseNameStyle,
                                                                                                   ),
-                                                                                                  maxLines: 1,
-                                                                                                )
-                                                                                              : Text(
-                                                                                                  nameText,
-                                                                                                  maxLines: 1,
-                                                                                                  style: baseNameStyle,
-                                                                                                ),
+                                                                                          ),
                                                                                         );
                                                                                       },
                                                                                 ),
