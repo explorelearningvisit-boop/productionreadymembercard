@@ -79,9 +79,6 @@ class CampaignFooterLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dbg = LayoutDebugController.instance;
-    final ov = studioId != null
-        ? dbg.overrideFor(studioId!)
-        : const ElementOverride();
     final isKpiOffer = studioId != null && studioId!.endsWith(':Offer');
     final rawLabel = (isKpiOffer && campaign.cta.isNotEmpty)
         ? campaign.cta
