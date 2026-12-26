@@ -101,3 +101,9 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-26 18:47:51 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51952954438 (20f30a2) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51952954438` | result: conclusion=failure | device: not installed
 
 - [2026-12-26 18:48:35 IST] actor: Antigravity; model: gemini; kind: edit | summary: b258 fix: Use exact StudioShape.fillValue, PosterStyleKind.pearlAuroraWave, StudioSurfaceStyle.auto | files: lib/studio_editor/studio_controller.dart,lib/studio_editor/studio_models.dart,lib/studio_editor/studio_widgets.dart | result: Formatted; pushing to Cloud CI | device: not checked
+
+- [2026-12-26 18:53:22 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51953338485 (9e7dd41) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51953338485` | result: conclusion=failure | device: not installed
+
+- [2026-12-26 18:53:31 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51953338485 (9e7dd41) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51953338485` | result: conclusion=failure | device: not installed
+
+- [2026-12-26 18:54:42 IST] actor: Antigravity; model: gemini; kind: edit | summary: b258 fix: Keep CheckIn:Art/Freeze:Art default cutouts intact on default theme for b133/b160 while hiding on Crystal/Smoked Prism Glass | files: lib/widgets/member_pass_widgets.dart | result: Formatted; pushing to Cloud CI | device: not checked
