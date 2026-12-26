@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'image_studio_editor.dart';
+import 'pro_ecosystem_engines.dart';
 import 'pro_studio_engines.dart';
 import 'reference_ui_decoder.dart';
 import 'studio_image_fx.dart';
@@ -133,6 +134,154 @@ class LayoutDebugController extends ChangeNotifier {
   int _studioDeviceProfile = 0; // 0=Phone, 1=Tablet, 2=Laptop, 3=TV D-Pad
   String _lastStitchSummary = '';
   final Map<String, String> _pages = {};
+  String _activeVariableModeId = 'midnight';
+  final List<ProCommentPin> _commentPins = [];
+  final List<ProEventRule> _eventRules = [];
+  int _xdAutoAnimateMs = 320;
+  bool _isolateBreakpointOverrides = false;
+
+  String get activeVariableModeId => _activeVariableModeId;
+  List<ProCommentPin> get commentPins => List.unmodifiable(_commentPins);
+  List<ProEventRule> get eventRules => List.unmodifiable(_eventRules);
+  int get xdAutoAnimateMs => _xdAutoAnimateMs;
+  bool get isolateBreakpointOverrides => _isolateBreakpointOverrides;
+
+  /// Figma Variables Mode switcher: applies theme canvas, accent, radius &
+  /// frost tokens atomically without wiping user layers.
+  void applyProVariableMode(ProVariableMode mode) {
+    _recordUndo();
+    _activeVariableModeId = mode.id;
+    _dashboardBgColor = mode.canvasTop;
+    _dashboardBgGradient = mode.canvasBottom;
+    _radiusDelta = mode.cardRadiusDelta;
+    _panelOpacity = (mode.frostSigma / 24.0).clamp(0.18, 0.85);
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Figma True Boolean Path (`Path.combine`: union/diff/intersect/xor):
+  /// computes exact geometric Skia path bounds and inserts an editable shape.
+  StudioShape spawnBooleanVectorShape(
+    int opIndex, {
+    String targetId = 'CheckIn',
+  }) {
+    final op = ProBoolPathOps.operationFromIndex(opIndex);
+    final combined = ProBoolPathOps.combineShapes(operation: op);
+    final bounds = combined.getBounds();
+    _recordUndo();
+    final cleanTarget = targetId.replaceAll(':', '_');
+    final shape = StudioShape(
+      id: 'Shape:bool_${cleanTarget}_${opIndex}_${_shapes.length + 1}',
+      kind: StudioShapeKind.rect,
+      x: 42,
+      y: 140,
+      width: bounds.width.clamp(56.0, 180.0),
+      height: bounds.height.clamp(48.0, 160.0),
+      fillValue: Color(effectiveDesignTheme.accentPrimary).toARGB32(),
+      fillGradientValue: Color(effectiveDesignTheme.accentSecondary).toARGB32(),
+      cornerRadius: 18.0,
+      boolOpIndex: opIndex.clamp(1, 4),
+      zLayer: 1,
+    );
+    _shapes.add(shape);
+    _selectedId = shape.id;
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  /// Figma Spatial Comment Pins: add, resolve, or clear anchored review notes.
+  void addCommentPin(String targetId, String message) {
+    final msg = message.trim();
+    if (msg.isEmpty) return;
+    _commentPins.add(
+      ProCommentPin(
+        id: 'pin_${DateTime.now().millisecondsSinceEpoch}_${_commentPins.length + 1}',
+        targetId: targetId,
+        xFrac: 0.45 + ((_commentPins.length % 4) * 0.10),
+        yFrac: 0.18 + ((_commentPins.length % 5) * 0.12),
+        author: 'Owner Studio',
+        message: msg,
+      ),
+    );
+    savePersisted();
+    notifyListeners();
+  }
+
+  void toggleCommentResolved(String pinId) {
+    final idx = _commentPins.indexWhere((p) => p.id == pinId);
+    if (idx < 0) return;
+    _commentPins[idx] = _commentPins[idx].copyWith(
+      resolved: !_commentPins[idx].resolved,
+    );
+    savePersisted();
+    notifyListeners();
+  }
+
+  void clearResolvedComments() {
+    _commentPins.removeWhere((p) => p.resolved);
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Framer CMS Live Binder: binds a typed CMS record onto the active card
+  /// (`textOverride` + accent tint).
+  void bindCmsItemToSelection(ProCmsItem item) {
+    final target = _selectedId ?? 'CheckIn';
+    final textId = textTargetFor(target);
+    _recordUndo();
+    _setOverrideDirect(
+      textId,
+      overrideFor(
+        textId,
+      ).copyWith(textOverride: item.title, textColorValue: item.accentArgb),
+    );
+    savePersisted();
+    notifyListeners();
+  }
+
+  void toggleIsolateBreakpointOverrides() {
+    _isolateBreakpointOverrides = !_isolateBreakpointOverrides;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Spline State & Event Trigger Matrix: binds an interactive rule and
+  /// triggers an immediate live visual response on the target element.
+  void setProEventRule(String targetId, String trigger, String action) {
+    _recordUndo();
+    _eventRules.removeWhere(
+      (r) => r.targetId == targetId && r.trigger == trigger,
+    );
+    _eventRules.add(
+      ProEventRule(targetId: targetId, trigger: trigger, action: action),
+    );
+    final cur = overrideFor(targetId);
+    switch (action) {
+      case 'Flip3D':
+        _setOverrideDirect(
+          targetId,
+          cur.copyWith(tiltYDeg: 18.0, depthZ: 14.0),
+        );
+      case 'Spin360':
+        _setOverrideDirect(targetId, cur.copyWith(animPreset: 'float3d'));
+      case 'PulseGlow':
+        _setOverrideDirect(
+          targetId,
+          cur.copyWith(textFxStyle: 7, textGlow: true),
+        );
+      default:
+        _setOverrideDirect(targetId, cur.copyWith(animPreset: 'springPop'));
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setXdAutoAnimateMs(int ms) {
+    _xdAutoAnimateMs = ms.clamp(120, 1200);
+    savePersisted();
+    notifyListeners();
+  }
 
   /// Floating panel chrome (owner b59): every studio panel (inspector +
   /// drawers) can be dragged anywhere on screen and resized from its
@@ -2222,6 +2371,11 @@ class LayoutDebugController extends ChangeNotifier {
     }
     _multiSelected.clear();
     _multiMode = false;
+    _activeVariableModeId = 'midnight';
+    _commentPins.clear();
+    _eventRules.clear();
+    _xdAutoAnimateMs = 320;
+    _isolateBreakpointOverrides = false;
     selectElement(frameId);
     savePersisted();
     notifyListeners();
@@ -4294,6 +4448,28 @@ class LayoutDebugController extends ChangeNotifier {
       if (rawPages != null) {
         for (final entry in rawPages.entries) {
           if (entry.value is String) _pages[entry.key] = entry.value as String;
+        }
+      }
+    }
+    final rawPro = decoded['proEcosystem'];
+    if (rawPro is Map<String, dynamic>) {
+      _activeVariableModeId =
+          rawPro['variableModeId']?.toString() ?? 'midnight';
+      _xdAutoAnimateMs = ((rawPro['xdAutoAnimateMs'] as num?)?.toInt() ?? 320)
+          .clamp(120, 1200);
+      _isolateBreakpointOverrides = rawPro['isolateBreakpoints'] == true;
+      _commentPins.clear();
+      if (rawPro['commentPins'] is List) {
+        for (final item in rawPro['commentPins'] as List) {
+          final parsed = ProCommentPin.fromJson(item);
+          if (parsed != null) _commentPins.add(parsed);
+        }
+      }
+      _eventRules.clear();
+      if (rawPro['eventRules'] is List) {
+        for (final item in rawPro['eventRules'] as List) {
+          final parsed = ProEventRule.fromJson(item);
+          if (parsed != null) _eventRules.add(parsed);
         }
       }
     }
@@ -8858,6 +9034,11 @@ class LayoutDebugController extends ChangeNotifier {
     cancelLassoDrag();
     _multiSelected.clear();
     _multiMode = false;
+    _activeVariableModeId = 'midnight';
+    _commentPins.clear();
+    _eventRules.clear();
+    _xdAutoAnimateMs = 320;
+    _isolateBreakpointOverrides = false;
     _pendingAssetSrc = null;
     _pendingPlaceholderId = null;
     _selectedId = null;
@@ -9256,6 +9437,20 @@ class LayoutDebugController extends ChangeNotifier {
       if (_activeTokenSetName != kBuiltinTokenSets.first.name ||
           _customTokenSets.isNotEmpty)
         'activeTokenSet': _activeTokenSetName,
+      if (_activeVariableModeId != 'midnight' ||
+          _commentPins.isNotEmpty ||
+          _eventRules.isNotEmpty ||
+          _xdAutoAnimateMs != 320 ||
+          _isolateBreakpointOverrides)
+        'proEcosystem': {
+          'variableModeId': _activeVariableModeId,
+          'xdAutoAnimateMs': _xdAutoAnimateMs,
+          'isolateBreakpoints': _isolateBreakpointOverrides,
+          if (_commentPins.isNotEmpty)
+            'commentPins': [for (final p in _commentPins) p.toJson()],
+          if (_eventRules.isNotEmpty)
+            'eventRules': [for (final r in _eventRules) r.toJson()],
+        },
     });
   }
 

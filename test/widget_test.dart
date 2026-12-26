@@ -13,6 +13,7 @@ import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/services/fleet_sync_service.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/pro_ecosystem_engines.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/reference_ui_decoder.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_menu_presets.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
@@ -1716,6 +1717,101 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(ctrl.fontScale, closeTo(0.88, 0.01));
+      }
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      if (ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b263 Pro Ecosystem: Figma Variables/Boolean Path/Comments, Framer CMS, Spline Events & XD Auto-Animate',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (ctrl.enabled) ctrl.toggleEnabled();
+
+      // 1) Pure Path.combine Boolean Operations + Shape Spawner
+      for (final opIdx in const [1, 2, 3, 4]) {
+        final path = ProBoolPathOps.combineShapes(
+          operation: ProBoolPathOps.operationFromIndex(opIdx),
+        );
+        expect(path.getBounds().isEmpty, isFalse);
+      }
+      final spawned = ctrl.spawnBooleanVectorShape(2, targetId: 'CheckIn');
+      expect(spawned.boolOpIndex, 2);
+
+      // 2) Figma Variable Mode + Comments + Framer CMS + Spline Event + XD ms
+      ctrl.applyProVariableMode(ProEcosystemCatalog.variableModes[1]);
+      expect(ctrl.activeVariableModeId, 'pearl');
+
+      ctrl.addCommentPin('CheckIn', 'Verify contrast over Frost');
+      expect(ctrl.commentPins.length, 1);
+      ctrl.toggleCommentResolved(ctrl.commentPins.first.id);
+      expect(ctrl.commentPins.first.resolved, isTrue);
+
+      ctrl.selectElement('CheckIn:Title');
+      ctrl.bindCmsItemToSelection(ProEcosystemCatalog.gymCmsItems.first);
+      expect(ctrl.overrideFor('CheckIn:Title').textOverride, 'PRO CHECK-IN');
+
+      ctrl.setProEventRule('Freeze', 'OnTap', 'Flip3D');
+      expect(ctrl.overrideFor('Freeze').tiltYDeg, 18.0);
+      ctrl.setXdAutoAnimateMs(380);
+
+      // JSON round-trip check for entire proEcosystem block
+      final exported = ctrl.exportJson();
+      ctrl.resetAll();
+      expect(ctrl.importSpecJson(exported), isTrue);
+      expect(ctrl.activeVariableModeId, 'pearl');
+      expect(ctrl.xdAutoAnimateMs, 380);
+      expect(ctrl.commentPins.length, 1);
+      expect(ctrl.eventRules.length, 1);
+
+      if (!kIsUserEdition) {
+        setPhoneViewport(tester, const Size(390, 844));
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pumpAndSettle();
+
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+        ctrl.toggleProToolsPanel();
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('pro-var-mode-pearl')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('pro-bool-op-1')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('pro-add-comment-btn')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('pro-suite-tab-1')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('pro-cms-bind-0')), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('pro-suite-tab-2')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('pro-spline-event-Flip3D')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('pro-suite-tab-3')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('pro-xd-anim-380')), findsOneWidget);
       }
 
       addTearDown(() {
