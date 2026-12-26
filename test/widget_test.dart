@@ -12,6 +12,7 @@ import 'package:bad_gym_member_intelligence/data/sample_member.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_menu_presets.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
 import 'package:bad_gym_member_intelligence/widgets/ad_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
@@ -1325,6 +1326,78 @@ void main() {
       expect(freezeText.style?.fontFamily, 'Poppins');
       expect(freezeText.style?.decoration, TextDecoration.underline);
       expect(freezeText.style?.shadows, isNotEmpty);
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b259 Menus & Vertical Rail Studio presets, drag-target JSON sync & CheckIn/Freeze contrast guard',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      final filteredBlinkit = filterMenuPresets('blinkit');
+      expect(filteredBlinkit, isNotEmpty);
+      expect(filteredBlinkit.first.id, 'blinkit_yellow');
+
+      final zepto = filterMenuPresets('zepto').first;
+      ctrl.applyMenuPreset(zepto);
+      expect(ctrl.activeMenuPresetId, 'zepto_violet');
+      expect(ctrl.menuIndicatorStyle, 'leftBar');
+      expect(ctrl.overrideFor('Rail').bgColorValue, zepto.railTop);
+      expect(ctrl.overrideFor('Rail').borderRadius, zepto.railRadius);
+
+      final customNeon = synthesizeCustomMenuPreset('zepto neon glass');
+      expect(customNeon.frostSigma, greaterThan(0));
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('zepto_violet'));
+      ctrl.resetMenuPreset();
+      expect(ctrl.activeMenuPresetId, isNull);
+      ctrl.importJson(exported);
+      expect(ctrl.activeMenuPresetId, 'zepto_violet');
+      expect(ctrl.menuIndicatorStyle, 'leftBar');
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('toolbar-menus-btn')),
+        );
+        await tester.tap(find.byKey(const ValueKey('toolbar-menus-btn')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('menu-rail-studio-panel')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('menu-preset-card-blinkit_yellow')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('menu-preset-card-zepto_violet')),
+          findsOneWidget,
+        );
+      }
 
       ctrl.resetAll();
       await tester.pump();

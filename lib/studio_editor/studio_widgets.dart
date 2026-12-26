@@ -26,6 +26,7 @@ import 'studio_format_exporter.dart';
 import 'studio_glass_chrome.dart';
 import 'studio_image_fx.dart';
 import 'studio_live_fx_renderer.dart';
+import 'studio_menu_presets.dart';
 import 'studio_models.dart';
 import 'studio_svg_lottie_hub.dart'
     show kStudioLottiePresets, kStudioSvgPresets;
@@ -3422,6 +3423,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                 _MotionStudioDrawerPanel(ctrl: ctrl),
                 title: 'Motion Graphics, Vector & Video',
               ),
+            if (ctrl.menuPanelOpen)
+              floatingPanel(
+                _MenuRailStudioDrawerPanel(ctrl: ctrl),
+                title: 'Menus & Vertical Rail Studio',
+              ),
             if (ctrl.quickThemeTrayOpen)
               floatingPanel(
                 _QuickThemeTray(ctrl: ctrl),
@@ -3721,6 +3727,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                           label: 'Motion',
                           active: ctrl.motionPanelOpen,
                           onTap: ctrl.toggleMotionPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-menus-btn'),
+                          label: 'Menus',
+                          active: ctrl.menuPanelOpen,
+                          onTap: ctrl.toggleMenuPanel,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -23254,6 +23267,309 @@ class _MotionStudioDrawerPanelState extends State<_MotionStudioDrawerPanel> {
                   ],
                 ),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Interactive Menu & Vertical Rail Studio drawer: curated Pinterest / CodePen
+/// / Blinkit / Zepto / Snapdeal / macOS Dock menu styles with live keyword search,
+/// custom prompt generation, Tap-or-Drag onto Vertical Rail, and geometry sliders.
+class _MenuRailStudioDrawerPanel extends StatefulWidget {
+  const _MenuRailStudioDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_MenuRailStudioDrawerPanel> createState() =>
+      _MenuRailStudioDrawerPanelState();
+}
+
+class _MenuRailStudioDrawerPanelState
+    extends State<_MenuRailStudioDrawerPanel> {
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final query = _searchCtrl.text.trim();
+    final filtered = filterMenuPresets(query);
+    final customSynthesized = query.isNotEmpty
+        ? synthesizeCustomMenuPreset(query)
+        : null;
+    final railOv = ctrl.overrideFor('Rail');
+    final railWidth = (62.0 + ctrl.railWidthDelta).clamp(44.0, 92.0);
+    final railRadius = railOv.borderRadius ?? 16.0;
+    final railBorder = railOv.borderWidth ?? 1.2;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 332),
+      child: SizedBox(
+        width: 312,
+        child: SingleChildScrollView(
+          child: Column(
+            key: const ValueKey('menu-rail-studio-panel'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 30,
+                      child: TextField(
+                        key: const ValueKey('menu-studio-search-field'),
+                        controller: _searchCtrl,
+                        onChanged: (_) => setState(() {}),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 14,
+                            color: Colors.white54,
+                          ),
+                          hintText:
+                              'Type Blinkit, Zepto, Snapdeal, Neon, Glass...',
+                          hintStyle: const TextStyle(
+                            color: Colors.white38,
+                            fontSize: 10,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white10,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(color: Colors.white24),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  _ActionChip(
+                    key: const ValueKey('menu-studio-reset-btn'),
+                    label: 'Reset',
+                    color: const Color(0xFFF59E0B),
+                    onTap: ctrl.resetMenuPreset,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              if (customSynthesized != null) ...[
+                _ActionChip(
+                  key: const ValueKey('menu-studio-apply-custom-btn'),
+                  label: '✨ Apply "${customSynthesized.name}"',
+                  color: const Color(0xFF10B981),
+                  onTap: () => ctrl.applyMenuPreset(customSynthesized),
+                ),
+                const SizedBox(height: 5),
+              ],
+              const Text(
+                'Tap OR Drag any card onto Vertical Rail (CodePen / Pinterest / Quick-Commerce):',
+                style: TextStyle(color: Colors.white60, fontSize: 9.2),
+              ),
+              const SizedBox(height: 5),
+              SizedBox(
+                height: 82,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 6),
+                  itemBuilder: (_, idx) {
+                    final preset = filtered[idx];
+                    final selected = ctrl.activeMenuPresetId == preset.id;
+                    final card = GestureDetector(
+                      key: ValueKey('menu-preset-card-${preset.id}'),
+                      onTap: () => ctrl.applyMenuPreset(preset),
+                      child: Container(
+                        width: 104,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Color(preset.railTop),
+                              Color(preset.railBottom),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected
+                                ? const Color(0xFF22C55E)
+                                : Color(preset.railBorder),
+                            width: selected ? 2.2 : 1.1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 24,
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Color(preset.pillTop),
+                                        Color(preset.pillBottom),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      (preset.pillRadius * 0.45).clamp(3, 8),
+                                    ),
+                                    border: Border.all(
+                                      color: Color(preset.pillBorder),
+                                      width: 0.9,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.grid_view_rounded,
+                                    size: 10,
+                                    color: Color(preset.activeIconText),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black54,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    preset.sourceTag,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 7.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            Text(
+                              preset.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Color(preset.inactiveIconText),
+                                fontSize: 9.0,
+                                fontWeight: FontWeight.w800,
+                                height: 1.08,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                    return Draggable<StudioMenuPreset>(
+                      data: preset,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: Opacity(opacity: 0.88, child: card),
+                      ),
+                      child: card,
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'Indicator ',
+                      style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                    ),
+                    for (final entry in const [
+                      ('capsule', 'Capsule'),
+                      ('leftBar', 'SideBar'),
+                      ('glowRim', 'GlowRim'),
+                      ('floatingDot', 'Dot'),
+                      ('notch', 'Notch'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          key: ValueKey('menu-indicator-${entry.$1}'),
+                          label: entry.$2,
+                          active: ctrl.menuIndicatorStyle == entry.$1,
+                          onTap: () => ctrl.setMenuIndicatorStyle(entry.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              _SliderRow(
+                label: 'Rail W',
+                valueText: '${railWidth.round()}dp',
+                value: railWidth,
+                min: 44.0,
+                max: 90.0,
+                onChanged: (v) =>
+                    ctrl.setStudioGeometry(railWidthDelta: v - 62.0),
+              ),
+              _SliderRow(
+                label: 'Rail Rad',
+                valueText: '${railRadius.round()}dp',
+                value: railRadius.clamp(4.0, 30.0),
+                min: 4.0,
+                max: 30.0,
+                onChanged: (v) => ctrl.updateElement(
+                  'Rail',
+                  railOv.copyWith(borderRadius: v),
+                ),
+              ),
+              _SliderRow(
+                label: 'Pill Rad',
+                valueText: '${ctrl.menuPillRadius.round()}dp',
+                value: ctrl.menuPillRadius.clamp(4.0, 26.0),
+                min: 4.0,
+                max: 26.0,
+                onChanged: ctrl.setMenuPillRadius,
+              ),
+              _SliderRow(
+                label: 'Border',
+                valueText: '${railBorder.toStringAsFixed(1)}dp',
+                value: railBorder.clamp(0.0, 4.0),
+                min: 0.0,
+                max: 4.0,
+                onChanged: (v) =>
+                    ctrl.updateElement('Rail', railOv.copyWith(borderWidth: v)),
+              ),
+              _SliderRow(
+                label: 'Glass Blur',
+                valueText: '${railOv.frostBlur.round()}dp',
+                value: railOv.frostBlur.clamp(0.0, 24.0),
+                min: 0.0,
+                max: 24.0,
+                onChanged: (v) => ctrl.updateElement(
+                  'Rail',
+                  railOv.copyWith(frostBlur: v, blur: v),
+                ),
+              ),
             ],
           ),
         ),
