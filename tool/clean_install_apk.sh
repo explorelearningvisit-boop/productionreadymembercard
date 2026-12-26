@@ -165,8 +165,8 @@ if run_priv_pm "id" >/dev/null 2>&1; then
   else
     run_priv_pm "rm -f '$DEVICE_APK'" || true
     echo "[install] Android rejected installation; the previous app was preserved unless the signing key changed." >&2
+    termux-open "$LATEST_APK" || true
     echo "$INSTALL_OUT" | grep -q 'INSTALL_FAILED_USER_RESTRICTED' && exit 2
-    termux-open "$LATEST_APK"
     exit 1
   fi
 else
