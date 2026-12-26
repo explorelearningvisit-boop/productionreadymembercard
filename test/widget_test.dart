@@ -1364,7 +1364,7 @@ void main() {
       expect(exported, contains('zepto_violet'));
       ctrl.resetMenuPreset();
       expect(ctrl.activeMenuPresetId, isNull);
-      ctrl.importJson(exported);
+      expect(ctrl.importSpecJson(exported), isTrue);
       expect(ctrl.activeMenuPresetId, 'zepto_violet');
       expect(ctrl.menuIndicatorStyle, 'leftBar');
 
