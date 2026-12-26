@@ -51,6 +51,7 @@ REMOVE_STUDIO_DART_FILES = [
     "lib/studio_editor/studio_motion_mesh_panel.dart",
     "lib/studio_editor/studio_onnx_ai_engine.dart",
     "lib/studio_editor/studio_open_directory.dart",
+    "lib/studio_editor/studio_pro_ide_workspace.dart",
     "lib/studio_editor/studio_svg_lottie_hub.dart",
     "lib/studio_editor/studio_vector_path_studio.dart",
     "lib/studio_editor/studio_video_timeline_panel.dart",

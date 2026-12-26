@@ -45,3 +45,9 @@
 - **Pro Ecosystem Next (`b262`–`b265`)**:
   1. `ReferenceUiDecoder` (`lib/studio_editor/reference_ui_decoder.dart`): `360dp / 420dp` Adaptive DP Normalizer, RGBA palette/lum extractor, Pinterest themes, Canva Magic Resize presets (`b262`).
   2. True Figma Boolean `Path.combine`, Variables & Modes collection engine, Framer Breakpoint cascade + CMS JSON collection binder, Spline Physics/Event node graph & Cloner effectors, Adobe XD Linked Repeat Grid + Auto-Animate transitions (`b263+`).
+
+- **Full-Screen 6-Workbench Pro IDE (`b264`, `lib/studio_editor/studio_pro_ide_workspace.dart`)**:
+  - Added full-screen translucent `Dialog` IDE launched from Drag Bar `IDE` pill (`toolbar-full-ide-btn`) & `_ProToolsDrawerPanel` `Full IDE` header button (`pro-tools-expand-ide-btn`).
+  - Integrated real GLSL fragment shader (`shaders/spline_3d_matcap.frag`) raymarched 3D Sphere/Torus/Cube viewport (Clay/Chrome/Obsidian/Emerald/Holo MatCap, Fresnel, Volumetric Fog) with automatic headless CustomPainter fallback.
+  - Integrated `google_fonts: ^8.0.2` dynamic `gf:<Family>` runtime resolver in `LayoutDebugController.resolveElementTextStyle` (guarded cleanly in `flutter test` via `GoogleFonts.config.allowRuntimeFetching = false` + `GoogleFonts.asMap()` check).
+  - Embedded interactive `SpringSimulation` snapback card + `StudioSpringCurveGraph`, live editable CMS records (`addCustomCmsItem`), Skia `Path.combine` boolean previewer, Adobe XD flow/repeat-grid inspector, live `fl_chart`, AI stitch architect & GitHub OSS directory.
