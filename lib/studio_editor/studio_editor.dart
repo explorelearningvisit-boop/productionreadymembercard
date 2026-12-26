@@ -21,5 +21,6 @@ export 'studio_image_fx.dart';
 export 'studio_models.dart';
 export 'studio_motion_mesh_panel.dart';
 export 'studio_open_directory.dart';
+export 'studio_pro_ide_workspace.dart';
 export 'studio_svg_lottie_hub.dart';
 export 'studio_widgets.dart';

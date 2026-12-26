@@ -1824,4 +1824,175 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b264 StudioProIdeWorkspace 6 workbenches, GoogleFonts gf:* & Spline 3D GLSL fallback',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (ctrl.enabled) ctrl.toggleEnabled();
+
+      // 1) Dynamic GoogleFonts gf:* prefix + Canva FX resolution in test env
+      ctrl.updateElement(
+        'CheckIn:Title',
+        ctrl
+            .overrideFor('CheckIn:Title')
+            .copyWith(fontFamily: 'gf:Orbitron', textFxStyle: 6),
+      );
+      final resolved = ctrl.resolveElementTextStyle(
+        'CheckIn:Title',
+        const TextStyle(fontSize: 16),
+      );
+      expect(resolved.fontFamily, 'Orbitron');
+      expect(resolved.shadows, isNotNull);
+
+      // 2) Custom CMS record creation & binding
+      ctrl.addCustomCmsItem(
+        title: 'PRO VIP',
+        metric: '999',
+        subtitle: 'Elite Access',
+      );
+      expect(ctrl.allCmsItems.any((e) => e.title == 'PRO VIP'), isTrue);
+      ctrl.selectElement('CheckIn:Title');
+      ctrl.bindCmsItemToSelection(ctrl.allCmsItems.last);
+      expect(ctrl.overrideFor('CheckIn:Title').textOverride, 'PRO VIP');
+
+      // 3) Studio Edition full 6-workbench Pro IDE verification at 360dp & 390dp
+      if (!kIsUserEdition) {
+        setPhoneViewport(tester, const Size(360, 780));
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pumpAndSettle();
+
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+
+        final ideBtn = find.byKey(const ValueKey('toolbar-full-ide-btn'));
+        await tester.ensureVisible(ideBtn);
+        await tester.tap(ideBtn);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('studio-pro-ide-dialog')),
+          findsOneWidget,
+        );
+
+        // Workbench 0: Figma IDE Boolean Path Op & Spawn
+        final boolOp = find.byKey(const ValueKey('ide-bool-op-2'));
+        await tester.ensureVisible(boolOp);
+        await tester.tap(boolOp);
+        await tester.pumpAndSettle();
+        final spawnBtn = find.byKey(const ValueKey('ide-bool-spawn-btn'));
+        await tester.ensureVisible(spawnBtn);
+        await tester.tap(spawnBtn);
+        await tester.pumpAndSettle();
+        expect(ctrl.shapes.any((s) => s.boolOpIndex == 2), isTrue);
+
+        // Workbench 1: Framer Motion Spring Simulation
+        final tab1 = find.byKey(const ValueKey('ide-workbench-tab-1'));
+        await tester.ensureVisible(tab1);
+        await tester.tap(tab1);
+        await tester.pumpAndSettle();
+        final springBtn = find.byKey(const ValueKey('ide-spring-test-btn'));
+        await tester.ensureVisible(springBtn);
+        await tester.tap(springBtn);
+        await tester.pumpAndSettle();
+
+        // Workbench 2: Spline 3D GPU Viewport & Shader MatCap selector
+        final tab2 = find.byKey(const ValueKey('ide-workbench-tab-2'));
+        await tester.ensureVisible(tab2);
+        await tester.tap(tab2);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('ide-spline-3d-viewport')),
+          findsOneWidget,
+        );
+        final shapeChip = find.byKey(const ValueKey('ide-spline-shape-0'));
+        await tester.ensureVisible(shapeChip);
+        await tester.tap(shapeChip);
+        final matcapChip = find.byKey(const ValueKey('ide-spline-matcap-4'));
+        await tester.ensureVisible(matcapChip);
+        await tester.tap(matcapChip);
+        await tester.pumpAndSettle();
+
+        // Workbench 3: Adobe XD Flow & Repeat Grid
+        final tab3 = find.byKey(const ValueKey('ide-workbench-tab-3'));
+        await tester.ensureVisible(tab3);
+        await tester.tap(tab3);
+        await tester.pumpAndSettle();
+        final repeatBtn = find.byKey(const ValueKey('ide-xd-repeat-grid-btn'));
+        await tester.ensureVisible(repeatBtn);
+        await tester.tap(repeatBtn);
+        await tester.pumpAndSettle();
+
+        // Workbench 4: Canva Fonts + Pinterest + fl_chart
+        final tab4 = find.byKey(const ValueKey('ide-workbench-tab-4'));
+        await tester.ensureVisible(tab4);
+        await tester.tap(tab4);
+        await tester.pumpAndSettle();
+        final orbitronChip = find.byKey(
+          const ValueKey('ide-font-chip-gf:Orbitron'),
+        );
+        await tester.ensureVisible(orbitronChip);
+        await tester.tap(orbitronChip);
+        await tester.pumpAndSettle();
+        expect(
+          ctrl
+              .overrideFor(ctrl.textTargetFor(ctrl.selectedId ?? 'CheckIn'))
+              .fontFamily,
+          'gf:Orbitron',
+        );
+
+        // Workbench 5: AI Architect & OSS GitHub Directory
+        final tab5 = find.byKey(const ValueKey('ide-workbench-tab-5'));
+        await tester.ensureVisible(tab5);
+        await tester.tap(tab5);
+        await tester.pumpAndSettle();
+        final aiGenBtn = find.byKey(const ValueKey('ide-ai-generate-btn'));
+        await tester.ensureVisible(aiGenBtn);
+        await tester.tap(aiGenBtn);
+        await tester.pumpAndSettle();
+
+        // Close IDE cleanly
+        await tester.tap(find.byKey(const ValueKey('ide-close-btn')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('studio-pro-ide-dialog')),
+          findsNothing,
+        );
+
+        // Launch via Pro Drawer expand button at 390dp
+        setPhoneViewport(tester, const Size(390, 844));
+        await tester.pumpAndSettle();
+        if (!ctrl.proToolsPanelOpen) {
+          ctrl.toggleProToolsPanel();
+          await tester.pumpAndSettle();
+        }
+        final expandBtn = find.byKey(
+          const ValueKey('pro-tools-expand-ide-btn'),
+        );
+        await tester.ensureVisible(expandBtn);
+        await tester.tap(expandBtn);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('studio-pro-ide-dialog')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('ide-close-btn')));
+        await tester.pumpAndSettle();
+      }
+
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      if (ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

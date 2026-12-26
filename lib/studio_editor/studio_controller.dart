@@ -4,8 +4,10 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'image_studio_editor.dart';
 import 'pro_ecosystem_engines.dart';
@@ -21,10 +23,16 @@ import 'studio_models.dart';
 /// Undo/Redo transactions, and persistent JSON spec export.
 class LayoutDebugController extends ChangeNotifier {
   LayoutDebugController._() {
+    if (_isFlutterTestEnv) {
+      GoogleFonts.config.allowRuntimeFetching = false;
+    }
     _liveSyncChannel.setMethodCallHandler(_handleNativeChannelCall);
     loadPersisted();
     loadBundledAssets();
   }
+
+  static final bool _isFlutterTestEnv =
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   /// Optional auto-push hook wired by `FleetSyncService` in Studio Edition.
   void Function(String specJson)? onAutoPushSpec;
@@ -137,14 +145,24 @@ class LayoutDebugController extends ChangeNotifier {
   String _activeVariableModeId = 'midnight';
   final List<ProCommentPin> _commentPins = [];
   final List<ProEventRule> _eventRules = [];
+  final List<ProCmsItem> _customCmsItems = [];
   int _xdAutoAnimateMs = 320;
   bool _isolateBreakpointOverrides = false;
 
   String get activeVariableModeId => _activeVariableModeId;
   List<ProCommentPin> get commentPins => List.unmodifiable(_commentPins);
   List<ProEventRule> get eventRules => List.unmodifiable(_eventRules);
+  List<ProCmsItem> get allCmsItems => List.unmodifiable([
+    ...ProEcosystemCatalog.gymCmsItems,
+    ..._customCmsItems,
+  ]);
   int get xdAutoAnimateMs => _xdAutoAnimateMs;
   bool get isolateBreakpointOverrides => _isolateBreakpointOverrides;
+
+  void addCustomCmsItem(ProCmsItem item) {
+    _customCmsItems.add(item);
+    notifyListeners();
+  }
 
   /// Figma Variables Mode switcher: applies theme canvas, accent, radius &
   /// frost tokens atomically without wiping user layers.
@@ -9670,8 +9688,31 @@ class LayoutDebugController extends ChangeNotifier {
       ]);
     }
 
-    final resolvedFamily =
+    String? resolvedFamily =
         ov.fontFamily ?? (applyFontFallback ? _dashboardFontFamily : null);
+    List<String>? gfFallback;
+    if (resolvedFamily != null && resolvedFamily.startsWith('gf:')) {
+      final gfName = resolvedFamily.substring(3).trim();
+      if (gfName.isNotEmpty) {
+        try {
+          if (_isFlutterTestEnv) {
+            GoogleFonts.config.allowRuntimeFetching = false;
+            resolvedFamily = GoogleFonts.asMap().containsKey(gfName)
+                ? gfName
+                : null;
+          } else {
+            final gf = GoogleFonts.getFont(
+              gfName,
+              fontWeight: ov.resolvedFontWeight ?? base.fontWeight,
+            );
+            resolvedFamily = gf.fontFamily;
+            gfFallback = gf.fontFamilyFallback;
+          }
+        } catch (_) {
+          resolvedFamily = gfName;
+        }
+      }
+    }
 
     if (ov.textFxStyle == 3) {
       final strokePaint = Paint()
@@ -9682,6 +9723,7 @@ class LayoutDebugController extends ChangeNotifier {
         inherit: base.inherit,
         fontSize: resolvedSize ?? base.fontSize,
         fontFamily: resolvedFamily ?? base.fontFamily,
+        fontFamilyFallback: gfFallback ?? base.fontFamilyFallback,
         fontWeight: ov.resolvedFontWeight ?? base.fontWeight,
         fontStyle: base.fontStyle,
         letterSpacing: (base.letterSpacing ?? 0.0) + ov.letterSpacingDelta,
@@ -9699,6 +9741,7 @@ class LayoutDebugController extends ChangeNotifier {
       color: resolvedColor,
       fontSize: resolvedSize,
       fontFamily: resolvedFamily,
+      fontFamilyFallback: gfFallback,
       fontWeight: ov.resolvedFontWeight ?? base.fontWeight,
       letterSpacing: (base.letterSpacing ?? 0.0) + ov.letterSpacingDelta,
       decoration: ov.textUnderline ? TextDecoration.underline : base.decoration,

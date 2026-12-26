@@ -31,6 +31,7 @@ import 'studio_image_fx.dart';
 import 'studio_live_fx_renderer.dart';
 import 'studio_menu_presets.dart';
 import 'studio_models.dart';
+import 'studio_pro_ide_workspace.dart';
 import 'studio_svg_lottie_hub.dart'
     show kStudioLottiePresets, kStudioSvgPresets;
 
@@ -3855,6 +3856,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                             onTap: ctrl.toggleCodePanel,
                           ),
                         ],
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-full-ide-btn'),
+                          label: 'IDE',
+                          active: false,
+                          onTap: () =>
+                              StudioProIdeWorkspace.show(context, ctrl),
+                        ),
                         const SizedBox(width: 3),
                         _MiniPill(
                           key: const ValueKey('toolbar-ecosystem-hub-btn'),
@@ -19254,6 +19263,21 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
+                    ),
+                    _HeaderBtn(
+                      key: const ValueKey('pro-tools-expand-ide-btn'),
+                      label: 'Full IDE',
+                      color: const Color(0xFF38BDF8),
+                      onTap: () {
+                        final ideIdx = _suiteTab == 4
+                            ? 5
+                            : (_suiteTab == 5 ? 4 : _suiteTab.clamp(0, 5));
+                        StudioProIdeWorkspace.show(
+                          context,
+                          ctrl,
+                          initialWorkbench: ideIdx,
+                        );
+                      },
                     ),
                     _HeaderBtn(
                       label: 'Unlock All',
