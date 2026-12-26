@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.badgym.bad_gym_member_intelligence" />
+        <package android:name="com.badgym.bad_gym_member_intelligence.user" />
+    </queries>
     <!-- Owner b66: studio Assets can import images from a pasted URL. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Owner b167: inline Gallery Vault browser + save transparent PNGs to Gallery/Vault. -->

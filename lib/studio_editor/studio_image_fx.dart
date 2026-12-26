@@ -85,15 +85,53 @@ Widget buildStudioRawImage({
     width: width,
     height: height,
     filterQuality: FilterQuality.high,
-    errorBuilder: (_, __, ___) => shrinkOnError
-        ? const SizedBox.shrink()
-        : const Center(
-            child: Icon(
-              Icons.broken_image_outlined,
-              size: 18,
-              color: Color(0x99F87171),
-            ),
-          ),
+    errorBuilder: (_, __, ___) {
+      // Fallback transparently to the shared phone Asset Vault so slim APKs
+      // keep resolving phone-only / shared_vault images identically across
+      // Studio & User Edition without bloating APK downloads.
+      final slash = source.lastIndexOf('/');
+      final baseName = slash >= 0 ? source.substring(slash + 1) : source;
+      for (final vaultDir in const [
+        '/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault',
+        '/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/assets',
+        '/sdcard/Download/BADGYM_ASSETS_INBOX/from_chat',
+        '/sdcard/Pictures/BADGYM_Studio',
+      ]) {
+        final candidate = File('$vaultDir/$baseName');
+        if (candidate.existsSync()) {
+          return Image.file(
+            candidate,
+            fit: fit,
+            alignment: alignment,
+            width: width,
+            height: height,
+            filterQuality: FilterQuality.high,
+          );
+        }
+      }
+      if (!shrinkOnError &&
+          fallbackAsset != null &&
+          fallbackAsset.isNotEmpty &&
+          fallbackAsset != source) {
+        return Image.asset(
+          fallbackAsset,
+          fit: fit,
+          alignment: alignment,
+          width: width,
+          height: height,
+          filterQuality: FilterQuality.high,
+        );
+      }
+      return shrinkOnError
+          ? const SizedBox.shrink()
+          : const Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                size: 18,
+                color: Color(0x99F87171),
+              ),
+            );
+    },
   );
 }
 

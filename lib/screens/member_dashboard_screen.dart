@@ -103,6 +103,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     _appLifecycleState = state;
     if (state == AppLifecycleState.resumed) {
       unawaited(AiAlertService.instance.refresh());
+      unawaited(LayoutDebugController.instance.checkLiveSyncFromStudio());
     }
     _syncModuleCycle();
     _restartActivityRotation();
