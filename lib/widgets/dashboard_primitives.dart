@@ -389,24 +389,26 @@ class DashboardMetricTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 2.5),
                 ],
-                Text(
-                  dbg.effectiveText(lblId, displayLabel ?? label),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: resolvedLblClr,
-                    fontFamily:
-                        lblOv.fontFamily ??
-                        activeTheme.fontFamily ??
-                        'PlusJakartaSans',
-                    fontSize: ((compact ? 8.8 : 9.6) + lblOv.fontSizeDelta)
-                        .clamp(6.0, 72.0),
-                    height: 1,
-                    letterSpacing: (0.05 + lblOv.letterSpacingDelta).clamp(
-                      -1.5,
-                      8.0,
+                dbg.wrapElementTextBg(
+                  lblId,
+                  Text(
+                    dbg.effectiveText(lblId, displayLabel ?? label),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: dbg.resolveElementTextStyle(
+                      lblId,
+                      TextStyle(
+                        color: resolvedLblClr,
+                        fontFamily:
+                            lblOv.fontFamily ??
+                            activeTheme.fontFamily ??
+                            'PlusJakartaSans',
+                        fontSize: compact ? 8.8 : 9.6,
+                        height: 1,
+                        letterSpacing: 0.05,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w800,
                   ),
                 ),
               ],
@@ -455,23 +457,25 @@ class DashboardMetricTile extends StatelessWidget {
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              trendContext == null
-                  ? dbg.effectiveText(trendId, trend!)
-                  : '${dbg.effectiveText(trendId, trend!)} · $trendContext',
-              maxLines: 1,
-              style: TextStyle(
-                color: trendOv.textColorValue != null
-                    ? Color(trendOv.textColorValue!)
-                    : (isNeonRibbon || activeTheme.isDarkKpiCard)
-                    ? Colors.white
-                    : trendColor ?? MemberTheme.green,
-                fontFamily: trendOv.fontFamily,
-                fontSize:
-                    (compact ? 9.2 : (isInline ? 10.4 : 9.8)) +
-                    trendOv.fontSizeDelta,
-                height: 1,
-                fontWeight: trendOv.resolvedFontWeight ?? FontWeight.w700,
+            child: dbg.wrapElementTextBg(
+              trendId,
+              Text(
+                trendContext == null
+                    ? dbg.effectiveText(trendId, trend!)
+                    : '${dbg.effectiveText(trendId, trend!)} · $trendContext',
+                maxLines: 1,
+                style: dbg.resolveElementTextStyle(
+                  trendId,
+                  TextStyle(
+                    color: (isNeonRibbon || activeTheme.isDarkKpiCard)
+                        ? Colors.white
+                        : trendColor ?? MemberTheme.green,
+                    fontFamily: trendOv.fontFamily ?? activeTheme.fontFamily,
+                    fontSize: compact ? 9.2 : (isInline ? 10.4 : 9.8),
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ),
@@ -540,20 +544,23 @@ class DashboardMetricTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(
-            dbg.effectiveText(valId, value),
-            maxLines: 1,
-            style: TextStyle(
-              color: resolvedColor,
-              fontFamily: unifiedFont,
-              fontSize: (baseValFont + valOv.fontSizeDelta).clamp(8.0, 72.0),
-              height: 1,
-              fontWeight: valOv.resolvedFontWeight ?? FontWeight.w800,
-              letterSpacing: (-0.35 + valOv.letterSpacingDelta).clamp(
-                -2.0,
-                8.0,
+          dbg.wrapElementTextBg(
+            valId,
+            Text(
+              dbg.effectiveText(valId, value),
+              maxLines: 1,
+              style: dbg.resolveElementTextStyle(
+                valId,
+                TextStyle(
+                  color: resolvedColor,
+                  fontFamily: unifiedFont,
+                  fontSize: baseValFont,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.35,
+                  shadows: resolvedTxtShadows,
+                ),
               ),
-              shadows: resolvedTxtShadows,
             ),
           ),
           if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[

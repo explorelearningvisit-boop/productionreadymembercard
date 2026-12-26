@@ -12015,6 +12015,15 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       },
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _ActionChip(
+                    key: const ValueKey('convert-stripes-shapes-btn'),
+                    label: 'Stripes→Shapes',
+                    color: const Color(0xFF10B981),
+                    onTap: () => ctrl.convertThemeStripesToEditableShapes(),
+                  ),
+                ),
                 _ActionChip(
                   label: 'Draw Curve',
                   color: const Color(0xFFEC4899),
@@ -18625,10 +18634,24 @@ class _ThemeEditorPanel extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               _TabChip(
+                key: const ValueKey('theme-editor-glass-toggle'),
                 label: 'Glass',
-                active: ctrl.uiPurelyGlass,
-                onTap: () =>
-                    ctrl.setUiUxFeature('purelyGlass', !ctrl.uiPurelyGlass),
+                active:
+                    t.surfaceStyle == StudioSurfaceStyle.glass ||
+                    ctrl.uiPurelyGlass,
+                onTap: () {
+                  final nextGlass =
+                      !(t.surfaceStyle == StudioSurfaceStyle.glass &&
+                          ctrl.uiPurelyGlass);
+                  ctrl.editActiveTheme(
+                    (cur) => cur.copyWith(
+                      surfaceStyle: nextGlass
+                          ? StudioSurfaceStyle.glass
+                          : StudioSurfaceStyle.solid,
+                    ),
+                  );
+                  ctrl.setUiUxFeature('purelyGlass', nextGlass);
+                },
               ),
               const SizedBox(width: 4),
               _TabChip(
@@ -18792,6 +18815,59 @@ class _ThemeEditorPanel extends StatelessWidget {
           max: 1.0,
           onChanged: (v) => ctrl.editActiveTheme(
             (cur) => cur.copyWith(glossSheenIntensity: v),
+          ),
+        ),
+        _SliderRow(
+          label: 'Glass Frost',
+          valueText: '${(ctrl.panelOpacity * 100).round()}%',
+          value: ctrl.panelOpacity.clamp(0.10, 0.92),
+          min: 0.10,
+          max: 0.92,
+          onChanged: (v) {
+            if (t.surfaceStyle != StudioSurfaceStyle.glass) {
+              ctrl.editActiveTheme(
+                (cur) => cur.copyWith(surfaceStyle: StudioSurfaceStyle.glass),
+              );
+            }
+            ctrl.setPanelOpacity(v);
+          },
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              const Text(
+                'Frost ',
+                style: TextStyle(color: Colors.white70, fontSize: 9.5),
+              ),
+              for (final preset in const [
+                (0.14, '14% Clear'),
+                (0.34, '34% Frost'),
+                (0.68, '68% Dense'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    label: preset.$2,
+                    active: (ctrl.panelOpacity - preset.$1).abs() < 0.04,
+                    onTap: () {
+                      ctrl.editActiveTheme(
+                        (cur) => cur.copyWith(
+                          surfaceStyle: StudioSurfaceStyle.glass,
+                        ),
+                      );
+                      ctrl.setUiUxFeature('purelyGlass', true);
+                      ctrl.setPanelOpacity(preset.$1);
+                    },
+                  ),
+                ),
+              _ActionChip(
+                key: const ValueKey('theme-stripes-to-shapes-btn'),
+                label: 'Stripes→Shapes',
+                color: const Color(0xFF10B981),
+                onTap: () => ctrl.convertThemeStripesToEditableShapes(),
+              ),
+            ],
           ),
         ),
       ],

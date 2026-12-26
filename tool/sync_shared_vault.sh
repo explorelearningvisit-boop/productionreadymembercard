@@ -71,10 +71,14 @@ for p in candidates:
     try:
         with open(p, "r", encoding="utf-8") as f:
             d = json.load(f)
-        if isinstance(d, dict) and d.get("elements") and len(d["elements"]) > 0:
-            chosen = p
-            chosen_data = d
-            break
+        if isinstance(d, dict) and (d.get("elements") or d.get("shapes") or d.get("customThemes")):
+            if d.get("elements"):
+                chosen = p
+                chosen_data = d
+                break
+            elif chosen_data is None:
+                chosen = p
+                chosen_data = d
     except Exception:
         continue
 
