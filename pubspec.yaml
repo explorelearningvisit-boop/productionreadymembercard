@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.5+255
+version: 1.0.5+256
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
@@ -264,3 +264,38 @@ flutter:
     - family: DMSans
       fonts:
         - asset: assets/fonts/DMSans-Variable.ttf
+    # Owner b256: Internet-fetched Google Fonts (Disney/Fairytale/Poster/Script OFL)
+    - family: MouseMemoirs
+      fonts:
+        - asset: assets/fonts/MouseMemoirs-Regular.ttf
+    - family: BerkshireSwash
+      fonts:
+        - asset: assets/fonts/BerkshireSwash-Regular.ttf
+    - family: Pacifico
+      fonts:
+        - asset: assets/fonts/Pacifico-Regular.ttf
+    - family: Lobster
+      fonts:
+        - asset: assets/fonts/Lobster-Regular.ttf
+    - family: Bangers
+      fonts:
+        - asset: assets/fonts/Bangers-Regular.ttf
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka-Variable.ttf
+    - family: Righteous
+      fonts:
+        - asset: assets/fonts/Righteous-Regular.ttf
+    - family: PermanentMarker
+      fonts:
+        - asset: assets/fonts/PermanentMarker-Regular.ttf
+    - family: CinzelDecorative
+      fonts:
+        - asset: assets/fonts/CinzelDecorative-Bold.ttf
+          weight: 700
+    - family: Satisfy
+      fonts:
+        - asset: assets/fonts/Satisfy-Regular.ttf
+    - family: Creepster
+      fonts:
+        - asset: assets/fonts/Creepster-Regular.ttf

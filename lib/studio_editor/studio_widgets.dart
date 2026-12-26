@@ -27,6 +27,8 @@ import 'studio_glass_chrome.dart';
 import 'studio_image_fx.dart';
 import 'studio_live_fx_renderer.dart';
 import 'studio_models.dart';
+import 'studio_svg_lottie_hub.dart'
+    show kStudioLottiePresets, kStudioSvgPresets;
 
 /// Optional pinch-to-zoom & pan canvas wrapper + Wireframe Audit + Laptop/TV keyboard & D-Pad shortcuts.
 class StudioZoomCanvas extends StatelessWidget {
@@ -66,6 +68,9 @@ class StudioZoomCanvas extends StatelessWidget {
         Widget out = child;
         if (ctrl.wireframeMode) {
           out = ColorFiltered(colorFilter: _grayscaleFilter, child: out);
+        }
+        if ((ctrl.canvasZoomScale - 1.0).abs() > 0.01) {
+          out = Transform.scale(scale: ctrl.canvasZoomScale, child: out);
         }
         if (ctrl.canvasZoomEnabled) {
           out = InteractiveViewer(
@@ -692,14 +697,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: out,
       );
     }
-    const kpiProtectedRoots = <String>{
-      'Attend',
-      'Workout',
-      'PayKPI',
-      'Body',
-      'KPIStats',
-    };
-    if (ov.blur > 0 && !kpiProtectedRoots.contains(widget.label)) {
+    if (ov.blur > 0) {
       out = ImageFiltered(
         imageFilter: ui.ImageFilter.blur(
           sigmaX: ov.blur,
@@ -3419,6 +3417,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                 _ShapesDrawerPanel(ctrl: ctrl),
                 title: 'Shapes & Vectors',
               ),
+            if (ctrl.motionPanelOpen)
+              floatingPanel(
+                _MotionStudioDrawerPanel(ctrl: ctrl),
+                title: 'Motion Graphics, Vector & Video',
+              ),
             if (ctrl.quickThemeTrayOpen)
               floatingPanel(
                 _QuickThemeTray(ctrl: ctrl),
@@ -3538,6 +3541,16 @@ class DebugInspectorOverlay extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+            if (ctrl.enabled &&
+                ctrl.quickTransformDockOpen &&
+                !ctrl.panelExpanded &&
+                !ctrl.toolBarHidden)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: ctrl.toolBarMinimized ? 46 : 74,
+                child: _QuickTransformFloatingDock(ctrl: ctrl),
               ),
             if (ctrl.enabled && ctrl.toolBarHidden)
               Positioned(
@@ -3681,6 +3694,48 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
+                          key: const ValueKey('toolbar-zoom-out-btn'),
+                          label: 'Z-',
+                          active: false,
+                          onTap: () => ctrl.adjustQuickZoom(-0.15),
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-zoom-in-btn'),
+                          label: 'Z+',
+                          active: false,
+                          onTap: () => ctrl.adjustQuickZoom(0.15),
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-rot-toggle-btn'),
+                          label: ctrl.quickTransformDockOpen
+                              ? 'Rot/Blur ✓'
+                              : 'Rot/Blur',
+                          active: ctrl.quickTransformDockOpen,
+                          onTap: ctrl.toggleQuickTransformDock,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-motion-btn'),
+                          label: 'Motion',
+                          active: ctrl.motionPanelOpen,
+                          onTap: ctrl.toggleMotionPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.canvasZoomEnabled ? 'Zoom:ON' : 'Zoom',
+                          active: ctrl.canvasZoomEnabled,
+                          onTap: ctrl.toggleCanvasZoom,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Layers',
+                          active: ctrl.layersPanelOpen,
+                          onTap: ctrl.toggleLayersPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
                           label: ctrl.showGrid ? 'Grid' : 'NoGrid',
                           active: ctrl.showGrid,
                           onTap: ctrl.toggleGrid,
@@ -3699,23 +3754,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
-                          label: ctrl.canvasZoomEnabled ? 'Zoom:ON' : 'Zoom',
-                          active: ctrl.canvasZoomEnabled,
-                          onTap: ctrl.toggleCanvasZoom,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
                           label: ctrl.previewWidth == 0
                               ? 'W:Auto'
                               : 'W:${ctrl.previewWidth.toInt()}',
                           active: ctrl.previewWidth > 0,
                           onTap: ctrl.cyclePreviewWidth,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Layers',
-                          active: ctrl.layersPanelOpen,
-                          onTap: ctrl.toggleLayersPanel,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -4701,7 +4744,22 @@ class _ShapeLayerItem extends StatelessWidget {
 
     final hasLottie = shape.lottieJson != null && shape.lottieJson!.isNotEmpty;
     final hasSvg = shape.svgMarkup != null && shape.svgMarkup!.isNotEmpty;
-    Widget body = hasLottie
+    final hasMotionGraphic =
+        shape.motionGraphicPreset != null &&
+        shape.motionGraphicPreset!.isNotEmpty;
+    final hasMotionVideo =
+        shape.motionVideoPreset != null && shape.motionVideoPreset!.isNotEmpty;
+    Widget body = hasMotionGraphic || hasMotionVideo
+        ? _StudioMotionLoopLayer(
+            width: shape.width,
+            height: shape.height,
+            preset: hasMotionVideo
+                ? shape.motionVideoPreset!
+                : shape.motionGraphicPreset!,
+            isVideoLoop: hasMotionVideo,
+            speed: shape.animSpeed,
+          )
+        : hasLottie
         ? SizedBox(
             width: shape.width,
             height: shape.height,
@@ -9126,7 +9184,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   String? _syncedId;
   String? _autoRoutedId;
   bool _showLayerTree = false;
+  bool _showQuickTransformStrip = false;
+  String? _expandedLayerKey;
   String _iconFilterCategory = 'All';
+  String _fontFilterCategory = 'All';
+  String _animFilterCategory = 'All';
 
   static int _tabForKind(String kind) => switch (kind) {
     'text' => 1,
@@ -10709,6 +10771,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           final active = isExtra
               ? (ctrl.resolveActiveImageSlot(item.id) == item.extraLayerId)
               : (item.id == selectedId);
+          final rowKey = isExtra ? item.extraLayerId! : item.id;
+          final isExpanded = _expandedLayerKey == rowKey;
+          final curOp = isExtra ? (extraObj?.opacity ?? 1.0) : layerOv.opacity;
+          final curBlur = isExtra ? (extraObj?.blur ?? 0.0) : layerOv.blur;
+          final curRot = isExtra
+              ? (extraObj?.rotationDeg ?? 0.0)
+              : layerOv.rotationDeg;
+          final curAnim = isExtra
+              ? (extraObj?.animType ?? DebugAnimType.none)
+              : layerOv.animType;
           return Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
             decoration: BoxDecoration(
@@ -10720,133 +10792,283 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 color: active ? const Color(0xFF7DD3FC) : Colors.white12,
               ),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: item.role == 'BG'
-                        ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
-                        : item.role == 'Plate'
-                        ? const Color(0xFF10B981).withValues(alpha: 0.35)
-                        : item.role == 'Art'
-                        ? const Color(0xFFA855F7).withValues(alpha: 0.35)
-                        : const Color(0xFFF59E0B).withValues(alpha: 0.30),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    item.role,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: InkWell(
-                    key: ValueKey(
-                      isExtra
-                          ? 'layer-select-${item.extraLayerId}'
-                          : 'layer-select-${item.id}',
-                    ),
-                    onTap: () {
-                      if (isExtra) {
-                        ctrl.selectElement(item.id);
-                        ctrl.selectLayerId(item.extraLayerId);
-                        setState(() => _tabIndex = 4);
-                      } else {
-                        ctrl.selectElement(item.id);
-                      }
-                    },
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          isExtra ? '${item.id} · Extra' : item.id,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isHidden ? Colors.white38 : Colors.white,
-                            fontSize: 9.8,
-                            fontWeight: FontWeight.w700,
-                            decoration: isHidden
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                        ),
-                        Text(
-                          item.detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 8.2,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (!isExtra && item.id != root)
-                  InkWell(
-                    key: ValueKey('layer-solo-${item.id}'),
-                    borderRadius: BorderRadius.circular(5),
-                    onTap: () => ctrl.soloComponentChild(root, item.id),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: item.role == 'BG'
+                            ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
+                            : item.role == 'Plate'
+                            ? const Color(0xFF10B981).withValues(alpha: 0.35)
+                            : item.role == 'Art'
+                            ? const Color(0xFFA855F7).withValues(alpha: 0.35)
+                            : const Color(0xFFF59E0B).withValues(alpha: 0.30),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
                       child: Text(
-                        '◎',
-                        style: TextStyle(
-                          color: Color(0xFF7DD3FC),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
+                        item.role,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
-                  ),
-                InkWell(
-                  key: ValueKey(
-                    isExtra
-                        ? 'layer-eye-${item.extraLayerId}'
-                        : 'layer-eye-${item.id}',
-                  ),
-                  borderRadius: BorderRadius.circular(5),
-                  onTap: () {
-                    if (isExtra && extraObj != null) {
-                      ctrl.updateImageLayer(
-                        item.id,
-                        extraObj.id,
-                        extraObj.copyWith(hidden: !extraObj.hidden),
-                      );
-                    } else {
-                      ctrl.updateElement(
-                        item.id,
-                        layerOv.copyWith(hidden: !layerOv.hidden),
-                      );
-                    }
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: InkWell(
+                        key: ValueKey(
+                          isExtra
+                              ? 'layer-select-${item.extraLayerId}'
+                              : 'layer-select-${item.id}',
+                        ),
+                        onTap: () {
+                          if (isExtra) {
+                            ctrl.selectElement(item.id);
+                            ctrl.selectLayerId(item.extraLayerId);
+                            setState(() => _tabIndex = 4);
+                          } else {
+                            ctrl.selectElement(item.id);
+                          }
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isExtra ? '${item.id} · Extra' : item.id,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: isHidden ? Colors.white38 : Colors.white,
+                                fontSize: 9.8,
+                                fontWeight: FontWeight.w700,
+                                decoration: isHidden
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            Text(
+                              '${item.detail} · Op ${(curOp * 100).round()}%${curAnim != DebugAnimType.none ? " · ${curAnim.name}" : ""}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontSize: 8.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Icon(
-                      isHidden
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
-                      color: isHidden
-                          ? Colors.white38
-                          : const Color(0xFF4ADE80),
-                      size: 14,
+                    InkWell(
+                      key: ValueKey('layer-fx-$rowKey'),
+                      borderRadius: BorderRadius.circular(5),
+                      onTap: () => setState(() {
+                        _expandedLayerKey = isExpanded ? null : rowKey;
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        child: Icon(
+                          Icons.tune_rounded,
+                          color: isExpanded
+                              ? const Color(0xFF38BDF8)
+                              : Colors.white60,
+                          size: 13,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (!isExtra && item.id != root)
+                      InkWell(
+                        key: ValueKey('layer-solo-${item.id}'),
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: () => ctrl.soloComponentChild(root, item.id),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            '◎',
+                            style: TextStyle(
+                              color: Color(0xFF7DD3FC),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    InkWell(
+                      key: ValueKey(
+                        isExtra
+                            ? 'layer-eye-${item.extraLayerId}'
+                            : 'layer-eye-${item.id}',
+                      ),
+                      borderRadius: BorderRadius.circular(5),
+                      onTap: () {
+                        if (isExtra && extraObj != null) {
+                          ctrl.updateImageLayer(
+                            item.id,
+                            extraObj.id,
+                            extraObj.copyWith(hidden: !extraObj.hidden),
+                          );
+                        } else {
+                          ctrl.updateElement(
+                            item.id,
+                            layerOv.copyWith(hidden: !layerOv.hidden),
+                          );
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        child: Icon(
+                          isHidden
+                              ? Icons.visibility_off_rounded
+                              : Icons.visibility_rounded,
+                          color: isHidden
+                              ? Colors.white38
+                              : const Color(0xFF4ADE80),
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                if (isExpanded) ...[
+                  const SizedBox(height: 4),
+                  _SliderRow(
+                    label: 'Opacity',
+                    valueText: '${(curOp * 100).round()}%',
+                    value: curOp.clamp(0.05, 1.0),
+                    min: 0.05,
+                    max: 1.0,
+                    onChanged: (v) {
+                      if (isExtra && extraObj != null) {
+                        ctrl.updateImageLayer(
+                          item.id,
+                          extraObj.id,
+                          extraObj.copyWith(opacity: v),
+                        );
+                      } else {
+                        ctrl.updateElement(
+                          item.id,
+                          layerOv.copyWith(opacity: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Blur',
+                    valueText: '${curBlur.toStringAsFixed(0)}dp',
+                    value: curBlur.clamp(0.0, 24.0),
+                    min: 0.0,
+                    max: 24.0,
+                    onChanged: (v) {
+                      if (isExtra && extraObj != null) {
+                        ctrl.updateImageLayer(
+                          item.id,
+                          extraObj.id,
+                          extraObj.copyWith(blur: v),
+                        );
+                      } else {
+                        ctrl.updateElement(
+                          item.id,
+                          layerOv.copyWith(blur: v, frostBlur: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Rotate',
+                    valueText: '${curRot.round()}°',
+                    value: curRot.clamp(-180.0, 180.0),
+                    min: -180.0,
+                    max: 180.0,
+                    onChanged: (v) {
+                      if (isExtra && extraObj != null) {
+                        ctrl.updateImageLayer(
+                          item.id,
+                          extraObj.id,
+                          extraObj.copyWith(rotationDeg: v),
+                        );
+                      } else {
+                        ctrl.updateElement(
+                          item.id,
+                          layerOv.copyWith(rotationDeg: v),
+                        );
+                      }
+                    },
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 3,
+                    children: [
+                      _ActionChip(
+                        label: curAnim == DebugAnimType.none
+                            ? 'Anim: OFF → Float'
+                            : 'Anim: ${curAnim.name} (Cycle)',
+                        color: const Color(0xFF0EA5E9),
+                        onTap: () {
+                          final idx = DebugAnimType.values.indexOf(curAnim);
+                          final next = DebugAnimType
+                              .values[(idx + 1) % DebugAnimType.values.length];
+                          if (isExtra && extraObj != null) {
+                            ctrl.updateImageLayer(
+                              item.id,
+                              extraObj.id,
+                              extraObj.copyWith(animType: next),
+                            );
+                          } else {
+                            ctrl.updateElement(
+                              item.id,
+                              layerOv.copyWith(animType: next),
+                            );
+                          }
+                        },
+                      ),
+                      if (curAnim != DebugAnimType.none)
+                        _ActionChip(
+                          label: 'Anim OFF',
+                          color: const Color(0xFFF87171),
+                          onTap: () {
+                            if (isExtra && extraObj != null) {
+                              ctrl.updateImageLayer(
+                                item.id,
+                                extraObj.id,
+                                extraObj.copyWith(animType: DebugAnimType.none),
+                              );
+                            } else {
+                              ctrl.updateElement(
+                                item.id,
+                                layerOv.copyWith(animType: DebugAnimType.none),
+                              );
+                            }
+                          },
+                        ),
+                      _ActionChip(
+                        label: '+Img Layer',
+                        color: const Color(0xFF22C55E),
+                        onTap: () {
+                          ctrl.selectElement(item.id);
+                          ctrl.openAssetsForNewLayer(aboveContent: true);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           );
@@ -11267,6 +11489,35 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         ),
                         const SizedBox(width: 2.5),
                         _ActionChip(
+                          key: const ValueKey('quick-zoom-out-btn'),
+                          label: 'Z-',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () => ctrl.adjustQuickZoom(-0.12),
+                        ),
+                        const SizedBox(width: 2),
+                        _ActionChip(
+                          key: const ValueKey('quick-zoom-in-btn'),
+                          label: 'Z+',
+                          color: const Color(0xFF10B981),
+                          onTap: () => ctrl.adjustQuickZoom(0.12),
+                        ),
+                        const SizedBox(width: 2.5),
+                        _TabChip(
+                          key: const ValueKey('quick-rot-blur-toggle'),
+                          label: _showQuickTransformStrip
+                              ? 'Rot/Blur ✓'
+                              : 'Rot/Blur',
+                          active:
+                              _showQuickTransformStrip ||
+                              ov.rotationDeg.abs() > 0.5 ||
+                              ov.blur > 0.2,
+                          onTap: () => setState(
+                            () => _showQuickTransformStrip =
+                                !_showQuickTransformStrip,
+                          ),
+                        ),
+                        const SizedBox(width: 2.5),
+                        _ActionChip(
                           label: 'Img+',
                           color: const Color(0xFF10B981),
                           onTap: () {
@@ -11288,6 +11539,85 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ),
                 ),
+                if (_showQuickTransformStrip) ...[
+                  const SizedBox(height: 3),
+                  Container(
+                    key: const ValueKey('quick-transform-strip'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xBB0F172A),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            _TabChip(
+                              key: const ValueKey('quick-rot-onoff'),
+                              label: ov.rotationDeg.abs() > 0.5
+                                  ? 'Rot ON'
+                                  : 'Rot OFF',
+                              active: ov.rotationDeg.abs() > 0.5,
+                              onTap: ctrl.toggleQuickRotation,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _SliderRow(
+                                label: 'Rot',
+                                valueText: '${ov.rotationDeg.round()}°',
+                                value: ov.rotationDeg.clamp(-180.0, 180.0),
+                                min: -180.0,
+                                max: 180.0,
+                                onChanged: ctrl.setQuickRotation,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            _TabChip(
+                              key: const ValueKey('quick-blur-onoff'),
+                              label: ov.blur > 0.2 ? 'Blur ON' : 'Blur OFF',
+                              active: ov.blur > 0.2,
+                              onTap: () =>
+                                  ctrl.setQuickBlur(ov.blur > 0.2 ? 0.0 : 8.0),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _SliderRow(
+                                label: 'Blur',
+                                valueText: '${ov.blur.round()}dp',
+                                value: ov.blur.clamp(0.0, 24.0),
+                                min: 0.0,
+                                max: 24.0,
+                                onChanged: ctrl.setQuickBlur,
+                              ),
+                            ),
+                          ],
+                        ),
+                        _SliderRow(
+                          label: 'Zoom/Op',
+                          valueText:
+                              '${ov.scale.toStringAsFixed(2)}x · ${(ov.opacity * 100).round()}%',
+                          value: ov.scale.clamp(0.25, 3.0),
+                          min: 0.25,
+                          max: 3.0,
+                          onChanged: (v) => ctrl.updateElement(
+                            selectedId,
+                            ov.copyWith(scale: v),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 3),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -11718,6 +12048,54 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         final textTargets = <String>{
           for (final t in targets) ctrl.textTargetFor(t),
         };
+        const fontGroups = <String, Set<String?>>{
+          'Disney/FX': {
+            null,
+            'MouseMemoirs',
+            'BerkshireSwash',
+            'CinzelDecorative',
+            'Fredoka',
+            'Bangers',
+            'Righteous',
+            'Creepster',
+          },
+          'Script': {
+            null,
+            'Pacifico',
+            'Lobster',
+            'DancingScript',
+            'Satisfy',
+            'PermanentMarker',
+            'ComingSoon',
+          },
+          'Sans': {
+            null,
+            'PlusJakartaSans',
+            'Poppins',
+            'Montserrat',
+            'Outfit',
+            'Sora',
+            'SpaceGrotesk',
+            'DMSans',
+            'Rubik',
+            'Oswald',
+            'BebasNeue',
+            'SourceSans',
+            'NotoSerif',
+            'PlayfairDisplay',
+            'ChamberiDisplay',
+            'NotoSansDevanagari',
+            'DroidMono',
+          },
+        };
+        final filteredFonts = _fontFilterCategory == 'All'
+            ? kStudioFontChoices
+            : kStudioFontChoices
+                  .where(
+                    (f) => (fontGroups[_fontFilterCategory] ?? const {})
+                        .contains(f.$1),
+                  )
+                  .toList();
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -11732,7 +12110,24 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final choice in kStudioFontChoices)
+                        for (final fc in const [
+                          'All',
+                          'Disney/FX',
+                          'Script',
+                          'Sans',
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: _TabChip(
+                              key: ValueKey('font-cat-$fc'),
+                              label: fc,
+                              active: _fontFilterCategory == fc,
+                              onTap: () =>
+                                  setState(() => _fontFilterCategory = fc),
+                            ),
+                          ),
+                        const SizedBox(width: 4),
+                        for (final choice in filteredFonts)
                           Padding(
                             padding: const EdgeInsets.only(right: 4),
                             child: _TabChip(
@@ -12092,33 +12487,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     'TxtAnim ',
                     style: TextStyle(color: Colors.white70, fontSize: 10),
                   ),
-                  for (final entry in const [
-                    (DebugAnimType.none, 'None'),
-                    (DebugAnimType.pulse, 'Pulse'),
-                    (DebugAnimType.floatY, 'Float'),
-                    (DebugAnimType.popScale, 'Pop'),
-                    (DebugAnimType.springPop, 'Spring'),
-                    (DebugAnimType.elasticBounce, 'Bounce'),
-                    (DebugAnimType.flip3d, 'Flip 3D'),
-                    (DebugAnimType.glitchJitter, 'Glitch'),
-                    (DebugAnimType.neonFlicker, 'NeonFlicker'),
-                    (DebugAnimType.kenBurns, 'KenBurns'),
-                    (DebugAnimType.shimmer, 'Shimmer'),
-                    (DebugAnimType.glow, 'Glow'),
-                    (DebugAnimType.swing, 'Swing'),
-                    (DebugAnimType.slideX, 'Slide'),
-                  ])
+                  for (final entry in DebugAnimType.values)
                     Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: _TabChip(
-                        key: ValueKey('text-anim-${entry.$1.name}'),
-                        label: entry.$2,
-                        active: targetOv.animType == entry.$1,
+                        key: ValueKey('text-anim-${entry.name}'),
+                        label: entry == DebugAnimType.none
+                            ? 'None'
+                            : entry.name,
+                        active: targetOv.animType == entry,
                         onTap: () {
                           for (final t in textTargets) {
                             ctrl.updateElement(
                               t,
-                              ctrl.overrideFor(t).copyWith(animType: entry.$1),
+                              ctrl.overrideFor(t).copyWith(animType: entry),
                             );
                           }
                         },
@@ -13891,110 +14273,95 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             ],
             // Owner b73: one-tap effect presets (shadow/glow values +
             // entrance animation combos), multi-apply like everything.
+            const SizedBox(height: 5),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final ac in const [
+                    'All',
+                    'Bounce/Pop',
+                    '3D/Spin',
+                    'Glow/Holo',
+                    'Loop',
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('anim-cat-$ac'),
+                        label: ac,
+                        active: _animFilterCategory == ac,
+                        onTap: () => setState(() => _animFilterCategory = ac),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
             Wrap(
               spacing: 6,
               runSpacing: 4,
               children: [
-                _ActionChip(
-                  label: 'Soft Shadow',
-                  color: const Color(0xFF38BDF8),
-                  onTap: () {
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl
-                            .overrideFor(t)
-                            .copyWith(
-                              shadowBlur: 12,
-                              shadowColorValue: 0x66000000,
-                            ),
-                      );
-                    }
-                  },
-                ),
-                _ActionChip(
-                  label: 'Glow',
-                  color: const Color(0xFF22C55E),
-                  onTap: () {
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl
-                            .overrideFor(t)
-                            .copyWith(
-                              shadowBlur: 24,
-                              shadowColorValue: 0x6622C55E,
-                            ),
-                      );
-                    }
-                  },
-                ),
-                _ActionChip(
-                  label: 'Neumorph',
-                  color: const Color(0xFF7B81BE),
-                  onTap: () {
-                    // Owner b75 (Style Guide reference): soft raised
-                    // look — light fill, wide soft shadow in the
-                    // guide's #A6B4C8, big radius, no border. Tune
-                    // further with the sliders above.
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl
-                            .overrideFor(t)
-                            .copyWith(
-                              shadowBlur: 20,
-                              shadowColorValue: 0xFFA6B4C8,
-                              bgColorValue: 0xFFECF0F3,
-                              borderRadius: 24,
-                              borderWidth: 0.0,
-                            ),
-                      );
-                    }
-                  },
-                ),
-                _ActionChip(
-                  label: 'Fade In',
-                  color: const Color(0xFFA78BFA),
-                  onTap: () {
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl
-                            .overrideFor(t)
-                            .copyWith(animType: DebugAnimType.fade),
-                      );
-                    }
-                  },
-                ),
-                _ActionChip(
-                  label: 'Pop In',
-                  color: const Color(0xFFF59E0B),
-                  onTap: () {
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl
-                            .overrideFor(t)
-                            .copyWith(animType: DebugAnimType.popScale),
-                      );
-                    }
-                  },
-                ),
-                _ActionChip(
-                  label: 'Float',
-                  color: const Color(0xFFEC4899),
-                  onTap: () {
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl
-                            .overrideFor(t)
-                            .copyWith(animType: DebugAnimType.floatY),
-                      );
-                    }
-                  },
-                ),
+                for (final a in DebugAnimType.values.where((a) {
+                  if (_animFilterCategory == 'All') return true;
+                  if (a == DebugAnimType.none) return true;
+                  return switch (_animFilterCategory) {
+                    'Bounce/Pop' => const {
+                      DebugAnimType.popScale,
+                      DebugAnimType.springPop,
+                      DebugAnimType.elasticBounce,
+                      DebugAnimType.heartbeat,
+                      DebugAnimType.wobble,
+                      DebugAnimType.rubberBand,
+                      DebugAnimType.jello,
+                      DebugAnimType.tada,
+                    }.contains(a),
+                    '3D/Spin' => const {
+                      DebugAnimType.flip3d,
+                      DebugAnimType.flipX,
+                      DebugAnimType.rotateSlow,
+                      DebugAnimType.orbit,
+                      DebugAnimType.spiralIn,
+                      DebugAnimType.vortexSpin,
+                      DebugAnimType.pendulum,
+                      DebugAnimType.levitate,
+                    }.contains(a),
+                    'Glow/Holo' => const {
+                      DebugAnimType.shimmer,
+                      DebugAnimType.glow,
+                      DebugAnimType.neonFlicker,
+                      DebugAnimType.glitchJitter,
+                      DebugAnimType.radarPing,
+                      DebugAnimType.holoSweep,
+                    }.contains(a),
+                    _ => const {
+                      DebugAnimType.pulse,
+                      DebugAnimType.floatY,
+                      DebugAnimType.slideX,
+                      DebugAnimType.slideUp,
+                      DebugAnimType.zoomIn,
+                      DebugAnimType.zoomOut,
+                      DebugAnimType.fade,
+                      DebugAnimType.swing,
+                      DebugAnimType.breathe,
+                      DebugAnimType.kenBurns,
+                      DebugAnimType.cinematicZoom,
+                    }.contains(a),
+                  };
+                }))
+                  _TabChip(
+                    key: ValueKey('img-anim-${a.name}'),
+                    label: a == DebugAnimType.none ? 'None' : a.name,
+                    active: ov.animType == a,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(animType: a),
+                        );
+                      }
+                    },
+                  ),
                 _ActionChip(
                   label: 'Clear FX',
                   color: const Color(0xFF94A3B8),
@@ -15069,12 +15436,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         'Font ',
                         style: TextStyle(color: Colors.white70, fontSize: 10),
                       ),
-                      for (final ff in const [
-                        (null, 'Sans'),
-                        ('serif', 'Serif'),
-                        ('cursive', 'Script'),
-                        ('monospace', 'Mono'),
-                      ])
+                      for (final ff in kStudioFontChoices)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: _TabChip(
@@ -15101,21 +15463,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       'Motion ',
                       style: TextStyle(color: Colors.white70, fontSize: 10),
                     ),
-                    for (final an in const [
-                      (DebugAnimType.none, 'None'),
-                      (DebugAnimType.floatY, 'Float'),
-                      (DebugAnimType.pulse, 'Pulse'),
-                      (DebugAnimType.shimmer, 'Shimmer'),
-                      (DebugAnimType.glow, 'Glow'),
-                      (DebugAnimType.rotateSlow, 'Spin'),
-                    ])
+                    for (final an in DebugAnimType.values)
                       Padding(
                         padding: const EdgeInsets.only(right: 4),
                         child: _TabChip(
-                          label: an.$2,
-                          active: shape.animType == an.$1,
+                          label: an == DebugAnimType.none ? 'None' : an.name,
+                          active: shape.animType == an,
                           onTap: () =>
-                              ctrl.updateShape(shape.copyWith(animType: an.$1)),
+                              ctrl.updateShape(shape.copyWith(animType: an)),
                         ),
                       ),
                   ],
@@ -15138,6 +15493,85 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ],
             _SliderRow(
+              label: 'Zoom/Scl',
+              valueText: '${ov.scale.toStringAsFixed(2)}x',
+              value: ov.scale.clamp(0.05, 4.0),
+              min: 0.05,
+              max: 4.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(scale: v));
+                }
+              },
+            ),
+            Row(
+              children: [
+                _TabChip(
+                  label: ov.rotationDeg.abs() > 0.5 ? 'Rot ON' : 'Rot OFF',
+                  active: ov.rotationDeg.abs() > 0.5,
+                  onTap: () {
+                    for (final t in targets) {
+                      final cur = ctrl.overrideFor(t);
+                      ctrl.updateElement(
+                        t,
+                        cur.copyWith(
+                          rotationDeg: cur.rotationDeg.abs() > 0.5 ? 0.0 : 12.0,
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: _SliderRow(
+                    label: 'Rotate',
+                    valueText: '${ov.rotationDeg.toStringAsFixed(0)}°',
+                    value: ov.rotationDeg.clamp(-180.0, 180.0),
+                    min: -180.0,
+                    max: 180.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(rotationDeg: v),
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+            _SliderRow(
+              label: 'Blur',
+              valueText: '${ov.blur.toStringAsFixed(0)}dp',
+              value: ov.blur.clamp(0.0, 24.0),
+              min: 0.0,
+              max: 24.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(blur: v, frostBlur: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Opacity',
+              valueText: '${(ov.opacity * 100).round()}%',
+              value: ov.opacity.clamp(0.05, 1.0),
+              min: 0.05,
+              max: 1.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(opacity: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
               label: 'Move X',
               valueText: '${ov.dx.toStringAsFixed(0)}dp',
               value: ov.dx,
@@ -15158,18 +15592,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               onChanged: (v) {
                 for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(dy: v));
-                }
-              },
-            ),
-            _SliderRow(
-              label: 'Scale',
-              valueText: '${ov.scale.toStringAsFixed(2)}x',
-              value: ov.scale,
-              min: 0.05,
-              max: 20.0,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(scale: v));
                 }
               },
             ),
@@ -15234,21 +15656,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ),
               ],
-            ),
-            _SliderRow(
-              label: 'Rotate',
-              valueText: '${ov.rotationDeg.toStringAsFixed(0)}°',
-              value: ov.rotationDeg,
-              min: -180,
-              max: 180,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(rotationDeg: v),
-                  );
-                }
-              },
             ),
             const SizedBox(height: 4),
             Row(
@@ -22142,6 +22549,537 @@ class _TeamCollabDrawerPanelState extends State<_TeamCollabDrawerPanel> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Floating compact Zoom / Rotate ON-OFF / Blur / Opacity bar near the bottom
+/// toolbar so frequent adjustments stay 1 tap away without scrolling.
+class _QuickTransformFloatingDock extends StatelessWidget {
+  const _QuickTransformFloatingDock({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = ctrl.selectedId;
+    final ov = id == null ? const ElementOverride() : ctrl.overrideFor(id);
+    final shape = id != null && id.startsWith('Shape:')
+        ? ctrl.shapeById(id)
+        : null;
+    final curRot = shape?.rotationDeg ?? ov.rotationDeg;
+    final curBlur = shape?.blurSigma ?? ov.blur;
+    final rotActive = curRot.abs() > 0.5;
+    final blurActive = curBlur > 0.2;
+    return Material(
+      key: const ValueKey('quick-transform-floating-dock'),
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xE80F172A),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  id == null ? 'Canvas Zoom & FX' : 'Quick · $id',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                _ActionChip(
+                  label: 'Z-',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () => ctrl.adjustQuickZoom(-0.15),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  id == null
+                      ? '${(ctrl.canvasZoomScale * 100).round()}%'
+                      : '${(ov.scale * 100).round()}%',
+                  style: const TextStyle(
+                    color: Color(0xFFBAE6FD),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                _ActionChip(
+                  label: 'Z+',
+                  color: const Color(0xFF22C55E),
+                  onTap: () => ctrl.adjustQuickZoom(0.15),
+                ),
+                const SizedBox(width: 6),
+                _TabChip(
+                  key: const ValueKey('floating-rot-onoff'),
+                  label: rotActive ? 'Rot ON' : 'Rot OFF',
+                  active: rotActive,
+                  onTap: ctrl.toggleQuickRotation,
+                ),
+                const SizedBox(width: 4),
+                _TabChip(
+                  key: const ValueKey('floating-blur-onoff'),
+                  label: blurActive ? 'Blur ON' : 'Blur OFF',
+                  active: blurActive,
+                  onTap: () => ctrl.setQuickBlur(blurActive ? 0.0 : 8.0),
+                ),
+              ],
+            ),
+            if (id != null) ...[
+              const SizedBox(height: 2),
+              _SliderRow(
+                label: 'Rotate',
+                valueText: '${curRot.round()}°',
+                value: curRot.clamp(-180.0, 180.0),
+                min: -180.0,
+                max: 180.0,
+                onChanged: ctrl.setQuickRotation,
+              ),
+              _SliderRow(
+                label: 'Blur',
+                valueText: '${curBlur.round()}dp',
+                value: curBlur.clamp(0.0, 24.0),
+                min: 0.0,
+                max: 24.0,
+                onChanged: ctrl.setQuickBlur,
+              ),
+            ] else ...[
+              _SliderRow(
+                label: 'Canvas Zoom',
+                valueText: '${(ctrl.canvasZoomScale * 100).round()}%',
+                value: ctrl.canvasZoomScale.clamp(0.65, 3.2),
+                min: 0.65,
+                max: 3.2,
+                onChanged: ctrl.setCanvasZoomScale,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 60fps Procedural Motion Graphics & Motion Video Loop renderer for live canvas shapes.
+class _StudioMotionLoopLayer extends StatefulWidget {
+  const _StudioMotionLoopLayer({
+    required this.width,
+    required this.height,
+    required this.preset,
+    required this.isVideoLoop,
+    required this.speed,
+  });
+
+  final double width;
+  final double height;
+  final String preset;
+  final bool isVideoLoop;
+  final double speed;
+
+  @override
+  State<_StudioMotionLoopLayer> createState() => _StudioMotionLoopLayerState();
+}
+
+class _StudioMotionLoopLayerState extends State<_StudioMotionLoopLayer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ac;
+
+  @override
+  void initState() {
+    super.initState();
+    _ac = AnimationController(
+      vsync: this,
+      duration: Duration(
+        milliseconds: (3200 / widget.speed.clamp(0.25, 3.0)).round(),
+      ),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnim = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnim) {
+      _ac.stop();
+    } else if (!_ac.isAnimating) {
+      _ac.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _StudioMotionLoopLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.speed != widget.speed) {
+      _ac.duration = Duration(
+        milliseconds: (3200 / widget.speed.clamp(0.25, 3.0)).round(),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _ac.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnim = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: disableAnim
+            ? CustomPaint(
+                painter: _StudioMotionLoopPainter(
+                  t: 0.35,
+                  preset: widget.preset,
+                  isVideoLoop: widget.isVideoLoop,
+                ),
+              )
+            : AnimatedBuilder(
+                animation: _ac,
+                builder: (_, __) => CustomPaint(
+                  painter: _StudioMotionLoopPainter(
+                    t: _ac.value,
+                    preset: widget.preset,
+                    isVideoLoop: widget.isVideoLoop,
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _StudioMotionLoopPainter extends CustomPainter {
+  const _StudioMotionLoopPainter({
+    required this.t,
+    required this.preset,
+    required this.isVideoLoop,
+  });
+
+  final double t;
+  final String preset;
+  final bool isVideoLoop;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final phase = t * math.pi * 2.0;
+    final c1 = switch (preset) {
+      'emerald_pulse' => const Color(0xFF065F46),
+      'gold_dust' => const Color(0xFF78350F),
+      'cosmic_nebula' => const Color(0xFF4C1D95),
+      'liquid_chrome' => const Color(0xFF1E293B),
+      'neon_rings' => const Color(0xFF0F172A),
+      'plasma_blob' => const Color(0xFF311042),
+      _ => const Color(0xFF0F172A),
+    };
+    final c2 = switch (preset) {
+      'emerald_pulse' => const Color(0xFF10B981),
+      'gold_dust' => const Color(0xFFF59E0B),
+      'cosmic_nebula' => const Color(0xFFEC4899),
+      'liquid_chrome' => const Color(0xFF38BDF8),
+      'neon_rings' => const Color(0xFF22C55E),
+      'plasma_blob' => const Color(0xFF7C3AED),
+      _ => const Color(0xFF38BDF8),
+    };
+
+    if (isVideoLoop) {
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment(math.cos(phase) * 0.9, math.sin(phase) * 0.9),
+            end: Alignment(-math.cos(phase) * 0.9, -math.sin(phase) * 0.9),
+            colors: [
+              c1.withValues(alpha: 0.72),
+              c2.withValues(alpha: 0.48),
+              c1.withValues(alpha: 0.80),
+            ],
+          ).createShader(rect),
+      );
+    }
+
+    // Vector waves / cyber rings / sparkles / light sweeps
+    final wavePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..color = c2.withValues(alpha: 0.65);
+    for (var i = 0; i < 3; i++) {
+      final path = Path();
+      final baseY = size.height * (0.28 + i * 0.22);
+      for (var x = 0.0; x <= size.width; x += 8.0) {
+        final y =
+            baseY +
+            math.sin((x / size.width) * math.pi * 2.5 + phase + i * 1.1) *
+                (size.height * 0.12);
+        if (x == 0.0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      canvas.drawPath(path, wavePaint);
+    }
+
+    if (preset == 'neon_rings' || preset == 'neon_tunnel') {
+      for (var r = 1; r <= 4; r++) {
+        final radius = ((r / 4.0 + t) % 1.0) * (size.shortestSide * 0.55);
+        canvas.drawCircle(
+          rect.center,
+          radius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0
+            ..color = c2.withValues(
+              alpha: (1.0 - (radius / size.shortestSide)).clamp(0.1, 0.85),
+            ),
+        );
+      }
+    } else {
+      for (var i = 0; i < 8; i++) {
+        final px = size.width * ((0.12 * i + t * (0.4 + 0.08 * i)) % 1.0);
+        final py =
+            size.height *
+            (0.2 + 0.6 * ((math.sin(phase + i * 1.7) + 1.0) * 0.5));
+        canvas.drawCircle(
+          Offset(px, py),
+          2.2 + (i % 3),
+          Paint()..color = Colors.white.withValues(alpha: 0.62),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StudioMotionLoopPainter old) =>
+      old.t != t || old.preset != preset || old.isVideoLoop != isVideoLoop;
+}
+
+/// 1-Tap Motion Studio Drawer: 34 Animations, Predefault Motion Graphics,
+/// Vector Animations (SVG + 8 Lottie), and Motion Videos directly on canvas.
+class _MotionStudioDrawerPanel extends StatefulWidget {
+  const _MotionStudioDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_MotionStudioDrawerPanel> createState() =>
+      _MotionStudioDrawerPanelState();
+}
+
+class _MotionStudioDrawerPanelState extends State<_MotionStudioDrawerPanel> {
+  int _tab = 0; // 0=34 Anims, 1=Motion GFX, 2=Vector SVG/Lottie, 3=Motion Video
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final selId = ctrl.selectedId ?? 'CheckIn';
+    final ov = ctrl.overrideFor(selId);
+    return Material(
+      key: const ValueKey('motion-studio-panel'),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      elevation: 0,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 320),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
+          ),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _PanelGripHandle(ctrl: ctrl),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Motion & Vector Studio · $selId',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  _HeaderBtn(
+                    label: 'Done',
+                    color: const Color(0xFF22C55E),
+                    onTap: ctrl.toggleMotionPanel,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final entry in const [
+                      (0, 'Animations (34)'),
+                      (1, 'Motion GFX'),
+                      (2, 'Vector (Lottie/SVG)'),
+                      (3, 'Motion Videos'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: _TabChip(
+                          key: ValueKey('motion-tab-${entry.$1}'),
+                          label: entry.$2,
+                          active: _tab == entry.$1,
+                          onTap: () => setState(() => _tab = entry.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (_tab == 0) ...[
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final anim in DebugAnimType.values)
+                      _TabChip(
+                        key: ValueKey('motion-panel-anim-${anim.name}'),
+                        label: anim == DebugAnimType.none ? 'None' : anim.name,
+                        active: ov.animType == anim,
+                        onTap: () => ctrl.updateElement(
+                          selId,
+                          ov.copyWith(animType: anim),
+                        ),
+                      ),
+                  ],
+                ),
+              ] else if (_tab == 1) ...[
+                const Text(
+                  'Tap any predefault Motion Graphic to add directly onto the live canvas (Behind or Front layers):',
+                  style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                ),
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 5,
+                  children: [
+                    for (final mg in const [
+                      ('aurora_wave', 'Aurora Wave'),
+                      ('cyber_grid', 'Cyber Grid'),
+                      ('sparkle_field', 'Sparkle Field'),
+                      ('neon_rings', 'Neon Rings'),
+                      ('plasma_blob', 'Plasma Blob'),
+                      ('laser_sweep', 'Laser Sweep'),
+                    ])
+                      _ActionChip(
+                        key: ValueKey('add-motion-gfx-${mg.$1}'),
+                        label: '+ ${mg.$2}',
+                        color: const Color(0xFF8B5CF6),
+                        onTap: () => ctrl.addMotionGraphicShape(mg.$1),
+                      ),
+                  ],
+                ),
+              ] else if (_tab == 2) ...[
+                const Text(
+                  'Lottie Vector Animations (Offline 60fps):',
+                  style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (var i = 0; i < kStudioLottiePresets.length; i++)
+                      _ActionChip(
+                        key: ValueKey('add-lottie-preset-$i'),
+                        label: '+ ${kStudioLottiePresets[i].name}',
+                        color: const Color(0xFF0EA5E9),
+                        onTap: () =>
+                            ctrl.addLottieShape(kStudioLottiePresets[i].json),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'SVG Vector Graphics:',
+                  style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (var i = 0; i < kStudioSvgPresets.length; i++)
+                      _ActionChip(
+                        key: ValueKey('add-svg-preset-$i'),
+                        label: '+ ${kStudioSvgPresets[i].name}',
+                        color: const Color(0xFF10B981),
+                        onTap: () =>
+                            ctrl.addVectorSvgShape(kStudioSvgPresets[i].svg),
+                      ),
+                  ],
+                ),
+              ] else ...[
+                const Text(
+                  'Predefault Motion Video Loops & Local MP4/WebM Clips:',
+                  style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                ),
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 5,
+                  children: [
+                    for (final mv in const [
+                      ('neon_tunnel', 'Neon Tunnel Loop'),
+                      ('emerald_pulse', 'Emerald Pulse Video'),
+                      ('liquid_chrome', 'Liquid Chrome Loop'),
+                      ('cosmic_nebula', 'Cosmic Nebula Loop'),
+                      ('gold_dust', 'Gold Dust Motion'),
+                    ])
+                      _ActionChip(
+                        key: ValueKey('add-motion-video-${mv.$1}'),
+                        label: '+ ${mv.$2}',
+                        color: const Color(0xFFEC4899),
+                        onTap: () => ctrl.addMotionVideoShape(mv.$1),
+                      ),
+                    _ActionChip(
+                      key: const ValueKey('pick-motion-video-file'),
+                      label: 'Pick MP4/WebM File',
+                      color: const Color(0xFF22C55E),
+                      onTap: ctrl.pickAndAddMotionVideoShape,
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

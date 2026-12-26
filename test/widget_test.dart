@@ -1078,4 +1078,103 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b256 34 Animations, Disney/Google Fonts, Frequent Zoom/Rot/Blur Dock, Motion Studio & Photoshop Layer FX',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      expect(DebugAnimType.values.length, greaterThanOrEqualTo(34));
+      expect(kStudioFontChoices.any((f) => f.$1 == 'MouseMemoirs'), isTrue);
+      expect(kStudioFontChoices.any((f) => f.$1 == 'BerkshireSwash'), isTrue);
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+
+        // Toolbar Zoom / Rot/Blur / Motion buttons present & functional
+        expect(
+          find.byKey(const ValueKey('toolbar-zoom-in-btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('toolbar-rot-toggle-btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('toolbar-motion-btn')),
+          findsOneWidget,
+        );
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('toolbar-motion-btn')),
+        );
+        await tester.tap(find.byKey(const ValueKey('toolbar-motion-btn')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('motion-studio-panel')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('motion-tab-1')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('add-motion-gfx-aurora_wave')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          ctrl.shapes.any((s) => s.motionGraphicPreset == 'aurora_wave'),
+          isTrue,
+        );
+
+        ctrl.toggleMotionPanel();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+
+        // Select Attend KPI & verify Quick Rot/Blur dock & Photoshop Layer FX
+        ctrl.selectElement('Attend', openPanel: true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+
+        await tester.tap(find.byKey(const ValueKey('quick-rot-blur-toggle')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          find.byKey(const ValueKey('quick-transform-strip')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('quick-rot-onoff')));
+        await tester.tap(find.byKey(const ValueKey('quick-blur-onoff')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(ctrl.overrideFor('Attend').rotationDeg, 12.0);
+        expect(ctrl.overrideFor('Attend').blur, 8.0);
+
+        await tester.tap(find.byKey(const ValueKey('quick-layer-tree-toggle')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          find.byKey(const ValueKey('component-layer-tree')),
+          findsOneWidget,
+        );
+      }
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

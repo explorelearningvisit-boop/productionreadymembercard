@@ -43,6 +43,20 @@ enum DebugAnimType {
   glitchJitter,
   neonFlicker,
   kenBurns,
+  heartbeat,
+  wobble,
+  rubberBand,
+  jello,
+  tada,
+  orbit,
+  flipX,
+  pendulum,
+  spiralIn,
+  radarPing,
+  holoSweep,
+  levitate,
+  vortexSpin,
+  cinematicZoom,
 }
 
 /// Semantic motion attached to a complete dashboard theme.
@@ -2047,6 +2061,9 @@ class StudioShape {
     this.boolOffsetY = 12.0,
     this.svgMarkup,
     this.lottieJson,
+    this.motionGraphicPreset,
+    this.motionVideoPreset,
+    this.videoPath,
   });
 
   final String id;
@@ -2162,6 +2179,9 @@ class StudioShape {
   final double boolOffsetY;
   final String? svgMarkup;
   final String? lottieJson;
+  final String? motionGraphicPreset;
+  final String? motionVideoPreset;
+  final String? videoPath;
 
   StudioShape copyWith({
     String? id,
@@ -2245,6 +2265,9 @@ class StudioShape {
     double? boolOffsetY,
     String? svgMarkup,
     String? lottieJson,
+    String? motionGraphicPreset,
+    String? motionVideoPreset,
+    String? videoPath,
   }) => StudioShape(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -2332,6 +2355,9 @@ class StudioShape {
     boolOffsetY: boolOffsetY ?? this.boolOffsetY,
     svgMarkup: svgMarkup ?? this.svgMarkup,
     lottieJson: lottieJson ?? this.lottieJson,
+    motionGraphicPreset: motionGraphicPreset ?? this.motionGraphicPreset,
+    motionVideoPreset: motionVideoPreset ?? this.motionVideoPreset,
+    videoPath: videoPath ?? this.videoPath,
   );
 
   Map<String, dynamic> toJson() => {
@@ -2439,6 +2465,11 @@ class StudioShape {
       'boolDy': double.parse(boolOffsetY.toStringAsFixed(1)),
     if (svgMarkup != null && svgMarkup!.isNotEmpty) 'svgMarkup': svgMarkup,
     if (lottieJson != null && lottieJson!.isNotEmpty) 'lottieJson': lottieJson,
+    if (motionGraphicPreset != null && motionGraphicPreset!.isNotEmpty)
+      'motionGraphicPreset': motionGraphicPreset,
+    if (motionVideoPreset != null && motionVideoPreset!.isNotEmpty)
+      'motionVideoPreset': motionVideoPreset,
+    if (videoPath != null && videoPath!.isNotEmpty) 'videoPath': videoPath,
   };
 
   factory StudioShape.fromJson(Map<String, dynamic> json) {
@@ -2619,6 +2650,9 @@ class StudioShape {
       boolOffsetY: (json['boolDy'] as num?)?.toDouble() ?? 12.0,
       svgMarkup: json['svgMarkup'] as String?,
       lottieJson: json['lottieJson'] as String?,
+      motionGraphicPreset: json['motionGraphicPreset'] as String?,
+      motionVideoPreset: json['motionVideoPreset'] as String?,
+      videoPath: json['videoPath'] as String?,
     );
   }
 
@@ -3033,6 +3067,17 @@ const kStudioFontChoices = <(String?, String)>[
   ('ComingSoon', 'Hand'),
   ('NotoSansDevanagari', 'Hindi Safe'),
   ('DroidMono', 'Mono'),
+  ('MouseMemoirs', 'Disney Pop'),
+  ('BerkshireSwash', 'Fairytale'),
+  ('CinzelDecorative', 'Royal Crest'),
+  ('Fredoka', 'Fredoka'),
+  ('Bangers', 'Bangers'),
+  ('Righteous', 'Righteous'),
+  ('Pacifico', 'Pacifico'),
+  ('Lobster', 'Lobster'),
+  ('PermanentMarker', 'Marker'),
+  ('Satisfy', 'Satisfy'),
+  ('Creepster', 'Poster FX'),
 ];
 
 /// Signature layout geometry cloned from the owner's poster & dashboard refs.

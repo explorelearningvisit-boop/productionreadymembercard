@@ -50,7 +50,7 @@ GitHub docs are durable project memory. Every AI tool (Codex, Claude, Gemini, An
 
 ## Zero-token Termux CI watch, Codespace quota & storage hygiene
 - Never waste AI turns/tokens running interactive `gh run watch` loops. Always use `bash tool/ci_watch_and_stage.sh <run_id>` so pure Termux/Bash polls quietly every 25s, extracts test/analyze summaries, verifies `latest-qa` SHA-256, runs `tool/clean_install_apk.sh`, updates `docs/AI_WORK_LOG.md`, and exits once to wake the agent.
-- Never run heavy Android ARM64 Gradle release builds locally on phone storage; use GitHub Actions (`android-build.yml`) and keep local runs to targeted `flutter analyze` / `flutter test`.
+- **No Heavy Tests or Builds on Phone CPU (Owner Directive — 2026-12-26)**: NEVER run full `flutter test` suites or heavy Android ARM64 Gradle release builds locally on the phone (`4-5 hours` on phone CPU vs `1-3 min` on Cloud CI/Codespace). Keep phone checks strictly to fast `dart format` (~5s) / quick `flutter analyze` (~30s), and offload full `flutter test` + ARM64 release builds to GitHub Actions (`android-build.yml`) or a 2-core Codespace burst.
 - **Codespaces Quota Discipline (~30 hrs/month)**: Plan first, use GitHub Codespaces ONLY in short ~5-minute bursts when cloud execution/UI inspection is truly needed, and **STOP the Codespace immediately (`Stop codespace` on `https://github.com/codespaces`)** when done — never leave an `Active` Codespace running idle.
 
 ## Native motion and performance skills

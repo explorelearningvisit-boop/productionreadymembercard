@@ -242,7 +242,9 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
   void _startForType() {
     if (widget.once) {
       _controller.forward(from: 0.0);
-    } else if (widget.animType == DebugAnimType.rotateSlow) {
+    } else if (widget.animType == DebugAnimType.rotateSlow ||
+        widget.animType == DebugAnimType.orbit ||
+        widget.animType == DebugAnimType.vortexSpin) {
       _controller.repeat(reverse: false);
     } else {
       _controller.repeat(reverse: true);
@@ -408,6 +410,120 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
             return Transform.translate(
               offset: Offset((v - 0.5) * 8.0, (0.5 - v) * 5.0),
               child: Transform.scale(scale: 1.0 + 0.08 * v, child: child),
+            );
+          case DebugAnimType.heartbeat:
+            final beat = math.sin(raw * math.pi * 2.0).abs();
+            return Transform.scale(scale: 1.0 + 0.14 * beat, child: child);
+          case DebugAnimType.wobble:
+            final angle =
+                math.sin(raw * math.pi * 4.0) * 0.08 * (1.0 - v * 0.3);
+            final dx = math.sin(raw * math.pi * 4.0) * 6.0 * (1.0 - v * 0.3);
+            return Transform.translate(
+              offset: Offset(dx, 0),
+              child: Transform.rotate(angle: angle, child: child),
+            );
+          case DebugAnimType.rubberBand:
+            final stretch = math.sin(v * math.pi * 2.0);
+            return Transform.scale(
+              scaleX: 1.0 + 0.16 * stretch,
+              scaleY: 1.0 - 0.11 * stretch,
+              child: child,
+            );
+          case DebugAnimType.jello:
+            final sk = math.sin(raw * math.pi * 4.0) * 0.12 * (1.0 - raw * 0.4);
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.skewX(sk)..rotateZ(sk * 0.3),
+              child: child,
+            );
+          case DebugAnimType.tada:
+            final s = 0.94 + 0.14 * math.sin(v * math.pi);
+            final a = math.sin(raw * math.pi * 6.0) * 0.06;
+            return Transform.rotate(
+              angle: a,
+              child: Transform.scale(scale: s, child: child),
+            );
+          case DebugAnimType.orbit:
+            final theta = raw * math.pi * 2.0;
+            return Transform.translate(
+              offset: Offset(math.cos(theta) * 6.0, math.sin(theta) * 6.0),
+              child: child,
+            );
+          case DebugAnimType.flipX:
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0014)
+                ..rotateX(raw * math.pi * 2.0),
+              child: child,
+            );
+          case DebugAnimType.pendulum:
+            return Transform.rotate(
+              alignment: Alignment.topCenter,
+              angle: math.sin(v * math.pi - math.pi / 2) * 0.14,
+              child: child,
+            );
+          case DebugAnimType.spiralIn:
+            return Transform.rotate(
+              angle: (1.0 - v) * 0.85,
+              child: Transform.scale(scale: 0.72 + 0.28 * v, child: child),
+            );
+          case DebugAnimType.radarPing:
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(
+                      0xFF10B981,
+                    ).withValues(alpha: (0.55 * (1.0 - v)).clamp(0.0, 1.0)),
+                    blurRadius: (6.0 + 26.0 * v),
+                    spreadRadius: 2.0 + 8.0 * v,
+                  ),
+                ],
+              ),
+              child: child,
+            );
+          case DebugAnimType.holoSweep:
+            return ShaderMask(
+              blendMode: BlendMode.srcATop,
+              shaderCallback: (bounds) => LinearGradient(
+                colors: const [
+                  Color(0x00FFFFFF),
+                  Color(0x5538BDF8),
+                  Color(0x66EC4899),
+                  Color(0x55FACC15),
+                  Color(0x00FFFFFF),
+                ],
+                stops: const [0.0, 0.3, 0.5, 0.7, 1.0],
+                transform: _ShimmerTransform(v),
+              ).createShader(bounds),
+              child: child,
+            );
+          case DebugAnimType.levitate:
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..rotateX(0.06 * (v - 0.5))
+                ..translateByDouble(0.0, -7.0 * v, 0.0, 1.0),
+              child: child,
+            );
+          case DebugAnimType.vortexSpin:
+            return Transform.rotate(
+              angle: raw * math.pi * 2.0,
+              child: Transform.scale(
+                scale: 0.88 + 0.16 * math.sin(raw * math.pi * 2.0).abs(),
+                child: child,
+              ),
+            );
+          case DebugAnimType.cinematicZoom:
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..rotateY((v - 0.5) * 0.12)
+                ..scaleByDouble(1.0 + 0.14 * v, 1.0 + 0.14 * v, 1.0, 1.0),
+              child: child,
             );
         }
       },

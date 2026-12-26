@@ -26,8 +26,9 @@ When an AI finishes a major phase or uncovers a new permanent root cause/lesson,
 ---
 
 ## 2. Zero-Token CI, Build & Phone Environment Rules
+- **NEVER Run Full Test Suites on Phone CPU/proot (Owner Directive — 2026-12-26)**: Running full `flutter test` (`layout_debug_inspector_test.dart` + `widget_test.dart`, etc.) on the phone's proot ARM64 CPU takes **30 minutes to 4–5 hours** vs **~1m20s** on GitHub Cloud CI! **DO NOT run full `flutter test` suites locally on the phone.** Keep phone checks strictly to fast `dart format` (~5s) and/or `flutter analyze` (~30s) when needed, and immediately push to `grok/purple-neon-member-dashboard` + `user-member-app` so GitHub Actions Cloud Runners (or a 2-core Codespace burst) execute all widget tests and ARM64 builds cleanly in ~1–3 minutes.
 - **No LLM CI Polling**: NEVER waste AI turns or tokens polling `gh run watch` interactively. Always launch `bash tool/ci_watch_and_stage.sh <run_id>` in Termux. It polls silently in pure Bash, verifies `latest-qa` SHA-256, runs `tool/clean_install_apk.sh`, updates `docs/AI_WORK_LOG.md`, and exits once so the AI wakes up a single time.
-- **No Heavy Local Release Builds on Phone**: Android Gradle/NDK r28c/Platform 35 caches exhaust phone `/data` storage (learned during `b239`, ~8.8 GB tight budget). Run `flutter analyze` / focused `flutter test` via Ubuntu proot (`/data/data/ai.antigem/files/home/projects/bad-gym`) when needed, and rely on GitHub Actions (`android-build.yml`) for full ARM64 release QA APKs.
+- **No Heavy Local Release Builds on Phone**: Android Gradle/NDK r28c/Platform 35 caches exhaust phone `/data` storage (learned during `b239`, ~8.8 GB tight budget). Rely on GitHub Actions (`android-build.yml`) or a 2-core Codespace for full `flutter test` and ARM64 release QA APKs.
 - **Single APK Folder & Xiaomi Retry Rule (Confirmed 2026-12-17 & 2026-12-25)**: `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk` (+ `.sha256` + `BUILD_INFO.txt`). Always run `bash tool/clean_install_apk.sh --clean-only` before downloading. On this Xiaomi MIUI device, the **1st `pm install` attempt** for both `com.badgym.bad_gym_member_intelligence` and `com.badgym.runner_hud` (`bad-gym-runner-hud.apk`) frequently fails with `"App not installed"` or transient `INSTALL_FAILED_USER_RESTRICTED` and **succeeds cleanly on the 2nd/3rd `pm install -r -d` retry** (`verified 2026-12-25: Runner HUD failed 1st try -> Success on retry`). Never uninstall an existing app before retry; retry in-place `pm install -r -d` up to 3 times cleanly, then open once via `termux-open` only if all retries still require manual confirmation.
 - **Permanent Phone Asset Vault**: Never delete `/sdcard/Download/BADGYM_ASSETS_INBOX/` (`shared_vault/`, `gallery_selected/`, `drop_here/`, `from_chat/`, `from_github_assets/`, `AI_DESIGN_MEMORY/`) or `/sdcard/Pictures/BADGYM_Studio/`. Sync new user assets via `bash tool/sync_shared_vault.sh`.
 
@@ -50,3 +51,25 @@ When an AI finishes a major phase or uncovers a new permanent root cause/lesson,
   - Pure Flutter / native Android only — **never** add React, Next.js, Tailwind, Vite, GSAP, or npm runtime dependencies.
 - **CI/Test Truthfulness**: Never claim device visual QA without an actual screenshot or verified `dumpsys package` output after install. Record every failure, skip, or pending device check honestly in `docs/AI_WORK_LOG.md`.
 - **GitHub Codespaces ~30 hrs/mo Quota**: Never leave any Codespace `Active` idle. Always pre-plan edits, use Codespaces in short ~5-minute bursts, and immediately stop it (`Stop codespace` at `https://github.com/codespaces`) after the task ends.
+
+---
+
+## 4. Resolved Technical Pitfalls & Debugging Playbook (Added 2026-12-26)
+Documented so future AI tools solve these in seconds instead of debugging repeatedly:
+
+1. **Test Isolation (`resetAll()` vs `_enabled`)**:
+   - *Symptom*: Sequential widget tests fail to open `_StudioInspectorPanel` (`Found 0 widgets with key ...`) when an earlier test tapped `studio-toggle-button` (`ctrl.enabled = true`). Because `ctrl.resetAll()` preserves `_enabled`, a subsequent test blindly tapping `studio-toggle-button` toggles Studio **OFF**!
+   - *Solution*: In any widget test enabling Studio, guard with `if (!ctrl.enabled) { await tester.tap(...); }` so tests stay order-independent.
+2. **Inspector Tab Vertical Fold & Legacy Test Hit-Testing**:
+   - *Symptom*: Adding tall sliders ABOVE primary buttons inside `SingleChildScrollView` tabs (`case 3: Icon` / `case 1: Text`) pushes top action chips (like `'Remove Icon'`) below the `300dp` inspector fold, failing legacy `tester.tap()` tests without scrolling.
+   - *Solution*: Put frequent top actions (Remove/Swap Grid, `Layers`, `Clip`, `T/R/B/L`, `Z-/Z+`, `Rot/Blur`) ABOVE secondary sliders or inside expandable micro-strips (`_showQuickTransformStrip`) so both humans and existing tests hit-test immediately without scrolling.
+3. **Image Slot Routing for Non-`:Art` IDs (`Store:HeroImg`, `:PickArt:`, `:WeekArt:`)**:
+   - *Symptom*: Selecting a newly tagged image element (`Store:HeroImg`) opens Tab 2 (`Box/BG`) instead of Tab 4 (`Img/Anim`) or hides front-image controls.
+   - *Solution*: Any custom image slot pattern MUST be registered in all 3 places: `targetKindFor(id)` (`'image'`), `resolveActiveImageSlot(id)` (`'__front__'`), and `hasFront` in `studio_widgets.dart` (`case 4`).
+4. **Silent Blur Blocker on KPI Cards (`kpiProtectedRoots`)**:
+   - *Symptom*: Adjusting Blur on `Attend`/`Workout`/`PayKPI`/`Body` silently did nothing because an old `kpiProtectedRoots` check skipped `ov.blur > 0`.
+   - *Solution*: Removed the skip block in `b256`; `ov.blur` defaults to `0.0` safely and now renders `ImageFiltered` whenever explicitly set by the user.
+5. **Offline Google & Disney-Style Fonts Without Asset Bloat or Network Hang**:
+   - *Solution*: Download genuine OFL static `.ttf` files from `github.com/google/fonts` (`MouseMemoirs`, `BerkshireSwash`, `CinzelDecorative`, `Fredoka`, `Bangers`, `Righteous`, `Pacifico`, `Lobster`, `PermanentMarker`, `Satisfy`, `Creepster`) directly into `assets/fonts/` (~1.2 MB total), verify TTF/OTF magic bytes (`\x00\x01\x00\x00` / `OTTO`), and declare them in `pubspec.yaml`. `tool/sync_user_branch.py` automatically strips heavy fonts from `user-member-app` unless referenced.
+6. **Widget-Test vs Release-APK Differences (`MediaQuery.disableAnimationsOf`)**:
+   - *Solution*: Infinite motion loops (`_StudioMotionLoopLayer`, `StudioAnimWrapper`) must always check `MediaQuery.maybeDisableAnimationsOf(context)` and freeze on a static painted frame in reduced-motion / widget tests while running smoothly at 60fps on device.
