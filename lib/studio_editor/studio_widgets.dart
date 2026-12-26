@@ -10731,6 +10731,27 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      _TabChip(
+                        key: const ValueKey('inspector-multi-toggle'),
+                        label: ctrl.multiMode
+                            ? 'Multi ON (${ctrl.multiSelectedIds.length})'
+                            : '+ Multi',
+                        active: ctrl.multiMode,
+                        onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                      ),
+                      if (ctrl.siblingGroupFor(id).length > 1 ||
+                          ctrl.multiSelectedIds.length > 1) ...[
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('sync-style-siblings-btn'),
+                          label: ctrl.multiSelectedIds.length > 1
+                              ? 'Sync → ${ctrl.multiSelectedIds.length}'
+                              : 'Sync → ${ctrl.siblingGroupFor(id).length}',
+                          color: const Color(0xFF10B981),
+                          onTap: () => ctrl.syncStyleToSiblings(id),
+                        ),
+                      ],
+                      const SizedBox(width: 4),
                       Container(
                         key: const ValueKey('inspector-live-spec-chip'),
                         padding: const EdgeInsets.symmetric(
@@ -10753,27 +10774,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      _TabChip(
-                        key: const ValueKey('inspector-multi-toggle'),
-                        label: ctrl.multiMode
-                            ? 'Multi ON (${ctrl.multiSelectedIds.length})'
-                            : '+ Multi',
-                        active: ctrl.multiMode,
-                        onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
-                      ),
-                      if (ctrl.siblingGroupFor(id).length > 1 ||
-                          ctrl.multiSelectedIds.length > 1) ...[
-                        const SizedBox(width: 4),
-                        _ActionChip(
-                          key: const ValueKey('sync-style-siblings-btn'),
-                          label: ctrl.multiSelectedIds.length > 1
-                              ? 'Sync → ${ctrl.multiSelectedIds.length}'
-                              : 'Sync → ${ctrl.siblingGroupFor(id).length}',
-                          color: const Color(0xFF10B981),
-                          onTap: () => ctrl.syncStyleToSiblings(id),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -11198,9 +11198,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   maxHeight:
                       ((_tabIndex == 4 || _tabIndex == 1 || _showLayerTree) &&
                           selectedId != null)
-                      ? 410
-                      : selectedId != null
-                      ? 350
+                      ? 368
                       : 300,
                 )
               : null,

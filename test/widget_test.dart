@@ -1235,6 +1235,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('sync-style-siblings-btn')),
+        );
         await tester.tap(find.byKey(const ValueKey('sync-style-siblings-btn')));
         await tester.pumpAndSettle();
 
