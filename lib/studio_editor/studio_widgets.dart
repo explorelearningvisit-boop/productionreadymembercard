@@ -23528,8 +23528,7 @@ class _MenuRailStudioDrawerPanelState
                 value: railWidth,
                 min: 44.0,
                 max: 90.0,
-                onChanged: (v) =>
-                    ctrl.setStudioGeometry(railWidthDelta: v - 62.0),
+                onChanged: (v) => ctrl.update(railWidthDelta: v - 62.0),
               ),
               _SliderRow(
                 label: 'Rail Rad',
