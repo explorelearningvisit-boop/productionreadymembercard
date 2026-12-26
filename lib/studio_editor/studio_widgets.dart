@@ -23310,13 +23310,22 @@ class _MenuRailStudioDrawerPanelState
     final railWidth = (62.0 + ctrl.railWidthDelta).clamp(44.0, 92.0);
     final railRadius = railOv.borderRadius ?? 16.0;
     final railBorder = railOv.borderWidth ?? 1.2;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 332),
-      child: SizedBox(
-        width: 312,
+    return Material(
+      key: const ValueKey('menu-rail-studio-panel'),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      elevation: 0,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 332),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
+          ),
+        ),
         child: SingleChildScrollView(
           child: Column(
-            key: const ValueKey('menu-rail-studio-panel'),
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -23446,21 +23455,25 @@ class _MenuRailStudioDrawerPanelState
                                   ),
                                 ),
                                 const Spacer(),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black54,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    preset.sourceTag,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 7.5,
-                                      fontWeight: FontWeight.w700,
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black54,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      preset.sourceTag,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 7.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -23486,7 +23499,11 @@ class _MenuRailStudioDrawerPanelState
                       data: preset,
                       feedback: Material(
                         color: Colors.transparent,
-                        child: Opacity(opacity: 0.88, child: card),
+                        child: SizedBox(
+                          width: 104,
+                          height: 82,
+                          child: Opacity(opacity: 0.88, child: card),
+                        ),
                       ),
                       child: card,
                     );

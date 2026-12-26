@@ -121,3 +121,9 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-26 19:51:11 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51960080836 (63d9510) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51960080836` | result: conclusion=failure | device: not installed
 
 - [2026-12-26 19:52:33 IST] actor: Antigravity; model: gemini; kind: edit | summary: b259 fix: Use LayoutDebugController.update(railWidthDelta:) and importSpecJson | files: lib/studio_editor/studio_widgets.dart,test/widget_test.dart | result: Formatted; pushing to Cloud CI (Studio + User Edition) | device: not checked
+
+- [2026-12-26 19:57:24 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51960583069 (b399644) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51960583069` | result: conclusion=failure | device: not installed
+
+- [2026-12-26 19:57:32 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51960583069 (b399644) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51960583069` | result: conclusion=failure | device: not installed
+
+- [2026-12-26 20:00:04 IST] actor: Antigravity; model: gemini; kind: edit | summary: b259 fix: Remove fixed 312 width in _MenuRailStudioDrawerPanel (fixing 2.2px RenderFlex overflow) & bound Draggable feedback height | files: lib/studio_editor/studio_widgets.dart | result: Formatted; pushing to Studio Cloud CI | device: not checked
