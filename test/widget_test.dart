@@ -1486,6 +1486,7 @@ void main() {
     (tester) async {
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
+      if (ctrl.enabled) ctrl.toggleEnabled();
 
       // 1) Canva Text FX (Hollow, Glitch, Neon) serialization & TextStyle rules
       for (final fx in [3, 6, 7]) {
@@ -1598,6 +1599,7 @@ void main() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
+      if (ctrl.enabled) ctrl.toggleEnabled();
       ctrl.resetAll();
       await tester.pump();
       expect(tester.takeException(), isNull);

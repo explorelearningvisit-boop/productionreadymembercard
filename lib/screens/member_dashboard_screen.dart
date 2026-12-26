@@ -787,8 +787,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 SizedBox(height: sectionGap),
                 if (_detailsExpanded)
                   Expanded(child: _expandedWorkspace(railWidth: railWidth)),
-                if ((dbg.uiAuraPearlMode || widget.userEdition) &&
-                    !dbg.enabled) ...[
+                if (widget.userEdition ||
+                    (dbg.uiAuraPearlMode && !dbg.enabled)) ...[
                   const SizedBox(height: 3),
                   _buildUnifiedFooterDock(dbg, tightHome, palette),
                 ],
