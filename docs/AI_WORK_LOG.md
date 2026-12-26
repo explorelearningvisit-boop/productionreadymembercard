@@ -151,3 +151,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-27 00:31:25 IST] actor: Antigravity; model: gemini; kind: Verify | summary: b264 verified CI & installed on phone: Studio run 51992178287 (130/130 tests, 314.5MB, sha fc23ac27) + User run 51992193059 (37/37 tests, 78.9MB, sha ae7fdb06) both installed versionCode=264 | device: not checked
 
 - [2026-12-27 01:20:42 IST] actor: Antigravity; model: gemini; kind: Code | summary: b265: Fix canvas white veil & editable backdrop curves, KPIStageBg outer layer & bottom corner clip, live surface frost/transparency, mini toolbars & LiveSyncAssetProvider custom photo transfer | device: not checked
+
+- [2026-12-27 01:52:06 IST] actor: Antigravity; model: gemini; kind: Verify | summary: b265 passed CI: Studio run 52001282818 (131/131 tests, 314.6MB, sha 899baddf) & User run 52001298406 (38/38 tests, 79.0MB, sha 4e8bbedd); both staged cleanly in BADGYM_APP (rish inactive, termux-open opened) | device: not checked
