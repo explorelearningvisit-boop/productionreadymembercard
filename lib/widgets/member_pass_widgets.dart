@@ -774,7 +774,8 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final hideDefaultPillCutouts =
             isUrgentAlert ||
             isNeonRibbon ||
-            activeTheme.surfaceStyle == StudioSurfaceStyle.glass ||
+            activeTheme.name == 'Crystal Liquid Glass' ||
+            activeTheme.name == 'Smoked Prism Glass' ||
             (isFrostedGlass && activeTheme.isDarkPassCard) ||
             isTrainingGraphite;
         final checkInDefaultArt = !hideDefaultPillCutouts
