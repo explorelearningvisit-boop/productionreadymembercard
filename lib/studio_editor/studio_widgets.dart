@@ -10706,17 +10706,83 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
           ],
-          if (rows.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 3),
-              child: Text(
-                'Baseline design - is component par koi custom change nahi hai.',
-                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5),
-              ),
-            )
-          else
+          Builder(
+            builder: (_) {
+              final sz = ctrl.sizeFor(id);
+              final tId = ctrl.textTargetFor(id);
+              final tOv = ctrl.overrideFor(tId);
+              final fontName =
+                  tOv.fontFamily ??
+                  ctrl.effectiveDesignTheme.fontFamily ??
+                  'PlusJakartaSans';
+              final inkHex = tOv.textColorValue == null
+                  ? 'Theme'
+                  : '#${(tOv.textColorValue! & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+              final fillHex = ov.bgColorValue == null
+                  ? 'Theme'
+                  : '#${(ov.bgColorValue! & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+              final szText = sz == null
+                  ? '--'
+                  : '${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}dp';
+              return Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        key: const ValueKey('inspector-live-spec-chip'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFF0F172A,
+                          ).withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: Text(
+                          '$szText · $fontName (${tOv.fontSizeDelta >= 0 ? "+" : ""}${tOv.fontSizeDelta.toStringAsFixed(0)}sp) · Ink:$inkHex · Fill:$fillHex · Op ${(ov.opacity * 100).round()}%',
+                          style: const TextStyle(
+                            color: Color(0xFFBAE6FD),
+                            fontSize: 8.8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        key: const ValueKey('inspector-multi-toggle'),
+                        label: ctrl.multiMode
+                            ? 'Multi ON (${ctrl.multiSelectedIds.length})'
+                            : '+ Multi',
+                        active: ctrl.multiMode,
+                        onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                      ),
+                      if (ctrl.siblingGroupFor(id).length > 1 ||
+                          ctrl.multiSelectedIds.length > 1) ...[
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('sync-style-siblings-btn'),
+                          label: ctrl.multiSelectedIds.length > 1
+                              ? 'Sync → ${ctrl.multiSelectedIds.length}'
+                              : 'Sync → ${ctrl.siblingGroupFor(id).length}',
+                          color: const Color(0xFF10B981),
+                          onTap: () => ctrl.syncStyleToSiblings(id),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          if (rows.isNotEmpty)
             ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 74),
+              constraints: const BoxConstraints(maxHeight: 68),
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -11132,7 +11198,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   maxHeight:
                       ((_tabIndex == 4 || _tabIndex == 1 || _showLayerTree) &&
                           selectedId != null)
-                      ? 368
+                      ? 410
+                      : selectedId != null
+                      ? 350
                       : 300,
                 )
               : null,
@@ -11681,12 +11749,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         _buildComponentLayerTree(ctrl, selectedId),
                         const SizedBox(height: 5),
                       ],
-                      if (selectedId == null ||
-                          _tabIndex == 1 ||
-                          ctrl.multiMode) ...[
-                        _MultiGroupQuickStrip(ctrl: ctrl),
-                        const SizedBox(height: 5),
-                      ],
+                      _MultiGroupQuickStrip(ctrl: ctrl),
+                      const SizedBox(height: 5),
                       if (selectedId == null)
                         _buildGlobalSliders(ctrl)
                       else ...[
@@ -18850,6 +18914,41 @@ class _UiUxFeaturesStrip extends StatelessWidget {
               label: 'Purely Clean 3D',
               color: const Color(0xFF16A34A),
               onTap: ctrl.applyPurelyStudioPreset,
+            ),
+            _ActionChip(
+              key: const ValueKey('feature-preset-liquid-glass'),
+              label: '2026 Liquid Glass',
+              color: const Color(0xFF0EA5E9),
+              onTap: () {
+                ctrl.setUiUxFeature('purelyGlass', true);
+                ctrl.setUiUxFeature('auraPearlMode', true);
+                ctrl.setPanelOpacity(0.28);
+              },
+            ),
+            _ActionChip(
+              key: const ValueKey('feature-preset-clay-bento'),
+              label: '2026 Clay Bento',
+              color: const Color(0xFFEC4899),
+              onTap: () {
+                final th = kAllBuiltinDesignThemes.firstWhere(
+                  (t) => t.styleKind == PosterStyleKind.pastelClay,
+                  orElse: () => kAllBuiltinDesignThemes.first,
+                );
+                ctrl.applyDesignTheme(th);
+              },
+            ),
+            _ActionChip(
+              key: const ValueKey('feature-preset-neon-bento'),
+              label: '2026 Neon Bento HUD',
+              color: const Color(0xFF22C55E),
+              onTap: () {
+                final th = kAllBuiltinDesignThemes.firstWhere(
+                  (t) => t.styleKind == PosterStyleKind.neonLeatherRibbon,
+                  orElse: () => kAllBuiltinDesignThemes.first,
+                );
+                ctrl.applyDesignTheme(th);
+                ctrl.setUiUxFeature('boundaryOverflow', true);
+              },
             ),
           ],
         ),

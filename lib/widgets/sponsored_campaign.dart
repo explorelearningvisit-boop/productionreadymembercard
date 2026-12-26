@@ -157,17 +157,17 @@ class CampaignFooterLabel extends StatelessWidget {
             ? Color(ov.textColorValue!)
             : defaultTextColor,
         fontFamily: ov.fontFamily ?? 'PlusJakartaSans',
-        fontSize: ((compact ? 9.8 : 10.8) + ov.fontSizeDelta).clamp(6.0, 72.0),
+        fontSize: ((compact ? 8.4 : 9.1) + ov.fontSizeDelta).clamp(6.0, 72.0),
         height: 1.0,
-        fontWeight: ov.resolvedFontWeight ?? FontWeight.w900,
-        letterSpacing: (-0.15 + ov.letterSpacingDelta).clamp(-1.5, 8.0),
+        fontWeight: ov.resolvedFontWeight ?? FontWeight.w800,
+        letterSpacing: (-0.1 + ov.letterSpacingDelta).clamp(-1.5, 8.0),
         shadows: useCleanContrast
             ? null
             : const [Shadow(color: Color(0x55000000), blurRadius: 2)],
       ),
     );
-    final pillHeight = compact ? 21.0 : 23.0;
-    final circleSize = compact ? 15.0 : 17.0;
+    final pillHeight = compact ? 22.0 : 24.0;
+    final circleSize = compact ? 15.0 : 16.5;
     final pillBody = Container(
       key: ValueKey('campaign-footer-${campaign.id}'),
       width: double.infinity,
