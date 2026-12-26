@@ -21031,7 +21031,7 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                           onTap: () {
                             ctrl.setStudioDeviceProfile(mr.deviceProfileIndex);
                             ctrl.setPreviewWidth(mr.widthDp);
-                            ctrl.updateGlobals(fontScale: mr.fontScale);
+                            ctrl.update(fontScale: mr.fontScale);
                           },
                         ),
                     ],
