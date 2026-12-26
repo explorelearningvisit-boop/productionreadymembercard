@@ -12976,37 +12976,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ],
               ),
             ),
-            const SizedBox(height: 4),
-            _SliderRow(
-              label: 'Icon Δ',
-              valueText: '${ov.fontSizeDelta.toStringAsFixed(1)}dp',
-              value: ov.fontSizeDelta.clamp(-8.0, 24.0),
-              min: -8.0,
-              max: 24.0,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(fontSizeDelta: v),
-                  );
-                }
-              },
-            ),
-            _ColorSwatchRow(
-              label: 'IconClr',
-              selected: ov.textColorValue,
-              onSelect: (c) {
-                for (final t in targets) {
-                  final cur = ctrl.overrideFor(t);
-                  ctrl.updateElement(
-                    t,
-                    c == null
-                        ? cur.copyWith(clearTextColor: true)
-                        : cur.copyWith(textColorValue: c),
-                  );
-                }
-              },
-            ),
             const SizedBox(height: 5),
             Wrap(
               spacing: 6,
@@ -13095,6 +13064,37 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ),
               ],
+            ),
+            const SizedBox(height: 5),
+            _SliderRow(
+              label: 'Icon Δ',
+              valueText: '${ov.fontSizeDelta.toStringAsFixed(1)}dp',
+              value: ov.fontSizeDelta.clamp(-8.0, 24.0),
+              min: -8.0,
+              max: 24.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(fontSizeDelta: v),
+                  );
+                }
+              },
+            ),
+            _ColorSwatchRow(
+              label: 'IconClr',
+              selected: ov.textColorValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final cur = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? cur.copyWith(clearTextColor: true)
+                        : cur.copyWith(textColorValue: c),
+                  );
+                }
+              },
             ),
           ],
         );
