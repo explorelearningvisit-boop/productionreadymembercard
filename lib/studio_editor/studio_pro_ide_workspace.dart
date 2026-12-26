@@ -1146,11 +1146,7 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
                     'Radial Cloner ($_clonerCount)',
                     active: false,
                     color: const Color(0xFFA855F7),
-                    onTap: () => ctrl.cloneSplinePattern(
-                      selId,
-                      radial: true,
-                      count: _clonerCount,
-                    ),
+                    onTap: () => ctrl.cloneSplinePattern('radial'),
                   ),
                   _ideChip(
                     'Count: $_clonerCount',
@@ -1298,9 +1294,9 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
                     active: true,
                     color: const Color(0xFF8B5CF6),
                     onTap: () => ctrl.createRepeatGrid(
-                      selId,
                       cols: _gridCols,
                       rows: _gridRows,
+                      gap: _gridGap,
                     ),
                   ),
                   _ideChip(

@@ -1848,9 +1848,14 @@ void main() {
 
       // 2) Custom CMS record creation & binding
       ctrl.addCustomCmsItem(
-        title: 'PRO VIP',
-        metric: '999',
-        subtitle: 'Elite Access',
+        const ProCmsItem(
+          id: 'custom_vip',
+          title: 'PRO VIP',
+          subtitle: 'Elite Access',
+          metricValue: '999',
+          ctaLabel: 'VIP',
+          accentArgb: 0xFF10B981,
+        ),
       );
       expect(ctrl.allCmsItems.any((e) => e.title == 'PRO VIP'), isTrue);
       ctrl.selectElement('CheckIn:Title');
