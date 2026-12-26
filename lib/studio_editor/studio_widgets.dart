@@ -7361,7 +7361,7 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                             if (id.startsWith('Shape:'))
                               InkWell(
                                 key: ValueKey('layers-delete-$id'),
-                                onTap: () => ctrl.removeShape(id),
+                                onTap: () => ctrl.deleteShape(id),
                                 child: const Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 4),
                                   child: Icon(

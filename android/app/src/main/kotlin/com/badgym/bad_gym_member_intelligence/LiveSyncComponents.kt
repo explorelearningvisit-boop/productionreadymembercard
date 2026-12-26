@@ -37,7 +37,7 @@ class LiveSyncAssetProvider : ContentProvider() {
     )
     val spec = if (specFile.exists()) runCatching { specFile.readText() }.getOrNull() ?: "" else ""
     return MatrixCursor(arrayOf("ts", "spec")).apply {
-      addRow(arrayOf(ts, spec))
+      addRow(arrayOf<Any>(ts, spec))
     }
   }
 
