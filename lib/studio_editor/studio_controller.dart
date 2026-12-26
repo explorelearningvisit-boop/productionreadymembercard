@@ -1039,7 +1039,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   void resizePanelBy(Offset delta) {
     final cur =
-        _panelSize ?? Size((_viewport.width - 16).clamp(160.0, 900.0), 260);
+        _panelSize ?? Size((_viewport.width - 16).clamp(240.0, 900.0), 325);
     _panelSize = Size(
       (cur.width + delta.dx).clamp(136.0, 1200.0),
       (cur.height + delta.dy).clamp(84.0, 1100.0),
@@ -1747,6 +1747,7 @@ class LayoutDebugController extends ChangeNotifier {
             if (entry.key != 'Workspace' &&
                 entry.key != 'Rail' &&
                 entry.key != 'KPIStats' &&
+                entry.key != 'KPIStats:StageBg' &&
                 entry.key != 'TopActionRow' &&
                 // Owner b72 repair: backdrop layers (full-tile rects like
                 // `:Wave`) must not participate — their rect equals the
@@ -5778,7 +5779,12 @@ class LayoutDebugController extends ChangeNotifier {
         )
         .toList();
     final innerShellFree = shellFree
-        .where((id) => id != 'PassFrame' && id != 'PassFrame:Gloss')
+        .where(
+          (id) =>
+              id != 'PassFrame' &&
+              id != 'PassFrame:Gloss' &&
+              id != 'KPIStats:StageBg',
+        )
         .toList();
     if (innerShellFree.isNotEmpty) {
       shellFree = innerShellFree;
@@ -5909,7 +5915,12 @@ class LayoutDebugController extends ChangeNotifier {
     // frame shell hijack selection (tapping empty frame space still selects
     // PassFrame, and PassFrame stays reachable via `At tap` / Parent chip).
     final nonFrame = editable
-        .where((id) => id != 'PassFrame' && id != 'PassFrame:Gloss')
+        .where(
+          (id) =>
+              id != 'PassFrame' &&
+              id != 'PassFrame:Gloss' &&
+              id != 'KPIStats:StageBg',
+        )
         .toList();
     if (nonFrame.isNotEmpty) {
       editable = nonFrame;
