@@ -11494,7 +11494,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           constraints: ctrl.panelSize == null
               ? BoxConstraints(
                   maxHeight:
-                      ((_tabIndex == 4 || _tabIndex == 1 || _showLayerTree) &&
+                      ((_tabIndex == 4 ||
+                              _tabIndex == 3 ||
+                              _tabIndex == 1 ||
+                              _showLayerTree) &&
                           selectedId != null)
                       ? 368
                       : 300,
