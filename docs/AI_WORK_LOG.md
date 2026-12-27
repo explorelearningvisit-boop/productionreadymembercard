@@ -62,3 +62,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-27 20:18:54 IST] actor: AntiGem; model: gemini-3.1-pro / antigravity; kind: FEATURE | summary: b271 Background Eraser Pro: Auto Color, Auto Global, Magic Brush, Smooth Edge 0-5, Hold Compare, Pinch Zoom, 5-BG preview & Frosted BG Eraser Hub shipped on Studio+User v271 | result: Studio CI 52123684009 PASS (+137 tests, 315.9MB); User CI 52121674117 PASS (+43 tests, 79.3MB); both installed via Shizuku at versionCode=271 | device: Studio & User versionCode=271 verified installed
 
 - [2026-12-27 21:36:28 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52134760800 (f29fbf7) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52134760800` | result: conclusion=failure | device: not installed
+
+- [2026-12-27 21:40:34 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52135183861 (61677b2) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52135183861` | result: conclusion=failure | device: not installed
