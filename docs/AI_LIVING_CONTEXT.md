@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-27 15:20:12 IST
+- Last work-log update: 2026-12-27 17:29:51 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — b270: Fixed Studio->User live-sync & rendering parity — replaced pass-through User shims with shared StudioRuntimeElementShell + StudioRuntimeFrontShapesOverlay + buildStudioRuntimeShape (rendering CheckIn/Freeze gradient text, borders, asym corners, frost/mosaic/flares, transforms, and added shapes identically), fixed MainActivity 250ms trailing broadcast drop, and added cold-start/2s foreground live sync check in User
+- Latest event: CI — b270 (1.0.5+270): Fixed Studio->User live-sync & full visual rendering parity via StudioRuntimeElementShell + StudioRuntimeFrontShapesOverlay + buildStudioRuntimeShape + MainActivity trailing broadcast + User 2s/cold-start sync; Studio CI run 52103645022 (136 tests passed, 0 issues, 315.9MB APK) & User CI run 52103659151 (43 tests passed, 0 issues, 79.3MB APK) both passed cleanly and SHA-256 verified
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
