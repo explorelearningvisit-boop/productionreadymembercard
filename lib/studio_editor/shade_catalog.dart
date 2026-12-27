@@ -2840,3 +2840,522 @@ const kReferenceToneSwatches = <({String group, String name, int hex})>[
   (group: '30 Blue Luxury', name: '29 Harbor Blue', hex: 0xFF1C5D88),
   (group: '30 Blue Luxury', name: '30 Slate Blue', hex: 0xFF3D526B),
 ];
+
+/// Named tone swatch model for Red/Blue mirror decks and all 30 Luxury Blue shades.
+class PaletteToneSwatch {
+  const PaletteToneSwatch({
+    required this.code,
+    required this.name,
+    required this.hex,
+    this.darkText = false,
+  });
+
+  final String code;
+  final String name;
+  final int hex;
+  final bool darkText;
+}
+
+/// Image 7 — Red Tone Color Palette (`#660000` .. `#FF9999`) with mirror reflection.
+const kRedTonePalette = <PaletteToneSwatch>[
+  PaletteToneSwatch(code: 'R1', name: 'Oxblood', hex: 0xFF660000),
+  PaletteToneSwatch(code: 'R2', name: 'Dark Crimson', hex: 0xFF990000),
+  PaletteToneSwatch(code: 'R3', name: 'Rich Scarlet', hex: 0xFFCC0000),
+  PaletteToneSwatch(code: 'R4', name: 'Pure Red', hex: 0xFFFF0000),
+  PaletteToneSwatch(
+    code: 'R5',
+    name: 'Coral Red',
+    hex: 0xFFFF4D4D,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: 'R6',
+    name: 'Rose Pink',
+    hex: 0xFFFF9999,
+    darkText: true,
+  ),
+];
+
+/// Image 9 — Blue Tone Color Palette (`#001F3F` .. `#66CCFF`) with mirror reflection.
+const kBlueTonePalette = <PaletteToneSwatch>[
+  PaletteToneSwatch(code: 'B1', name: 'Deep Navy', hex: 0xFF001F3F),
+  PaletteToneSwatch(code: 'B2', name: 'Midnight', hex: 0xFF003366),
+  PaletteToneSwatch(code: 'B3', name: 'Cobalt Blue', hex: 0xFF0047AB),
+  PaletteToneSwatch(code: 'B4', name: 'Medium Azure', hex: 0xFF0066CC),
+  PaletteToneSwatch(
+    code: 'B5',
+    name: 'Dodger Blue',
+    hex: 0xFF3399FF,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: 'B6',
+    name: 'Ice Cyan',
+    hex: 0xFF66CCFF,
+    darkText: true,
+  ),
+];
+
+/// Image 8 — Complete 30 Shades of Blue Luxury (`01 NAVY BLUE` .. `30 SLATE BLUE`).
+const kThirtyShadesOfBlue = <PaletteToneSwatch>[
+  PaletteToneSwatch(code: '01', name: 'NAVY BLUE', hex: 0xFF061642),
+  PaletteToneSwatch(code: '02', name: 'ROYAL BLUE', hex: 0xFF123BA8),
+  PaletteToneSwatch(code: '03', name: 'SAPPHIRE BLUE', hex: 0xFF032673),
+  PaletteToneSwatch(code: '04', name: 'PEACOCK BLUE', hex: 0xFF04416E),
+  PaletteToneSwatch(code: '05', name: 'TEAL BLUE', hex: 0xFF024F74),
+  PaletteToneSwatch(code: '06', name: 'DENIM BLUE', hex: 0xFF033566),
+  PaletteToneSwatch(code: '07', name: 'INDIGO BLUE', hex: 0xFF12337B),
+  PaletteToneSwatch(code: '08', name: 'OCEAN BLUE', hex: 0xFF033670),
+  PaletteToneSwatch(code: '09', name: 'MIDNIGHT BLUE', hex: 0xFF022460),
+  PaletteToneSwatch(code: '10', name: 'COBALT BLUE', hex: 0xFF0133AB),
+  PaletteToneSwatch(code: '11', name: 'ELECTRIC BLUE', hex: 0xFF0152DE),
+  PaletteToneSwatch(code: '12', name: 'BLUE JAY', hex: 0xFF2C82DD),
+  PaletteToneSwatch(
+    code: '13',
+    name: 'SKY BLUE',
+    hex: 0xFF93B3ED,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '14',
+    name: 'PERIWINKLE',
+    hex: 0xFF879AE1,
+    darkText: true,
+  ),
+  PaletteToneSwatch(code: '15', name: 'CORNFLOWER BLUE', hex: 0xFF557BD4),
+  PaletteToneSwatch(
+    code: '16',
+    name: 'BABY BLUE',
+    hex: 0xFFA0BDE6,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '17',
+    name: 'ICE BLUE',
+    hex: 0xFFA3C2EC,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '18',
+    name: 'POWDER BLUE',
+    hex: 0xFFA2C1ED,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '19',
+    name: 'AQUA BLUE',
+    hex: 0xFF8BCDEF,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '20',
+    name: 'TURQUOISE BLUE',
+    hex: 0xFF25ABD9,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '21',
+    name: 'BREEZE BLUE',
+    hex: 0xFF8EC4EC,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '22',
+    name: 'CERULEAN BLUE',
+    hex: 0xFF3091E6,
+    darkText: true,
+  ),
+  PaletteToneSwatch(code: '23', name: 'LAPIS BLUE', hex: 0xFF013092),
+  PaletteToneSwatch(code: '24', name: 'STEEL BLUE', hex: 0xFF2D63AB),
+  PaletteToneSwatch(
+    code: '25',
+    name: 'ARCTIC BLUE',
+    hex: 0xFFA2C3E8,
+    darkText: true,
+  ),
+  PaletteToneSwatch(
+    code: '26',
+    name: 'GLACIER BLUE',
+    hex: 0xFFA3D0EF,
+    darkText: true,
+  ),
+  PaletteToneSwatch(code: '27', name: 'PRUSSIAN BLUE', hex: 0xFF043A76),
+  PaletteToneSwatch(code: '28', name: 'YALE BLUE', hex: 0xFF09306E),
+  PaletteToneSwatch(code: '29', name: 'HARBOR BLUE', hex: 0xFF0B4D92),
+  PaletteToneSwatch(code: '30', name: 'SLATE BLUE', hex: 0xFF334F79),
+];
+
+/// Image 2 — Exact 25-tile 5x5 Green Frosted Mosaic color matrix (R0C0..R4C4).
+const kGreenMosaicTiles25 =
+    <({String label, int tlHex, int centerHex, int brHex})>[
+      (
+        label: 'R0C0',
+        tlHex: 0xFFF1F1F1,
+        centerHex: 0xFFEFF4EE,
+        brHex: 0xFFE9F3E8,
+      ),
+      (
+        label: 'R0C1',
+        tlHex: 0xFFDCE6DB,
+        centerHex: 0xFFC8DEC7,
+        brHex: 0xFFAFD2AA,
+      ),
+      (
+        label: 'R0C2',
+        tlHex: 0xFFC1D7C0,
+        centerHex: 0xFFA9CBA6,
+        brHex: 0xFF97C390,
+      ),
+      (
+        label: 'R0C3',
+        tlHex: 0xFFCADBC9,
+        centerHex: 0xFFC2DAC2,
+        brHex: 0xFFC1DCBD,
+      ),
+      (
+        label: 'R0C4',
+        tlHex: 0xFFE8EDE7,
+        centerHex: 0xFFEDF2EC,
+        brHex: 0xFFF4F9F3,
+      ),
+      (
+        label: 'R1C0',
+        tlHex: 0xFFD8E6D7,
+        centerHex: 0xFFC2DDBC,
+        brHex: 0xFFA4D699,
+      ),
+      (
+        label: 'R1C1',
+        tlHex: 0xFF7EB572,
+        centerHex: 0xFF5DAE48,
+        brHex: 0xFF4CAF30,
+      ),
+      (
+        label: 'R1C2',
+        tlHex: 0xFF419631,
+        centerHex: 0xFF36951F,
+        brHex: 0xFF389B1C,
+      ),
+      (
+        label: 'R1C3',
+        tlHex: 0xFF4E9644,
+        centerHex: 0xFF4F9944,
+        brHex: 0xFF579F4B,
+      ),
+      (
+        label: 'R1C4',
+        tlHex: 0xFFAAC9A7,
+        centerHex: 0xFFB8D3B4,
+        brHex: 0xFFCBE2C8,
+      ),
+      (
+        label: 'R2C0',
+        tlHex: 0xFFB1D7A6,
+        centerHex: 0xFF96D383,
+        brHex: 0xFF85D469,
+      ),
+      (
+        label: 'R2C1',
+        tlHex: 0xFF48B71B,
+        centerHex: 0xFF47C40E,
+        brHex: 0xFF52D10E,
+      ),
+      (
+        label: 'R2C2',
+        tlHex: 0xFF43B600,
+        centerHex: 0xFF68C900,
+        brHex: 0xFF8DD907,
+      ),
+      (
+        label: 'R2C3',
+        tlHex: 0xFF529F05,
+        centerHex: 0xFF6DAD11,
+        brHex: 0xFF83BA21,
+      ),
+      (
+        label: 'R2C4',
+        tlHex: 0xFF75A961,
+        centerHex: 0xFF92BE83,
+        brHex: 0xFFB2D2A9,
+      ),
+      (
+        label: 'R3C0',
+        tlHex: 0xFFAFDAA2,
+        centerHex: 0xFFA2DC8F,
+        brHex: 0xFF9EE386,
+      ),
+      (
+        label: 'R3C1',
+        tlHex: 0xFF52C919,
+        centerHex: 0xFF59D118,
+        brHex: 0xFF65D821,
+      ),
+      (
+        label: 'R3C2',
+        tlHex: 0xFF84D900,
+        centerHex: 0xFFA3E006,
+        brHex: 0xFFB6E618,
+      ),
+      (
+        label: 'R3C3',
+        tlHex: 0xFFC0D904,
+        centerHex: 0xFFC3D91E,
+        brHex: 0xFFC2DA46,
+      ),
+      (
+        label: 'R3C4',
+        tlHex: 0xFF9BBF67,
+        centerHex: 0xFFB5D099,
+        brHex: 0xFFD0E3C3,
+      ),
+      (
+        label: 'R4C0',
+        tlHex: 0xFFD4E8CF,
+        centerHex: 0xFFDAECD6,
+        brHex: 0xFFE0F2DC,
+      ),
+      (
+        label: 'R4C1',
+        tlHex: 0xFF8DD071,
+        centerHex: 0xFF9BD684,
+        brHex: 0xFFAFDE9A,
+      ),
+      (
+        label: 'R4C2',
+        tlHex: 0xFF7CC43E,
+        centerHex: 0xFF93CC63,
+        brHex: 0xFFACD68A,
+      ),
+      (
+        label: 'R4C3',
+        tlHex: 0xFFAACD4F,
+        centerHex: 0xFFBBD58C,
+        brHex: 0xFFCEE2BD,
+      ),
+      (
+        label: 'R4C4',
+        tlHex: 0xFFC8D9B5,
+        centerHex: 0xFFDEE9D9,
+        brHex: 0xFFEFF4EE,
+      ),
+    ];
+
+/// Image 3 — All 6 Leaf Vector Banner variants (`Sky Blue` .. `Crimson Rose`).
+const kLeafBannerVariants6 =
+    <({String name, int topHex, int midHex, int botHex, int shadowHex})>[
+      (
+        name: 'Sky Blue',
+        topHex: 0xFF67CAF1,
+        midHex: 0xFF2398E5,
+        botHex: 0xFF0B71C5,
+        shadowHex: 0x7704A5EB,
+      ),
+      (
+        name: 'Frost Steel',
+        topHex: 0xFFC7D9E3,
+        midHex: 0xFFA0B6C3,
+        botHex: 0xFF8299A7,
+        shadowHex: 0x6691ADB9,
+      ),
+      (
+        name: 'Cyan Aqua',
+        topHex: 0xFF6AD9E4,
+        midHex: 0xFF27A8BD,
+        botHex: 0xFF0ABBCD,
+        shadowHex: 0x770A9CB3,
+      ),
+      (
+        name: 'Tangerine Orange',
+        topHex: 0xFFF5B27D,
+        midHex: 0xFFF38041,
+        botHex: 0xFFED6221,
+        shadowHex: 0x77F36A24,
+      ),
+      (
+        name: 'Periwinkle Violet',
+        topHex: 0xFFAEABF2,
+        midHex: 0xFF7774CB,
+        botHex: 0xFF6260C5,
+        shadowHex: 0x777572E7,
+      ),
+      (
+        name: 'Crimson Rose',
+        topHex: 0xFFD97E9D,
+        midHex: 0xFFB93159,
+        botHex: 0xFFAF1342,
+        shadowHex: 0x77CA5E78,
+      ),
+    ];
+
+/// Image 5 — Recenter 3-tier soft deck cards + badges + CTA style.
+const kRecenterDeckCards =
+    <
+      ({
+        String title,
+        String tag,
+        int frameHex,
+        int stageTopHex,
+        int stageBotHex,
+        int ctaBgHex,
+        int ctaFgHex,
+        int accentHex,
+      })
+    >[
+      (
+        title: 'Mint Calm',
+        tag: 'A calmer you',
+        frameHex: 0xFFFAFAF8,
+        stageTopHex: 0xFFECFBE6,
+        stageBotHex: 0xFFB3E0B9,
+        ctaBgHex: 0xFF153820,
+        ctaFgHex: 0xFFEFFFF4,
+        accentHex: 0xFF4DB254,
+      ),
+      (
+        title: 'Butter Gold',
+        tag: 'Build better days',
+        frameHex: 0xFFF7F5DE,
+        stageTopHex: 0xFFFBF7DF,
+        stageBotHex: 0xFFEDECD7,
+        ctaBgHex: 0xFF153820,
+        ctaFgHex: 0xFFEFFFF4,
+        accentHex: 0xFFDABD45,
+      ),
+      (
+        title: 'Periwinkle Soft',
+        tag: 'Feel in control',
+        frameHex: 0xFFE8ECF7,
+        stageTopHex: 0xFFEEF2FF,
+        stageBotHex: 0xFFDEE0F9,
+        ctaBgHex: 0xFF153820,
+        ctaFgHex: 0xFFEFFFF4,
+        accentHex: 0xFF4B6BE4,
+      ),
+    ];
+
+/// Metadata for all 9 Owner Reference Kits shown as real visual cards inside Studio.
+class OwnerRefKitEntry {
+  const OwnerRefKitEntry({
+    required this.index,
+    required this.shortTitle,
+    required this.title,
+    required this.subtitle,
+    required this.badgeCount,
+    required this.assetPath,
+    required this.themeName,
+    required this.accentHex,
+    required this.bgHex,
+  });
+
+  final int index;
+  final String shortTitle;
+  final String title;
+  final String subtitle;
+  final String badgeCount;
+  final String assetPath;
+  final String themeName;
+  final int accentHex;
+  final int bgHex;
+}
+
+const kOwnerRefKits9 = <OwnerRefKitEntry>[
+  OwnerRefKitEntry(
+    index: 0,
+    shortTitle: '1 · Liquid Glass',
+    title: 'Liquid Glass UI Kit',
+    subtitle: '6 Frost Recipes · Blur 4/12/24/32 · Highlight · 3 Dials',
+    badgeCount: '6+7 FX',
+    assetPath: 'assets/studio_reference_themes/ref_kit_01_liquid_glass.jpg',
+    themeName: 'Liquid Glass UI Kit',
+    accentHex: 0xFF38BDF8,
+    bgHex: 0xFF9FB8D0,
+  ),
+  OwnerRefKitEntry(
+    index: 1,
+    shortTitle: '2 · Green Mosaic',
+    title: 'Green 5x5 Frosted Mosaic',
+    subtitle: 'Attached 5x5 Grid vs 25 Individual Lime/Emerald Tiles',
+    badgeCount: '25 Tiles',
+    assetPath: 'assets/studio_reference_themes/ref_kit_02_green_mosaic.jpg',
+    themeName: 'Emerald Frosted Mosaic 5x5',
+    accentHex: 0xFF3ED416,
+    bgHex: 0xFFDDF5DF,
+  ),
+  OwnerRefKitEntry(
+    index: 2,
+    shortTitle: '3 · Leaf Banners',
+    title: 'Leaf Vector Banners',
+    subtitle: '6 Leaf Colors · Asym 26/2 Corners · Wave Sheen · Flares',
+    badgeCount: '6 Cards',
+    assetPath: 'assets/studio_reference_themes/ref_kit_03_leaf_banners.jpg',
+    themeName: 'Leaf Banner Azure Glass',
+    accentHex: 0xFF2398E5,
+    bgHex: 0xFF929292,
+  ),
+  OwnerRefKitEntry(
+    index: 3,
+    shortTitle: '4 · Cyan Pattern',
+    title: 'Cyan Frosted Pattern',
+    subtitle: 'Figma Tutorial Light Grid · Aqua-Mint Bevel Matrix · Pills',
+    badgeCount: 'Pattern',
+    assetPath: 'assets/studio_reference_themes/ref_kit_04_cyan_frosted.jpg',
+    themeName: 'Frosted Cyan Mosaic Pattern',
+    accentHex: 0xFF18C6E8,
+    bgHex: 0xFFE8FAFE,
+  ),
+  OwnerRefKitEntry(
+    index: 4,
+    shortTitle: '5 · Recenter Deck',
+    title: 'Recenter Soft Deck',
+    subtitle: 'Mint Graph Grid · 3 Stack Cards · Badges · Deep Pine CTA',
+    badgeCount: '3 Cards',
+    assetPath: 'assets/studio_reference_themes/ref_kit_05_recenter_deck.jpg',
+    themeName: 'Recenter Mint Soft Deck',
+    accentHex: 0xFF153820,
+    bgHex: 0xFFEDFAE9,
+  ),
+  OwnerRefKitEntry(
+    index: 5,
+    shortTitle: '6 · Water-Drop',
+    title: 'Water-Drop Crystal UI',
+    subtitle: 'Double-Rim Glass · Avatar Orb · Splashes & Dewdrops · Gel CTA',
+    badgeCount: 'Fluid FX',
+    assetPath: 'assets/studio_reference_themes/ref_kit_06_waterdrop_login.jpg',
+    themeName: 'Water-Drop Crystal Login',
+    accentHex: 0xFF067EF6,
+    bgHex: 0xFFE6F2FC,
+  ),
+  OwnerRefKitEntry(
+    index: 6,
+    shortTitle: '7 · Red Mirror',
+    title: 'Red Tone Color Palette',
+    subtitle: '6 Crimson Mirror Pills · White Rim · Floor Reflections',
+    badgeCount: '6 Red',
+    assetPath: 'assets/studio_reference_themes/ref_kit_07_red_tone.jpg',
+    themeName: 'Red Tone Velvet Mirror',
+    accentHex: 0xFFCC0000,
+    bgHex: 0xFFFAF7F7,
+  ),
+  OwnerRefKitEntry(
+    index: 7,
+    shortTitle: '8 · 30 Blue Luxe',
+    title: '30 Shades of Blue Luxury',
+    subtitle: 'All 30 Numbered Blues (01 Navy .. 30 Slate) · Luxury Swatches',
+    badgeCount: '30 Blue',
+    assetPath: 'assets/studio_reference_themes/ref_kit_08_blue_30_shades.jpg',
+    themeName: '30 Shades of Blue Luxury',
+    accentHex: 0xFF0152DE,
+    bgHex: 0xFFE8F1FA,
+  ),
+  OwnerRefKitEntry(
+    index: 8,
+    shortTitle: '9 · Blue Mirror',
+    title: 'Blue Tone Color Palette',
+    subtitle: '6 Azure Mirror Pills · White Rim · Floor Reflections',
+    badgeCount: '6 Blue',
+    assetPath: 'assets/studio_reference_themes/ref_kit_09_blue_tone.jpg',
+    themeName: 'Blue Tone Crystal Mirror',
+    accentHex: 0xFF0066CC,
+    bgHex: 0xFFF6F7F9,
+  ),
+];

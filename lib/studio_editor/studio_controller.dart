@@ -120,6 +120,8 @@ class LayoutDebugController extends ChangeNotifier {
   bool _panelExpanded = false;
   bool _assetsTrayOpen = false;
   bool _shapesPanelOpen = false;
+  bool _refKitsPanelOpen = false;
+  int _selectedRefKitIndex = 0;
   final List<StudioShape> _shapes = [];
   bool _layersPanelOpen = false;
   bool _quickThemeTrayOpen = false;
@@ -587,6 +589,8 @@ class LayoutDebugController extends ChangeNotifier {
   bool get assetsTrayOpen => _enabled && _assetsTrayOpen;
   bool get layersPanelOpen => _enabled && _layersPanelOpen;
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
+  bool get refKitsPanelOpen => _enabled && _refKitsPanelOpen;
+  int get selectedRefKitIndex => _selectedRefKitIndex.clamp(0, 8);
   List<StudioShape> get shapes => List.unmodifiable(_shapes);
   String? get selectedId => _enabled ? _selectedId : null;
   String? get selectedLayerId => _selectedLayerId;
@@ -657,6 +661,8 @@ class LayoutDebugController extends ChangeNotifier {
         _teamPanelOpen = true;
       case 'themes':
         _quickThemeTrayOpen = true;
+      case 'ref_kits':
+        _refKitsPanelOpen = true;
     }
     notifyListeners();
   }
@@ -5378,6 +5384,7 @@ class LayoutDebugController extends ChangeNotifier {
     _assetsTrayOpen = false;
     _layersPanelOpen = false;
     _shapesPanelOpen = false;
+    _refKitsPanelOpen = false;
     _pagesPanelOpen = false;
     _featuresPanelOpen = false;
     _proToolsPanelOpen = false;
@@ -5407,6 +5414,26 @@ class LayoutDebugController extends ChangeNotifier {
       _closeOtherDrawers(keepHistory: true);
       _recordDrawerOpen('shapes');
       _shapesPanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  void toggleRefKitsPanel() {
+    _refKitsPanelOpen = !_refKitsPanelOpen;
+    if (_refKitsPanelOpen) {
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('ref_kits');
+      _refKitsPanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  void selectRefKit(int index, {bool openDrawer = true}) {
+    _selectedRefKitIndex = index.clamp(0, kOwnerRefKits9.length - 1);
+    if (openDrawer) {
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('ref_kits');
+      _refKitsPanelOpen = true;
     }
     notifyListeners();
   }
@@ -6925,6 +6952,126 @@ class LayoutDebugController extends ChangeNotifier {
   void copyStyle(String id) {
     _copiedStyle = overrideFor(id);
     notifyListeners();
+  }
+
+  void copyStyleOverride(ElementOverride style) {
+    _copiedStyle = style;
+    notifyListeners();
+  }
+
+  void applyRefStyleToSelection(
+    ElementOverride Function(ElementOverride cur) patch,
+  ) {
+    _recordUndo();
+    final targets = multiMode && multiSelectedIds.isNotEmpty
+        ? multiSelectedIds.toList()
+        : <String>[selectedId ?? 'Attend'];
+    for (final t in targets) {
+      updateElement(t, patch(overrideFor(t)));
+    }
+  }
+
+  void addRefKitStyledCard(int kitIndex, {int variantIndex = 0}) {
+    _recordUndo();
+    late final StudioShape shape;
+    switch (kitIndex) {
+      case 1:
+      case 3:
+        final tile =
+            kGreenMosaicTiles25[variantIndex.clamp(
+              0,
+              kGreenMosaicTiles25.length - 1,
+            )];
+        shape = addShape(StudioShapeKind.mosaicTile);
+        updateShape(
+          shape.copyWith(
+            text: kitIndex == 3 ? 'Cyan Mosaic' : 'Frost Tile ${tile.label}',
+            fillValue: kitIndex == 3 ? 0xFF6BE5FA : tile.centerHex,
+            fillGradientValue: kitIndex == 3 ? 0xFF2DD99A : tile.brHex,
+            strokeValue: 0xEEFFFFFF,
+            strokeWidth: 1.5,
+            glass: true,
+            shadowBlur: 18,
+            shadowColorValue: kitIndex == 3 ? 0x6618C6E8 : 0x663ED416,
+          ),
+        );
+      case 2:
+        final v =
+            kLeafBannerVariants6[variantIndex.clamp(
+              0,
+              kLeafBannerVariants6.length - 1,
+            )];
+        shape = addShape(StudioShapeKind.leafBanner);
+        updateShape(
+          shape.copyWith(
+            text: 'VECTOR\n${v.name}',
+            fillValue: v.topHex,
+            fillGradientValue: v.botHex,
+            strokeValue: 0xEEFFFFFF,
+            strokeWidth: 1.6,
+            glass: true,
+            glossIntensity: 0.9,
+            shadowBlur: 20,
+            shadowColorValue: v.shadowHex,
+          ),
+        );
+      case 5:
+        shape = addShape(StudioShapeKind.waterSplash);
+        updateShape(
+          shape.copyWith(
+            text: 'Water Splash',
+            fillValue: 0xFF9CD9F8,
+            fillGradientValue: 0xFF067EF6,
+            strokeValue: 0xEEFFFFFF,
+            strokeWidth: 1.6,
+            glass: true,
+            glossIntensity: 0.95,
+            shadowBlur: 18,
+            shadowColorValue: 0x77067EF6,
+          ),
+        );
+      case 4:
+        final card =
+            kRecenterDeckCards[variantIndex.clamp(
+              0,
+              kRecenterDeckCards.length - 1,
+            )];
+        shape = addShape(StudioShapeKind.rect);
+        updateShape(
+          shape.copyWith(
+            text: card.title,
+            fillValue: card.stageTopHex,
+            fillGradientValue: card.stageBotHex,
+            strokeValue: card.frameHex,
+            strokeWidth: 3.0,
+            cornerRadius: 24,
+            shadowBlur: 22,
+            shadowColorValue: 0x44153820,
+          ),
+        );
+      default:
+        final recipe =
+            kLiquidGlassSurfaceRecipes[variantIndex.clamp(
+              0,
+              kLiquidGlassSurfaceRecipes.length - 1,
+            )];
+        shape = addShape(StudioShapeKind.rect);
+        updateShape(
+          shape.copyWith(
+            text: recipe.label,
+            fillValue: recipe.topColor,
+            fillGradientValue: recipe.bottomColor,
+            strokeValue: recipe.borderColor,
+            strokeWidth: 1.5,
+            glass: true,
+            glossIntensity: 0.92,
+            cornerRadius: 20,
+            shadowBlur: 18,
+            shadowColorValue: recipe.shadowColor,
+          ),
+        );
+    }
+    selectElement(shape.id);
   }
 
   void pasteStyle(String id) {
