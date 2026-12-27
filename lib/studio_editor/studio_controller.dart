@@ -14,6 +14,7 @@ import 'image_studio_editor.dart';
 import 'pro_ecosystem_engines.dart';
 import 'pro_studio_engines.dart';
 import 'reference_ui_decoder.dart';
+import 'shade_catalog.dart';
 import 'studio_image_fx.dart';
 import 'studio_menu_presets.dart';
 import 'studio_models.dart';
