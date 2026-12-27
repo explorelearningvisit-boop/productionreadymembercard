@@ -230,6 +230,8 @@ class DashboardMetricTile extends StatelessWidget {
     final colors = tileOv.bgColorValue != null
         ? [
             Color(tileOv.bgColorValue!),
+            if (tileOv.bgGradientMidValue != null)
+              Color(tileOv.bgGradientMidValue!),
             Color(tileOv.bgGradientValue ?? tileOv.bgColorValue!),
           ]
         : squadMode

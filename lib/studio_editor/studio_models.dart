@@ -592,6 +592,13 @@ class ElementOverride {
     this.secondaryShadowColorValue,
     this.cornerFlares = false,
     this.mosaicTiles = false,
+    this.mosaicTileW,
+    this.mosaicTileH,
+    this.mosaicGap = 5.0,
+    this.mosaicCornerRadius = 8.0,
+    this.mosaicGlow = 0.78,
+    this.mosaicPaletteIndex = 0,
+    this.leafGlassFrame = false,
   });
 
   final double dx;
@@ -853,6 +860,13 @@ class ElementOverride {
   final int? secondaryShadowColorValue;
   final bool cornerFlares;
   final bool mosaicTiles;
+  final double? mosaicTileW;
+  final double? mosaicTileH;
+  final double mosaicGap;
+  final double mosaicCornerRadius;
+  final double mosaicGlow;
+  final int mosaicPaletteIndex;
+  final bool leafGlassFrame;
 
   /// Stage 4 Framer/Spline Scroll-3D Storytelling & Sticky Pause Range:
   /// drives swim (`scrollEndDx/Dy`), 3D yaw (`scrollEndRotateY`), spin (`scrollEndRotateZ`),
@@ -1020,7 +1034,14 @@ class ElementOverride {
       videoClipInside &&
       secondaryShadowColorValue == null &&
       !cornerFlares &&
-      !mosaicTiles;
+      !mosaicTiles &&
+      mosaicTileW == null &&
+      mosaicTileH == null &&
+      (mosaicGap - 5.0).abs() < 0.01 &&
+      (mosaicCornerRadius - 8.0).abs() < 0.01 &&
+      (mosaicGlow - 0.78).abs() < 0.01 &&
+      mosaicPaletteIndex == 0 &&
+      !leafGlassFrame;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -1066,6 +1087,20 @@ class ElementOverride {
     clearBgColor: source.bgColorValue == null,
     bgGradientValue: source.bgGradientValue,
     clearBgGradient: source.bgGradientValue == null,
+    bgGradientMidValue: source.bgGradientMidValue,
+    clearBgGradientMid: source.bgGradientMidValue == null,
+    bgGradientAngleDeg: source.bgGradientAngleDeg,
+    bgGradientType: source.bgGradientType,
+    bgStrength: source.bgStrength,
+    bgWash: source.bgWash,
+    neumorph: source.neumorph,
+    fxPreset: source.fxPreset,
+    padTop: source.padTop,
+    padRight: source.padRight,
+    padBottom: source.padBottom,
+    padLeft: source.padLeft,
+    layoutSizing: source.layoutSizing,
+    clipContent: source.clipContent,
     borderWidth: source.borderWidth,
     clearBorderWidth: source.borderWidth == null,
     borderTop: source.borderTop,
@@ -1111,6 +1146,15 @@ class ElementOverride {
     clearSecondaryShadowColor: source.secondaryShadowColorValue == null,
     cornerFlares: source.cornerFlares,
     mosaicTiles: source.mosaicTiles,
+    mosaicTileW: source.mosaicTileW,
+    clearMosaicTileW: source.mosaicTileW == null,
+    mosaicTileH: source.mosaicTileH,
+    clearMosaicTileH: source.mosaicTileH == null,
+    mosaicGap: source.mosaicGap,
+    mosaicCornerRadius: source.mosaicCornerRadius,
+    mosaicGlow: source.mosaicGlow,
+    mosaicPaletteIndex: source.mosaicPaletteIndex,
+    leafGlassFrame: source.leafGlassFrame,
     pressScale: source.pressScale,
     blur: source.blur,
     imgScale: source.imgScale,
@@ -1263,6 +1307,15 @@ class ElementOverride {
     bool clearSecondaryShadowColor = false,
     bool? cornerFlares,
     bool? mosaicTiles,
+    double? mosaicTileW,
+    bool clearMosaicTileW = false,
+    double? mosaicTileH,
+    bool clearMosaicTileH = false,
+    double? mosaicGap,
+    double? mosaicCornerRadius,
+    double? mosaicGlow,
+    int? mosaicPaletteIndex,
+    bool? leafGlassFrame,
     double? pressScale,
     double? blur,
     double? imgScale,
@@ -1451,6 +1504,13 @@ class ElementOverride {
           : (secondaryShadowColorValue ?? this.secondaryShadowColorValue),
       cornerFlares: cornerFlares ?? this.cornerFlares,
       mosaicTiles: mosaicTiles ?? this.mosaicTiles,
+      mosaicTileW: clearMosaicTileW ? null : (mosaicTileW ?? this.mosaicTileW),
+      mosaicTileH: clearMosaicTileH ? null : (mosaicTileH ?? this.mosaicTileH),
+      mosaicGap: mosaicGap ?? this.mosaicGap,
+      mosaicCornerRadius: mosaicCornerRadius ?? this.mosaicCornerRadius,
+      mosaicGlow: mosaicGlow ?? this.mosaicGlow,
+      mosaicPaletteIndex: mosaicPaletteIndex ?? this.mosaicPaletteIndex,
+      leafGlassFrame: leafGlassFrame ?? this.leafGlassFrame,
       pressScale: pressScale ?? this.pressScale,
       blur: blur ?? this.blur,
       imgScale: imgScale ?? this.imgScale,
@@ -1644,6 +1704,18 @@ class ElementOverride {
       'secondaryShadowColorValue': secondaryShadowColorValue,
     if (cornerFlares) 'cornerFlares': true,
     if (mosaicTiles) 'mosaicTiles': true,
+    if (mosaicTileW != null)
+      'mosaicTileW': double.parse(mosaicTileW!.toStringAsFixed(1)),
+    if (mosaicTileH != null)
+      'mosaicTileH': double.parse(mosaicTileH!.toStringAsFixed(1)),
+    if ((mosaicGap - 5.0).abs() >= 0.05)
+      'mosaicGap': double.parse(mosaicGap.toStringAsFixed(1)),
+    if ((mosaicCornerRadius - 8.0).abs() >= 0.05)
+      'mosaicCornerRadius': double.parse(mosaicCornerRadius.toStringAsFixed(1)),
+    if ((mosaicGlow - 0.78).abs() >= 0.02)
+      'mosaicGlow': double.parse(mosaicGlow.toStringAsFixed(2)),
+    if (mosaicPaletteIndex != 0) 'mosaicPaletteIndex': mosaicPaletteIndex,
+    if (leafGlassFrame) 'leafGlassFrame': true,
     if (pressScale != 1.0)
       'pressScale': double.parse(pressScale.toStringAsFixed(2)),
     if (blur != 0) 'blur': double.parse(blur.toStringAsFixed(1)),
@@ -2042,6 +2114,24 @@ class ElementOverride {
       secondaryShadowColorValue: json['secondaryShadowColorValue'] as int?,
       cornerFlares: json['cornerFlares'] == true,
       mosaicTiles: json['mosaicTiles'] == true,
+      mosaicTileW: (json['mosaicTileW'] as num?)?.toDouble().clamp(12.0, 120.0),
+      mosaicTileH: (json['mosaicTileH'] as num?)?.toDouble().clamp(12.0, 120.0),
+      mosaicGap: ((json['mosaicGap'] as num?)?.toDouble() ?? 5.0).clamp(
+        0.0,
+        24.0,
+      ),
+      mosaicCornerRadius:
+          ((json['mosaicCornerRadius'] as num?)?.toDouble() ?? 8.0).clamp(
+            0.0,
+            28.0,
+          ),
+      mosaicGlow: ((json['mosaicGlow'] as num?)?.toDouble() ?? 0.78).clamp(
+        0.0,
+        1.0,
+      ),
+      mosaicPaletteIndex: ((json['mosaicPaletteIndex'] as num?)?.toInt() ?? 0)
+          .clamp(0, 6),
+      leafGlassFrame: json['leafGlassFrame'] == true,
     );
   }
 }

@@ -257,9 +257,11 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
               widget.label != 'Workspace');
       final effectiveInnerClip = ov.clipContent ?? defaultClip;
       final usePerEdgeClip = !widget.isGraphic && ov.hasPerEdgeClip;
-      final containerClip = (widget.isGraphic || usePerEdgeClip)
+      final containerClip = usePerEdgeClip
           ? Clip.none
-          : (effectiveInnerClip ? Clip.antiAlias : Clip.none);
+          : ((widget.isGraphic && !hasCornerRadii)
+                ? Clip.none
+                : (effectiveInnerClip ? Clip.antiAlias : Clip.none));
       out = Container(
         clipBehavior: containerClip,
         decoration: BoxDecoration(
@@ -362,8 +364,10 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
       );
     }
 
+    final isVectorShape = widget.label.startsWith('Shape:');
     final shouldPaintTint =
         hasVisibleBgColor &&
+        !isVectorShape &&
         widget.label != 'PassFrame' &&
         (ov.bgWash || !ctrl.rendersOwnBgImage(widget.label));
     if (shouldPaintTint) {
@@ -539,13 +543,80 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
             child: IgnorePointer(
               child: ClipRRect(
                 borderRadius: mRad,
-                child: const CustomPaint(
-                  painter: _RuntimeMosaicOverlayPainter(),
+                child: CustomPaint(
+                  painter: StudioRuntimeMosaicOverlayPainter(
+                    tileW: ov.mosaicTileW,
+                    tileH: ov.mosaicTileH,
+                    gap: ov.mosaicGap,
+                    cornerRadius: ov.mosaicCornerRadius,
+                    glow: ov.mosaicGlow,
+                    paletteIndex: ov.mosaicPaletteIndex,
+                    tintTop: ov.bgColorValue != null
+                        ? Color(ov.bgColorValue!)
+                        : null,
+                    tintBot: ov.bgGradientValue != null
+                        ? Color(ov.bgGradientValue!)
+                        : null,
+                  ),
                 ),
               ),
             ),
           ),
         ],
+      );
+    }
+    if (ov.leafGlassFrame) {
+      final baseR = ov.rTL ?? ov.borderRadius ?? widget.radius ?? 24.0;
+      out = Container(
+        padding: const EdgeInsets.all(4.5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(baseR),
+            topRight: Radius.circular(ov.rTR ?? 2.0),
+            bottomRight: Radius.circular(ov.rBR ?? baseR),
+            bottomLeft: Radius.circular(ov.rBL ?? 2.0),
+          ),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.40),
+              Colors.white.withValues(alpha: 0.14),
+            ],
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.78),
+            width: 1.15,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Color(
+                ov.shadowColorValue ?? ov.bgColorValue ?? 0x44006CE0,
+              ).withValues(alpha: 0.28),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular((baseR - 4).clamp(4.0, 28.0)),
+            topRight: Radius.circular(ov.rTR ?? 2.0),
+            bottomRight: Radius.circular((baseR - 4).clamp(4.0, 28.0)),
+            bottomLeft: Radius.circular(ov.rBL ?? 2.0),
+          ),
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              out,
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _RuntimeLeafWaveSheenPainter()),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
     if (ov.cornerFlares) {
@@ -1397,7 +1468,8 @@ class _RuntimeShapePainter extends CustomPainter {
     }
     canvas.drawPath(path, fillPaint);
 
-    if (shape.glossIntensity > 0.02) {
+    if (shape.glossIntensity > 0.02 &&
+        shape.kind != StudioShapeKind.leafBanner) {
       canvas.save();
       canvas.clipPath(path);
       canvas.drawRect(
@@ -1417,13 +1489,82 @@ class _RuntimeShapePainter extends CustomPainter {
       canvas.restore();
     }
     if (shape.kind == StudioShapeKind.leafBanner) {
+      final outerR = math.min(size.width, size.height) * 0.34;
+      final outerPath = Path()
+        ..addRRect(
+          RRect.fromRectAndCorners(
+            Offset.zero & size,
+            topLeft: Radius.circular(outerR),
+            topRight: const Radius.circular(3.0),
+            bottomRight: Radius.circular(outerR),
+            bottomLeft: const Radius.circular(3.0),
+          ),
+        );
+      final sleeveRect = (Offset.zero & size).deflate(4.5);
+      final innerPath = Path()
+        ..addRRect(
+          RRect.fromRectAndCorners(
+            sleeveRect,
+            topLeft: Radius.circular((outerR - 4).clamp(4.0, 48.0)),
+            topRight: const Radius.circular(2.0),
+            bottomRight: Radius.circular((outerR - 4).clamp(4.0, 48.0)),
+            bottomLeft: const Radius.circular(2.0),
+          ),
+        );
+      canvas.drawPath(
+        outerPath,
+        Paint()..color = Colors.white.withValues(alpha: 0.24),
+      );
+      canvas.drawPath(
+        outerPath,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.72)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.15,
+      );
+      canvas.save();
+      canvas.clipPath(innerPath);
+      canvas.drawRect(
+        sleeveRect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(shape.fillValue),
+              Color(shape.fillGradientValue ?? shape.fillValue),
+            ],
+          ).createShader(sleeveRect),
+      );
+      const _RuntimeLeafWaveSheenPainter().paint(canvas, sleeveRect.size);
+      canvas.restore();
       const _RuntimeCornerFlaresPainter(
         accent: Colors.white,
       ).paint(canvas, size);
+    } else if (shape.kind == StudioShapeKind.waterSplash) {
+      canvas.save();
+      canvas.clipPath(path);
+      canvas.drawOval(
+        Rect.fromLTWH(
+          size.width * 0.18,
+          size.height * 0.14,
+          size.width * 0.34,
+          size.height * 0.18,
+        ),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.55)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+      canvas.restore();
     } else if (shape.kind == StudioShapeKind.mosaicTile) {
       canvas.save();
       canvas.clipPath(path);
-      const _RuntimeMosaicOverlayPainter().paint(canvas, size);
+      const StudioRuntimeMosaicOverlayPainter(
+        gap: 4.5,
+        cornerRadius: 7.0,
+        glow: 0.85,
+        paletteIndex: 1,
+      ).paint(canvas, size);
       canvas.restore();
     }
     if (shape.strokeWidth > 0.1) {
@@ -1443,36 +1584,209 @@ class _RuntimeShapePainter extends CustomPainter {
       old.shape != shape || old.shaderSpec != shaderSpec;
 }
 
-class _RuntimeMosaicOverlayPainter extends CustomPainter {
-  const _RuntimeMosaicOverlayPainter();
+class StudioRuntimeMosaicOverlayPainter extends CustomPainter {
+  const StudioRuntimeMosaicOverlayPainter({
+    this.tileW,
+    this.tileH,
+    this.gap = 5.0,
+    this.cornerRadius = 8.0,
+    this.glow = 0.78,
+    this.paletteIndex = 0,
+    this.tintTop,
+    this.tintBot,
+  });
+
+  final double? tileW;
+  final double? tileH;
+  final double gap;
+  final double cornerRadius;
+  final double glow;
+  final int paletteIndex;
+  final Color? tintTop;
+  final Color? tintBot;
+
+  List<Color> _paletteColors() {
+    switch (paletteIndex) {
+      case 1:
+        return const [
+          Color(0xFF3FA629),
+          Color(0xFF3ED416),
+          Color(0xFFCFEA15),
+          Color(0xFF8BE23E),
+        ];
+      case 2:
+        return const [
+          Color(0xFF8ECBF7),
+          Color(0xFF61E5EA),
+          Color(0xFF2DD99A),
+          Color(0xFF18BA88),
+        ];
+      case 3:
+        return const [
+          Color(0xFF0A2E73),
+          Color(0xFF0F52BA),
+          Color(0xFF38BDF8),
+          Color(0xFF7DD3FC),
+        ];
+      case 4:
+        return const [
+          Color(0xFF990000),
+          Color(0xFFFF0000),
+          Color(0xFFFF4D4D),
+          Color(0xFFFF9999),
+        ];
+      case 5:
+        return const [
+          Color(0xFF60B7FD),
+          Color(0xFF7F5AF0),
+          Color(0xFFEC4899),
+          Color(0xFF3CDCA7),
+        ];
+      default:
+        if (tintTop != null || tintBot != null) {
+          final c1 = tintTop ?? tintBot!;
+          final c2 = tintBot ?? c1;
+          return [c1, c2, Color.lerp(c1, c2, 0.5)!];
+        }
+        return const [Color(0x55FFFFFF), Color(0x33CBD5E1), Color(0x447DD3FC)];
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    const cols = 5;
-    const rows = 5;
-    final cw = size.width / cols;
-    final ch = size.height / rows;
-    final bevel = Paint()
-      ..color = Colors.white.withValues(alpha: 0.24)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.85;
-    final gloss = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
-      ..style = PaintingStyle.fill;
-    for (var c = 0; c < cols; c++) {
-      for (var r = 0; r < rows; r++) {
-        final rr = RRect.fromRectAndRadius(
-          Rect.fromLTWH(c * cw + 1, r * ch + 1, cw - 2, ch - 2),
-          const Radius.circular(5),
+    if (size.width <= 4 || size.height <= 4) return;
+    final g = gap.clamp(0.0, 20.0);
+    final autoSide = ((math.min(size.width, size.height) - g * 6) / 5.0).clamp(
+      12.0,
+      72.0,
+    );
+    final cw = (tileW ?? autoSide).clamp(10.0, math.max(12.0, size.width));
+    final ch = (tileH ?? cw).clamp(10.0, math.max(12.0, size.height));
+    final stepX = cw + g;
+    final stepY = ch + g;
+    final cols = math.max(1, ((size.width + g) / stepX).ceil());
+    final rows = math.max(1, ((size.height + g) / stepY).ceil());
+    final totalW = cols * cw + (cols - 1) * g;
+    final totalH = rows * ch + (rows - 1) * g;
+    final startX = (size.width - totalW) / 2;
+    final startY = (size.height - totalH) / 2;
+    final rad = cornerRadius.clamp(0.0, math.min(cw, ch) * 0.48);
+
+    final colsPal = _paletteColors();
+    if (glow > 0.02) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(0.15, 0.15),
+            radius: 0.9,
+            colors: [
+              colsPal[1 % colsPal.length].withValues(
+                alpha: (0.42 * glow).clamp(0.0, 0.65),
+              ),
+              colsPal[0].withValues(alpha: (0.28 * glow).clamp(0.0, 0.45)),
+              Colors.transparent,
+            ],
+          ).createShader((Offset.zero & size).deflate(4)),
+      );
+    }
+
+    final midC = math.max(1.0, (cols - 1) * 0.5);
+    final midR = math.max(1.0, (rows - 1) * 0.5);
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final rect = Rect.fromLTWH(
+          startX + c * stepX,
+          startY + r * stepY,
+          cw,
+          ch,
         );
-        canvas.drawRRect(rr, gloss);
-        canvas.drawRRect(rr, bevel);
+        final rr = RRect.fromRectAndRadius(rect, Radius.circular(rad));
+        final dx = ((c - midC) / math.max(1.0, midC)).abs();
+        final dy = ((r - midR) / math.max(1.0, midR)).abs();
+        final centerWeight = (1.0 - (dx * dx + dy * dy) * 0.48).clamp(
+          0.18,
+          1.0,
+        );
+        final palClr = colsPal[(c + r) % colsPal.length];
+        final tileAlpha = paletteIndex == 0
+            ? (0.14 * centerWeight)
+            : (0.34 * centerWeight * glow.clamp(0.35, 1.0));
+        canvas.drawRRect(
+          rr,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.24 * centerWeight),
+                palClr.withValues(alpha: tileAlpha),
+                Colors.white.withValues(alpha: 0.08 * centerWeight),
+              ],
+            ).createShader(rect),
+        );
+        canvas.drawRRect(
+          rr,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.46 * centerWeight),
+                Colors.white.withValues(alpha: 0.06 * centerWeight),
+              ],
+            ).createShader(rect)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85,
+        );
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _RuntimeMosaicOverlayPainter old) => false;
+  bool shouldRepaint(covariant StudioRuntimeMosaicOverlayPainter old) =>
+      old.tileW != tileW ||
+      old.tileH != tileH ||
+      old.gap != gap ||
+      old.cornerRadius != cornerRadius ||
+      old.glow != glow ||
+      old.paletteIndex != paletteIndex ||
+      old.tintTop != tintTop ||
+      old.tintBot != tintBot;
+}
+
+class _RuntimeLeafWaveSheenPainter extends CustomPainter {
+  const _RuntimeLeafWaveSheenPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gloss = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height * 0.45)
+      ..quadraticBezierTo(
+        size.width * 0.48,
+        size.height * 0.34,
+        0,
+        size.height * 0.50,
+      )
+      ..close();
+    canvas.drawPath(
+      gloss,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.24),
+            Colors.white.withValues(alpha: 0.06),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RuntimeLeafWaveSheenPainter old) => false;
 }
 
 class _RuntimeCornerFlaresPainter extends CustomPainter {
@@ -1485,22 +1799,22 @@ class _RuntimeCornerFlaresPainter extends CustomPainter {
     void drawFlare(Offset c) {
       canvas.drawCircle(
         c,
-        7.5,
+        6.5,
         Paint()
-          ..color = accent.withValues(alpha: 0.65)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-      );
-      canvas.drawCircle(
-        c,
-        3.0,
-        Paint()..color = Colors.white.withValues(alpha: 0.96),
+          ..shader = RadialGradient(
+            colors: [
+              Colors.white.withValues(alpha: 0.72),
+              accent.withValues(alpha: 0.22),
+              Colors.transparent,
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: 6.5)),
       );
       final ray = Paint()
-        ..color = Colors.white
-        ..strokeWidth = 1.4
+        ..color = Colors.white.withValues(alpha: 0.75)
+        ..strokeWidth = 0.95
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(c.dx - 8, c.dy), Offset(c.dx + 8, c.dy), ray);
-      canvas.drawLine(Offset(c.dx, c.dy - 8), Offset(c.dx, c.dy + 8), ray);
+      canvas.drawLine(Offset(c.dx - 5.5, c.dy), Offset(c.dx + 5.5, c.dy), ray);
+      canvas.drawLine(Offset(c.dx, c.dy - 5.5), Offset(c.dx, c.dy + 5.5), ray);
     }
 
     drawFlare(Offset(size.width * 0.20, 2));

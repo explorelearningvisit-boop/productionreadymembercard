@@ -136,16 +136,31 @@ if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
   exit 1
 fi
 
+USER_FLAG=""
+STAGED_APK_NAME="bad-gym-latest.apk"
+if [ "$EDITION" = "user" ]; then
+  USER_FLAG="--user"
+  STAGED_APK_NAME="bad-gym-user-latest.apk"
+fi
+
 INSTALL_EXIT=0
-if [ -n "$STAGE_FLAG" ]; then
-  bash tool/clean_install_apk.sh --stage-only "$APK" || INSTALL_EXIT=$?
+if [ -n "$STAGE_FLAG" ] && [ -n "$USER_FLAG" ]; then
+  bash tool/clean_install_apk.sh "$USER_FLAG" "$STAGE_FLAG" "$APK" || INSTALL_EXIT=$?
+elif [ -n "$STAGE_FLAG" ]; then
+  bash tool/clean_install_apk.sh "$STAGE_FLAG" "$APK" || INSTALL_EXIT=$?
+elif [ -n "$USER_FLAG" ]; then
+  bash tool/clean_install_apk.sh "$USER_FLAG" "$APK" || INSTALL_EXIT=$?
 else
   bash tool/clean_install_apk.sh "$APK" || INSTALL_EXIT=$?
 fi
 
 echo "[ci-watch] clean_install_apk.sh exit=$INSTALL_EXIT"
 ls -lh /sdcard/Download/BADGYM_APP/
-cat /sdcard/Download/BADGYM_APP/BUILD_INFO.txt
+if [ "$EDITION" = "user" ] && [ -f /sdcard/Download/BADGYM_APP/BUILD_INFO_USER.txt ]; then
+  cat /sdcard/Download/BADGYM_APP/BUILD_INFO_USER.txt
+else
+  cat /sdcard/Download/BADGYM_APP/BUILD_INFO.txt
+fi
 
 if [ -f "tool/ai_worklog.py" ]; then
   TEST_LINE="$(echo "$LOG_SUMMARY" | grep -E "tests? passed|All tests passed" | tail -n 1 | xargs || echo "CI success")"
@@ -154,7 +169,7 @@ if [ -f "tool/ai_worklog.py" ]; then
     --summary "CI run $RUN_ID ($HEAD_SHA) succeeded; APK staged with SHA-256 verified" \
     --command "bash tool/ci_watch_and_stage.sh $RUN_ID" \
     --result "$TEST_LINE; sha256=$ACTUAL_SHA; stage_exit=$INSTALL_EXIT" \
-    --device "staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=$INSTALL_EXIT)" || true
+    --device "staged at /sdcard/Download/BADGYM_APP/$STAGED_APK_NAME (exit=$INSTALL_EXIT)" || true
 fi
 
 exit "$INSTALL_EXIT"
