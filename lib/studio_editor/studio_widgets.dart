@@ -22492,9 +22492,28 @@ Path buildStudioShapePath(
     case StudioShapeKind.archWindow:
     case StudioShapeKind.sCurveSplit:
     case StudioShapeKind.neumorphCard:
+    case StudioShapeKind.leafBanner:
+      path.addRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(0, 0, w, h),
+          topLeft: Radius.circular(math.min(w, h) * 0.34),
+          topRight: const Radius.circular(3.0),
+          bottomRight: Radius.circular(math.min(w, h) * 0.34),
+          bottomLeft: const Radius.circular(3.0),
+        ),
+      );
+    case StudioShapeKind.waterSplash:
+      path
+        ..moveTo(w * 0.14, h * 0.45)
+        ..cubicTo(w * 0.02, h * 0.18, w * 0.34, h * 0.02, w * 0.56, h * 0.12)
+        ..cubicTo(w * 0.86, h * 0.05, w * 0.99, h * 0.32, w * 0.86, h * 0.58)
+        ..cubicTo(w * 0.96, h * 0.86, w * 0.68, h * 0.98, w * 0.44, h * 0.88)
+        ..cubicTo(w * 0.18, h * 0.96, w * 0.04, h * 0.72, w * 0.14, h * 0.45)
+        ..close();
     case StudioShapeKind.capsulePortal:
     case StudioShapeKind.neonBacklitCard:
     case StudioShapeKind.goldRingBadge:
+    case StudioShapeKind.mosaicTile:
     case StudioShapeKind.line:
     case StudioShapeKind.text:
     case StudioShapeKind.pen:
