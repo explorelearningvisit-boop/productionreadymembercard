@@ -7469,4 +7469,139 @@ void main() {
     ctrl.resetAll();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'b272 Ref Visuals Fix: Square Mosaic W/H/Remove, Leaf Glass Sleeve, WaterSplash no-box, KPI Wave & User FrontShapes',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // 1. ElementOverride mosaic dimensions & leafGlassFrame JSON + applyStyleFrom
+      const srcOv = ElementOverride(
+        bgColorValue: 0xFF3FA629,
+        bgGradientMidValue: 0xFF3ED416,
+        bgGradientValue: 0xFFCFEA15,
+        mosaicTiles: true,
+        mosaicTileW: 42.0,
+        mosaicTileH: 36.0,
+        mosaicGap: 6.0,
+        mosaicCornerRadius: 10.0,
+        mosaicGlow: 0.9,
+        mosaicPaletteIndex: 2,
+        leafGlassFrame: true,
+        cornerFlares: true,
+      );
+      final roundTrip = ElementOverride.fromJson(srcOv.toJson());
+      expect(roundTrip.mosaicTileW, 42.0);
+      expect(roundTrip.mosaicTileH, 36.0);
+      expect(roundTrip.mosaicGap, 6.0);
+      expect(roundTrip.mosaicCornerRadius, 10.0);
+      expect(roundTrip.mosaicGlow, 0.9);
+      expect(roundTrip.mosaicPaletteIndex, 2);
+      expect(roundTrip.leafGlassFrame, isTrue);
+
+      final pasted = const ElementOverride().applyStyleFrom(srcOv);
+      expect(pasted.bgGradientMidValue, 0xFF3ED416);
+      expect(pasted.mosaicTileW, 42.0);
+      expect(pasted.mosaicPaletteIndex, 2);
+      expect(pasted.leafGlassFrame, isTrue);
+
+      // 2. Water Splash no rectangular override box behind curved shape
+      ctrl.addRefKitStyledCard(5);
+      final splashId = ctrl.selectedId!;
+      expect(splashId, startsWith('Shape:waterSplash'));
+      ctrl.applyRefStyleToSelection(
+        (cur) => cur.copyWith(bgColorValue: 0xFF990000),
+      );
+      expect(ctrl.shapeById(splashId)?.fillValue, 0xFF990000);
+      expect(ctrl.overrideFor(splashId).bgColorValue, isNull);
+
+      // 3. +Box spawns at zLayer == -1 so it layers behind wrapped target
+      final box = ctrl.createSquareBoxForTarget('CheckIn');
+      expect(box.zLayer, -1);
+
+      // 4. UI check on 360x780 viewport: Ref Visuals Studio Mosaic, Leaf, Cyan & Motion
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() async => tester.binding.setSurfaceSize(null));
+
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 120));
+
+      ctrl.selectElement('Body');
+      ctrl.selectRefKit(1, openDrawer: true); // 2. Green Mosaic
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        find.byKey(const ValueKey('mosaic-lock-square-toggle')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('ref-kit-remove-pattern-btn')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('mosaic-palette-2')),
+      );
+      await tester.tap(find.byKey(const ValueKey('mosaic-palette-2')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Body').mosaicTiles, isTrue);
+      expect(ctrl.overrideFor('Body').mosaicPaletteIndex, 2);
+
+      // Remove Pattern cleanly resets mosaic
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ref-kit-remove-pattern-btn')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('ref-kit-remove-pattern-btn')),
+      );
+      await tester.pump();
+      expect(ctrl.overrideFor('Body').mosaicTiles, isFalse);
+
+      // 5. Leaf Banners apply outer frosted glass frame & remember selected variant
+      ctrl.selectRefKit(2, openDrawer: true);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.ensureVisible(find.byKey(const ValueKey('leaf-variant-2')));
+      await tester.tap(find.byKey(const ValueKey('leaf-variant-2')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Body').leafGlassFrame, isTrue);
+      expect(ctrl.overrideFor('Body').cornerFlares, isTrue);
+      expect(ctrl.overrideFor('Body').rTL, 26.0);
+      expect(ctrl.overrideFor('Body').rTR, 2.0);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ref-leaf-add-selected-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ref-leaf-add-selected-btn')));
+      await tester.pump();
+      expect(ctrl.selectedId, startsWith('Shape:leafBanner'));
+
+      // 6. Cyan Pattern (Ref Kit #4) applies cyan mosaic + glow
+      ctrl.selectElement('Attend');
+      ctrl.selectRefKit(3, openDrawer: true);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cyan-pattern-Cyan Glow')),
+      );
+      await tester.tap(find.byKey(const ValueKey('cyan-pattern-Cyan Glow')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Attend').mosaicTiles, isTrue);
+      expect(ctrl.overrideFor('Attend').mosaicPaletteIndex, 2);
+
+      // 7. KPI Wave targets real KPI IDs ['Attend', 'Workout', 'PayKPI', 'Body']
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ref-motion-kpi-wave-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ref-motion-kpi-wave-btn')));
+      await tester.pump(const Duration(milliseconds: 80));
+      for (final k in const ['Attend', 'Workout', 'PayKPI', 'Body']) {
+        expect(ctrl.overrideFor(k).animType, DebugAnimType.slideUp);
+      }
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 220));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'shade_catalog.dart';
@@ -235,25 +237,37 @@ class StudioRefKitsDrawerPanel extends StatefulWidget {
 class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
   // Tone target selector for Images 7/8/9: 0=BG, 1=Text, 2=Border, 3=MirrorGlow, 4=GradPair
   int _toneTarget = 0;
-  // Image 2 Mosaic mode: true = Attached 5x5 grid overlay, false = Individual Tile
+  // Image 2 Mosaic mode: true = Attached grid overlay, false = Individual Tile
   bool _mosaicAttached = true;
+  // Active leaf variant index (remembered for + Add Leaf Card)
+  int _selectedLeafIdx = 0;
+  // Lock 1:1 square aspect ratio on Mosaic tile Width/Height sliders
+  bool _lockMosaicSquare = true;
   // Cache latest applied ElementOverride so user can Copy Style with 1 tap
   ElementOverride _lastVarietyStyle = const ElementOverride();
 
   void _applyAndRemember(
-    ElementOverride Function(ElementOverride cur) buildPatch,
-  ) {
+    ElementOverride Function(ElementOverride cur) buildPatch, {
+    bool syncChildText = false,
+  }) {
     final targetId = widget.ctrl.selectedId ?? 'Attend';
     final sample = buildPatch(widget.ctrl.overrideFor(targetId));
     setState(() => _lastVarietyStyle = sample);
-    widget.ctrl.applyRefStyleToSelection(buildPatch);
+    widget.ctrl.applyRefStyleToSelection(
+      buildPatch,
+      syncChildText: syncChildText,
+    );
   }
 
-  void _applyToneColor(int hex, {int? gradPartner}) {
+  void _applyToneColor(int hex, {int? gradPartner, bool isDarkColor = false}) {
+    final isTextTarget = _toneTarget == 1;
+    final autoTextColor = isDarkColor
+        ? 0xFFFFFFFF
+        : (Color(hex).computeLuminance() > 0.54 ? 0xFF0F172A : 0xFFFFFFFF);
     _applyAndRemember((cur) {
       switch (_toneTarget) {
         case 1:
-          return cur.copyWith(textColorValue: hex);
+          return cur.copyWith(textColorValue: hex, clearTextGradient: true);
         case 2:
           return cur.copyWith(
             borderColorValue: hex,
@@ -276,6 +290,8 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
             secondaryShadowColorValue: (hex & 0x00FFFFFF) | 0x66000000,
             shadowBlur: 18.0,
             bgStrength: 1.0,
+            textColorValue: autoTextColor,
+            clearTextGradient: true,
           );
         default:
           return cur.copyWith(
@@ -286,9 +302,11 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
             borderColorValue: 0xEEFFFFFF,
             borderWidth: 1.4,
             bgStrength: 1.0,
+            textColorValue: autoTextColor,
+            clearTextGradient: true,
           );
       }
-    });
+    }, syncChildText: isTextTarget || _toneTarget == 0 || _toneTarget == 4);
   }
 
   @override
@@ -300,104 +318,131 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
         ? 'Multi (${ctrl.multiSelectedIds.length})'
         : (ctrl.selectedId ?? 'Attend (Default)');
 
-    final inner = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        StudioRefKitsVisualStrip(ctrl: ctrl),
-        const SizedBox(height: 8),
-        // Active Image Banner + Universal Action Bar
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: Color(kit.accentHex).withValues(alpha: 0.65),
+    final inner = Padding(
+      // Reserve bottom-right space so no swatch or button hides under
+      // the floating panel resize handle.
+      padding: const EdgeInsets.only(right: 20, bottom: 26),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StudioRefKitsVisualStrip(ctrl: ctrl),
+          const SizedBox(height: 8),
+          // Active Image Banner + Universal Action Bar (high-contrast dark glass card)
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xD80F172A),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: Color(kit.accentHex).withValues(alpha: 0.78),
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: Image.asset(
-                        kit.assetPath,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            ColoredBox(color: Color(kit.accentHex)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: Image.asset(
+                          kit.assetPath,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              ColoredBox(color: Color(kit.accentHex)),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          kit.title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kit.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${kit.subtitle} · Target: $targetLabel',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 9,
+                          Text(
+                            '${kit.subtitle} · Target: $targetLabel',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 9.2,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  _kitBtn(
-                    key: const ValueKey('ref-kit-apply-theme-btn'),
-                    label: 'Apply Full Theme',
-                    color: Color(kit.accentHex),
-                    onTap: () {
-                      final theme = kAllBuiltinDesignThemes.firstWhere(
-                        (t) => t.name == kit.themeName,
-                        orElse: () => kAllBuiltinDesignThemes.first,
-                      );
-                      ctrl.applyDesignTheme(theme);
-                    },
-                  ),
-                  _kitBtn(
-                    key: const ValueKey('ref-kit-add-card-btn'),
-                    label: '+ Add Card / Shape',
-                    color: const Color(0xFF10B981),
-                    onTap: () => ctrl.addRefKitStyledCard(idx),
-                  ),
-                  _kitBtn(
-                    key: const ValueKey('ref-kit-copy-style-btn'),
-                    label: 'Copy Style',
-                    color: const Color(0xFF8B5CF6),
-                    onTap: () => ctrl.copyStyleOverride(_lastVarietyStyle),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _kitBtn(
+                      key: const ValueKey('ref-kit-apply-theme-btn'),
+                      label: 'Apply Full Theme',
+                      color: Color(kit.accentHex),
+                      onTap: () {
+                        final theme = kAllBuiltinDesignThemes.firstWhere(
+                          (t) => t.name == kit.themeName,
+                          orElse: () => kAllBuiltinDesignThemes.first,
+                        );
+                        ctrl.applyDesignTheme(theme);
+                      },
+                    ),
+                    _kitBtn(
+                      key: const ValueKey('ref-kit-add-card-btn'),
+                      label: '+ Add Card / Shape',
+                      color: const Color(0xFF10B981),
+                      onTap: () => ctrl.addRefKitStyledCard(
+                        idx,
+                        variantIndex: idx == 2 ? _selectedLeafIdx : 0,
+                      ),
+                    ),
+                    _kitBtn(
+                      key: const ValueKey('ref-kit-copy-style-btn'),
+                      label: 'Copy Style',
+                      color: const Color(0xFF8B5CF6),
+                      onTap: () {
+                        final hasSample = !_lastVarietyStyle.isDefault;
+                        final styleToCopy = hasSample
+                            ? _lastVarietyStyle
+                            : ctrl.overrideFor(ctrl.selectedId ?? 'Attend');
+                        ctrl.copyStyleOverride(styleToCopy);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Style copied — tap any element & Paste!',
+                              ),
+                              duration: Duration(milliseconds: 1400),
+                            ),
+                          );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        _buildKitSubStudio(idx),
-      ],
+          const SizedBox(height: 8),
+          _buildKitSubStudio(idx),
+          const SizedBox(height: 10),
+          _buildLivingMotionBar(),
+        ],
+      ),
     );
 
     if (ctrl.panelSize != null || ctrl.panelMaximized) {
@@ -505,30 +550,29 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    if (i != 3)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.48),
-                          borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(11),
-                          ),
-                        ),
-                        child: Text(
-                          r.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF0F131A),
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.62),
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(11),
                         ),
                       ),
+                      child: Text(
+                        r.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF0F131A),
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -536,7 +580,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
           },
         ),
         const SizedBox(height: 8),
-        _sectionTitle('Blur Scale Rail & Highlight %'),
+        _sectionTitle('Blur Scale & Edge Radius Controls'),
         const SizedBox(height: 4),
         Wrap(
           spacing: 5,
@@ -547,7 +591,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                 key: ValueKey('ref-liquid-blur-${b.round()}'),
                 label: 'Blur ${b.round()}',
                 onTap: () => _applyAndRemember(
-                  (cur) => cur.copyWith(frostBlur: b, glassOpacity: 0.72),
+                  (cur) => cur.copyWith(frostBlur: b, glassOpacity: 0.22),
                 ),
               ),
             for (final r in const [6.0, 10.0, 14.0, 16.0, 20.0, 24.0])
@@ -564,7 +608,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
           ],
         ),
         const SizedBox(height: 8),
-        _sectionTitle('Purlanietyle Rotary Dials (Tap to apply or +Add)'),
+        _sectionTitle('Crystal Rotary Dials (Tap to apply or +Add)'),
         const SizedBox(height: 4),
         Row(
           children: [
@@ -584,9 +628,12 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                       borderWidth: 2.2,
                       borderRadius: 99,
                       clearCornerRadii: true,
+                      clearBgGradientMid: true,
                       shadowColorValue: d.$4,
                       shadowBlur: 18,
                       bgStrength: 1.0,
+                      textColorValue: 0xFFFFFFFF,
+                      clearTextGradient: true,
                     ),
                   ),
                   child: Container(
@@ -627,8 +674,12 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
     );
   }
 
-  /// Image 2: Interactive 5x5 Green Frosted Mosaic (25 tiles + Attached/Individual).
+  /// Image 2: Interactive 5x5 Green Frosted Mosaic w/ W×H, Gap, Glow, Palette & Remove.
   Widget _buildKit1GreenMosaic() {
+    final targetOv = widget.ctrl.overrideFor(
+      widget.ctrl.selectedId ?? 'Attend',
+    );
+    final gapVal = targetOv.mosaicGap;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -639,17 +690,35 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
             _kitBtn(
               key: const ValueKey('mosaic-mode-toggle'),
               label: _mosaicAttached
-                  ? 'Mode: Attached 5x5 Grid'
+                  ? 'Mode: Attached Square Grid'
                   : 'Mode: Individual Tile',
               color: const Color(0xFF16A34A),
               onTap: () => setState(() => _mosaicAttached = !_mosaicAttached),
             ),
             _chipBtn(
-              label: 'Toggle 5x5 Overlay',
+              key: const ValueKey('mosaic-toggle-overlay-btn'),
+              label: targetOv.mosaicTiles ? '✓ Pattern ON' : 'Pattern OFF',
               onTap: () => _applyAndRemember(
                 (cur) => cur.copyWith(
                   mosaicTiles: !cur.mosaicTiles,
-                  frostBlur: cur.frostBlur > 0 ? cur.frostBlur : 18.0,
+                  mosaicPaletteIndex: cur.mosaicPaletteIndex == 0
+                      ? 1
+                      : cur.mosaicPaletteIndex,
+                  frostBlur: cur.frostBlur > 0 ? cur.frostBlur : 14.0,
+                ),
+              ),
+            ),
+            _kitBtn(
+              key: const ValueKey('ref-kit-remove-pattern-btn'),
+              label: '✕ Remove Pattern',
+              color: const Color(0xFFEF4444),
+              onTap: () => _applyAndRemember(
+                (cur) => cur.copyWith(
+                  mosaicTiles: false,
+                  clearMosaicTileW: true,
+                  clearMosaicTileH: true,
+                  mosaicPaletteIndex: 0,
+                  frostBlur: 0.0,
                 ),
               ),
             ),
@@ -657,71 +726,92 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
         ),
         const SizedBox(height: 6),
         _sectionTitle(
-          '5x5 Matrix — ${_mosaicAttached ? "Applies attached 5x5 grid glow" : "Applies single tile bevel"}',
+          '5x5 Frosted Matrix — ${_mosaicAttached ? "Square frosted bevels + glow" : "Single tile bevel"}',
         ),
         const SizedBox(height: 5),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: kGreenMosaicTiles25.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 5,
-            mainAxisSpacing: _mosaicAttached ? 0 : 4,
-            crossAxisSpacing: _mosaicAttached ? 0 : 4,
-            childAspectRatio: 1.0,
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFECFCE9),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x333ED416),
+                blurRadius: 16,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
-          itemBuilder: (_, i) {
-            final t = kGreenMosaicTiles25[i];
-            return InkWell(
-              key: ValueKey('mosaic-tile-$i'),
-              onTap: () => _applyAndRemember(
-                (cur) => cur.copyWith(
-                  bgColorValue: t.tlHex,
-                  bgGradientMidValue: t.centerHex,
-                  bgGradientValue: t.brHex,
-                  borderColorValue: 0xEEFFFFFF,
-                  borderWidth: 1.4,
-                  frostBlur: 18,
-                  mosaicTiles: _mosaicAttached,
-                  shadowColorValue: 0x663ED416,
-                  shadowBlur: 18,
-                  clearCornerRadii: true,
-                  borderRadius: 16,
-                  bgStrength: 1.0,
-                ),
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(t.tlHex),
-                      Color(t.centerHex),
-                      Color(t.brHex),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(_mosaicAttached ? 6 : 8),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    width: 1.0,
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: kGreenMosaicTiles25.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 5,
+              mainAxisSpacing: _mosaicAttached ? math.max(3.0, gapVal) : 5,
+              crossAxisSpacing: _mosaicAttached ? math.max(3.0, gapVal) : 5,
+              childAspectRatio: 1.0,
+            ),
+            itemBuilder: (_, i) {
+              final t = kGreenMosaicTiles25[i];
+              return InkWell(
+                key: ValueKey('mosaic-tile-$i'),
+                onTap: () => _applyAndRemember(
+                  (cur) => cur.copyWith(
+                    bgColorValue: t.tlHex,
+                    bgGradientMidValue: t.centerHex,
+                    bgGradientValue: t.brHex,
+                    borderColorValue: 0xCCFFFFFF,
+                    borderWidth: 1.1,
+                    frostBlur: 14,
+                    glassOpacity: 0.14,
+                    mosaicTiles: _mosaicAttached,
+                    mosaicPaletteIndex: 1,
+                    shadowColorValue: 0x663ED416,
+                    shadowBlur: 16,
+                    clearCornerRadii: true,
+                    borderRadius: 16,
+                    bgStrength: 0.92,
+                    bgWash: false,
                   ),
                 ),
-              ),
-            );
-          },
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(t.tlHex),
+                        Color(t.centerHex),
+                        Color(t.brHex),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.52),
+                      width: 0.8,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
+        const SizedBox(height: 8),
+        _buildMosaicDimensionControls(defaultPaletteIndex: 1),
       ],
     );
   }
 
   /// Image 3: All 6 Leaf Vector Banners (Sky Blue .. Crimson Rose) with 26/2 asym
-  /// corners, top diagonal wave sheen, and starburst corner flares.
+  /// outer glass sleeve, curved internal S-wave sheen & soft corner glints.
   Widget _buildKit2LeafBanners() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('6 Vector Leaf Banners (Tap to apply or +Add)'),
+        _sectionTitle(
+          '6 Vector Leaf Banners (Tap to apply outer glass + wave)',
+        ),
         const SizedBox(height: 5),
         GridView.builder(
           shrinkWrap: true,
@@ -735,47 +825,68 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
           ),
           itemBuilder: (_, i) {
             final v = kLeafBannerVariants6[i];
+            final isSel = _selectedLeafIdx == i;
             const leafRad = BorderRadius.only(
-              topLeft: Radius.circular(20),
+              topLeft: Radius.circular(22),
               topRight: Radius.circular(2),
-              bottomRight: Radius.circular(20),
+              bottomRight: Radius.circular(22),
               bottomLeft: Radius.circular(2),
             );
             return InkWell(
               key: ValueKey('leaf-variant-$i'),
-              onTap: () => _applyAndRemember(
-                (cur) => cur.copyWith(
-                  bgColorValue: v.topHex,
-                  bgGradientMidValue: v.midHex,
-                  bgGradientValue: v.botHex,
-                  borderColorValue: 0xEEFFFFFF,
-                  borderWidth: 1.5,
-                  shadowColorValue: v.shadowHex,
-                  secondaryShadowColorValue: v.shadowHex,
-                  shadowBlur: 18,
-                  cornerFlares: true,
-                  rTL: 26,
-                  rTR: 2,
-                  rBR: 26,
-                  rBL: 2,
-                  bgStrength: 1.0,
-                ),
-              ),
+              borderRadius: leafRad,
+              onTap: () {
+                setState(() => _selectedLeafIdx = i);
+                _applyAndRemember(
+                  (cur) => cur.copyWith(
+                    bgColorValue: v.topHex,
+                    bgGradientMidValue: v.midHex,
+                    bgGradientValue: v.botHex,
+                    borderColorValue: 0xCCFFFFFF,
+                    borderWidth: 1.2,
+                    shadowColorValue: v.shadowHex,
+                    secondaryShadowColorValue: v.shadowHex,
+                    shadowBlur: 16,
+                    frostBlur: 12,
+                    glassOpacity: 0.14,
+                    leafGlassFrame: true,
+                    cornerFlares: true,
+                    rTL: 26,
+                    rTR: 2,
+                    rBR: 26,
+                    rBL: 2,
+                    bgStrength: 0.94,
+                    bgWash: false,
+                    textColorValue: 0xFFFFFFFF,
+                    clearTextGradient: true,
+                  ),
+                  syncChildText: true,
+                );
+              },
               child: Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(4.5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.36),
+                      Colors.white.withValues(alpha: 0.12),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   borderRadius: leafRad,
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    width: 1.1,
+                    color: isSel
+                        ? const Color(0xFF38BDF8)
+                        : Colors.white.withValues(alpha: 0.78),
+                    width: isSel ? 1.8 : 1.1,
                   ),
                 ),
                 child: ClipRRect(
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(16),
+                    topLeft: Radius.circular(18),
                     topRight: Radius.circular(2),
-                    bottomRight: Radius.circular(16),
+                    bottomRight: Radius.circular(18),
                     bottomLeft: Radius.circular(2),
                   ),
                   child: Container(
@@ -786,26 +897,20 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                           Color(v.midHex),
                           Color(v.botHex),
                         ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
                       ),
                     ),
                     child: Stack(
                       children: [
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: 36,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.22),
-                            ),
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: const _RefLeafCardGlossPainter(),
                           ),
                         ),
                         Positioned(
-                          right: 5,
-                          bottom: 5,
+                          right: 6,
+                          bottom: 6,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
@@ -815,13 +920,20 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                                   color: Colors.white,
                                   fontSize: 8.5,
                                   fontWeight: FontWeight.w800,
+                                  shadows: [
+                                    Shadow(
+                                      color: Color(0x88000000),
+                                      blurRadius: 2,
+                                    ),
+                                  ],
                                 ),
                               ),
                               const Text(
                                 'banner',
                                 style: TextStyle(
-                                  color: Colors.white70,
+                                  color: Colors.white,
                                   fontSize: 7.5,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
@@ -841,14 +953,24 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
           runSpacing: 4,
           children: [
             _chipBtn(
+              label: 'Toggle Outer Glass Sleeve',
+              onTap: () => _applyAndRemember(
+                (cur) => cur.copyWith(leafGlassFrame: !cur.leafGlassFrame),
+              ),
+            ),
+            _chipBtn(
               label: 'Toggle Corner Flares ✨',
               onTap: () => _applyAndRemember(
                 (cur) => cur.copyWith(cornerFlares: !cur.cornerFlares),
               ),
             ),
             _chipBtn(
+              key: const ValueKey('ref-leaf-add-selected-btn'),
               label: '+ Add Leaf Card (Selected)',
-              onTap: () => widget.ctrl.addRefKitStyledCard(2, variantIndex: 0),
+              onTap: () => widget.ctrl.addRefKitStyledCard(
+                2,
+                variantIndex: _selectedLeafIdx,
+              ),
             ),
           ],
         ),
@@ -856,20 +978,22 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
     );
   }
 
-  /// Image 4: Frosted Glass Pattern (Cyan-Emerald Matrix + Figma Light Grid + Pills).
+  /// Image 4: Frosted Glass Pattern (Cyan-Emerald Matrix + Tile W×H + Colors + Remove).
   Widget _buildKit3CyanPattern() {
-    const cyanTiles = <(String, int, int)>[
-      ('Sky Light', 0xFFE8FAFE, 0xFF8ECBF7),
-      ('Cyan Glow', 0xFF74E9F3, 0xFF61E5EA),
-      ('Aqua Teal', 0xFF53DDC6, 0xFF2DD99A),
-      ('Emerald Core', 0xFF4ECE7B, 0xFF18BA88),
-      ('Ghost White', 0xFFFFFFFF, 0xFFF4F8FA),
-      ('Figma Pill', 0xFFF4F4F4, 0xFFE8ECEF),
+    const cyanTiles = <(String, int, int, int)>[
+      ('Sky Light', 0xFFE8FAFE, 0xFFB8E9FC, 0xFF8ECBF7),
+      ('Cyan Glow', 0xFF8CEFF8, 0xFF74E9F3, 0xFF38D4EC),
+      ('Aqua Teal', 0xFF60E6D8, 0xFF42D6B8, 0xFF22B89A),
+      ('Emerald Core', 0xFF56DC94, 0xFF34C47C, 0xFF159A6E),
+      ('Ghost Glass', 0xFFF4FAFD, 0xFFE0F2FE, 0xFFC7E9F7),
+      ('Figma Pill', 0xFFF4F6F9, 0xFFE8EEF5, 0xFFD9E3EE),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('Frosted Cyan Pattern Varieties (Tap to apply)'),
+        _sectionTitle(
+          'Frosted Cyan Pattern Varieties (Tap to apply 5×5 + Glow)',
+        ),
         const SizedBox(height: 5),
         Wrap(
           spacing: 6,
@@ -877,19 +1001,28 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
           children: [
             for (final c in cyanTiles)
               InkWell(
+                key: ValueKey('cyan-pattern-${c.$1}'),
                 onTap: () => _applyAndRemember(
                   (cur) => cur.copyWith(
                     bgColorValue: c.$2,
-                    bgGradientValue: c.$3,
-                    clearBgGradientMid: true,
-                    borderColorValue: 0xEEFFFFFF,
-                    borderWidth: 1.4,
-                    frostBlur: 20,
+                    bgGradientMidValue: c.$3,
+                    bgGradientValue: c.$4,
+                    borderColorValue: 0xCCFFFFFF,
+                    borderWidth: 1.2,
+                    frostBlur: 16,
+                    glassOpacity: 0.14,
                     mosaicTiles: c.$1 != 'Figma Pill',
+                    mosaicPaletteIndex: 2,
+                    shadowColorValue: 0x552DD99A,
+                    shadowBlur: 16,
                     borderRadius: c.$1 == 'Figma Pill' ? 99 : 14,
                     clearCornerRadii: true,
-                    bgStrength: 1.0,
+                    bgStrength: 0.92,
+                    bgWash: false,
+                    textColorValue: 0xFF0F172A,
+                    clearTextGradient: true,
                   ),
+                  syncChildText: true,
                 ),
                 child: Container(
                   width: 96,
@@ -899,7 +1032,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                   ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(c.$2), Color(c.$3)],
+                      colors: [Color(c.$2), Color(c.$3), Color(c.$4)],
                     ),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: Colors.white, width: 1.1),
@@ -916,15 +1049,29 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
               ),
           ],
         ),
+        const SizedBox(height: 8),
+        _buildMosaicDimensionControls(defaultPaletteIndex: 2),
         const SizedBox(height: 6),
-        _chipBtn(
-          label: 'Toggle Board Light Grid',
-          onTap: () {
-            final curGrid = widget.ctrl.effectiveDesignTheme.gridOpacity;
-            widget.ctrl.editActiveTheme(
-              (th) => th.copyWith(gridOpacity: curGrid > 0.05 ? 0.0 : 0.24),
-            );
-          },
+        Wrap(
+          spacing: 5,
+          runSpacing: 4,
+          children: [
+            _chipBtn(
+              label: 'Toggle Board Light Grid',
+              onTap: () {
+                final curGrid = widget.ctrl.effectiveDesignTheme.gridOpacity;
+                widget.ctrl.editActiveTheme(
+                  (th) => th.copyWith(gridOpacity: curGrid > 0.05 ? 0.0 : 0.24),
+                );
+              },
+            ),
+            _kitBtn(
+              key: const ValueKey('cyan-add-card-btn'),
+              label: '+ Add Cyan Mosaic Card',
+              color: const Color(0xFF06B6D4),
+              onTap: () => widget.ctrl.addRefKitStyledCard(3),
+            ),
+          ],
         ),
       ],
     );
@@ -1040,11 +1187,14 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                 (cur) => cur.copyWith(
                   bgColorValue: 0xFF153820,
                   bgGradientValue: 0xFF102D1B,
+                  clearBgGradientMid: true,
                   textColorValue: 0xFFEFFFF4,
+                  clearTextGradient: true,
                   borderRadius: 99,
                   clearCornerRadii: true,
                   bgStrength: 1.0,
                 ),
+                syncChildText: true,
               ),
             ),
             _chipBtn(
@@ -1054,11 +1204,15 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                   bgColorValue: 0xFFEEFCED,
                   borderColorValue: 0xEEFFFFFF,
                   borderWidth: 1.2,
+                  clearBgGradient: true,
+                  clearBgGradientMid: true,
                   textColorValue: 0xFF233826,
+                  clearTextGradient: true,
                   borderRadius: 99,
                   frostBlur: 12,
                   bgStrength: 1.0,
                 ),
+                syncChildText: true,
               ),
             ),
           ],
@@ -1085,6 +1239,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                 (cur) => cur.copyWith(
                   bgColorValue: 0xD2EDF8FE,
                   bgGradientValue: 0xB8E9F4F8,
+                  clearBgGradientMid: true,
                   borderColorValue: 0xFFFDFEFF,
                   borderWidth: 2.0,
                   frostBlur: 22,
@@ -1093,7 +1248,10 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                   shadowColorValue: 0x44649BCD,
                   shadowBlur: 24,
                   bgStrength: 1.0,
+                  textColorValue: 0xFF0F172A,
+                  clearTextGradient: true,
                 ),
+                syncChildText: true,
               ),
             ),
             _chipBtn(
@@ -1106,12 +1264,14 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                   borderColorValue: 0xFFBADFF9,
                   borderWidth: 1.4,
                   textColorValue: 0xFFFFFFFF,
+                  clearTextGradient: true,
                   borderRadius: 99,
                   clearCornerRadii: true,
                   shadowColorValue: 0x66067EF6,
                   shadowBlur: 18,
                   bgStrength: 1.0,
                 ),
+                syncChildText: true,
               ),
             ),
             _chipBtn(
@@ -1120,6 +1280,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                 (cur) => cur.copyWith(
                   bgColorValue: 0xFF7CBEEE,
                   bgGradientValue: 0xFF0362B6,
+                  clearBgGradientMid: true,
                   borderColorValue: 0xCCFDFEFF,
                   borderWidth: 1.6,
                   borderRadius: 99,
@@ -1135,13 +1296,17 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
               onTap: () => _applyAndRemember(
                 (cur) => cur.copyWith(
                   bgColorValue: 0xD9EBF5FE,
+                  clearBgGradient: true,
+                  clearBgGradientMid: true,
                   borderColorValue: 0xFFC6EBFD,
                   borderWidth: 1.2,
                   textColorValue: 0xFF1E3851,
+                  clearTextGradient: true,
                   borderRadius: 12,
                   clearCornerRadii: true,
                   bgStrength: 1.0,
                 ),
+                syncChildText: true,
               ),
             ),
             _chipBtn(
@@ -1183,6 +1348,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                     palette[i].hex,
                     gradPartner:
                         palette[mathMin(i + 1, palette.length - 1)].hex,
+                    isDarkColor: !palette[i].darkText,
                   ),
                   child: Column(
                     children: [
@@ -1307,7 +1473,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
             return InkWell(
               key: ValueKey('blue-30-${sw.code}'),
               borderRadius: BorderRadius.circular(10),
-              onTap: () => _applyToneColor(sw.hex),
+              onTap: () => _applyToneColor(sw.hex, isDarkColor: !sw.darkText),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 decoration: BoxDecoration(
@@ -1403,11 +1569,336 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
     );
   }
 
+  Widget _buildMosaicDimensionControls({required int defaultPaletteIndex}) {
+    final targetId = widget.ctrl.selectedId ?? 'Attend';
+    final ov = widget.ctrl.overrideFor(targetId);
+    final tileW = (ov.mosaicTileW ?? 34.0).clamp(14.0, 84.0);
+    final tileH = (ov.mosaicTileH ?? tileW).clamp(14.0, 84.0);
+    final palettes = <(int, String, Color)>[
+      (1, 'Lime 5x5', const Color(0xFF3ED416)),
+      (2, 'Cyan Frost', const Color(0xFF2DD99A)),
+      (3, '30 Blue', const Color(0xFF0F52BA)),
+      (4, 'Red Mirror', const Color(0xFFFF0000)),
+      (5, 'Aurora', const Color(0xFF7F5AF0)),
+      (0, 'Mono Glass', const Color(0xFFE2E8F0)),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xD40F172A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Square Mosaic Size, Gap, Color & Clear',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              _chipBtn(
+                key: const ValueKey('mosaic-lock-square-toggle'),
+                label: _lockMosaicSquare ? '1:1 Square ✓' : 'Free W×H',
+                onTap: () {
+                  setState(() => _lockMosaicSquare = !_lockMosaicSquare);
+                  if (_lockMosaicSquare) {
+                    _applyAndRemember(
+                      (cur) => cur.copyWith(
+                        mosaicTiles: true,
+                        mosaicTileW: tileW,
+                        mosaicTileH: tileW,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final p in palettes)
+                InkWell(
+                  key: ValueKey('mosaic-palette-${p.$1}'),
+                  borderRadius: BorderRadius.circular(7),
+                  onTap: () => _applyAndRemember(
+                    (cur) => cur.copyWith(
+                      mosaicTiles: true,
+                      mosaicPaletteIndex: p.$1,
+                      frostBlur: cur.frostBlur > 0 ? cur.frostBlur : 14.0,
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color:
+                          (ov.mosaicTiles &&
+                              (ov.mosaicPaletteIndex == p.$1 ||
+                                  (ov.mosaicPaletteIndex == 0 &&
+                                      p.$1 == defaultPaletteIndex)))
+                          ? p.$3.withValues(alpha: 0.35)
+                          : Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: p.$3.withValues(alpha: 0.85),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: p.$3,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          p.$2,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          _miniSliderRow(
+            label: _lockMosaicSquare ? 'Square' : 'Tile W',
+            value: tileW,
+            min: 14,
+            max: 84,
+            unit: 'dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(
+                mosaicTiles: true,
+                mosaicPaletteIndex: cur.mosaicPaletteIndex == 0
+                    ? defaultPaletteIndex
+                    : cur.mosaicPaletteIndex,
+                mosaicTileW: v,
+                mosaicTileH: _lockMosaicSquare ? v : (cur.mosaicTileH ?? tileH),
+              ),
+            ),
+          ),
+          if (!_lockMosaicSquare)
+            _miniSliderRow(
+              label: 'Tile H',
+              value: tileH,
+              min: 14,
+              max: 84,
+              unit: 'dp',
+              onChanged: (v) => _applyAndRemember(
+                (cur) => cur.copyWith(
+                  mosaicTiles: true,
+                  mosaicTileW: cur.mosaicTileW ?? tileW,
+                  mosaicTileH: v,
+                ),
+              ),
+            ),
+          _miniSliderRow(
+            label: 'Gap',
+            value: ov.mosaicGap.clamp(0, 16),
+            min: 0,
+            max: 16,
+            unit: 'dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(mosaicTiles: true, mosaicGap: v),
+            ),
+          ),
+          _miniSliderRow(
+            label: 'Radius',
+            value: ov.mosaicCornerRadius.clamp(0, 24),
+            min: 0,
+            max: 24,
+            unit: 'dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(mosaicTiles: true, mosaicCornerRadius: v),
+            ),
+          ),
+          _miniSliderRow(
+            label: 'Glow',
+            value: ov.mosaicGlow.clamp(0, 1.0),
+            min: 0,
+            max: 1.0,
+            isPct: true,
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(mosaicTiles: true, mosaicGlow: v),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniSliderRow({
+    required String label,
+    required double value,
+    required double min,
+    required double max,
+    String unit = '',
+    bool isPct = false,
+    required ValueChanged<double> onChanged,
+  }) {
+    return SizedBox(
+      height: 22,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFFE2E8F0),
+                fontSize: 8.8,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SliderTheme(
+              data: const SliderThemeData(
+                trackHeight: 2.2,
+                thumbShape: RoundSliderThumbShape(enabledThumbRadius: 5.5),
+                overlayShape: RoundSliderOverlayShape(overlayRadius: 10),
+              ),
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                activeColor: const Color(0xFF34D399),
+                inactiveColor: Colors.white24,
+                onChanged: onChanged,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 34,
+            child: Text(
+              isPct ? '${(value * 100).round()}%' : '${value.round()}$unit',
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Color(0xFF7DD3FC),
+                fontSize: 8.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLivingMotionBar() {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xD80F172A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Framer / Spline / CodePen Living FX & Motion',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 9.8,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 5,
+            runSpacing: 4,
+            children: [
+              _kitBtn(
+                key: const ValueKey('ref-motion-kpi-wave-btn'),
+                label: 'KPI Wave',
+                color: const Color(0xFF06B6D4),
+                onTap: widget.ctrl.cascadeFramerKpiWave,
+              ),
+              _chipBtn(
+                key: const ValueKey('ref-motion-float-btn'),
+                label: 'Float 3D',
+                onTap: () => _applyAndRemember(
+                  (cur) => cur.copyWith(
+                    animType: DebugAnimType.floatY,
+                    animSpeed: 1.15,
+                    motionCurveIndex: 2,
+                    hoverLift: 6.0,
+                    pressScale: 0.96,
+                  ),
+                ),
+              ),
+              _chipBtn(
+                key: const ValueKey('ref-motion-spring-btn'),
+                label: 'Spring Pop',
+                onTap: () => _applyAndRemember(
+                  (cur) => cur.copyWith(
+                    animType: DebugAnimType.popScale,
+                    animSpeed: 1.25,
+                    motionCurveIndex: 2,
+                    springDragEnabled: true,
+                    springStiffness: 320,
+                    springDamping: 18,
+                  ),
+                ),
+              ),
+              _chipBtn(
+                key: const ValueKey('ref-motion-glow-btn'),
+                label: 'Flare Pulse',
+                onTap: () => _applyAndRemember(
+                  (cur) => cur.copyWith(
+                    animType: DebugAnimType.glow,
+                    specularSheen: 0.65,
+                    cornerFlares: true,
+                  ),
+                ),
+              ),
+              _chipBtn(
+                key: const ValueKey('ref-motion-stop-btn'),
+                label: 'Stop Motion',
+                onTap: () => _applyAndRemember(
+                  (cur) => cur.copyWith(
+                    animType: DebugAnimType.none,
+                    springDragEnabled: false,
+                    hoverLift: 0,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   static Widget _sectionTitle(String text) => Text(
     text,
     style: const TextStyle(
-      color: Color(0xFFCBD5E1),
-      fontSize: 9.5,
+      color: Color(0xFFE2E8F0),
+      fontSize: 9.8,
       fontWeight: FontWeight.w800,
     ),
   );
@@ -1424,7 +1915,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.25),
+        color: color.withValues(alpha: 0.38),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color),
       ),
@@ -1450,9 +1941,9 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
+        color: const Color(0xC81E293B),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: Colors.white38),
       ),
       child: Text(
         label,
@@ -1466,4 +1957,38 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
   );
 
   int mathMin(int a, int b) => a < b ? a : b;
+}
+
+class _RefLeafCardGlossPainter extends CustomPainter {
+  const _RefLeafCardGlossPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gloss = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height * 0.45)
+      ..quadraticBezierTo(
+        size.width * 0.48,
+        size.height * 0.34,
+        0,
+        size.height * 0.50,
+      )
+      ..close();
+    canvas.drawPath(
+      gloss,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.28),
+            Colors.white.withValues(alpha: 0.06),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RefLeafCardGlossPainter oldDelegate) => false;
 }

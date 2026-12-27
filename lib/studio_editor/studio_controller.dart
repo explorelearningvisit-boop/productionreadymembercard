@@ -2556,6 +2556,7 @@ class LayoutDebugController extends ChangeNotifier {
       strokeValue: theme.accentPrimary,
       strokeWidth: 1.6,
       glass: true,
+      zLayer: -1,
       text: '',
     );
     _shapes.insert(0, frame);
@@ -3307,10 +3308,19 @@ class LayoutDebugController extends ChangeNotifier {
         cur.copyWith(
           clearBgColor: true,
           clearBgGradient: true,
+          clearBgGradientMid: true,
           clearBorderColor: true,
           clearShadowColor: true,
+          clearSecondaryShadowColor: true,
           clearTextColor: true,
+          clearTextGradient: true,
           clearFontFamily: true,
+          clearCornerRadii: true,
+          cornerFlares: false,
+          mosaicTiles: false,
+          leafGlassFrame: false,
+          frostBlur: 0.0,
+          bgWash: false,
           clearBgImageSource: clearMedia,
           clearImageSource: clearMedia,
         ),
@@ -3605,7 +3615,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// Framer Stagger Cascade Wave: applies staggered 0/90/180/270ms bouncy
   /// entrance across all 4 KPI cards (`Attend`, `Workout`, `Payment`, `Body`).
   void cascadeFramerKpiWave() {
-    const kpiIds = ['AttendKPI', 'WorkoutKPI', 'PaymentKPI', 'BodyKPI'];
+    const kpiIds = ['Attend', 'Workout', 'PayKPI', 'Body'];
     _recordUndo();
     for (var i = 0; i < kpiIds.length; i++) {
       final id = kpiIds[i];
@@ -3861,11 +3871,16 @@ class LayoutDebugController extends ChangeNotifier {
               : 0.0,
           cornerFlares:
               isLeaf || theme.styleKind == PosterStyleKind.waterDropGlass,
+          leafGlassFrame: isLeaf,
           mosaicTiles: isMosaic,
-          rTL: isLeaf ? 24.0 : null,
-          rTR: isLeaf ? 3.0 : null,
-          rBR: isLeaf ? 24.0 : null,
-          rBL: isLeaf ? 3.0 : null,
+          mosaicPaletteIndex:
+              theme.styleKind == PosterStyleKind.frostedMosaicCyan
+              ? 2
+              : (theme.styleKind == PosterStyleKind.frostedMosaicLime ? 1 : 0),
+          rTL: isLeaf ? 26.0 : null,
+          rTR: isLeaf ? 2.0 : null,
+          rBR: isLeaf ? 26.0 : null,
+          rBL: isLeaf ? 2.0 : null,
         );
       }
       return next;
@@ -3943,11 +3958,16 @@ class LayoutDebugController extends ChangeNotifier {
           ? theme.railText
           : theme.primaryInk;
       if (targetId == 'TopActionRow') {
+        final leftMidLum =
+            (Color(theme.topLeftPillColors.first).computeLuminance() +
+                Color(theme.topLeftPillColors.last).computeLuminance()) *
+            0.5;
+        final leftInk = leftMidLum > 0.52 ? theme.primaryInk : 0xFFFFFFFF;
         for (final id in const ['CheckIn:Title', 'CheckIn:Time']) {
           _setOverrideDirect(
             id,
             overrideFor(id).copyWith(
-              textColorValue: 0xFFFFFFFF,
+              textColorValue: leftInk,
               fontFamily: theme.fontFamily,
               clearFontFamily: theme.fontFamily == null,
             ),
@@ -6961,15 +6981,74 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void applyRefStyleToSelection(
-    ElementOverride Function(ElementOverride cur) patch,
-  ) {
+    ElementOverride Function(ElementOverride cur) patch, {
+    bool syncChildText = false,
+  }) {
     _recordUndo();
     final targets = multiMode && multiSelectedIds.isNotEmpty
         ? multiSelectedIds.toList()
         : <String>[selectedId ?? 'Attend'];
     for (final t in targets) {
-      updateElement(t, patch(overrideFor(t)));
+      final cur = overrideFor(t);
+      final next = patch(cur);
+      final shape = t.startsWith('Shape:') ? shapeById(t) : null;
+      if (shape != null) {
+        updateShape(
+          shape.copyWith(
+            fillValue: next.bgColorValue ?? shape.fillValue,
+            fillGradientValue: next.bgGradientValue,
+            clearFillGradient: next.bgGradientValue == null,
+            strokeValue: next.borderColorValue ?? shape.strokeValue,
+            strokeWidth: next.borderWidth ?? shape.strokeWidth,
+            cornerRadius: next.borderRadius ?? shape.cornerRadius,
+            shadowBlur: next.shadowBlur > 0
+                ? next.shadowBlur
+                : shape.shadowBlur,
+            shadowColorValue: next.shadowColorValue ?? shape.shadowColorValue,
+            textColorValue: next.textColorValue,
+          ),
+        );
+        // Keep only non-box vector metadata on Shape overrides so DebugBoundsTag
+        // never draws a rectangular slab behind curved vectors like Water Splash.
+        _setOverrideDirect(
+          t,
+          next.copyWith(
+            clearBgColor: true,
+            clearBgGradient: true,
+            clearBgGradientMid: true,
+            clearBorderColor: true,
+            clearBorderWidth: true,
+            clearBorderRadius: true,
+            clearCornerRadii: true,
+            bgWash: false,
+          ),
+        );
+        continue;
+      }
+      if (t == canvasBgId) {
+        if (next.bgColorValue != null) {
+          _dashboardBgColor = next.bgColorValue;
+          _dashboardBgGradient = next.bgGradientValue ?? next.bgColorValue;
+        }
+        _setOverrideDirect(t, next);
+        continue;
+      }
+      _setOverrideDirect(t, next);
+      if (syncChildText && next.textColorValue != null) {
+        final childText = textTargetFor(t);
+        if (childText != t) {
+          _setOverrideDirect(
+            childText,
+            overrideFor(childText).copyWith(
+              textColorValue: next.textColorValue,
+              clearTextGradient: true,
+            ),
+          );
+        }
+      }
     }
+    savePersisted();
+    notifyListeners();
   }
 
   void addRefKitStyledCard(int kitIndex, {int variantIndex = 0}) {
@@ -6990,10 +7069,21 @@ class LayoutDebugController extends ChangeNotifier {
             fillValue: kitIndex == 3 ? 0xFF6BE5FA : tile.centerHex,
             fillGradientValue: kitIndex == 3 ? 0xFF2DD99A : tile.brHex,
             strokeValue: 0xEEFFFFFF,
-            strokeWidth: 1.5,
+            strokeWidth: 1.4,
+            cornerRadius: 14,
             glass: true,
             shadowBlur: 18,
             shadowColorValue: kitIndex == 3 ? 0x6618C6E8 : 0x663ED416,
+          ),
+        );
+        _setOverrideDirect(
+          shape.id,
+          overrideFor(shape.id).copyWith(
+            mosaicTiles: true,
+            mosaicPaletteIndex: kitIndex == 3 ? 2 : 1,
+            mosaicGap: 5.0,
+            mosaicCornerRadius: 7.0,
+            mosaicGlow: 0.85,
           ),
         );
       case 2:
@@ -7009,10 +7099,10 @@ class LayoutDebugController extends ChangeNotifier {
             fillValue: v.topHex,
             fillGradientValue: v.botHex,
             strokeValue: 0xEEFFFFFF,
-            strokeWidth: 1.6,
+            strokeWidth: 1.5,
             glass: true,
             glossIntensity: 0.9,
-            shadowBlur: 20,
+            shadowBlur: 18,
             shadowColorValue: v.shadowHex,
           ),
         );
@@ -7024,7 +7114,7 @@ class LayoutDebugController extends ChangeNotifier {
             fillValue: 0xFF9CD9F8,
             fillGradientValue: 0xFF067EF6,
             strokeValue: 0xEEFFFFFF,
-            strokeWidth: 1.6,
+            strokeWidth: 1.5,
             glass: true,
             glossIntensity: 0.95,
             shadowBlur: 18,
@@ -7050,6 +7140,45 @@ class LayoutDebugController extends ChangeNotifier {
             shadowColorValue: 0x44153820,
           ),
         );
+      case 6:
+      case 7:
+      case 8:
+        final isRed = kitIndex == 6;
+        final cTop = isRed
+            ? kRedTonePalette[variantIndex.clamp(0, kRedTonePalette.length - 1)]
+                  .hex
+            : kitIndex == 7
+            ? kThirtyShadesOfBlue[variantIndex.clamp(
+                    0,
+                    kThirtyShadesOfBlue.length - 1,
+                  )]
+                  .hex
+            : kBlueTonePalette[variantIndex.clamp(
+                    0,
+                    kBlueTonePalette.length - 1,
+                  )]
+                  .hex;
+        final cBot = isRed
+            ? 0xFF660000
+            : (kitIndex == 7 ? 0xFF0B1B4D : 0xFF001F3F);
+        shape = addShape(StudioShapeKind.pill);
+        updateShape(
+          shape.copyWith(
+            text: isRed ? 'RED MIRROR' : 'BLUE MIRROR',
+            width: 82,
+            height: 156,
+            fillValue: cTop,
+            fillGradientValue: cBot,
+            strokeValue: 0xFFFFFFFF,
+            strokeWidth: 1.6,
+            cornerRadius: 99,
+            glass: true,
+            shadowBlur: 18,
+            shadowColorValue: (cTop & 0x00FFFFFF) | 0x77000000,
+            reflectionOpacity: 0.55,
+            reflectionHeight: 0.35,
+          ),
+        );
       default:
         final recipe =
             kLiquidGlassSurfaceRecipes[variantIndex.clamp(
@@ -7073,6 +7202,8 @@ class LayoutDebugController extends ChangeNotifier {
         );
     }
     selectElement(shape.id);
+    savePersisted();
+    notifyListeners();
   }
 
   void pasteStyle(String id) {

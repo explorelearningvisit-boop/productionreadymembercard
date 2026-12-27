@@ -230,11 +230,15 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
   /// [hoverLift], and [motionCurveIndex] using a translucent [Listener] +
   /// [MouseRegion] without competing in the gesture arena.
   Widget _withPressFeedback(Widget child, ElementOverride ov) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final hasScale = ov.pressScale < 0.999;
     final hasLift = ov.hoverLift > 0.05;
     final hasTint = ov.pressBgColorValue != null;
     final hasVariant = ov.variantToggleEnabled;
-    if (!hasScale && !hasLift && !hasTint && !hasVariant) return child;
+    if (reduceMotion || (!hasScale && !hasLift && !hasTint && !hasVariant)) {
+      return child;
+    }
     final active = _pressed || _hovered || (hasVariant && _variantActive);
     final curve = resolveStudioCurve(ov.motionCurveIndex);
     final liftY = _pressed
@@ -412,9 +416,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               widget.label != 'Workspace');
       final effectiveInnerClip = ov.clipContent ?? defaultClip;
       final usePerEdgeClip = !widget.isGraphic && ov.hasPerEdgeClip;
-      final containerClip = (widget.isGraphic || usePerEdgeClip)
+      final containerClip = usePerEdgeClip
           ? Clip.none
-          : (effectiveInnerClip ? Clip.antiAlias : Clip.none);
+          : ((widget.isGraphic && !hasCornerRadii)
+                ? Clip.none
+                : (effectiveInnerClip ? Clip.antiAlias : Clip.none));
       out = Container(
         clipBehavior: containerClip,
         decoration: BoxDecoration(
@@ -529,8 +535,10 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     // Skip transparent (alpha == 0) overrides so Clear/No-Fill never paints
     // black, and let self-rendering pills (CheckIn/Freeze) own their fill
     // unless BG Wash is explicitly turned on.
+    final isVectorShape = widget.label.startsWith('Shape:');
     final shouldPaintTint =
         hasVisibleBgColor &&
+        !isVectorShape &&
         widget.label != 'PassFrame' &&
         (ov.bgWash || !ctrl.rendersOwnBgImage(widget.label));
     if (shouldPaintTint) {
@@ -751,12 +759,86 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               child: ClipRRect(
                 borderRadius: mRad,
                 child: CustomPaint(
-                  painter: const _FrostedMosaicOverlayPainter(),
+                  painter: _FrostedMosaicOverlayPainter(
+                    tileW: ov.mosaicTileW,
+                    tileH: ov.mosaicTileH,
+                    gap: ov.mosaicGap,
+                    cornerRadius: ov.mosaicCornerRadius,
+                    glow: ov.mosaicGlow,
+                    paletteIndex: ov.mosaicPaletteIndex,
+                    tintTop: ov.bgColorValue != null
+                        ? Color(ov.bgColorValue!)
+                        : null,
+                    tintBot: ov.bgGradientValue != null
+                        ? Color(ov.bgGradientValue!)
+                        : null,
+                  ),
                 ),
               ),
             ),
           ),
         ],
+      );
+    }
+    if (ov.leafGlassFrame) {
+      final baseR = ov.rTL ?? ov.borderRadius ?? widget.radius ?? 24.0;
+      out = Container(
+        padding: const EdgeInsets.all(4.5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(baseR),
+            topRight: Radius.circular(ov.rTR ?? 2.0),
+            bottomRight: Radius.circular(ov.rBR ?? baseR),
+            bottomLeft: Radius.circular(ov.rBL ?? 2.0),
+          ),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.40),
+              Colors.white.withValues(alpha: 0.14),
+            ],
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.78),
+            width: 1.15,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Color(
+                ov.shadowColorValue ?? ov.bgColorValue ?? 0x44006CE0,
+              ).withValues(alpha: 0.28),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular((baseR - 4).clamp(4.0, 28.0)),
+                topRight: Radius.circular(ov.rTR ?? 2.0),
+                bottomRight: Radius.circular((baseR - 4).clamp(4.0, 28.0)),
+                bottomLeft: Radius.circular(ov.rBL ?? 2.0),
+              ),
+              child: Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  out,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: const _LeafWaveSheenPainter(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       );
     }
     if (ov.cornerFlares) {
@@ -4682,8 +4764,9 @@ class _ShapeFxOverlayPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // 3D curved specular Fresnel gloss highlight near top rim
-    if (shape.glossIntensity > 0.02) {
+    // 3D curved specular Fresnel gloss highlight near top rim (leafBanner paints its own curved wave sheen)
+    if (shape.glossIntensity > 0.02 &&
+        shape.kind != StudioShapeKind.leafBanner) {
       canvas.save();
       canvas.clipPath(path);
       final glossRect = Rect.fromLTWH(0, 0, size.width, size.height * 0.48);
@@ -5846,26 +5929,78 @@ class _PosterVectorShapePainter extends CustomPainter {
       );
     }
     if (shape.kind == StudioShapeKind.leafBanner) {
+      final outerR = math.min(size.width, size.height) * 0.34;
+      final outerPath = Path()
+        ..addRRect(
+          RRect.fromRectAndCorners(
+            Offset.zero & size,
+            topLeft: Radius.circular(outerR),
+            topRight: const Radius.circular(3.0),
+            bottomRight: Radius.circular(outerR),
+            bottomLeft: const Radius.circular(3.0),
+          ),
+        );
+      final sleeveRect = (Offset.zero & size).deflate(4.5);
+      final innerPath = Path()
+        ..addRRect(
+          RRect.fromRectAndCorners(
+            sleeveRect,
+            topLeft: Radius.circular((outerR - 4).clamp(4.0, 48.0)),
+            topRight: const Radius.circular(2.0),
+            bottomRight: Radius.circular((outerR - 4).clamp(4.0, 48.0)),
+            bottomLeft: const Radius.circular(2.0),
+          ),
+        );
+      // Translucent frosted glass outer sleeve around saturated inner leaf plate.
+      canvas.drawPath(
+        outerPath,
+        Paint()..color = Colors.white.withValues(alpha: 0.24),
+      );
+      canvas.drawPath(
+        outerPath,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.72)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.15,
+      );
+      canvas.save();
+      canvas.clipPath(innerPath);
+      final gradPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(shape.fillValue),
+            Color(shape.fillGradientValue ?? shape.fillValue),
+          ],
+        ).createShader(sleeveRect);
+      canvas.drawRect(sleeveRect, gradPaint);
       final gloss = Path()
-        ..moveTo(0, 0)
-        ..lineTo(size.width, 0)
-        ..lineTo(size.width, size.height * 0.48)
+        ..moveTo(sleeveRect.left, sleeveRect.top)
+        ..lineTo(sleeveRect.right, sleeveRect.top)
+        ..lineTo(sleeveRect.right, sleeveRect.top + sleeveRect.height * 0.45)
         ..quadraticBezierTo(
-          size.width * 0.5,
-          size.height * 0.38,
-          0,
-          size.height * 0.52,
+          sleeveRect.left + sleeveRect.width * 0.48,
+          sleeveRect.top + sleeveRect.height * 0.34,
+          sleeveRect.left,
+          sleeveRect.top + sleeveRect.height * 0.50,
         )
         ..close();
-      canvas.save();
-      canvas.clipPath(path);
       canvas.drawPath(
         gloss,
-        Paint()..color = Colors.white.withValues(alpha: 0.22),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: 0.28),
+              Colors.white.withValues(alpha: 0.08),
+            ],
+          ).createShader(sleeveRect),
       );
       canvas.restore();
       _drawStarFlare(canvas, Offset(size.width * 0.18, 2));
-      _drawStarFlare(canvas, Offset(2, size.height * 0.72));
+      _drawStarFlare(canvas, Offset(2, size.height * 0.68));
     } else if (shape.kind == StudioShapeKind.waterSplash) {
       canvas.save();
       canvas.clipPath(path);
@@ -5884,25 +6019,12 @@ class _PosterVectorShapePainter extends CustomPainter {
     } else if (shape.kind == StudioShapeKind.mosaicTile) {
       canvas.save();
       canvas.clipPath(path);
-      const cols = 5;
-      const rows = 5;
-      final cw = size.width / cols;
-      final ch = size.height / rows;
-      final gridPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.28)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8;
-      for (var c = 0; c < cols; c++) {
-        for (var r = 0; r < rows; r++) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(c * cw + 1, r * ch + 1, cw - 2, ch - 2),
-              const Radius.circular(4),
-            ),
-            gridPaint,
-          );
-        }
-      }
+      const _FrostedMosaicOverlayPainter(
+        gap: 4.5,
+        cornerRadius: 7.0,
+        glow: 0.85,
+        paletteIndex: 1,
+      ).paint(canvas, size);
       canvas.restore();
     }
   }
@@ -5910,23 +6032,28 @@ class _PosterVectorShapePainter extends CustomPainter {
   void _drawStarFlare(Canvas canvas, Offset center) {
     canvas.drawCircle(
       center,
-      7.0,
+      6.5,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.78)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.72),
+            Colors.white.withValues(alpha: 0.16),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: 6.5)),
     );
     final p = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 1.4
+      ..color = Colors.white.withValues(alpha: 0.75)
+      ..strokeWidth = 0.95
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
-      Offset(center.dx - 7, center.dy),
-      Offset(center.dx + 7, center.dy),
+      Offset(center.dx - 5.5, center.dy),
+      Offset(center.dx + 5.5, center.dy),
       p,
     );
     canvas.drawLine(
-      Offset(center.dx, center.dy - 7),
-      Offset(center.dx, center.dy + 7),
+      Offset(center.dx, center.dy - 5.5),
+      Offset(center.dx, center.dy + 5.5),
       p,
     );
   }
@@ -26203,41 +26330,222 @@ class _DraggableFloatingMiniDockState
   }
 }
 
-/// Paints a translucent 5x5 beveled frosted mosaic tile matrix over any card
-/// or element (Owner Ref Images 2 & 4).
+/// Paints a translucent uniform square (or custom W×H) beveled frosted mosaic
+/// tile matrix with multi-color gradient glow behind tiles (Refs 2 & 4).
 class _FrostedMosaicOverlayPainter extends CustomPainter {
-  const _FrostedMosaicOverlayPainter();
+  const _FrostedMosaicOverlayPainter({
+    this.tileW,
+    this.tileH,
+    this.gap = 5.0,
+    this.cornerRadius = 8.0,
+    this.glow = 0.78,
+    this.paletteIndex = 0,
+    this.tintTop,
+    this.tintBot,
+  });
+
+  final double? tileW;
+  final double? tileH;
+  final double gap;
+  final double cornerRadius;
+  final double glow;
+  final int paletteIndex;
+  final Color? tintTop;
+  final Color? tintBot;
+
+  List<Color> _paletteColors() {
+    switch (paletteIndex) {
+      case 1: // Green Lime 5x5 Matrix (Ref 2)
+        return const [
+          Color(0xFF3FA629),
+          Color(0xFF3ED416),
+          Color(0xFFCFEA15),
+          Color(0xFF8BE23E),
+        ];
+      case 2: // Cyan-Mint Frost (Ref 4)
+        return const [
+          Color(0xFF8ECBF7),
+          Color(0xFF61E5EA),
+          Color(0xFF2DD99A),
+          Color(0xFF18BA88),
+        ];
+      case 3: // 30 Blue Luxe (Ref 8)
+        return const [
+          Color(0xFF0A2E73),
+          Color(0xFF0F52BA),
+          Color(0xFF38BDF8),
+          Color(0xFF7DD3FC),
+        ];
+      case 4: // Red Velvet Mirror (Ref 7)
+        return const [
+          Color(0xFF990000),
+          Color(0xFFFF0000),
+          Color(0xFFFF4D4D),
+          Color(0xFFFF9999),
+        ];
+      case 5: // Aurora Prism (Iris/Rose/Mint)
+        return const [
+          Color(0xFF60B7FD),
+          Color(0xFF7F5AF0),
+          Color(0xFFEC4899),
+          Color(0xFF3CDCA7),
+        ];
+      default:
+        if (tintTop != null || tintBot != null) {
+          final c1 = tintTop ?? tintBot!;
+          final c2 = tintBot ?? c1;
+          return [c1, c2, Color.lerp(c1, c2, 0.5)!];
+        }
+        return const [Color(0x55FFFFFF), Color(0x33CBD5E1), Color(0x447DD3FC)];
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    const cols = 5;
-    const rows = 5;
-    final cw = size.width / cols;
-    final ch = size.height / rows;
-    final bevel = Paint()
-      ..color = Colors.white.withValues(alpha: 0.24)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.85;
-    final gloss = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
-      ..style = PaintingStyle.fill;
-    for (var c = 0; c < cols; c++) {
-      for (var r = 0; r < rows; r++) {
-        final rect = Rect.fromLTWH(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
-        final rr = RRect.fromRectAndRadius(rect, const Radius.circular(5));
-        canvas.drawRRect(rr, gloss);
-        canvas.drawRRect(rr, bevel);
+    if (size.width <= 4 || size.height <= 4) return;
+    final g = gap.clamp(0.0, 20.0);
+    // Default square tile side ensures true 1:1 squares across aspect ratios!
+    final autoSide = ((math.min(size.width, size.height) - g * 6) / 5.0).clamp(
+      12.0,
+      72.0,
+    );
+    final cw = (tileW ?? autoSide).clamp(10.0, math.max(12.0, size.width));
+    final ch = (tileH ?? cw).clamp(10.0, math.max(12.0, size.height));
+    final stepX = cw + g;
+    final stepY = ch + g;
+    final cols = math.max(1, ((size.width + g) / stepX).ceil());
+    final rows = math.max(1, ((size.height + g) / stepY).ceil());
+    final totalW = cols * cw + (cols - 1) * g;
+    final totalH = rows * ch + (rows - 1) * g;
+    final startX = (size.width - totalW) / 2;
+    final startY = (size.height - totalH) / 2;
+    final rad = cornerRadius.clamp(0.0, math.min(cw, ch) * 0.48);
+
+    final colsPal = _paletteColors();
+    if (glow > 0.02) {
+      // Soft multi-color gradient glow BEHIND frosted glass squares (Refs 2 & 4)
+      final glowRect = (Offset.zero & size).deflate(4);
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(0.15, 0.15),
+            radius: 0.9,
+            colors: [
+              colsPal[1 % colsPal.length].withValues(
+                alpha: (0.42 * glow).clamp(0.0, 0.65),
+              ),
+              colsPal[0].withValues(alpha: (0.28 * glow).clamp(0.0, 0.45)),
+              Colors.transparent,
+            ],
+          ).createShader(glowRect),
+      );
+    }
+
+    final midC = math.max(1.0, (cols - 1) * 0.5);
+    final midR = math.max(1.0, (rows - 1) * 0.5);
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final rect = Rect.fromLTWH(
+          startX + c * stepX,
+          startY + r * stepY,
+          cw,
+          ch,
+        );
+        final rr = RRect.fromRectAndRadius(rect, Radius.circular(rad));
+        // Distance-from-center weight fades outer ring smoothly into glass,
+        // matching Refs 2 & 4 frosted density falloff.
+        final dx = ((c - midC) / math.max(1.0, midC)).abs();
+        final dy = ((r - midR) / math.max(1.0, midR)).abs();
+        final centerWeight = (1.0 - (dx * dx + dy * dy) * 0.48).clamp(
+          0.18,
+          1.0,
+        );
+        final palClr = colsPal[(c + r) % colsPal.length];
+        final tileAlpha = paletteIndex == 0
+            ? (0.14 * centerWeight)
+            : (0.34 * centerWeight * glow.clamp(0.35, 1.0));
+        canvas.drawRRect(
+          rr,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.24 * centerWeight),
+                palClr.withValues(alpha: tileAlpha),
+                Colors.white.withValues(alpha: 0.08 * centerWeight),
+              ],
+            ).createShader(rect),
+        );
+        // Subtle top-left-lit glass bevel rim (no pinched solid white crossings)
+        canvas.drawRRect(
+          rr,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.46 * centerWeight),
+                Colors.white.withValues(alpha: 0.06 * centerWeight),
+              ],
+            ).createShader(rect)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85,
+        );
       }
     }
   }
 
   @override
   bool shouldRepaint(covariant _FrostedMosaicOverlayPainter oldDelegate) =>
-      false;
+      oldDelegate.tileW != tileW ||
+      oldDelegate.tileH != tileH ||
+      oldDelegate.gap != gap ||
+      oldDelegate.cornerRadius != cornerRadius ||
+      oldDelegate.glow != glow ||
+      oldDelegate.paletteIndex != paletteIndex ||
+      oldDelegate.tintTop != tintTop ||
+      oldDelegate.tintBot != tintBot;
 }
 
-/// Paints crisp 4-point corner starburst flares & soft corner glow along the
-/// asymmetric rims (Owner Ref Image 3).
+/// Paints the subtle S-wave specular gloss across Leaf Banner cards (Ref Image 3).
+class _LeafWaveSheenPainter extends CustomPainter {
+  const _LeafWaveSheenPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gloss = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height * 0.45)
+      ..quadraticBezierTo(
+        size.width * 0.48,
+        size.height * 0.34,
+        0,
+        size.height * 0.50,
+      )
+      ..close();
+    canvas.drawPath(
+      gloss,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.24),
+            Colors.white.withValues(alpha: 0.06),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LeafWaveSheenPainter oldDelegate) => false;
+}
+
+/// Paints refined translucent optical starburst glints along asymmetric rims
+/// (Ref Image 3), tuned softly so borders glow cleanly without blinding whiteout.
 class _CornerFlaresOverlayPainter extends CustomPainter {
   const _CornerFlaresOverlayPainter({this.accent = Colors.white});
 
@@ -26248,22 +26556,22 @@ class _CornerFlaresOverlayPainter extends CustomPainter {
     void drawFlare(Offset c) {
       canvas.drawCircle(
         c,
-        7.5,
+        6.5,
         Paint()
-          ..color = accent.withValues(alpha: 0.65)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-      );
-      canvas.drawCircle(
-        c,
-        3.0,
-        Paint()..color = Colors.white.withValues(alpha: 0.96),
+          ..shader = RadialGradient(
+            colors: [
+              Colors.white.withValues(alpha: 0.72),
+              accent.withValues(alpha: 0.22),
+              Colors.transparent,
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: 6.5)),
       );
       final ray = Paint()
-        ..color = Colors.white
-        ..strokeWidth = 1.4
+        ..color = Colors.white.withValues(alpha: 0.75)
+        ..strokeWidth = 0.95
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(c.dx - 8, c.dy), Offset(c.dx + 8, c.dy), ray);
-      canvas.drawLine(Offset(c.dx, c.dy - 8), Offset(c.dx, c.dy + 8), ray);
+      canvas.drawLine(Offset(c.dx - 5.5, c.dy), Offset(c.dx + 5.5, c.dy), ray);
+      canvas.drawLine(Offset(c.dx, c.dy - 5.5), Offset(c.dx, c.dy + 5.5), ray);
     }
 
     drawFlare(Offset(size.width * 0.20, 2));

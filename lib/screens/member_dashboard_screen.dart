@@ -72,7 +72,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+271',
+        appVersion: '1.0.5+272',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -480,6 +480,34 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     opacity: dbgCtrl.canvasShaderOpacity,
                                     theme: activeTheme,
                                   ),
+                                  if (bgOv.mosaicTiles && !exportTransparent)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter:
+                                              StudioRuntimeMosaicOverlayPainter(
+                                                tileW: bgOv.mosaicTileW,
+                                                tileH: bgOv.mosaicTileH,
+                                                gap: bgOv.mosaicGap,
+                                                cornerRadius:
+                                                    bgOv.mosaicCornerRadius,
+                                                glow: bgOv.mosaicGlow,
+                                                paletteIndex:
+                                                    bgOv.mosaicPaletteIndex,
+                                                tintTop:
+                                                    bgOv.bgColorValue != null
+                                                    ? Color(bgOv.bgColorValue!)
+                                                    : null,
+                                                tintBot:
+                                                    bgOv.bgGradientValue != null
+                                                    ? Color(
+                                                        bgOv.bgGradientValue!,
+                                                      )
+                                                    : null,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
                                   // Clean pure reference backdrop — AuroraBackdrop removed.
                                   if (dbgCtrl.spotlightEnabled)
                                     Positioned.fill(
@@ -666,6 +694,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     if (!widget.userEdition)
                       const Positioned.fill(
                         child: SafeArea(child: DebugInspectorOverlay()),
+                      )
+                    else
+                      const Positioned.fill(
+                        child: SafeArea(
+                          child: IgnorePointer(
+                            child: StudioRuntimeFrontShapesOverlay(),
+                          ),
+                        ),
                       ),
                   ],
                 ),

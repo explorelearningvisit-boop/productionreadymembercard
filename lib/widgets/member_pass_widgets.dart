@@ -1202,12 +1202,14 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                             ? (h *
                                                       (hasCheckInCustomArt
                                                           ? 0.64
-                                                          : 0.46))
-                                                  .clamp(24.0, 34.0)
+                                                          : (dbg.uiBoundaryOverflow
+                                                                ? 0.56
+                                                                : 0.48)))
+                                                  .clamp(30.0, 48.0)
                                             : (!isUrgentAlert &&
                                                   !showSharedShell &&
                                                   !isNeonRibbon)
-                                            ? (compact ? 25.0 : 28.0)
+                                            ? (compact ? 24.0 : 28.0)
                                             : (compact ? 6 : 8),
                                         compact ? 2.5 : 3.0,
                                       ),
@@ -1547,7 +1549,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                     TextStyle(
                                                                       color: leftFg.withValues(
                                                                         alpha:
-                                                                            0.92,
+                                                                            0.96,
                                                                       ),
                                                                       fontSize:
                                                                           compact
@@ -1559,14 +1561,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                           FontWeight
                                                                               .w900,
                                                                       shadows:
-                                                                          useArtShell &&
-                                                                              !leftLight
+                                                                          !leftLight
                                                                           ? const [
                                                                               Shadow(
                                                                                 color: Color(
-                                                                                  0x9900220C,
+                                                                                  0xB3071224,
                                                                                 ),
-                                                                                blurRadius: 2,
+                                                                                blurRadius: 3,
                                                                                 offset: Offset(
                                                                                   0,
                                                                                   1,
