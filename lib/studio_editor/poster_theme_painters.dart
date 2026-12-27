@@ -1012,7 +1012,7 @@ class PosterBackdropPainter extends CustomPainter {
       case PosterStyleKind.recenterSoftDeck:
         // Ref Image 5: Mint wellness square graph grid + soft pastel aura orbs.
         final gPaint = Paint()
-          ..color = primary.withValues(alpha: 0.08)
+          ..color = accent.withValues(alpha: 0.08)
           ..strokeWidth = 0.8;
         for (var x = 0.0; x < w; x += 28) {
           canvas.drawLine(Offset(x, 0), Offset(x, h), gPaint);
@@ -1075,7 +1075,7 @@ class PosterBackdropPainter extends CustomPainter {
           ..close();
         canvas.drawPath(
           wavePath,
-          Paint()..color = primary.withValues(alpha: 0.14),
+          Paint()..color = accent.withValues(alpha: 0.14),
         );
         final mirrorRect = Rect.fromLTWH(0, h * 0.76, w, h * 0.24);
         canvas.drawRect(
@@ -1086,7 +1086,7 @@ class PosterBackdropPainter extends CustomPainter {
               end: Alignment.bottomCenter,
               colors: [
                 Colors.white.withValues(alpha: 0.36),
-                primary.withValues(alpha: 0.18),
+                accent.withValues(alpha: 0.18),
               ],
             ).createShader(mirrorRect),
         );

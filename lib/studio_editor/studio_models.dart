@@ -1111,8 +1111,6 @@ class ElementOverride {
     clearSecondaryShadowColor: source.secondaryShadowColorValue == null,
     cornerFlares: source.cornerFlares,
     mosaicTiles: source.mosaicTiles,
-    shadowColorValue: source.shadowColorValue,
-    clearShadowColor: source.shadowColorValue == null,
     pressScale: source.pressScale,
     blur: source.blur,
     imgScale: source.imgScale,
