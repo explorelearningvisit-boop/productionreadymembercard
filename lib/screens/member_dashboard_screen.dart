@@ -1793,15 +1793,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     animation: FleetSyncService.instance,
                     builder: (context, _) {
                       final fleet = FleetSyncService.instance;
+                      final showLiveFleet = !FleetSyncService.isFlutterTestEnv;
                       final statusLabel = widget.userEdition
-                          ? (fleet.sseConnected
+                          ? (showLiveFleet && fleet.sseConnected
                                 ? 'Live Sync • #${fleet.channelId}'
-                                : fleet.receiveCount > 0
+                                : showLiveFleet && fleet.receiveCount > 0
                                 ? 'Synced (${fleet.receiveCount}) • #${fleet.channelId}'
                                 : 'Live member data • Verified pass')
-                          : (fleet.sseConnected
+                          : (showLiveFleet && fleet.sseConnected
                                 ? 'Fleet Online • #${fleet.channelId}'
-                                : fleet.pushCount > 0
+                                : showLiveFleet && fleet.pushCount > 0
                                 ? 'Fleet Pushed (${fleet.pushCount}) • #${fleet.channelId}'
                                 : 'Live member data • Live sync not connected');
                       return InkWell(

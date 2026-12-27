@@ -719,54 +719,54 @@ class AttendancePanel extends StatelessWidget {
             SizedBox(height: compact ? 2 : 4),
             Padding(
               padding: EdgeInsets.only(right: kIsUserEdition ? 12 : 172),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedBuilder(
-                    animation: FleetSyncService.instance,
-                    builder: (context, _) {
-                      final fleet = FleetSyncService.instance;
-                      final connected =
-                          fleet.sseConnected || fleet.receiveCount > 0;
-                      return Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: connected
-                                  ? const Color(0xFF00B96B)
-                                  : const Color(0xFFF59E0B),
-                              shape: BoxShape.circle,
-                            ),
+              child: AnimatedBuilder(
+                animation: FleetSyncService.instance,
+                builder: (context, _) {
+                  final fleet = FleetSyncService.instance;
+                  final connected =
+                      !FleetSyncService.isFlutterTestEnv &&
+                      (fleet.sseConnected || fleet.receiveCount > 0);
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: connected || kIsUserEdition
+                              ? const Color(0xFF00B96B)
+                              : const Color(0xFFF59E0B),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          !FleetSyncService.isFlutterTestEnv &&
+                                  fleet.sseConnected
+                              ? 'Live member data • #${fleet.channelId}'
+                              : !FleetSyncService.isFlutterTestEnv &&
+                                    fleet.receiveCount > 0
+                              ? 'Live member data • Synced (${fleet.receiveCount})'
+                              : kIsUserEdition
+                              ? 'Live member data • Verified pass'
+                              : 'Live member data • Live sync not connected',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color:
+                                (isFrosted && theme.isDarkPassCard) ||
+                                    isDarkGlass
+                                ? const Color(0xFFCBD5E1)
+                                : const Color(0xFF655C76),
+                            fontSize: compact ? 10.0 : 11.0,
+                            fontWeight: FontWeight.w600,
                           ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              fleet.sseConnected
-                                  ? 'Live member data • #${fleet.channelId}'
-                                  : fleet.receiveCount > 0
-                                  ? 'Live member data • Synced (${fleet.receiveCount})'
-                                  : 'Live member data • Live sync not connected',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color:
-                                    (isFrosted && theme.isDarkPassCard) ||
-                                        isDarkGlass
-                                    ? const Color(0xFFCBD5E1)
-                                    : const Color(0xFF655C76),
-                                fontSize: compact ? 10.0 : 11.0,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
