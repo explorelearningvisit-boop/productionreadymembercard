@@ -921,6 +921,175 @@ class PosterBackdropPainter extends CustomPainter {
             Paint()..color = const Color(0xFF7028D9).withValues(alpha: 0.07),
           );
         }
+      case PosterStyleKind.liquidGlassKit:
+        // Ref Image 1: Diagonal architectural metallic grid + cyan caustic refraction beam.
+        final gridPaint = Paint()
+          ..color = Colors.white.withValues(alpha: 0.24)
+          ..strokeWidth = 1.0;
+        for (var i = -h; i < w + h; i += 44) {
+          canvas.drawLine(Offset(i, 0), Offset(i + h * 0.55, h), gridPaint);
+          canvas.drawLine(Offset(i, h), Offset(i + h * 0.55, 0), gridPaint);
+        }
+        canvas.drawCircle(
+          Offset(w * 0.65, h * 0.38),
+          w * 0.42,
+          Paint()
+            ..shader =
+                RadialGradient(
+                  colors: [
+                    const Color(0xFF67E8F9).withValues(alpha: 0.32),
+                    const Color(0xFFA78BFA).withValues(alpha: 0.14),
+                    Colors.transparent,
+                  ],
+                ).createShader(
+                  Rect.fromCircle(
+                    center: Offset(w * 0.65, h * 0.38),
+                    radius: w * 0.42,
+                  ),
+                ),
+        );
+      case PosterStyleKind.frostedMosaicLime:
+      case PosterStyleKind.frostedMosaicCyan:
+        // Refs Images 2 & 4: Radiant emerald-lime or cyan-mint glow behind 5x5 beveled glass tiles.
+        final isLime = theme.styleKind == PosterStyleKind.frostedMosaicLime;
+        final meshCenter = Offset(w * 0.50, h * 0.52);
+        final meshRadius = w * 0.62;
+        canvas.drawCircle(
+          meshCenter,
+          meshRadius,
+          Paint()
+            ..shader =
+                RadialGradient(
+                  colors: isLime
+                      ? [
+                          const Color(0xFFD4F128).withValues(alpha: 0.42),
+                          const Color(0xFF22C55E).withValues(alpha: 0.28),
+                          Colors.transparent,
+                        ]
+                      : [
+                          const Color(0xFF2DD99A).withValues(alpha: 0.36),
+                          const Color(0xFF18C6E8).withValues(alpha: 0.28),
+                          Colors.transparent,
+                        ],
+                ).createShader(
+                  Rect.fromCircle(center: meshCenter, radius: meshRadius),
+                ),
+        );
+        const cols = 5;
+        final cellW = w / cols;
+        final tileStroke = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0
+          ..color = Colors.white.withValues(alpha: 0.48);
+        final tileFill = Paint()..color = Colors.white.withValues(alpha: 0.12);
+        for (var r = 0; r * cellW < h; r++) {
+          for (var c = 0; c < cols; c++) {
+            final rr = RRect.fromRectAndRadius(
+              Rect.fromLTWH(c * cellW + 2, r * cellW + 2, cellW - 4, cellW - 4),
+              const Radius.circular(12),
+            );
+            canvas.drawRRect(rr, tileFill);
+            canvas.drawRRect(rr, tileStroke);
+          }
+        }
+      case PosterStyleKind.leafVectorBanner:
+        // Ref Image 3: Translucent diagonal sheen band + twin corner starburst blooms.
+        final diag = Path()
+          ..moveTo(0, h * 0.34)
+          ..quadraticBezierTo(w * 0.48, h * 0.22, w, h * 0.40)
+          ..lineTo(w, 0)
+          ..lineTo(0, 0)
+          ..close();
+        canvas.drawPath(
+          diag,
+          Paint()..color = Colors.white.withValues(alpha: 0.14),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.18, h * 0.20),
+          w * 0.30,
+          Paint()..color = secondary.withValues(alpha: 0.18),
+        );
+      case PosterStyleKind.recenterSoftDeck:
+        // Ref Image 5: Mint wellness square graph grid + soft pastel aura orbs.
+        final gPaint = Paint()
+          ..color = primary.withValues(alpha: 0.08)
+          ..strokeWidth = 0.8;
+        for (var x = 0.0; x < w; x += 28) {
+          canvas.drawLine(Offset(x, 0), Offset(x, h), gPaint);
+        }
+        for (var y = 0.0; y < h; y += 28) {
+          canvas.drawLine(Offset(0, y), Offset(w, y), gPaint);
+        }
+        canvas.drawCircle(
+          Offset(w * 0.78, h * 0.24),
+          w * 0.34,
+          Paint()..color = secondary.withValues(alpha: 0.14),
+        );
+      case PosterStyleKind.waterDropGlass:
+        // Ref Image 6: Organic liquid water splash arcs & refracting crystal dewdrops.
+        final leftSplash = Path()
+          ..moveTo(0, h * 0.28)
+          ..cubicTo(w * 0.22, h * 0.20, w * 0.18, h * 0.48, 0, h * 0.56)
+          ..close();
+        final rightSplash = Path()
+          ..moveTo(w, h * 0.34)
+          ..cubicTo(w * 0.78, h * 0.40, w * 0.82, h * 0.66, w, h * 0.72)
+          ..close();
+        final splashPaint = Paint()
+          ..shader = LinearGradient(
+            colors: [
+              const Color(0xFF00D2FF).withValues(alpha: 0.34),
+              const Color(0xFF0061FF).withValues(alpha: 0.22),
+            ],
+          ).createShader(Offset.zero & size);
+        canvas.drawPath(leftSplash, splashPaint);
+        canvas.drawPath(rightSplash, splashPaint);
+        for (final drop in [
+          (w * 0.14, h * 0.18, 12.0),
+          (w * 0.86, h * 0.22, 10.0),
+          (w * 0.12, h * 0.68, 15.0),
+          (w * 0.88, h * 0.78, 13.0),
+        ]) {
+          final c = Offset(drop.$1, drop.$2);
+          canvas.drawCircle(
+            c,
+            drop.$3,
+            Paint()..color = const Color(0xFF38BDF8).withValues(alpha: 0.28),
+          );
+          canvas.drawCircle(
+            c,
+            drop.$3,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.1
+              ..color = Colors.white.withValues(alpha: 0.75),
+          );
+        }
+      case PosterStyleKind.velvetToneMirror:
+        // Refs Images 7 & 9: Clean radiant satin waves + bottom mirror horizon reflection.
+        final wavePath = Path()
+          ..moveTo(0, h * 0.16)
+          ..quadraticBezierTo(w * 0.45, h * 0.04, w, h * 0.22)
+          ..lineTo(w, 0)
+          ..lineTo(0, 0)
+          ..close();
+        canvas.drawPath(
+          wavePath,
+          Paint()..color = primary.withValues(alpha: 0.14),
+        );
+        final mirrorRect = Rect.fromLTWH(0, h * 0.76, w, h * 0.24);
+        canvas.drawRect(
+          mirrorRect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 0.36),
+                primary.withValues(alpha: 0.18),
+              ],
+            ).createShader(mirrorRect),
+        );
     }
 
     final effectiveGridAlpha = theme.styleKind == PosterStyleKind.ecoHelixGrid
@@ -1275,13 +1444,44 @@ class PosterPassCardPainter extends CustomPainter {
       case PosterStyleKind.pastelClay:
       case PosterStyleKind.neumorph:
       case PosterStyleKind.royalPurple:
+      case PosterStyleKind.recenterSoftDeck:
         break;
+      case PosterStyleKind.liquidGlassKit:
+      case PosterStyleKind.frostedMosaicLime:
+      case PosterStyleKind.frostedMosaicCyan:
+        // Crisp diagonal glass reflection band across pass card.
+        final band = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w * 0.58, 0)
+          ..lineTo(w * 0.32, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          band,
+          Paint()..color = Colors.white.withValues(alpha: 0.16),
+        );
+      case PosterStyleKind.leafVectorBanner:
+      case PosterStyleKind.waterDropGlass:
+      case PosterStyleKind.velvetToneMirror:
+        // Half-card curved gloss sheen (Ref Image 3 & Refs 7/9).
+        final gloss = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h * 0.50)
+          ..quadraticBezierTo(w * 0.5, h * 0.40, 0, h * 0.54)
+          ..close();
+        canvas.drawPath(
+          gloss,
+          Paint()..color = Colors.white.withValues(alpha: 0.16),
+        );
     }
   }
 
   @override
   bool shouldRepaint(covariant PosterPassCardPainter oldDelegate) =>
-      oldDelegate.theme.name != theme.name;
+      oldDelegate.theme.name != theme.name ||
+      oldDelegate.theme.styleKind != theme.styleKind ||
+      oldDelegate.theme.accentPrimary != theme.accentPrimary;
 }
 
 /// Paints each KPI card's Poster Arch cutout + 3D elliptical pedestal stage

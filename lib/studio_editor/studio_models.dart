@@ -589,6 +589,9 @@ class ElementOverride {
     this.videoOverlayPreset,
     this.videoOpacity = 0.55,
     this.videoClipInside = true,
+    this.secondaryShadowColorValue,
+    this.cornerFlares = false,
+    this.mosaicTiles = false,
   });
 
   final double dx;
@@ -845,6 +848,12 @@ class ElementOverride {
   final double videoOpacity;
   final bool videoClipInside;
 
+  /// Dual luminous underglow / mirror floor reflection color + asymmetric
+  /// corner starburst flares (Ref Image 3) + 5x5 Frosted Glass Mosaic overlay (Refs 2 & 4).
+  final int? secondaryShadowColorValue;
+  final bool cornerFlares;
+  final bool mosaicTiles;
+
   /// Stage 4 Framer/Spline Scroll-3D Storytelling & Sticky Pause Range:
   /// drives swim (`scrollEndDx/Dy`), 3D yaw (`scrollEndRotateY`), spin (`scrollEndRotateZ`),
   /// scale (`scrollEndScale`), and opacity across `[scrollStartPx..scrollEndPx]`
@@ -1008,7 +1017,10 @@ class ElementOverride {
       imgFilterPreset == null &&
       videoOverlayPreset == null &&
       (videoOpacity - 0.55).abs() < 0.01 &&
-      videoClipInside;
+      videoClipInside &&
+      secondaryShadowColorValue == null &&
+      !cornerFlares &&
+      !mosaicTiles;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -1093,6 +1105,12 @@ class ElementOverride {
     frostBlur: source.frostBlur,
     glassOpacity: source.glassOpacity,
     shadowBlur: source.shadowBlur,
+    shadowColorValue: source.shadowColorValue,
+    clearShadowColor: source.shadowColorValue == null,
+    secondaryShadowColorValue: source.secondaryShadowColorValue,
+    clearSecondaryShadowColor: source.secondaryShadowColorValue == null,
+    cornerFlares: source.cornerFlares,
+    mosaicTiles: source.mosaicTiles,
     shadowColorValue: source.shadowColorValue,
     clearShadowColor: source.shadowColorValue == null,
     pressScale: source.pressScale,
@@ -1243,6 +1261,10 @@ class ElementOverride {
     double? shadowBlur,
     int? shadowColorValue,
     bool clearShadowColor = false,
+    int? secondaryShadowColorValue,
+    bool clearSecondaryShadowColor = false,
+    bool? cornerFlares,
+    bool? mosaicTiles,
     double? pressScale,
     double? blur,
     double? imgScale,
@@ -1426,6 +1448,11 @@ class ElementOverride {
       shadowColorValue: clearShadowColor
           ? null
           : (shadowColorValue ?? this.shadowColorValue),
+      secondaryShadowColorValue: clearSecondaryShadowColor
+          ? null
+          : (secondaryShadowColorValue ?? this.secondaryShadowColorValue),
+      cornerFlares: cornerFlares ?? this.cornerFlares,
+      mosaicTiles: mosaicTiles ?? this.mosaicTiles,
       pressScale: pressScale ?? this.pressScale,
       blur: blur ?? this.blur,
       imgScale: imgScale ?? this.imgScale,
@@ -1615,6 +1642,10 @@ class ElementOverride {
     if (shadowBlur != 0)
       'shadowBlur': double.parse(shadowBlur.toStringAsFixed(1)),
     if (shadowColorValue != null) 'shadowColorValue': shadowColorValue,
+    if (secondaryShadowColorValue != null)
+      'secondaryShadowColorValue': secondaryShadowColorValue,
+    if (cornerFlares) 'cornerFlares': true,
+    if (mosaicTiles) 'mosaicTiles': true,
     if (pressScale != 1.0)
       'pressScale': double.parse(pressScale.toStringAsFixed(2)),
     if (blur != 0) 'blur': double.parse(blur.toStringAsFixed(1)),
@@ -2010,6 +2041,9 @@ class ElementOverride {
         1.0,
       ),
       videoClipInside: (json['videoClipInside'] as bool?) ?? true,
+      secondaryShadowColorValue: json['secondaryShadowColorValue'] as int?,
+      cornerFlares: json['cornerFlares'] == true,
+      mosaicTiles: json['mosaicTiles'] == true,
     );
   }
 }
@@ -2074,6 +2108,9 @@ enum StudioShapeKind {
   capsulePortal,
   neonBacklitCard,
   goldRingBadge,
+  leafBanner,
+  waterSplash,
+  mosaicTile,
 }
 
 /// Dynamic stop for the multi-stop gradient editor (2–6 stops on any shape).
@@ -3318,6 +3355,13 @@ enum PosterStyleKind {
   blinkitEmerald,
   happiLoop,
   purelyClean,
+  liquidGlassKit,
+  frostedMosaicLime,
+  leafVectorBanner,
+  frostedMosaicCyan,
+  recenterSoftDeck,
+  waterDropGlass,
+  velvetToneMirror,
 }
 
 /// Global switchable card/surface treatment inside any theme.
