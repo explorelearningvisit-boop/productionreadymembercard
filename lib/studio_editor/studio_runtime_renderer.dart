@@ -1065,6 +1065,13 @@ class StudioRuntimeFrontShapesOverlay extends StatelessWidget {
   }
 }
 
+FontWeight _runtimeShapeWeight(int level) => switch (level.clamp(0, 3)) {
+  0 => FontWeight.w400,
+  1 => FontWeight.w600,
+  2 => FontWeight.w700,
+  _ => FontWeight.w900,
+};
+
 /// Renders any [StudioShape] (back or front layer) at full fidelity without
 /// depending on Studio-only SVG/Lottie/Video packages.
 Widget buildStudioRuntimeShape(StudioShape shape) {
@@ -1082,7 +1089,9 @@ Widget buildStudioRuntimeShape(StudioShape shape) {
       color: Color(textOv.textColorValue ?? shape.textColorValue ?? 0xFFFFFFFF),
       fontSize: (shape.fontSize + textOv.fontSizeDelta).clamp(8.0, 72.0),
       fontFamily: textOv.fontFamily ?? shape.fontFamily,
-      fontWeight: textOv.resolvedFontWeight ?? shape.resolvedFontWeight,
+      fontWeight:
+          textOv.resolvedFontWeight ??
+          _runtimeShapeWeight(shape.fontWeightLevel),
       letterSpacing: shape.letterSpacing + textOv.letterSpacingDelta,
       fontStyle: shape.textItalic ? FontStyle.italic : FontStyle.normal,
       shadows: shape.textShadowBlur > 0.2
