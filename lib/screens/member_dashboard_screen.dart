@@ -699,7 +699,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       const Positioned.fill(
                         child: SafeArea(
                           child: IgnorePointer(
-                            child: StudioRuntimeFrontShapesOverlay(),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [StudioRuntimeFrontShapesOverlay()],
+                            ),
                           ),
                         ),
                       ),
