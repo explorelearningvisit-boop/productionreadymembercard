@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'studio_models.dart';
+import 'studio_runtime_renderer.dart';
 
-/// Zero-overhead User Edition pass-through wrappers replacing the interactive
-/// Owner Studio overlay & visual bounding-box inspector.
+/// Zero-editor-overhead User Edition wrappers that preserve 100% of Studio
+/// runtime visual fidelity ([ElementOverride] styles, borders, gradients,
+/// glass/mosaic/flares, transforms, and added back/front [StudioShape] layers).
 class StudioZoomCanvas extends StatelessWidget {
   const StudioZoomCanvas({super.key, required this.child});
 
@@ -38,17 +40,25 @@ class DebugBoundsTag extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => child;
+  Widget build(BuildContext context) => StudioRuntimeElementShell(
+    label: label,
+    radius: radius,
+    borderWidth: borderWidth,
+    fontSize: fontSize,
+    isGraphic: isGraphic,
+    color: color,
+    child: child,
+  );
 }
 
 class DebugInspectorOverlay extends StatelessWidget {
   const DebugInspectorOverlay({super.key});
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) => const StudioRuntimeFrontShapesOverlay();
 }
 
 Widget buildStudioBackShapeLayer(
   StudioShape shape, {
   bool interactive = false,
-}) => const SizedBox.shrink();
+}) => buildStudioRuntimeShape(shape);

@@ -16,6 +16,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.speech.RecognitionListener
@@ -68,6 +70,15 @@ class MainActivity : FlutterActivity() {
   private val actionLiveSync = "com.badgym.LIVE_DESIGN_SYNC"
   private var liveSyncReceiver: BroadcastReceiver? = null
   @Volatile private var lastLiveSyncBroadcastMs: Long = 0L
+  private val liveSyncHandler = Handler(Looper.getMainLooper())
+  private var pendingLiveSyncJson: String? = null
+  private val pendingLiveSyncRunnable = Runnable {
+    val latest = pendingLiveSyncJson ?: return@Runnable
+    pendingLiveSyncJson = null
+    val now = System.currentTimeMillis()
+    lastLiveSyncBroadcastMs = now
+    publishLiveSyncSpec(latest, now)
+  }
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
@@ -455,9 +466,16 @@ class MainActivity : FlutterActivity() {
             File(filesDir, "debug_studio_overrides.json").writeText(json)
             if (packageName == "com.badgym.bad_gym_member_intelligence") {
               val now = System.currentTimeMillis()
-              if (now - lastLiveSyncBroadcastMs >= 250L) {
+              val elapsed = now - lastLiveSyncBroadcastMs
+              if (elapsed >= 250L) {
+                pendingLiveSyncJson = null
+                liveSyncHandler.removeCallbacks(pendingLiveSyncRunnable)
                 lastLiveSyncBroadcastMs = now
                 publishLiveSyncSpec(json, now)
+              } else {
+                pendingLiveSyncJson = json
+                liveSyncHandler.removeCallbacks(pendingLiveSyncRunnable)
+                liveSyncHandler.postDelayed(pendingLiveSyncRunnable, 260L - elapsed)
               }
             }
             result.success(true)
