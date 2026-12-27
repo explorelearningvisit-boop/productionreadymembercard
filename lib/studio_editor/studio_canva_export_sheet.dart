@@ -234,359 +234,367 @@ class _StudioCanvaExportSheetState extends State<StudioCanvaExportSheet> {
                 ),
               ],
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.ios_share_rounded,
-                        size: 18,
-                        color: Color(0xFF38BDF8),
-                      ),
-                      const SizedBox(width: 7),
-                      const Expanded(
-                        child: Text(
-                          'Canva Export & Multi-Format Render',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(
-                          Icons.close_rounded,
+            child: Material(
+              type: MaterialType.transparency,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.ios_share_rounded,
                           size: 18,
-                          color: Colors.white70,
+                          color: Color(0xFF38BDF8),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _format.subtitle,
-                    style: const TextStyle(
-                      color: Colors.white60,
-                      fontSize: 10.5,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'File Type',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 10.8,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final f in StudioCanvaExportFormat.values)
-                        ChoiceChip(
-                          key: ValueKey('export-fmt-${f.label.toLowerCase()}'),
-                          label: Text(
-                            f.label,
+                        const SizedBox(width: 7),
+                        const Expanded(
+                          child: Text(
+                            'Canva Export & Multi-Format Render',
                             style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _format.subtitle,
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'File Type',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10.8,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final f in StudioCanvaExportFormat.values)
+                          ChoiceChip(
+                            key: ValueKey(
+                              'export-fmt-${f.label.toLowerCase()}',
+                            ),
+                            label: Text(
+                              f.label,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: _format == f
+                                    ? const Color(0xFF0B1120)
+                                    : Colors.white,
+                              ),
+                            ),
+                            selected: _format == f,
+                            selectedColor: const Color(0xFF38BDF8),
+                            backgroundColor: Colors.white10,
+                            side: BorderSide(
                               color: _format == f
-                                  ? const Color(0xFF0B1120)
-                                  : Colors.white,
+                                  ? const Color(0xFF38BDF8)
+                                  : Colors.white24,
+                            ),
+                            onSelected: (_) => setState(() => _format = f),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Resolution Scale',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.8,
                             ),
                           ),
-                          selected: _format == f,
-                          selectedColor: const Color(0xFF38BDF8),
-                          backgroundColor: Colors.white10,
-                          side: BorderSide(
-                            color: _format == f
-                                ? const Color(0xFF38BDF8)
-                                : Colors.white24,
-                          ),
-                          onSelected: (_) => setState(() => _format = f),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Resolution Scale',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10.8,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      for (final s in const [1.0, 2.0, 3.0])
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4),
-                          child: InkWell(
-                            key: ValueKey('export-scale-${s.toInt()}x'),
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => setState(() => _scale = s),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _scale == s
-                                    ? const Color(0xFF8B5CF6)
-                                    : Colors.white10,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
+                        const SizedBox(width: 6),
+                        for (final s in const [1.0, 2.0, 3.0])
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: InkWell(
+                              key: ValueKey('export-scale-${s.toInt()}x'),
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => setState(() => _scale = s),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
                                   color: _scale == s
-                                      ? const Color(0xFFA78BFA)
-                                      : Colors.white24,
+                                      ? const Color(0xFF8B5CF6)
+                                      : Colors.white10,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: _scale == s
+                                        ? const Color(0xFFA78BFA)
+                                        : Colors.white24,
+                                  ),
                                 ),
-                              ),
-                              child: Text(
-                                '${s.toInt()}x',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
+                                child: Text(
+                                  '${s.toInt()}x',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
+                      ],
+                    ),
+                    if (_format.supportsAlpha) ...[
+                      const SizedBox(height: 8),
+                      SwitchListTile.adaptive(
+                        key: const ValueKey('export-transparent-switch'),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        activeThumbColor: const Color(0xFF34D399),
+                        title: const Text(
+                          'Transparent Background (Alpha Channel)',
+                          style: TextStyle(color: Colors.white, fontSize: 11),
                         ),
+                        subtitle: const Text(
+                          'Export floating glass cards without backdrop fill',
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 9.5,
+                          ),
+                        ),
+                        value: _transparentBg,
+                        onChanged: (v) => setState(() => _transparentBg = v),
+                      ),
                     ],
-                  ),
-                  if (_format.supportsAlpha) ...[
-                    const SizedBox(height: 8),
-                    SwitchListTile.adaptive(
-                      key: const ValueKey('export-transparent-switch'),
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      activeThumbColor: const Color(0xFF34D399),
-                      title: const Text(
-                        'Transparent Background (Alpha Channel)',
-                        style: TextStyle(color: Colors.white, fontSize: 11),
-                      ),
-                      subtitle: const Text(
-                        'Export floating glass cards without backdrop fill',
-                        style: TextStyle(color: Colors.white54, fontSize: 9.5),
-                      ),
-                      value: _transparentBg,
-                      onChanged: (v) => setState(() => _transparentBg = v),
-                    ),
-                  ],
-                  if (_format == StudioCanvaExportFormat.jpg ||
-                      _format == StudioCanvaExportFormat.webp) ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Text(
-                          'Quality: $_quality%',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10.5,
-                          ),
-                        ),
-                        Expanded(
-                          child: Slider(
-                            value: _quality.toDouble(),
-                            min: 40,
-                            max: 100,
-                            divisions: 12,
-                            activeColor: const Color(0xFF38BDF8),
-                            onChanged: (v) =>
-                                setState(() => _quality = v.round()),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (_format.isMotion) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Clip Frames',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 10.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        for (final f in const [6, 12, 18])
-                          Padding(
-                            padding: const EdgeInsets.only(left: 4),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: () => setState(() => _frames = f),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _frames == f
-                                      ? const Color(0xFFEC4899)
-                                      : Colors.white10,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: _frames == f
-                                        ? const Color(0xFFF472B6)
-                                        : Colors.white24,
-                                  ),
-                                ),
-                                child: Text(
-                                  '${f}f',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Frame Rate',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 10.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        for (final r in const [10, 15, 24])
-                          Padding(
-                            padding: const EdgeInsets.only(left: 4),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: () => setState(() => _fps = r),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _fps == r
-                                      ? const Color(0xFF06B6D4)
-                                      : Colors.white10,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: _fps == r
-                                        ? const Color(0xFF38BDF8)
-                                        : Colors.white24,
-                                  ),
-                                ),
-                                child: Text(
-                                  '$r FPS',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                  if (_exporting) ...[
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: _progress,
-                      backgroundColor: Colors.white12,
-                      color: const Color(0xFF38BDF8),
-                    ),
-                  ],
-                  if (_statusText != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.07),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    if (_format == StudioCanvaExportFormat.jpg ||
+                        _format == StudioCanvaExportFormat.webp) ...[
+                      const SizedBox(height: 6),
+                      Row(
                         children: [
                           Text(
-                            _statusText!,
+                            'Quality: $_quality%',
                             style: const TextStyle(
-                              color: Color(0xFF34D399),
-                              fontSize: 10.8,
-                              fontWeight: FontWeight.w700,
+                              color: Colors.white70,
+                              fontSize: 10.5,
                             ),
                           ),
-                          if (_savedPath != null) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              _savedPath!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white60,
-                                fontSize: 9.5,
-                              ),
+                          Expanded(
+                            child: Slider(
+                              value: _quality.toDouble(),
+                              min: 40,
+                              max: 100,
+                              divisions: 12,
+                              activeColor: const Color(0xFF38BDF8),
+                              onChanged: (v) =>
+                                  setState(() => _quality = v.round()),
                             ),
-                          ],
+                          ),
                         ],
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const ValueKey('export-download-run-btn'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFBFE33A),
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(vertical: 11),
+                    ],
+                    if (_format.isMotion) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Clip Frames',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          for (final f in const [6, 12, 18])
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => setState(() => _frames = f),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _frames == f
+                                        ? const Color(0xFFEC4899)
+                                        : Colors.white10,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: _frames == f
+                                          ? const Color(0xFFF472B6)
+                                          : Colors.white24,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${f}f',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                      onPressed: _exporting ? null : _runExport,
-                      icon: Icon(
-                        _exporting
-                            ? Icons.hourglass_top_rounded
-                            : Icons.download_rounded,
-                        size: 18,
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Frame Rate',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          for (final r in const [10, 15, 24])
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => setState(() => _fps = r),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _fps == r
+                                        ? const Color(0xFF06B6D4)
+                                        : Colors.white10,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: _fps == r
+                                          ? const Color(0xFF38BDF8)
+                                          : Colors.white24,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$r FPS',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                      label: Text(
-                        _exporting
-                            ? 'Exporting ${_format.label}...'
-                            : 'Download ${_format.label}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
+                    ],
+                    if (_exporting) ...[
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(
+                        value: _progress,
+                        backgroundColor: Colors.white12,
+                        color: const Color(0xFF38BDF8),
+                      ),
+                    ],
+                    if (_statusText != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.07),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _statusText!,
+                              style: const TextStyle(
+                                color: Color(0xFF34D399),
+                                fontSize: 10.8,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (_savedPath != null) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                _savedPath!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white60,
+                                  fontSize: 9.5,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const ValueKey('export-download-run-btn'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFBFE33A),
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                        ),
+                        onPressed: _exporting ? null : _runExport,
+                        icon: Icon(
+                          _exporting
+                              ? Icons.hourglass_top_rounded
+                              : Icons.download_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          _exporting
+                              ? 'Exporting ${_format.label}...'
+                              : 'Download ${_format.label}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
