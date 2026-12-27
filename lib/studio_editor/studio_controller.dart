@@ -6997,7 +6997,7 @@ class LayoutDebugController extends ChangeNotifier {
           shape.copyWith(
             fillValue: next.bgColorValue ?? shape.fillValue,
             fillGradientValue: next.bgGradientValue,
-            clearFillGradient: next.bgGradientValue == null,
+            clearGradient: next.bgGradientValue == null,
             strokeValue: next.borderColorValue ?? shape.strokeValue,
             strokeWidth: next.borderWidth ?? shape.strokeWidth,
             cornerRadius: next.borderRadius ?? shape.cornerRadius,
