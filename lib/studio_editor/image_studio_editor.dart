@@ -567,9 +567,10 @@ class StudioBitmapEngine {
 
     // Latch first opaque color under cursor tip so stray edge crossings don't
     // erase foreground skin/product colors when moving along a silhouette.
-    double? anchorR;
-    double? anchorG;
-    double? anchorB;
+    var hasAnchor = false;
+    var anchorR = 0.0;
+    var anchorG = 0.0;
+    var anchorB = 0.0;
 
     for (var s = 0; s < normPts.length; s++) {
       final p0 = normPts[s];
@@ -581,23 +582,24 @@ class StudioBitmapEngine {
         final cr = out[ci].toDouble();
         final cg = out[ci + 1].toDouble();
         final cb = out[ci + 2].toDouble();
-        if (anchorR == null) {
+        if (!hasAnchor) {
+          hasAnchor = true;
           anchorR = cr;
           anchorG = cg;
           anchorB = cb;
         } else {
           final dr = cr - anchorR;
-          final dg = cg - anchorG!;
-          final db = cb - anchorB!;
+          final dg = cg - anchorG;
+          final db = cb - anchorB;
           // Allow smooth drift across gradient backgrounds within tolerance.
           if ((dr * dr + dg * dg + db * db) <= tolSq * 1.35) {
             anchorR = anchorR * 0.65 + cr * 0.35;
             anchorG = anchorG * 0.65 + cg * 0.35;
-            anchorB = anchorB! * 0.65 + cb * 0.35;
+            anchorB = anchorB * 0.65 + cb * 0.35;
           }
         }
       }
-      if (anchorR == null) continue;
+      if (!hasAnchor) continue;
 
       final x0 = p0.dx.clamp(0.0, 1.0) * (w - 1);
       final y0 = p0.dy.clamp(0.0, 1.0) * (h - 1);
@@ -628,8 +630,8 @@ class StudioBitmapEngine {
           if (a < 8) continue;
 
           final dr = out[idx] - anchorR;
-          final dg = out[idx + 1] - anchorG!;
-          final db = out[idx + 2] - anchorB!;
+          final dg = out[idx + 1] - anchorG;
+          final db = out[idx + 2] - anchorB;
           final cSq = dr * dr + dg * dg + db * db;
           if (cSq > softTolSq) continue;
 
