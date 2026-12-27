@@ -159,6 +159,91 @@ class MainActivity : FlutterActivity() {
           }
           runEncodeImage(bytes, format, quality, result)
         }
+        "saveRenderedExport" -> {
+          val bytes = call.argument<ByteArray>("bytes")
+          val format = call.argument<String>("format") ?: "png"
+          val quality = (call.argument<Int>("quality") ?: 92).coerceIn(40, 100)
+          if (bytes == null || bytes.isEmpty()) {
+            result.error("INVALID_ARGS", "Missing image bytes", null)
+            return@setMethodCallHandler
+          }
+          Thread {
+            try {
+              val encodedBytes = if (format.equals("png", ignoreCase = true)) {
+                bytes
+              } else {
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                  ?: throw IllegalArgumentException("Decode failed")
+                val fmt = when (format.lowercase()) {
+                  "jpg", "jpeg" -> Bitmap.CompressFormat.JPEG
+                  "webp" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Bitmap.CompressFormat.WEBP_LOSSY
+                  } else {
+                    @Suppress("DEPRECATION")
+                    Bitmap.CompressFormat.WEBP
+                  }
+                  else -> Bitmap.CompressFormat.PNG
+                }
+                val bos = ByteArrayOutputStream()
+                if (fmt == Bitmap.CompressFormat.JPEG) {
+                  val rgb = Bitmap.createBitmap(bmp.width, bmp.height, Bitmap.Config.ARGB_8888)
+                  android.graphics.Canvas(rgb).apply {
+                    drawColor(android.graphics.Color.WHITE)
+                    drawBitmap(bmp, 0f, 0f, null)
+                  }
+                  rgb.compress(fmt, quality, bos)
+                  rgb.recycle()
+                } else {
+                  bmp.compress(fmt, quality, bos)
+                }
+                bmp.recycle()
+                bos.toByteArray()
+              }
+              val ext = format.lowercase().let { if (it == "jpeg") "jpg" else it }
+              val mime = when (ext) {
+                "jpg" -> "image/jpeg"
+                "webp" -> "image/webp"
+                else -> "image/png"
+              }
+              val path = CanvasMediaExporter.saveToInboxAndGallery(
+                this@MainActivity,
+                encodedBytes,
+                "badgym_design_${System.currentTimeMillis()}.$ext",
+                mime,
+                addToPicturesGallery = true,
+              )
+              runOnUiThread {
+                result.success(mapOf("path" to path, "bytesLen" to encodedBytes.size))
+              }
+            } catch (e: Exception) {
+              runOnUiThread { result.error("EXPORT_ERR", e.localizedMessage ?: "Export failed", null) }
+            }
+          }.start()
+        }
+        "encodeAnimatedGif" -> {
+          val rawFrames = call.argument<List<ByteArray>>("frames") ?: emptyList()
+          val delayMs = (call.argument<Int>("delayMs") ?: 100).coerceIn(30, 1000)
+          Thread {
+            try {
+              val (path, size) = CanvasMediaExporter.encodeAnimatedGif(this@MainActivity, rawFrames, delayMs)
+              runOnUiThread { result.success(mapOf("path" to path, "bytesLen" to size)) }
+            } catch (e: Exception) {
+              runOnUiThread { result.error("GIF_ERR", e.localizedMessage ?: "GIF failed", null) }
+            }
+          }.start()
+        }
+        "encodeFramesToMp4" -> {
+          val rawFrames = call.argument<List<ByteArray>>("frames") ?: emptyList()
+          val fps = (call.argument<Int>("fps") ?: 15).coerceIn(5, 30)
+          Thread {
+            try {
+              val (path, size) = CanvasMediaExporter.encodeFramesToMp4(this@MainActivity, rawFrames, fps)
+              runOnUiThread { result.success(mapOf("path" to path, "bytesLen" to size)) }
+            } catch (e: Exception) {
+              runOnUiThread { result.error("MP4_ERR", e.localizedMessage ?: "MP4 failed", null) }
+            }
+          }.start()
+        }
         "trimVisibleRegion" -> {
           val filePath = call.argument<String>("filePath")
           val bytes = call.argument<ByteArray>("bytes")

@@ -10,6 +10,7 @@ import '../services/fleet_sync_service.dart';
 import 'pro_ecosystem_engines.dart';
 import 'pro_studio_engines.dart';
 import 'reference_ui_decoder.dart';
+import 'studio_canva_export_sheet.dart';
 import 'studio_codegen.dart';
 import 'studio_controller.dart';
 import 'studio_motion_mesh_panel.dart';
@@ -355,6 +356,27 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
               ),
               child: const Text(
                 'Push User',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          InkWell(
+            key: const ValueKey('ide-export-btn'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => StudioCanvaExportSheet.show(context, ctrl),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0EA5E9),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text(
+                'Export',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 9.5,
@@ -1340,6 +1362,17 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: _ideChip(
+                  'Export PNG / GIF / MP4',
+                  key: const ValueKey('ide-canva-export-btn'),
+                  active: true,
+                  color: const Color(0xFF38BDF8),
+                  onTap: () => StudioCanvaExportSheet.show(context, ctrl),
+                ),
+              ),
+              const SizedBox(height: 6),
               TextField(
                 key: const ValueKey('ide-font-search-input'),
                 onChanged: (v) => setState(() => _fontQuery = v),

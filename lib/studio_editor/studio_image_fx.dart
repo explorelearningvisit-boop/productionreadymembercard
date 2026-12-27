@@ -569,6 +569,399 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
   }
 }
 
+/// Builds a real GPU 4x5 RGBA color matrix combining Canva-style `Adjust`
+/// (`brightness`, `contrast`, `saturation`, `temperature`, `invert`) and named
+/// `Filters` / `Duotone` presets (`Fresco`, `Noir`, `Outrun`, `Cherry`, etc.).
+List<double>? buildCanvaColorMatrix({
+  double brightness = 0.0,
+  double contrast = 0.0,
+  double saturation = 0.0,
+  double temperature = 0.0,
+  bool invert = false,
+  String? filterPreset,
+}) {
+  var b = brightness;
+  var c = contrast;
+  var s = saturation;
+  var t = temperature;
+  List<double>? duotoneRgb;
+
+  switch (filterPreset) {
+    case 'Fresco':
+      b += 0.06;
+      c += 0.14;
+      s += 0.18;
+    case 'Belvedere':
+      b += 0.04;
+      c += 0.22;
+      s -= 0.12;
+      t += 0.14;
+    case 'Bali':
+      b += 0.05;
+      s += 0.30;
+      t += 0.35;
+    case 'Latte':
+      b += 0.08;
+      c -= 0.08;
+      s -= 0.18;
+      t += 0.28;
+    case 'Scandi':
+      b += 0.08;
+      c += 0.10;
+      s -= 0.15;
+      t -= 0.24;
+    case 'Arctic':
+      b += 0.06;
+      c += 0.20;
+      s -= 0.22;
+      t -= 0.42;
+    case 'Chroma':
+      c += 0.22;
+      s += 0.48;
+    case 'Retro':
+      c -= 0.10;
+      s -= 0.25;
+      t += 0.26;
+      b += 0.03;
+    case 'Noir':
+      s = -1.0;
+      c += 0.36;
+      b -= 0.04;
+    case 'Film':
+      s = -0.88;
+      c += 0.16;
+    case 'Outrun':
+      c += 0.28;
+      s += 0.45;
+      t -= 0.18;
+      duotoneRgb = const [0.92, 0.28, 0.85];
+    case 'Cherry':
+      duotoneRgb = const [0.96, 0.18, 0.36];
+    case 'Violet':
+      duotoneRgb = const [0.58, 0.26, 0.96];
+    case 'Sea Blue':
+      duotoneRgb = const [0.06, 0.68, 0.94];
+    case 'Amber':
+      duotoneRgb = const [0.96, 0.62, 0.08];
+    case 'Lavender':
+      duotoneRgb = const [0.76, 0.56, 0.98];
+    case 'Mint Choc':
+      duotoneRgb = const [0.16, 0.86, 0.56];
+    case 'Sepia':
+      duotoneRgb = const [0.84, 0.62, 0.38];
+  }
+
+  final isIdentity =
+      b.abs() < 0.005 &&
+      c.abs() < 0.005 &&
+      s.abs() < 0.005 &&
+      t.abs() < 0.005 &&
+      !invert &&
+      duotoneRgb == null;
+  if (isIdentity) return null;
+
+  final sat = (1.0 + s).clamp(0.0, 2.5);
+  final invSat = 1.0 - sat;
+  const lr = 0.2126;
+  const lg = 0.7152;
+  const lb = 0.0722;
+
+  final cf = (1.0 + c).clamp(0.25, 2.4);
+  final cb = (1.0 - cf) * 127.5 + (b * 120.0);
+
+  var r0 = (invSat * lr + sat) * cf;
+  var r1 = (invSat * lg) * cf;
+  var r2 = (invSat * lb) * cf;
+  var g0 = (invSat * lr) * cf;
+  var g1 = (invSat * lg + sat) * cf;
+  var g2 = (invSat * lb) * cf;
+  var b0 = (invSat * lr) * cf;
+  var b1 = (invSat * lg) * cf;
+  var b2 = (invSat * lb + sat) * cf;
+
+  var oR = cb + (t * 36.0);
+  var oG = cb + (t * 8.0);
+  var oB = cb - (t * 36.0);
+
+  if (duotoneRgb != null) {
+    final dr = duotoneRgb[0];
+    final dg = duotoneRgb[1];
+    final db = duotoneRgb[2];
+    r0 = lr * dr * cf * 1.15;
+    r1 = lg * dr * cf * 1.15;
+    r2 = lb * dr * cf * 1.15;
+    g0 = lr * dg * cf * 1.15;
+    g1 = lg * dg * cf * 1.15;
+    g2 = lb * dg * cf * 1.15;
+    b0 = lr * db * cf * 1.15;
+    b1 = lg * db * cf * 1.15;
+    b2 = lb * db * cf * 1.15;
+    oR += 12.0 * dr;
+    oG += 12.0 * dg;
+    oB += 12.0 * db;
+  }
+
+  if (invert) {
+    r0 = -r0;
+    r1 = -r1;
+    r2 = -r2;
+    g0 = -g0;
+    g1 = -g1;
+    g2 = -g2;
+    b0 = -b0;
+    b1 = -b1;
+    b2 = -b2;
+    oR = 255.0 - oR;
+    oG = 255.0 - oG;
+    oB = 255.0 - oB;
+  }
+
+  return <double>[
+    r0,
+    r1,
+    r2,
+    0.0,
+    oR,
+    g0,
+    g1,
+    g2,
+    0.0,
+    oG,
+    b0,
+    b1,
+    b2,
+    0.0,
+    oB,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+  ];
+}
+
+/// Looping animated overlay ("Video over Image") composable over any card,
+/// background layer, or canvas frame using either a procedural GPU loop preset
+/// or a local `.gif` file.
+class StudioVideoLoopOverlay extends StatefulWidget {
+  const StudioVideoLoopOverlay({
+    required this.preset,
+    this.opacity = 0.55,
+    this.speed = 1.0,
+    super.key,
+  });
+
+  final String preset;
+  final double opacity;
+  final double speed;
+
+  @override
+  State<StudioVideoLoopOverlay> createState() => _StudioVideoLoopOverlayState();
+}
+
+class _StudioVideoLoopOverlayState extends State<StudioVideoLoopOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ac = AnimationController(
+    vsync: this,
+    duration: Duration(
+      milliseconds: (3400 / widget.speed.clamp(0.25, 3.0)).round(),
+    ),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnim = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnim) {
+      _ac.stop();
+    } else if (!_ac.isAnimating) {
+      _ac.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant StudioVideoLoopOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.speed != widget.speed) {
+      _ac.duration = Duration(
+        milliseconds: (3400 / widget.speed.clamp(0.25, 3.0)).round(),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _ac.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.preset.startsWith('/') || widget.preset.startsWith('file://')) {
+      final f = File(widget.preset.replaceFirst('file://', ''));
+      if (f.existsSync()) {
+        return IgnorePointer(
+          child: Opacity(
+            opacity: widget.opacity.clamp(0.05, 1.0),
+            child: Image.file(
+              f,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+        );
+      }
+    }
+    final disableAnim = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return IgnorePointer(
+      child: Opacity(
+        opacity: widget.opacity.clamp(0.05, 1.0),
+        child: disableAnim
+            ? CustomPaint(
+                painter: _VideoOverlayPainter(t: 0.35, preset: widget.preset),
+                child: const SizedBox.expand(),
+              )
+            : AnimatedBuilder(
+                animation: _ac,
+                builder: (_, __) => CustomPaint(
+                  painter: _VideoOverlayPainter(
+                    t: _ac.value,
+                    preset: widget.preset,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _VideoOverlayPainter extends CustomPainter {
+  const _VideoOverlayPainter({required this.t, required this.preset});
+
+  final double t;
+  final String preset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final phase = t * 2 * math.pi;
+
+    switch (preset) {
+      case 'liquid_glass':
+        final bandX = w * (0.1 + 0.8 * (0.5 + 0.5 * math.sin(phase)));
+        canvas.drawRect(
+          Offset.zero & size,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment((bandX / w) * 2 - 1.4, -1.0),
+              end: Alignment((bandX / w) * 2 + 0.4, 1.0),
+              colors: const [
+                Color(0x00FFFFFF),
+                Color(0x55FFFFFF),
+                Color(0x2838BDF8),
+                Color(0x00FFFFFF),
+              ],
+            ).createShader(Offset.zero & size),
+        );
+      case 'gym_sparks':
+        for (var i = 0; i < 14; i++) {
+          final seed = i * 1.37;
+          final x = (w * ((i * 0.173 + math.sin(phase + seed) * 0.08) % 1.0))
+              .abs();
+          final y = h - ((h * ((t * 1.2 + i * 0.09) % 1.0)));
+          final r = 1.6 + (i % 3) * 1.1;
+          canvas.drawCircle(
+            Offset(x, y),
+            r,
+            Paint()
+              ..color =
+                  (i.isEven ? const Color(0xFF84CC16) : const Color(0xFF38BDF8))
+                      .withValues(alpha: 0.78),
+          );
+        }
+      case 'holo_matrix':
+        canvas.drawRect(
+          Offset.zero & size,
+          Paint()
+            ..shader = SweepGradient(
+              center: Alignment(0.4 * math.cos(phase), 0.4 * math.sin(phase)),
+              colors: const [
+                Color(0x4438BDF8),
+                Color(0x44A855F7),
+                Color(0x44EC4899),
+                Color(0x4422C55E),
+                Color(0x4438BDF8),
+              ],
+            ).createShader(Offset.zero & size),
+        );
+      case 'ember_flow':
+        for (var i = 0; i < 3; i++) {
+          final c = Offset(
+            w * (0.25 + 0.5 * math.sin(phase + i * 2.1).abs()),
+            h * (0.2 + 0.6 * ((t + i * 0.33) % 1.0)),
+          );
+          canvas.drawCircle(
+            c,
+            w * 0.32,
+            Paint()
+              ..shader = RadialGradient(
+                colors: [
+                  (i.isEven
+                      ? const Color(0x88F97316)
+                      : const Color(0x88EF4444)),
+                  Colors.transparent,
+                ],
+              ).createShader(Rect.fromCircle(center: c, radius: w * 0.32)),
+          );
+        }
+      case 'aurora_drift':
+        final y0 = h * (0.38 + 0.12 * math.sin(phase));
+        final wave = Path()
+          ..moveTo(0, y0)
+          ..cubicTo(
+            w * 0.33,
+            y0 - h * 0.16 * math.cos(phase),
+            w * 0.66,
+            y0 + h * 0.16 * math.sin(phase),
+            w,
+            y0 - h * 0.08,
+          )
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          wave,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0x5522C55E), Color(0x550EA5E9), Color(0x558B5CF6)],
+            ).createShader(Offset.zero & size),
+        );
+      default: // neon_pulse
+        canvas.drawRect(
+          Offset.zero & size,
+          Paint()
+            ..shader = RadialGradient(
+              center: Alignment(0.55 * math.cos(phase), 0.55 * math.sin(phase)),
+              radius: 0.9,
+              colors: const [
+                Color(0x6606B6D4),
+                Color(0x44A855F7),
+                Color(0x00000000),
+              ],
+            ).createShader(Offset.zero & size),
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _VideoOverlayPainter old) =>
+      old.t != t || old.preset != preset;
+}
+
 /// Applies the full non-destructive image FX pipeline cleanly to BG slots,
 /// Front/Art slots, and independent `StudioImageLayer` overlays.
 Widget applyStudioImageFx({
@@ -593,8 +986,30 @@ Widget applyStudioImageFx({
   DebugAnimType animType = DebugAnimType.none,
   double animSpeed = 1.0,
   double pressScale = 1.0,
+  double brightness = 0.0,
+  double contrast = 0.0,
+  double saturation = 0.0,
+  double temperature = 0.0,
+  double vignette = 0.0,
+  bool invert = false,
+  String? filterPreset,
 }) {
   Widget out = child;
+
+  final canvaMatrix = buildCanvaColorMatrix(
+    brightness: brightness,
+    contrast: contrast,
+    saturation: saturation,
+    temperature: temperature,
+    invert: invert,
+    filterPreset: filterPreset,
+  );
+  if (canvaMatrix != null) {
+    out = ColorFiltered(
+      colorFilter: ColorFilter.matrix(canvaMatrix),
+      child: out,
+    );
+  }
 
   if (tintColorValue != null && Color(tintColorValue).a > 0) {
     out = ColorFiltered(
@@ -603,6 +1018,32 @@ Widget applyStudioImageFx({
         BlendMode.srcATop,
       ),
       child: out,
+    );
+  }
+
+  if (vignette > 0.01) {
+    final vigAlpha = (vignette * 0.78).clamp(0.0, 0.85);
+    out = Stack(
+      fit: StackFit.passthrough,
+      children: [
+        out,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  radius: 0.85,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: vigAlpha),
+                  ],
+                  stops: const [0.45, 1.0],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

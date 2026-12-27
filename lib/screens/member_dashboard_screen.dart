@@ -71,7 +71,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+265',
+        appVersion: '1.0.5+266',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -342,6 +342,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final bgBlurSigma = bgOv.frostBlur > 0.1 ? bgOv.frostBlur : bgOv.blur;
         final frameCol = dbgCtrl.dashboardFrameColor ?? activeTheme.frameColor;
         final isDarkBg = bgColor.computeLuminance() < 0.35;
+        final canvasVideo = dbgCtrl
+            .overrideFor(LayoutDebugController.canvasBgId)
+            .videoOverlayPreset;
+        final canvasVideoOp = dbgCtrl
+            .overrideFor(LayoutDebugController.canvasBgId)
+            .videoOpacity;
+        final exportTransparent = dbgCtrl.exportTransparentCanvas;
         return MemberPlanTheme(
           palette: palette,
           child: Theme(
@@ -359,253 +366,298 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 systemNavigationBarDividerColor: Color(activeTheme.cardBorder),
               ),
               child: Scaffold(
-                backgroundColor: bgColor,
+                backgroundColor: exportTransparent
+                    ? Colors.transparent
+                    : bgColor,
                 body: Stack(
                   children: [
-                    if (hasImg)
-                      Positioned.fill(
-                        child: Opacity(
-                          opacity: bgOpacity,
-                          // Keep a user-selected canvas background clear and
-                          // stationary; only blur if Canvas Blur/Frost is set.
-                          child: bgBlurSigma > 0.1
-                              ? ImageFiltered(
-                                  imageFilter: ui.ImageFilter.blur(
-                                    sigmaX: bgBlurSigma,
-                                    sigmaY: bgBlurSigma,
-                                  ),
-                                  child: _DashboardBgImage(
-                                    src: bgImg,
-                                    fit: bgFit,
-                                  ),
-                                )
-                              : _DashboardBgImage(src: bgImg, fit: bgFit),
-                        ),
-                      ),
-                    ...dbgCtrl.buildExtraImageLayers(
-                      LayoutDebugController.canvasBgId,
-                      aboveContent: false,
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: frameCol != null
-                            ? Border.all(color: Color(frameCol), width: 1.8)
-                            : null,
-                        gradient: (!hasImg || veilAlpha > 0.01)
-                            ? LinearGradient(
-                                colors: [
-                                  faded(
-                                    bgColor.withValues(
-                                      alpha: hasImg
-                                          ? (bgColor.a * veilAlpha)
-                                          : bgColor.a,
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        key: dbgCtrl.studioCanvasRepaintKey,
+                        child: Stack(
+                          children: [
+                            if (hasImg && !exportTransparent)
+                              Positioned.fill(
+                                child: Opacity(
+                                  opacity: bgOpacity,
+                                  child: bgBlurSigma > 0.1
+                                      ? ImageFiltered(
+                                          imageFilter: ui.ImageFilter.blur(
+                                            sigmaX: bgBlurSigma,
+                                            sigmaY: bgBlurSigma,
+                                          ),
+                                          child: _DashboardBgImage(
+                                            src: bgImg,
+                                            fit: bgFit,
+                                          ),
+                                        )
+                                      : _DashboardBgImage(
+                                          src: bgImg,
+                                          fit: bgFit,
+                                        ),
+                                ),
+                              ),
+                            ...dbgCtrl.buildExtraImageLayers(
+                              LayoutDebugController.canvasBgId,
+                              aboveContent: false,
+                            ),
+                            if (canvasVideo != null &&
+                                canvasVideo.isNotEmpty &&
+                                !exportTransparent)
+                              Positioned.fill(
+                                child: StudioVideoLoopOverlay(
+                                  preset: canvasVideo,
+                                  opacity: canvasVideoOp,
+                                ),
+                              ),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: frameCol != null && !exportTransparent
+                                    ? Border.all(
+                                        color: Color(frameCol),
+                                        width: 1.8,
+                                      )
+                                    : null,
+                                gradient:
+                                    (!exportTransparent &&
+                                        (!hasImg || veilAlpha > 0.01))
+                                    ? LinearGradient(
+                                        colors: [
+                                          faded(
+                                            bgColor.withValues(
+                                              alpha: hasImg
+                                                  ? (bgColor.a * veilAlpha)
+                                                  : bgColor.a,
+                                            ),
+                                          ),
+                                          faded(
+                                            bgGradient.withValues(
+                                              alpha: hasImg
+                                                  ? (bgGradient.a * veilAlpha)
+                                                  : bgGradient.a,
+                                            ),
+                                          ),
+                                        ],
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                      )
+                                    : null,
+                              ),
+                              child: Stack(
+                                children: [
+                                  if (!exportTransparent &&
+                                      dbgCtrl.backdropWavesVisible &&
+                                      dbgCtrl.backdropWaveOpacity > 0.01)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: Opacity(
+                                          opacity: dbgCtrl.backdropWaveOpacity,
+                                          child: CustomPaint(
+                                            painter: PosterBackdropPainter(
+                                              theme: effectiveBackdropTheme,
+                                              showCloudScallop:
+                                                  dbgCtrl.uiCloudScallop,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
+                                  StudioCanvasShaderLayer(
+                                    presetIndex:
+                                        dbgCtrl.canvasShaderPresetIndex,
+                                    opacity: dbgCtrl.canvasShaderOpacity,
+                                    theme: activeTheme,
                                   ),
-                                  faded(
-                                    bgGradient.withValues(
-                                      alpha: hasImg
-                                          ? (bgGradient.a * veilAlpha)
-                                          : bgGradient.a,
+                                  // Clean pure reference backdrop — AuroraBackdrop removed.
+                                  if (dbgCtrl.spotlightEnabled)
+                                    Positioned.fill(
+                                      key: const ValueKey(
+                                        'canvas-radial-spotlight',
+                                      ),
+                                      child: IgnorePointer(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: RadialGradient(
+                                              center: Alignment(
+                                                dbgCtrl.spotlightX * 2 - 1,
+                                                dbgCtrl.spotlightY * 2 - 1,
+                                              ),
+                                              radius: dbgCtrl.spotlightRadius
+                                                  .clamp(0.2, 1.4),
+                                              colors: [
+                                                Color(
+                                                  dbgCtrl.spotlightColor,
+                                                ).withValues(
+                                                  alpha: dbgCtrl
+                                                      .spotlightOpacity
+                                                      .clamp(0.05, 0.95),
+                                                ),
+                                                Colors.transparent,
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  for (final backShape in dbgCtrl.shapes.where(
+                                    (s) => !s.hidden && s.zLayer < 0,
+                                  ))
+                                    Positioned(
+                                      key: ValueKey(
+                                        'back-shape-${backShape.id}',
+                                      ),
+                                      left: backShape.x,
+                                      top: backShape.y,
+                                      child: IgnorePointer(
+                                        ignoring:
+                                            !dbgCtrl.enabled ||
+                                            !dbgCtrl.editMode ||
+                                            backShape.locked,
+                                        child: buildStudioBackShapeLayer(
+                                          backShape,
+                                          interactive:
+                                              dbgCtrl.enabled &&
+                                              dbgCtrl.editMode,
+                                        ),
+                                      ),
+                                    ),
+                                  if (dbgCtrl.uiMintLeaves) ...[
+                                    Positioned(
+                                      left: -12,
+                                      bottom: -10,
+                                      width: 74,
+                                      height: 68,
+                                      child: IgnorePointer(
+                                        ignoring: !dbgCtrl.enabled,
+                                        child: DebugBoundsTag(
+                                          label: 'FooterLeaves:L',
+                                          isGraphic: true,
+                                          color: const Color(0xFF10B981),
+                                          child: dbgCtrl.buildResolvedImage(
+                                            'FooterLeaves:L',
+                                            'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
+                                            fit: BoxFit.contain,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: -12,
+                                      bottom: -10,
+                                      width: 74,
+                                      height: 68,
+                                      child: IgnorePointer(
+                                        ignoring: !dbgCtrl.enabled,
+                                        child: DebugBoundsTag(
+                                          label: 'FooterLeaves:R',
+                                          isGraphic: true,
+                                          color: const Color(0xFF10B981),
+                                          child: Transform.flip(
+                                            flipX: true,
+                                            child: dbgCtrl.buildResolvedImage(
+                                              'FooterLeaves:R',
+                                              'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  // Clean canvas corner — hardcoded purple glow orb removed.
+                                  StudioZoomCanvas(
+                                    child: SafeArea(
+                                      child: ListenableBuilder(
+                                        listenable:
+                                            LayoutDebugController.instance,
+                                        builder: (context, _) {
+                                          final dbg =
+                                              LayoutDebugController.instance;
+                                          return MediaQuery(
+                                            data: MediaQuery.of(context)
+                                                .copyWith(
+                                                  textScaler: TextScaler.linear(
+                                                    dbg.fontScale * 1.1,
+                                                  ),
+                                                ),
+                                            child: LayoutBuilder(
+                                              builder: (context, bounds) {
+                                                final compact =
+                                                    bounds.maxHeight <= 650;
+                                                final heightProgress =
+                                                    ((bounds.maxHeight -
+                                                                560.0) /
+                                                            220.0)
+                                                        .clamp(0.0, 1.0);
+                                                final baseRailWidth =
+                                                    bounds.maxWidth < 340
+                                                    ? 48.0
+                                                    : bounds.maxWidth < 380
+                                                    ? 52.0
+                                                    : 56.0;
+                                                final railWidth =
+                                                    (baseRailWidth +
+                                                            dbg.railWidthDelta)
+                                                        .clamp(40.0, 92.0);
+
+                                                final horizPad =
+                                                    bounds.maxWidth < 340
+                                                    ? 5.0
+                                                    : 7.0;
+
+                                                return Align(
+                                                  alignment:
+                                                      Alignment.topCenter,
+                                                  child: ConstrainedBox(
+                                                    constraints: BoxConstraints(
+                                                      maxWidth:
+                                                          dbg.enabled &&
+                                                              dbg.previewWidth >
+                                                                  0
+                                                          ? dbg.previewWidth
+                                                          : 420,
+                                                    ),
+                                                    child: Container(
+                                                      key: const ValueKey(
+                                                        'dashboard-shell',
+                                                      ),
+                                                      padding:
+                                                          EdgeInsets.fromLTRB(
+                                                            horizPad,
+                                                            compact ? 3 : 5,
+                                                            horizPad,
+                                                            compact ? 3 : 5,
+                                                          ),
+                                                      child:
+                                                          _buildDashboardHome(
+                                                            compact: compact,
+                                                            heightProgress:
+                                                                heightProgress,
+                                                            railWidth:
+                                                                railWidth,
+                                                            palette: palette,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     ),
                                   ),
                                 ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              )
-                            : null,
-                      ),
-                      child: Stack(
-                        children: [
-                          if (dbgCtrl.backdropWavesVisible &&
-                              dbgCtrl.backdropWaveOpacity > 0.01)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: Opacity(
-                                  opacity: dbgCtrl.backdropWaveOpacity,
-                                  child: CustomPaint(
-                                    painter: PosterBackdropPainter(
-                                      theme: effectiveBackdropTheme,
-                                      showCloudScallop: dbgCtrl.uiCloudScallop,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          StudioCanvasShaderLayer(
-                            presetIndex: dbgCtrl.canvasShaderPresetIndex,
-                            opacity: dbgCtrl.canvasShaderOpacity,
-                            theme: activeTheme,
-                          ),
-                          // Clean pure reference backdrop — AuroraBackdrop removed.
-                          if (dbgCtrl.spotlightEnabled)
-                            Positioned.fill(
-                              key: const ValueKey('canvas-radial-spotlight'),
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: RadialGradient(
-                                      center: Alignment(
-                                        dbgCtrl.spotlightX * 2 - 1,
-                                        dbgCtrl.spotlightY * 2 - 1,
-                                      ),
-                                      radius: dbgCtrl.spotlightRadius.clamp(
-                                        0.2,
-                                        1.4,
-                                      ),
-                                      colors: [
-                                        Color(
-                                          dbgCtrl.spotlightColor,
-                                        ).withValues(
-                                          alpha: dbgCtrl.spotlightOpacity.clamp(
-                                            0.05,
-                                            0.95,
-                                          ),
-                                        ),
-                                        Colors.transparent,
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          for (final backShape in dbgCtrl.shapes.where(
-                            (s) => !s.hidden && s.zLayer < 0,
-                          ))
-                            Positioned(
-                              key: ValueKey('back-shape-${backShape.id}'),
-                              left: backShape.x,
-                              top: backShape.y,
-                              child: IgnorePointer(
-                                ignoring:
-                                    !dbgCtrl.enabled ||
-                                    !dbgCtrl.editMode ||
-                                    backShape.locked,
-                                child: buildStudioBackShapeLayer(
-                                  backShape,
-                                  interactive:
-                                      dbgCtrl.enabled && dbgCtrl.editMode,
-                                ),
-                              ),
-                            ),
-                          if (dbgCtrl.uiMintLeaves) ...[
-                            Positioned(
-                              left: -12,
-                              bottom: -10,
-                              width: 74,
-                              height: 68,
-                              child: IgnorePointer(
-                                ignoring: !dbgCtrl.enabled,
-                                child: DebugBoundsTag(
-                                  label: 'FooterLeaves:L',
-                                  isGraphic: true,
-                                  color: const Color(0xFF10B981),
-                                  child: dbgCtrl.buildResolvedImage(
-                                    'FooterLeaves:L',
-                                    'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              right: -12,
-                              bottom: -10,
-                              width: 74,
-                              height: 68,
-                              child: IgnorePointer(
-                                ignoring: !dbgCtrl.enabled,
-                                child: DebugBoundsTag(
-                                  label: 'FooterLeaves:R',
-                                  isGraphic: true,
-                                  color: const Color(0xFF10B981),
-                                  child: Transform.flip(
-                                    flipX: true,
-                                    child: dbgCtrl.buildResolvedImage(
-                                      'FooterLeaves:R',
-                                      'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                ),
                               ),
                             ),
                           ],
-                          // Clean canvas corner — hardcoded purple glow orb removed.
-                          StudioZoomCanvas(
-                            child: SafeArea(
-                              child: ListenableBuilder(
-                                listenable: LayoutDebugController.instance,
-                                builder: (context, _) {
-                                  final dbg = LayoutDebugController.instance;
-                                  return MediaQuery(
-                                    data: MediaQuery.of(context).copyWith(
-                                      textScaler: TextScaler.linear(
-                                        dbg.fontScale * 1.1,
-                                      ),
-                                    ),
-                                    child: LayoutBuilder(
-                                      builder: (context, bounds) {
-                                        final compact = bounds.maxHeight <= 650;
-                                        final heightProgress =
-                                            ((bounds.maxHeight - 560.0) / 220.0)
-                                                .clamp(0.0, 1.0);
-                                        final baseRailWidth =
-                                            bounds.maxWidth < 340
-                                            ? 48.0
-                                            : bounds.maxWidth < 380
-                                            ? 52.0
-                                            : 56.0;
-                                        final railWidth =
-                                            (baseRailWidth + dbg.railWidthDelta)
-                                                .clamp(40.0, 92.0);
-
-                                        final horizPad = bounds.maxWidth < 340
-                                            ? 5.0
-                                            : 7.0;
-
-                                        return Align(
-                                          alignment: Alignment.topCenter,
-                                          child: ConstrainedBox(
-                                            constraints: BoxConstraints(
-                                              maxWidth:
-                                                  dbg.enabled &&
-                                                      dbg.previewWidth > 0
-                                                  ? dbg.previewWidth
-                                                  : 420,
-                                            ),
-                                            child: Container(
-                                              key: const ValueKey(
-                                                'dashboard-shell',
-                                              ),
-                                              padding: EdgeInsets.fromLTRB(
-                                                horizPad,
-                                                compact ? 3 : 5,
-                                                horizPad,
-                                                compact ? 3 : 5,
-                                              ),
-                                              child: _buildDashboardHome(
-                                                compact: compact,
-                                                heightProgress: heightProgress,
-                                                railWidth: railWidth,
-                                                palette: palette,
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          if (!widget.userEdition)
-                            const Positioned.fill(
-                              child: SafeArea(child: DebugInspectorOverlay()),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
+                    if (!widget.userEdition)
+                      const Positioned.fill(
+                        child: SafeArea(child: DebugInspectorOverlay()),
+                      ),
                   ],
                 ),
               ),

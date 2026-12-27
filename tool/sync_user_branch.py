@@ -45,6 +45,7 @@ REMOVE_STUDIO_DART_FILES = [
     "lib/studio_editor/penpot_token_bridge.dart",
     "lib/studio_editor/pro_photo_editor_bridge.dart",
     "lib/studio_editor/studio_bridge_lint.dart",
+    "lib/studio_editor/studio_canva_export_sheet.dart",
     "lib/studio_editor/studio_codegen.dart",
     "lib/studio_editor/studio_collab.dart",
     "lib/studio_editor/studio_format_exporter.dart",

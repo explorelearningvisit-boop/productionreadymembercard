@@ -22,6 +22,7 @@ import 'reference_ui_decoder.dart';
 import 'shade_catalog.dart';
 import 'studio_ai_copilot.dart';
 import 'studio_bridge_lint.dart';
+import 'studio_canva_export_sheet.dart';
 import 'studio_codegen.dart';
 import 'studio_collab.dart';
 import 'studio_controller.dart';
@@ -603,6 +604,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ov.imgRotationDeg.abs() > 0.05 ||
         ov.imgFeatherFade > 0.01 ||
         ov.imgTintColorValue != null ||
+        ov.imgBrightness.abs() > 0.01 ||
+        ov.imgContrast.abs() > 0.01 ||
+        ov.imgSaturation.abs() > 0.01 ||
+        ov.imgTemperature.abs() > 0.01 ||
+        ov.imgVignette > 0.01 ||
+        ov.imgInvert ||
+        ov.imgFilterPreset != null ||
         ov.cropTop > 0.001 ||
         ov.cropBottom > 0.001 ||
         ov.cropLeft > 0.001 ||
@@ -630,8 +638,41 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           cropRight: ov.cropRight,
           tintColorValue: ov.imgTintColorValue,
           featherFade: ov.imgFeatherFade,
+          brightness: ov.imgBrightness,
+          contrast: ov.imgContrast,
+          saturation: ov.imgSaturation,
+          temperature: ov.imgTemperature,
+          vignette: ov.imgVignette,
+          invert: ov.imgInvert,
+          filterPreset: ov.imgFilterPreset,
         ),
       );
+    }
+    final vidPreset = ov.videoOverlayPreset;
+    if (vidPreset != null && vidPreset.isNotEmpty) {
+      final vidLayer = Positioned.fill(
+        child: IgnorePointer(
+          child: StudioVideoLoopOverlay(
+            preset: vidPreset,
+            opacity: ov.videoOpacity,
+          ),
+        ),
+      );
+      out = ov.videoClipInside
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(
+                ov.borderRadius ?? widget.radius ?? 0,
+              ),
+              child: Stack(
+                fit: StackFit.passthrough,
+                children: [out, vidLayer],
+              ),
+            )
+          : Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.passthrough,
+              children: [out, vidLayer],
+            );
     }
     // Owner b82 + Ref 2 Style Guide: Neumorphism (bottom layer #A6B4C8 @70%
     // 10,10 blur 24 + top layer #FFFFFF @80% -12,-12 blur 20) on light
@@ -3919,6 +3960,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
+                          key: const ValueKey('toolbar-export-btn'),
+                          label: 'Export',
+                          active: false,
+                          onTap: () =>
+                              StudioCanvaExportSheet.show(context, ctrl),
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
                           key: const ValueKey('toolbar-ai-copilot-btn'),
                           label: 'AI',
                           active: ctrl.aiPanelOpen,
@@ -7027,6 +7076,14 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
         2 => ctrl.targetKindFor(id) == 'text',
         3 => ov.hidden,
         4 => ov.locked,
+        5 => (() {
+          final selId = ctrl.selectedId;
+          final selRect = selId == null ? null : ctrl.rectFor(selId);
+          if (selRect == null) return id == selId || ov.zLayer != 0;
+          final r = ctrl.rectFor(id);
+          if (r == null) return false;
+          return id == selId || selRect.overlaps(r);
+        })(),
         _ => true,
       };
     }).toList();
@@ -7180,6 +7237,7 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                       (2, 'Text'),
                       (3, 'Hidden'),
                       (4, 'Locked'),
+                      (5, 'Overlapping'),
                     ])
                       Padding(
                         padding: const EdgeInsets.only(right: 4),
@@ -7216,6 +7274,47 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                       color: const Color(0xFF22C55E),
                       onTap: () => ctrl.selectElement('KPIStats:StageBg'),
                     ),
+                    if (ctrl.selectedId != null) ...[
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        key: const ValueKey('layers-quick-copy-style-btn'),
+                        label: 'Copy Style',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () => ctrl.copyStyle(ctrl.selectedId!),
+                      ),
+                      if (ctrl.canPasteStyle) ...[
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('layers-quick-paste-style-btn'),
+                          label: 'Paste Style',
+                          color: const Color(0xFFF59E0B),
+                          onTap: () => ctrl.pasteStyle(ctrl.selectedId!),
+                        ),
+                      ],
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        key: const ValueKey('layers-quick-front-btn'),
+                        label: 'To Front',
+                        color: const Color(0xFF34D399),
+                        onTap: () => ctrl.bringToFront(ctrl.selectedId!),
+                      ),
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        key: const ValueKey('layers-quick-back-btn'),
+                        label: 'To Back',
+                        color: const Color(0xFF94A3B8),
+                        onTap: () => ctrl.sendToBack(ctrl.selectedId!),
+                      ),
+                      if (ctrl.selectedId!.startsWith('Shape:')) ...[
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('layers-quick-dup-btn'),
+                          label: 'Dup Shape',
+                          color: const Color(0xFFEC4899),
+                          onTap: () => ctrl.duplicateShape(ctrl.selectedId!),
+                        ),
+                      ],
+                    ],
                   ],
                 ),
               ),
@@ -14567,6 +14666,280 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 },
               ),
             ],
+            // Canva Adjust & Filters + Video Loop Overlay controls
+            const SizedBox(height: 6),
+            Container(
+              key: const ValueKey('inspector-canva-adjust-section'),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Canva Adjust & Filters',
+                          style: TextStyle(
+                            color: Color(0xFF38BDF8),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('canva-adjust-invert-btn'),
+                        label: ov.imgInvert ? 'Invert:ON' : 'Invert',
+                        color: ov.imgInvert
+                            ? const Color(0xFFEC4899)
+                            : const Color(0xFF64748B),
+                        onTap: () {
+                          for (final t in targets) {
+                            final tov = ctrl.overrideFor(t);
+                            ctrl.updateElement(
+                              t,
+                              tov.copyWith(imgInvert: !tov.imgInvert),
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        key: const ValueKey('canva-adjust-reset-btn'),
+                        label: 'Reset Adj',
+                        color: const Color(0xFFF87171),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(
+                                    imgBrightness: 0.0,
+                                    imgContrast: 0.0,
+                                    imgSaturation: 0.0,
+                                    imgTemperature: 0.0,
+                                    imgVignette: 0.0,
+                                    imgInvert: false,
+                                    clearImgFilterPreset: true,
+                                  ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in kCanvaFilterCatalog)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: _TabChip(
+                              key: ValueKey(
+                                'canva-filter-${f.id ?? "original"}',
+                              ),
+                              label: f.label,
+                              active: ov.imgFilterPreset == f.id,
+                              onTap: () {
+                                for (final t in targets) {
+                                  final tov = ctrl.overrideFor(t);
+                                  ctrl.updateElement(
+                                    t,
+                                    f.id == null
+                                        ? tov.copyWith(
+                                            clearImgFilterPreset: true,
+                                          )
+                                        : tov.copyWith(imgFilterPreset: f.id),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  _SliderRow(
+                    label: 'Temp',
+                    valueText: '${(ov.imgTemperature * 100).round()}',
+                    value: ov.imgTemperature.clamp(-1.0, 1.0),
+                    min: -1.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(imgTemperature: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Bright',
+                    valueText: '${(ov.imgBrightness * 100).round()}',
+                    value: ov.imgBrightness.clamp(-1.0, 1.0),
+                    min: -1.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(imgBrightness: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Contrast',
+                    valueText: '${(ov.imgContrast * 100).round()}',
+                    value: ov.imgContrast.clamp(-1.0, 1.0),
+                    min: -1.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(imgContrast: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Satur',
+                    valueText: '${(ov.imgSaturation * 100).round()}',
+                    value: ov.imgSaturation.clamp(-1.0, 1.0),
+                    min: -1.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(imgSaturation: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Vignette',
+                    valueText: '${(ov.imgVignette * 100).round()}%',
+                    value: ov.imgVignette.clamp(0.0, 1.0),
+                    min: 0.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(imgVignette: v),
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              key: const ValueKey('inspector-canva-video-section'),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFFEC4899).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Video Loop Overlay (On Layer)',
+                          style: TextStyle(
+                            color: Color(0xFFF472B6),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('video-clip-inside-btn'),
+                        label: ov.videoClipInside ? 'Clip:IN' : 'Overflow:ON',
+                        color: ov.videoClipInside
+                            ? const Color(0xFF34D399)
+                            : const Color(0xFFA855F7),
+                        onTap: () {
+                          for (final t in targets) {
+                            final tov = ctrl.overrideFor(t);
+                            ctrl.updateElement(
+                              t,
+                              tov.copyWith(
+                                videoClipInside: !tov.videoClipInside,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final p in kStudioVideoOverlayPresets)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: _TabChip(
+                              key: ValueKey('video-overlay-${p.id ?? "off"}'),
+                              label: p.label,
+                              active: ov.videoOverlayPreset == p.id,
+                              onTap: () {
+                                for (final t in targets) {
+                                  final tov = ctrl.overrideFor(t);
+                                  ctrl.updateElement(
+                                    t,
+                                    p.id == null
+                                        ? tov.copyWith(clearVideoOverlay: true)
+                                        : tov.copyWith(
+                                            videoOverlayPreset: p.id,
+                                          ),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (ov.videoOverlayPreset != null)
+                    _SliderRow(
+                      label: 'Vid Alpha',
+                      valueText: '${(ov.videoOpacity * 100).round()}%',
+                      value: ov.videoOpacity.clamp(0.05, 1.0),
+                      min: 0.05,
+                      max: 1.0,
+                      onChanged: (v) {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(videoOpacity: v),
+                          );
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ),
             // Owner b73: one-tap effect presets (shadow/glow values +
             // entrance animation combos), multi-apply like everything.
             const SizedBox(height: 5),

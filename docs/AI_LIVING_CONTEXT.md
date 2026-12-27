@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-27 01:52:06 IST
+- Last work-log update: 2026-12-27 09:08:35 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: Verify — b265 passed CI: Studio run 52001282818 (131/131 tests, 314.6MB, sha 899baddf) & User run 52001298406 (38/38 tests, 79.0MB, sha 4e8bbedd); both staged cleanly in BADGYM_APP (rish inactive, termux-open opened)
+- Latest event: feature — b266: Canva Adjust/Filters GPU matrix, Video Loop Overlays, Overlapping Layers & Native PNG/JPG/WebP/GIF/MP4 Exporter + Low-Token Tools
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

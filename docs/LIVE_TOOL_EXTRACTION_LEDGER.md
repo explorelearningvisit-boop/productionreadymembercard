@@ -58,3 +58,11 @@
   - Removed forced whitish veil over custom `DashboardBg` images (`backdropVeilOpacity` defaults to `0.0` with photo) + added editable `backdropWavesVisible` / `backdropWaveOpacity` / `convertBackdropWavesToEditableLayers()`.
   - Made `KPIStats:StageBg` outer tray selectable/deletable/multi-layer + wrapped `DashboardMetricTile` background waves inside rounded `ClipRRect` to eliminate bottom-corner spikes under `Boost Workout` / `Pay Now`.
   - Wired `surfaceAlphaFor` across `PassFrame`, `CheckIn`, `Freeze`, `Progress`, and KPI cards + `gf:*` Google Fonts resolution globally + compact `104×46` / `136×84` resize limits + `LongPressDraggable` in Menu Studio + `AlwaysScrollableScrollPhysics` across pill bars.
+
+- **Canva Deep Reverse-Engineering, Multi-Format Renderer & Low-Token Meta-Tools (`b266`)**:
+  - Live `canva.com` DOM extraction across `Edit image -> Select / Adjust / Filters / Shadows`, `Position -> Arrange & Layers / Overlapping / Context Actions`, `Animate`, `Elements` & `Share -> Download` (`PNG`, `JPG`, `WebP`, `GIF`, `MP4`).
+  - Added GPU 4x5 `buildCanvaColorMatrix(...)` (18 Canva `Natural`/`Warm`/`Cool`/`Vivid`/`Vintage`/`Mono`/`Colour Pop`/`Duotone` presets + `Temp`/`Bright`/`Contrast`/`Satur`/`Vignette`/`Invert`) wired into `ElementOverride`, `StudioImageLayer`, `applyStudioImageFx`, and `_StudioInspectorPanel` (`ImgFX & Anim`).
+  - Added `StudioVideoLoopOverlay` (`neon_pulse`, `liquid_glass`, `gym_sparks`, `holo_matrix`, `ember_flow`, `aurora_drift` + per-layer `Clip:IN` vs `Overflow:ON`) rendered across both Dashboard Canvas & individual widget layers.
+  - Added `Overlapping` filter (`layers-filter-5`) + Canva quick actions (`Copy Style`, `Paste Style`, `To Front`, `To Back`, `Dup Shape`) in `_LayersDrawerPanel`.
+  - Built zero-bloat native Android SDK multi-format canvas exporter (`CanvasMediaExporter.kt`: `PNG`, `JPG`, `WebP` transparent alpha, 256-palette LZW `GIF89a`, hardware `MediaCodec` H.264 `MP4`) + `StudioCanvaExportSheet` accessible from Drag Bar `Export` & Pro IDE.
+  - Built local zero-token agent optimization tools: `tool/ai_symbol_index.py` (`docs/AI_CODE_INDEX.md`), `tool/ai_context_compactor.py` (`docs/archive/AI_WORK_LOG_ARCHIVE.md`), and `docs/LOW_TOKEN_AGENT_PLAYBOOK.md`.

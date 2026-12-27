@@ -2153,4 +2153,164 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b266 Canva Adjust/Filters matrix, Video Overlay, Layers Overlapping & Multi-Format Export Sheet',
+    (WidgetTester tester) async {
+      // 1. Pure GPU 4x5 color matrix checks (shared across Studio + User)
+      expect(buildCanvaColorMatrix(), isNull);
+      final noirMat = buildCanvaColorMatrix(filterPreset: 'Noir');
+      expect(noirMat, isNotNull);
+      expect(noirMat!.length, 20);
+      final cherryMat = buildCanvaColorMatrix(
+        filterPreset: 'Cherry',
+        brightness: 0.15,
+        contrast: 0.25,
+        invert: true,
+      );
+      expect(cherryMat, isNotNull);
+      expect(cherryMat!.length, 20);
+
+      // 2. ElementOverride & StudioImageLayer JSON round-trip with Adjust/Filter/Video fields
+      const ov = ElementOverride(
+        imgBrightness: 0.22,
+        imgContrast: -0.15,
+        imgSaturation: 0.35,
+        imgTemperature: -0.18,
+        imgVignette: 0.42,
+        imgInvert: true,
+        imgFilterPreset: 'Outrun',
+        videoOverlayPreset: 'neon_pulse',
+        videoOpacity: 0.72,
+        videoClipInside: false,
+      );
+      final decodedOv = ElementOverride.fromJson(ov.toJson());
+      expect(decodedOv.imgBrightness, closeTo(0.22, 0.001));
+      expect(decodedOv.imgContrast, closeTo(-0.15, 0.001));
+      expect(decodedOv.imgSaturation, closeTo(0.35, 0.001));
+      expect(decodedOv.imgTemperature, closeTo(-0.18, 0.001));
+      expect(decodedOv.imgVignette, closeTo(0.42, 0.001));
+      expect(decodedOv.imgInvert, isTrue);
+      expect(decodedOv.imgFilterPreset, 'Outrun');
+      expect(decodedOv.videoOverlayPreset, 'neon_pulse');
+      expect(decodedOv.videoOpacity, closeTo(0.72, 0.001));
+      expect(decodedOv.videoClipInside, isFalse);
+
+      const layer = StudioImageLayer(
+        id: 'layer-canva-1',
+        source: 'assets/material_pack/inbox/PulseVault/01_gold_crown.png',
+        brightness: 0.12,
+        contrast: 0.18,
+        saturation: -0.25,
+        temperature: 0.30,
+        vignette: 0.50,
+        invert: true,
+        filterPreset: 'Bali',
+      );
+      final decodedLayer = StudioImageLayer.fromJson(layer.toJson());
+      expect(decodedLayer.brightness, closeTo(0.12, 0.001));
+      expect(decodedLayer.contrast, closeTo(0.18, 0.001));
+      expect(decodedLayer.saturation, closeTo(-0.25, 0.001));
+      expect(decodedLayer.temperature, closeTo(0.30, 0.001));
+      expect(decodedLayer.vignette, closeTo(0.50, 0.001));
+      expect(decodedLayer.invert, isTrue);
+      expect(decodedLayer.filterPreset, 'Bali');
+
+      // 3. Render live MemberDashboardScreen at 360x780 & test Studio Canva panels
+      setPhoneViewport(tester, const Size(360, 780));
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MemberDashboardScreen(
+            member: kSampleMember,
+            store: GymActivityStore.demo(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      if (isStudioEdition) {
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.selectElement('CheckIn');
+        await tester.pumpAndSettle();
+
+        // Layers drawer: verify Overlapping filter (layers-filter-5) & quick style actions
+        ctrl.toggleLayersPanel();
+        await tester.pumpAndSettle();
+        final overlapChip = find.byKey(const ValueKey('layers-filter-5'));
+        expect(overlapChip, findsOneWidget);
+        await tester.ensureVisible(overlapChip);
+        await tester.tap(overlapChip);
+        await tester.pumpAndSettle();
+        ctrl.toggleLayersPanel();
+        await tester.pumpAndSettle();
+
+        // Switch Inspector to tab 4 (ImgFX & Anim) & verify Canva Adjust/Filters + Video Overlay
+        ctrl.setInspectorTab(4);
+        ctrl.toggleInspectorPanel();
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('inspector-canva-adjust-section')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('inspector-canva-video-section')),
+          findsOneWidget,
+        );
+
+        final noirChip = find.byKey(const ValueKey('canva-filter-Noir'));
+        await tester.ensureVisible(noirChip);
+        await tester.tap(noirChip);
+        await tester.pump();
+        expect(ctrl.overrideFor('CheckIn').imgFilterPreset, 'Noir');
+
+        final pulseChip = find.byKey(
+          const ValueKey('video-overlay-neon_pulse'),
+        );
+        await tester.ensureVisible(pulseChip);
+        await tester.tap(pulseChip);
+        await tester.pump();
+        expect(ctrl.overrideFor('CheckIn').videoOverlayPreset, 'neon_pulse');
+
+        // Clear video overlay cleanly before Export dialog test
+        final vidOffChip = find.byKey(const ValueKey('video-overlay-off'));
+        await tester.ensureVisible(vidOffChip);
+        await tester.tap(vidOffChip);
+        await tester.pump();
+        ctrl.toggleInspectorPanel();
+        await tester.pumpAndSettle();
+
+        // Drag Bar -> Export -> Canva Export & Multi-Format Render sheet
+        final exportPill = find.byKey(const ValueKey('toolbar-export-btn'));
+        await tester.ensureVisible(exportPill);
+        await tester.tap(exportPill);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('studio-canva-export-dialog')),
+          findsOneWidget,
+        );
+        for (final fmt in const ['png', 'jpg', 'webp', 'gif', 'mp4']) {
+          expect(find.byKey(ValueKey('export-fmt-$fmt')), findsOneWidget);
+        }
+        await tester.tap(find.byKey(const ValueKey('export-fmt-mp4')));
+        await tester.pumpAndSettle();
+        expect(find.text('Download MP4'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.close_rounded).last);
+        await tester.pumpAndSettle();
+
+        if (ctrl.enabled) ctrl.toggleEnabled();
+      }
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

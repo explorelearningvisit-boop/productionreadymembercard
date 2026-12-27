@@ -12,6 +12,7 @@ export 'pro_photo_editor_bridge.dart';
 export 'shade_catalog.dart';
 export 'studio_ai_copilot.dart';
 export 'studio_bridge_lint.dart';
+export 'studio_canva_export_sheet.dart';
 export 'studio_codegen.dart';
 export 'studio_collab.dart';
 export 'studio_controller.dart';
