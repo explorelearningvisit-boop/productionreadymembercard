@@ -13380,15 +13380,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Text(
-                  'Ref Visuals (9) — Tap image to open varieties',
-                  style: TextStyle(
-                    color: Color(0xFF7DD3FC),
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
+                const Expanded(
+                  child: Text(
+                    'Ref Visuals (9) · Tap image',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Color(0xFF7DD3FC),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 6),
                 _ActionChip(
                   key: const ValueKey('boxbg-open-refkits-btn'),
                   label: 'Sub-Studio',

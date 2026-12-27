@@ -632,7 +632,9 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
           children: [
             _kitBtn(
               key: const ValueKey('mosaic-mode-toggle'),
@@ -642,7 +644,6 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
               color: const Color(0xFF16A34A),
               onTap: () => setState(() => _mosaicAttached = !_mosaicAttached),
             ),
-            const SizedBox(width: 6),
             _chipBtn(
               label: 'Toggle 5x5 Overlay',
               onTap: () => _applyAndRemember(
@@ -1008,12 +1009,15 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                               color: Color(kRecenterDeckCards[i].ctaBgHex),
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: const Text(
-                              'Get started',
-                              style: TextStyle(
-                                color: Color(0xFFEFFFF4),
-                                fontSize: 7.5,
-                                fontWeight: FontWeight.w700,
+                            child: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Get started',
+                                style: TextStyle(
+                                  color: Color(0xFFEFFFF4),
+                                  fontSize: 7.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),

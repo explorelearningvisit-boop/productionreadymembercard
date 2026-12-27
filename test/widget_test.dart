@@ -2584,14 +2584,20 @@ void main() {
         await tester.tap(surf0);
         await tester.pumpAndSettle();
         expect(ctrl.overrideFor('Attend').bgColorValue, 0xFFFFC46B);
-        await tester.tap(find.byKey(const ValueKey('ref-kit-copy-style-btn')));
+        final copyBtn = find.byKey(const ValueKey('ref-kit-copy-style-btn'));
+        await tester.ensureVisible(copyBtn);
+        await tester.tap(copyBtn);
         await tester.pumpAndSettle();
         expect(ctrl.canPasteStyle, isTrue);
 
         // Card 1 (Green 5x5 Mosaic) -> toggle Attached/Individual -> tap R2C2 (#68C900)
-        await tester.tap(find.byKey(const ValueKey('ref-kit-card-1')));
+        final card1 = find.byKey(const ValueKey('ref-kit-card-1'));
+        await tester.ensureVisible(card1);
+        await tester.tap(card1);
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('mosaic-mode-toggle')));
+        final mosaicModeBtn = find.byKey(const ValueKey('mosaic-mode-toggle'));
+        await tester.ensureVisible(mosaicModeBtn);
+        await tester.tap(mosaicModeBtn);
         await tester.pumpAndSettle();
         final tile12 = find.byKey(const ValueKey('mosaic-tile-12'));
         await tester.ensureVisible(tile12);
@@ -2600,7 +2606,9 @@ void main() {
         expect(ctrl.overrideFor('Attend').bgGradientMidValue, 0xFF68C900);
 
         // Card 2 (Leaf Banners) -> tap Tangerine Orange (index 3) -> +Add Leaf Card
-        await tester.tap(find.byKey(const ValueKey('ref-kit-card-2')));
+        final card2 = find.byKey(const ValueKey('ref-kit-card-2'));
+        await tester.ensureVisible(card2);
+        await tester.tap(card2);
         await tester.pumpAndSettle();
         final leaf3 = find.byKey(const ValueKey('leaf-variant-3'));
         await tester.ensureVisible(leaf3);
@@ -2609,7 +2617,9 @@ void main() {
         expect(ctrl.overrideFor('Attend').rTL, 26.0);
         expect(ctrl.overrideFor('Attend').rTR, 2.0);
         expect(ctrl.overrideFor('Attend').cornerFlares, isTrue);
-        await tester.tap(find.byKey(const ValueKey('ref-kit-add-card-btn')));
+        final addCardBtn = find.byKey(const ValueKey('ref-kit-add-card-btn'));
+        await tester.ensureVisible(addCardBtn);
+        await tester.tap(addCardBtn);
         await tester.pumpAndSettle();
         expect(
           ctrl.shapes.any((s) => s.kind == StudioShapeKind.leafBanner),
