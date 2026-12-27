@@ -28,3 +28,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-27 01:52:06 IST] actor: Antigravity; model: gemini; kind: Verify | summary: b265 passed CI: Studio run 52001282818 (131/131 tests, 314.6MB, sha 899baddf) & User run 52001298406 (38/38 tests, 79.0MB, sha 4e8bbedd); both staged cleanly in BADGYM_APP (rish inactive, termux-open opened) | device: not checked
 
 - [2026-12-27 09:08:35 IST] actor: gemini; model: antigravity; kind: feature | summary: b266: Canva Adjust/Filters GPU matrix, Video Loop Overlays, Overlapping Layers & Native PNG/JPG/WebP/GIF/MP4 Exporter + Low-Token Tools | files: lib/studio_editor/,lib/screens/member_dashboard_screen.dart,android/.../CanvasMediaExporter.kt,test/widget_test.dart,tool/sync_user_branch.py | result: pending_ci | device: not checked
+
+- [2026-12-27 09:43:21 IST] actor: gemini; model: antigravity; kind: verify | summary: b266 CI GREEN: Studio 132/132 (52053775077, 7eca92e) + User 39/39 (52052595704, 3fa9754); both APKs SHA-256 verified & staged in BADGYM_APP (rish inactive -> termux-open) | result: verified | device: Pending (rish inactive)
