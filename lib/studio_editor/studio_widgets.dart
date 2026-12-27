@@ -26409,8 +26409,12 @@ class _FrostedMosaicOverlayPainter extends CustomPainter {
       12.0,
       72.0,
     );
-    final cw = (tileW ?? autoSide).clamp(10.0, math.max(12.0, size.width));
-    final ch = (tileH ?? cw).clamp(10.0, math.max(12.0, size.height));
+    final cw = (tileW ?? autoSide)
+        .clamp(10.0, math.max(12.0, size.width))
+        .toDouble();
+    final ch = (tileH ?? cw)
+        .clamp(10.0, math.max(12.0, size.height))
+        .toDouble();
     final stepX = cw + g;
     final stepY = ch + g;
     final cols = math.max(1, ((size.width + g) / stepX).ceil());
