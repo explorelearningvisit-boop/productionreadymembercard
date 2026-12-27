@@ -2251,7 +2251,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Open Inspector & switch to Img/Anim tab -> verify Canva Adjust/Filters + Video Overlay
-        if (!ctrl.panelOpen) ctrl.togglePanel();
+        if (!ctrl.panelExpanded) ctrl.togglePanel();
         await tester.pumpAndSettle();
         final imgTab = find.text('Img/Anim');
         await tester.ensureVisible(imgTab);
@@ -2285,7 +2285,7 @@ void main() {
         await tester.ensureVisible(vidOffChip);
         await tester.tap(vidOffChip);
         await tester.pump();
-        if (ctrl.panelOpen) ctrl.togglePanel();
+        if (ctrl.panelExpanded) ctrl.togglePanel();
         await tester.pumpAndSettle();
 
         // Drag Bar -> Export -> Canva Export & Multi-Format Render sheet
