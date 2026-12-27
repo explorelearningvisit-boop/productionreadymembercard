@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-27 20:04:05 IST
+- Last work-log update: 2026-12-27 20:18:54 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: CI — CI run 52122941531 (9ef5548) failed: failure
+- Latest event: FEATURE — b271 Background Eraser Pro: Auto Color, Auto Global, Magic Brush, Smooth Edge 0-5, Hold Compare, Pinch Zoom, 5-BG preview & Frosted BG Eraser Hub shipped on Studio+User v271
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
