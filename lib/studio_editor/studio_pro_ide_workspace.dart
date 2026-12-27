@@ -331,10 +331,8 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
             borderRadius: BorderRadius.circular(8),
             onTap: () async {
               await ctrl.publishLiveSyncToUser();
-              final ok = await fleet.pushSpecToFleet(
-                ctrl.exportJson(),
-                reason: 'pro-ide',
-              );
+              final pkg = await ctrl.exportLiveSyncPackageJson();
+              final ok = await fleet.pushSpecToFleet(pkg, reason: 'pro-ide');
               if (context.mounted) {
                 ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()

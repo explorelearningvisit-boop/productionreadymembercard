@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../app_edition.dart';
+import '../services/fleet_sync_service.dart';
 import '../data/sample_member.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/dashboard_campaigns.dart';
@@ -721,29 +722,49 @@ class AttendancePanel extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF00B96B),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      'Live member data • Live sync not connected',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color:
-                            (isFrosted && theme.isDarkPassCard) || isDarkGlass
-                            ? const Color(0xFFCBD5E1)
-                            : const Color(0xFF655C76),
-                        fontSize: compact ? 10.0 : 11.0,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  AnimatedBuilder(
+                    animation: FleetSyncService.instance,
+                    builder: (context, _) {
+                      final fleet = FleetSyncService.instance;
+                      final connected =
+                          fleet.sseConnected || fleet.receiveCount > 0;
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: connected
+                                  ? const Color(0xFF00B96B)
+                                  : const Color(0xFFF59E0B),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              fleet.sseConnected
+                                  ? 'Live member data • #${fleet.channelId}'
+                                  : fleet.receiveCount > 0
+                                  ? 'Live member data • Synced (${fleet.receiveCount})'
+                                  : 'Live member data • ${fleet.lastStatus}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color:
+                                    (isFrosted && theme.isDarkPassCard) ||
+                                        isDarkGlass
+                                    ? const Color(0xFFCBD5E1)
+                                    : const Color(0xFF655C76),
+                                fontSize: compact ? 10.0 : 11.0,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

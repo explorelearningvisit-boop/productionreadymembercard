@@ -410,8 +410,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               widget.label != 'PassFrame' &&
               widget.label != 'Workspace');
       final effectiveInnerClip = ov.clipContent ?? defaultClip;
-      final usePerEdgeClip = ov.hasPerEdgeClip;
-      final containerClip = usePerEdgeClip
+      final usePerEdgeClip = !widget.isGraphic && ov.hasPerEdgeClip;
+      final containerClip = (widget.isGraphic || usePerEdgeClip)
           ? Clip.none
           : (effectiveInnerClip ? Clip.antiAlias : Clip.none);
       out = Container(
@@ -487,7 +487,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               )
             : out,
       );
-    } else if (ov.hasPerEdgeClip) {
+    } else if (!widget.isGraphic && ov.hasPerEdgeClip) {
       out = ClipRect(
         clipper: StudioPerEdgeClipper(
           clipTop: ov.effectiveEdgeClip(true, 'top'),
@@ -498,13 +498,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         clipBehavior: Clip.antiAlias,
         child: out,
       );
-    } else if (ov.clipContent == true) {
+    } else if (!widget.isGraphic && ov.clipContent == true) {
       out = ClipRRect(
         borderRadius: BorderRadius.circular(widget.radius ?? 0.0),
         child: out,
       );
     }
-    if (ov.hasPerEdgeClip &&
+    if (!widget.isGraphic &&
+        ov.hasPerEdgeClip &&
         (hasBgImg ||
             hasFrontImg ||
             hasExtraLayers ||
@@ -617,36 +618,39 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ov.cropRight > 0.001;
     if ((widget.label == 'Portrait' || !ctrl.rendersOwnImage(widget.label)) &&
         hasImgFx) {
-      out = ClipRRect(
-        borderRadius: BorderRadius.circular(
-          ov.borderRadius ?? widget.radius ?? 0,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: applyStudioImageFx(
-          child: out,
-          scale: ov.imgScale,
-          dx: ov.imgDx,
-          dy: ov.imgDy,
-          opacity: ov.imgOpacity,
-          blur: ov.imgBlur,
-          rotationDeg: ov.imgRotationDeg,
-          flipH: ov.imgFlipH,
-          flipV: ov.imgFlipV,
-          cropTop: ov.cropTop,
-          cropBottom: ov.cropBottom,
-          cropLeft: ov.cropLeft,
-          cropRight: ov.cropRight,
-          tintColorValue: ov.imgTintColorValue,
-          featherFade: ov.imgFeatherFade,
-          brightness: ov.imgBrightness,
-          contrast: ov.imgContrast,
-          saturation: ov.imgSaturation,
-          temperature: ov.imgTemperature,
-          vignette: ov.imgVignette,
-          invert: ov.imgInvert,
-          filterPreset: ov.imgFilterPreset,
-        ),
+      final fxChild = applyStudioImageFx(
+        child: out,
+        scale: ov.imgScale,
+        dx: ov.imgDx,
+        dy: ov.imgDy,
+        opacity: ov.imgOpacity,
+        blur: ov.imgBlur,
+        rotationDeg: ov.imgRotationDeg,
+        flipH: ov.imgFlipH,
+        flipV: ov.imgFlipV,
+        cropTop: ov.cropTop,
+        cropBottom: ov.cropBottom,
+        cropLeft: ov.cropLeft,
+        cropRight: ov.cropRight,
+        tintColorValue: ov.imgTintColorValue,
+        featherFade: ov.imgFeatherFade,
+        brightness: ov.imgBrightness,
+        contrast: ov.imgContrast,
+        saturation: ov.imgSaturation,
+        temperature: ov.imgTemperature,
+        vignette: ov.imgVignette,
+        invert: ov.imgInvert,
+        filterPreset: ov.imgFilterPreset,
       );
+      out = (!widget.isGraphic && ov.clipContent != false)
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(
+                ov.borderRadius ?? widget.radius ?? 0,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: fxChild,
+            )
+          : fxChild;
     }
     final vidPreset = ov.videoOverlayPreset;
     if (vidPreset != null && vidPreset.isNotEmpty) {
@@ -2294,145 +2298,181 @@ class _ToolBarGripHandleState extends State<_ToolBarGripHandle> {
       );
     }
 
-    return Container(
-      width: double.infinity,
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: spec.headerFill,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
-        border: Border(
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) {
+        _pointerId = event.pointer;
+        _lastPosition = event.position;
+        _downPosition = event.position;
+      },
+      onPointerMove: (event) {
+        if (event.pointer != _pointerId) return;
+        final d = event.position - _lastPosition;
+        ctrl.moveToolBarBy(Offset(d.dx, -d.dy));
+        _lastPosition = event.position;
+      },
+      onPointerUp: (event) {
+        if (event.pointer == _pointerId) {
+          _pointerId = null;
+          if ((event.position - _downPosition).distance < 6) {
+            final now = DateTime.now();
+            if (_lastTapAt != null &&
+                now.difference(_lastTapAt!).inMilliseconds < 320) {
+              ctrl.resetToolBarGeometry();
+              _lastTapAt = null;
+            } else {
+              _lastTapAt = now;
+            }
+          }
+        }
+      },
+      onPointerCancel: (_) => _pointerId = null,
+      child: Container(
+        width: double.infinity,
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: spec.headerFill,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+          border: Border(
+            bottom: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Listener(
-              key: const ValueKey('toolbar-drag-handle'),
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (event) {
-                _pointerId = event.pointer;
-                _lastPosition = event.position;
-                _downPosition = event.position;
-              },
-              onPointerMove: (event) {
-                if (event.pointer != _pointerId) return;
-                final d = event.position - _lastPosition;
-                ctrl.moveToolBarBy(Offset(d.dx, -d.dy));
-                _lastPosition = event.position;
-              },
-              onPointerUp: (event) {
-                if (event.pointer != _pointerId) return;
-                _pointerId = null;
-                final moved = (event.position - _downPosition).distance;
-                final now = DateTime.now();
-                if (moved < 8 &&
-                    _lastTapAt != null &&
-                    now.difference(_lastTapAt!) <
-                        const Duration(milliseconds: 350)) {
-                  ctrl.resetToolBarGeometry();
-                }
-                _lastTapAt = now;
-              },
-              onPointerCancel: (_) => _pointerId = null,
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.drag_indicator_rounded,
-                    size: 12,
-                    color: Colors.white70,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      ctrl.toolBarSize != null
-                          ? 'Drag Bar · ${ctrl.toolBarSize!.width.round()}×${ctrl.toolBarSize!.height.round()}dp'
-                          : 'Drag Bar',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.2,
-                        fontWeight: FontWeight.w800,
+        child: Row(
+          children: [
+            Expanded(
+              child: Listener(
+                key: const ValueKey('toolbar-drag-handle'),
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (event) {
+                  _pointerId = event.pointer;
+                  _lastPosition = event.position;
+                  _downPosition = event.position;
+                },
+                onPointerMove: (event) {
+                  if (event.pointer != _pointerId) return;
+                  final d = event.position - _lastPosition;
+                  ctrl.moveToolBarBy(Offset(d.dx, -d.dy));
+                  _lastPosition = event.position;
+                },
+                onPointerUp: (event) {
+                  if (event.pointer != _pointerId) return;
+                  _pointerId = null;
+                  final moved = (event.position - _downPosition).distance;
+                  final now = DateTime.now();
+                  if (moved < 8 &&
+                      _lastTapAt != null &&
+                      now.difference(_lastTapAt!) <
+                          const Duration(milliseconds: 350)) {
+                    ctrl.resetToolBarGeometry();
+                  }
+                  _lastTapAt = now;
+                },
+                onPointerCancel: (_) => _pointerId = null,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.drag_indicator_rounded,
+                      size: 12,
+                      color: Colors.white70,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        ctrl.toolBarSize != null
+                            ? 'Drag Bar · ${ctrl.toolBarSize!.width.round()}×${ctrl.toolBarSize!.height.round()}dp'
+                            : 'Drag Bar',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.2,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          InkWell(
-            key: const ValueKey('toolbar-dual-mode-btn'),
-            onTap: ctrl.toggleSimpleCreativeMode,
-            borderRadius: BorderRadius.circular(5),
-            child: Container(
-              margin: const EdgeInsets.only(right: 3),
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: ctrl.simpleCreativeMode
-                    ? const Color(0xFF10B981).withValues(alpha: 0.35)
-                    : const Color(0xFF6366F1).withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(
+            InkWell(
+              key: const ValueKey('toolbar-dual-mode-btn'),
+              onTap: ctrl.toggleSimpleCreativeMode,
+              borderRadius: BorderRadius.circular(5),
+              child: Container(
+                margin: const EdgeInsets.only(right: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 1.5,
+                ),
+                decoration: BoxDecoration(
                   color: ctrl.simpleCreativeMode
-                      ? const Color(0xFF6EE7B7)
-                      : const Color(0xFFA5B4FC),
-                  width: 0.7,
+                      ? const Color(0xFF10B981).withValues(alpha: 0.35)
+                      : const Color(0xFF6366F1).withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(
+                    color: ctrl.simpleCreativeMode
+                        ? const Color(0xFF6EE7B7)
+                        : const Color(0xFFA5B4FC),
+                    width: 0.7,
+                  ),
                 ),
-              ),
-              child: Text(
-                ctrl.simpleCreativeMode ? 'Simple' : 'Pro',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-          InkWell(
-            key: const ValueKey('toolbar-skin-btn'),
-            onTap: ctrl.cycleGlassSkin,
-            borderRadius: BorderRadius.circular(5),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: Colors.white24, width: 0.7),
-              ),
-              child: Text(
-                '${spec.label} $pct%',
-                style: const TextStyle(
-                  color: Color(0xFFBAE6FD),
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w700,
+                child: Text(
+                  ctrl.simpleCreativeMode ? 'Simple' : 'Pro',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
-          ),
-          miniIconBtn(
-            key: const ValueKey('toolbar-minimize-btn'),
-            icon: ctrl.toolBarMinimized
-                ? Icons.expand_less_rounded
-                : Icons.minimize_rounded,
-            onTap: ctrl.toggleToolBarMinimized,
-          ),
-          miniIconBtn(
-            key: const ValueKey('toolbar-maximize-btn'),
-            icon: ctrl.toolBarMaximized
-                ? Icons.fullscreen_exit_rounded
-                : Icons.open_in_full_rounded,
-            onTap: ctrl.toggleToolBarMaximized,
-          ),
-          miniIconBtn(
-            key: const ValueKey('toolbar-close-btn'),
-            icon: Icons.close_rounded,
-            bg: const Color(0xFFEF4444).withValues(alpha: 0.34),
-            onTap: ctrl.toggleToolBarHidden,
-          ),
-        ],
+            InkWell(
+              key: const ValueKey('toolbar-skin-btn'),
+              onTap: ctrl.cycleGlassSkin,
+              borderRadius: BorderRadius.circular(5),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 1.5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: Colors.white24, width: 0.7),
+                ),
+                child: Text(
+                  '${spec.label} $pct%',
+                  style: const TextStyle(
+                    color: Color(0xFFBAE6FD),
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            miniIconBtn(
+              key: const ValueKey('toolbar-minimize-btn'),
+              icon: ctrl.toolBarMinimized
+                  ? Icons.expand_less_rounded
+                  : Icons.minimize_rounded,
+              onTap: ctrl.toggleToolBarMinimized,
+            ),
+            miniIconBtn(
+              key: const ValueKey('toolbar-maximize-btn'),
+              icon: ctrl.toolBarMaximized
+                  ? Icons.fullscreen_exit_rounded
+                  : Icons.open_in_full_rounded,
+              onTap: ctrl.toggleToolBarMaximized,
+            ),
+            miniIconBtn(
+              key: const ValueKey('toolbar-close-btn'),
+              icon: Icons.close_rounded,
+              bg: const Color(0xFFEF4444).withValues(alpha: 0.34),
+              onTap: ctrl.toggleToolBarHidden,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2471,16 +2511,16 @@ class _ToolBarResizeHandleState extends State<_ToolBarResizeHandle> {
       },
       onPointerCancel: (_) => _pointerId = null,
       child: const SizedBox(
-        width: 18,
-        height: 18,
+        width: 38,
+        height: 38,
         child: Align(
           alignment: Alignment.bottomRight,
           child: Padding(
-            padding: EdgeInsets.only(right: 3, bottom: 3),
+            padding: EdgeInsets.only(right: 4, bottom: 4),
             child: Icon(
               Icons.open_in_full_rounded,
-              size: 10,
-              color: Colors.white60,
+              size: 13,
+              color: Colors.white70,
             ),
           ),
         ),
@@ -2609,16 +2649,16 @@ class _PanelResizeHandleState extends State<_PanelResizeHandle> {
       onPointerUp: _onUp,
       onPointerCancel: (_) => _pointerId = null,
       child: const SizedBox(
-        width: 28,
-        height: 28,
+        width: 42,
+        height: 42,
         child: Align(
           alignment: Alignment.bottomRight,
           child: Padding(
-            padding: EdgeInsets.only(right: 5, bottom: 5),
+            padding: EdgeInsets.only(right: 6, bottom: 6),
             child: Icon(
               Icons.open_in_full_rounded,
-              size: 13,
-              color: Colors.white54,
+              size: 15,
+              color: Colors.white70,
             ),
           ),
         ),
@@ -2756,316 +2796,329 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
           'Freeze',
           'Portrait',
         ].contains(sel);
-    return Container(
-      decoration: BoxDecoration(
-        color: spec.headerFill,
-        border: Border(
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _onDown,
+      onPointerMove: _onMove,
+      onPointerUp: _onUp,
+      onPointerCancel: (_) => _pointerId = null,
+      child: Container(
+        decoration: BoxDecoration(
+          color: spec.headerFill,
+          border: Border(
+            bottom: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+          ),
         ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            height: 29,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Listener(
-                      key: const ValueKey('panel-drag-header'),
-                      behavior: HitTestBehavior.opaque,
-                      onPointerDown: _onDown,
-                      onPointerMove: _onMove,
-                      onPointerUp: _onUp,
-                      onPointerCancel: (_) => _pointerId = null,
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.drag_indicator_rounded,
-                            size: 13,
-                            color: Colors.white60,
-                          ),
-                          const SizedBox(width: 2),
-                          Expanded(
-                            child: Text(
-                              widget.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 30,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Listener(
+                        key: const ValueKey('panel-drag-header'),
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: _onDown,
+                        onPointerMove: _onMove,
+                        onPointerUp: _onUp,
+                        onPointerCancel: (_) => _pointerId = null,
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.drag_indicator_rounded,
+                              size: 13,
+                              color: Colors.white60,
+                            ),
+                            const SizedBox(width: 2),
+                            Expanded(
+                              child: Text(
+                                widget.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  InkWell(
-                    key: const ValueKey('panel-skin-btn'),
-                    onTap: ctrl.cycleGlassSkin,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Text(
-                        spec.label,
-                        style: const TextStyle(
-                          color: Color(0xFFE0F2FE),
-                          fontSize: 8.4,
-                          fontWeight: FontWeight.w700,
+                          ],
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 2.5),
-                  InkWell(
-                    key: const ValueKey('panel-glass-btn'),
-                    onTap: _showGlassControls,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Text(
-                        'Glass $pct%',
-                        style: const TextStyle(
-                          color: Color(0xFF7DD3FC),
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 2.5),
-                  InkWell(
-                    key: const ValueKey('panel-maximize-btn'),
-                    onTap: ctrl.togglePanelMaximized,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      width: 19,
-                      height: 19,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: ctrl.panelMaximized
-                            ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
-                            : Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Icon(
-                        ctrl.panelMaximized
-                            ? Icons.fullscreen_exit_rounded
-                            : Icons.fullscreen_rounded,
-                        size: 12,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 2.5),
-                  InkWell(
-                    key: const ValueKey('panel-minimize-btn'),
-                    onTap: ctrl.togglePanelMinimized,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      width: 19,
-                      height: 19,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Icon(
-                        ctrl.panelMinimized
-                            ? Icons.open_in_full_rounded
-                            : Icons.minimize_rounded,
-                        size: 12,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 2.5),
-                  InkWell(
-                    key: const ValueKey('panel-close-btn'),
-                    onTap: ctrl.closeActivePanel,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      width: 19,
-                      height: 19,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(
-                          color: const Color(0xFFF87171).withValues(alpha: 0.7),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.close_rounded,
-                        size: 12,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 21,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: Row(
-                children: [
-                  InkWell(
-                    key: const ValueKey('panel-back-btn'),
-                    onTap: ctrl.canNavigatePanelBack
-                        ? ctrl.navigatePanelBack
-                        : null,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.chevron_left_rounded,
-                            size: 13,
-                            color: ctrl.canNavigatePanelBack
-                                ? Colors.white
-                                : Colors.white30,
-                          ),
-                          Text(
-                            'Back',
-                            style: TextStyle(
-                              fontSize: 8.2,
-                              fontWeight: FontWeight.w700,
-                              color: ctrl.canNavigatePanelBack
-                                  ? Colors.white70
-                                  : Colors.white30,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  InkWell(
-                    key: const ValueKey('panel-forward-btn'),
-                    onTap: ctrl.canNavigatePanelForward
-                        ? ctrl.navigatePanelForward
-                        : null,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Fwd',
-                            style: TextStyle(
-                              fontSize: 8.2,
-                              fontWeight: FontWeight.w700,
-                              color: ctrl.canNavigatePanelForward
-                                  ? Colors.white70
-                                  : Colors.white30,
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: 13,
-                            color: ctrl.canNavigatePanelForward
-                                ? Colors.white
-                                : Colors.white30,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  InkWell(
-                    key: const ValueKey('panel-undo-btn'),
-                    onTap: ctrl.canUndo ? ctrl.undo : null,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Icon(
-                        Icons.undo_rounded,
-                        size: 12.5,
-                        color: ctrl.canUndo
-                            ? const Color(0xFFFCD34D)
-                            : Colors.white30,
-                      ),
-                    ),
-                  ),
-                  InkWell(
-                    key: const ValueKey('panel-redo-btn'),
-                    onTap: ctrl.canRedo ? ctrl.redo : null,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Icon(
-                        Icons.redo_rounded,
-                        size: 12.5,
-                        color: ctrl.canRedo
-                            ? const Color(0xFF7DD3FC)
-                            : Colors.white30,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (hasArtChild)
                     InkWell(
-                      key: const ValueKey('panel-edit-art-btn'),
-                      onTap: () =>
-                          ctrl.selectElement('$sel:Art', openPanel: true),
+                      key: const ValueKey('panel-skin-btn'),
+                      onTap: ctrl.cycleGlassSkin,
                       borderRadius: BorderRadius.circular(5),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
+                          horizontal: 4,
+                          vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0EA5E9).withValues(alpha: 0.3),
+                          color: Colors.white.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(5),
-                          border: Border.all(
-                            color: const Color(
-                              0xFF38BDF8,
-                            ).withValues(alpha: 0.7),
-                          ),
+                          border: Border.all(color: Colors.white24),
                         ),
-                        child: const Text(
-                          'Art Img',
-                          style: TextStyle(
+                        child: Text(
+                          spec.label,
+                          style: const TextStyle(
                             color: Color(0xFFE0F2FE),
-                            fontSize: 8.2,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 8.4,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                     ),
-                ],
+                    const SizedBox(width: 2.5),
+                    InkWell(
+                      key: const ValueKey('panel-glass-btn'),
+                      onTap: _showGlassControls,
+                      borderRadius: BorderRadius.circular(5),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Text(
+                          'Glass $pct%',
+                          style: const TextStyle(
+                            color: Color(0xFF7DD3FC),
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2.5),
+                    InkWell(
+                      key: const ValueKey('panel-maximize-btn'),
+                      onTap: ctrl.togglePanelMaximized,
+                      borderRadius: BorderRadius.circular(5),
+                      child: Container(
+                        width: 19,
+                        height: 19,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: ctrl.panelMaximized
+                              ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
+                              : Colors.white.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Icon(
+                          ctrl.panelMaximized
+                              ? Icons.fullscreen_exit_rounded
+                              : Icons.fullscreen_rounded,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2.5),
+                    InkWell(
+                      key: const ValueKey('panel-minimize-btn'),
+                      onTap: ctrl.togglePanelMinimized,
+                      borderRadius: BorderRadius.circular(5),
+                      child: Container(
+                        width: 19,
+                        height: 19,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Icon(
+                          ctrl.panelMinimized
+                              ? Icons.open_in_full_rounded
+                              : Icons.minimize_rounded,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2.5),
+                    InkWell(
+                      key: const ValueKey('panel-close-btn'),
+                      onTap: ctrl.closeActivePanel,
+                      borderRadius: BorderRadius.circular(5),
+                      child: Container(
+                        width: 19,
+                        height: 19,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFFEF4444,
+                          ).withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(
+                            color: const Color(
+                              0xFFF87171,
+                            ).withValues(alpha: 0.7),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+            SizedBox(
+              height: 21,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Row(
+                  children: [
+                    InkWell(
+                      key: const ValueKey('panel-back-btn'),
+                      onTap: ctrl.canNavigatePanelBack
+                          ? ctrl.navigatePanelBack
+                          : null,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.chevron_left_rounded,
+                              size: 13,
+                              color: ctrl.canNavigatePanelBack
+                                  ? Colors.white
+                                  : Colors.white30,
+                            ),
+                            Text(
+                              'Back',
+                              style: TextStyle(
+                                fontSize: 8.2,
+                                fontWeight: FontWeight.w700,
+                                color: ctrl.canNavigatePanelBack
+                                    ? Colors.white70
+                                    : Colors.white30,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    InkWell(
+                      key: const ValueKey('panel-forward-btn'),
+                      onTap: ctrl.canNavigatePanelForward
+                          ? ctrl.navigatePanelForward
+                          : null,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Fwd',
+                              style: TextStyle(
+                                fontSize: 8.2,
+                                fontWeight: FontWeight.w700,
+                                color: ctrl.canNavigatePanelForward
+                                    ? Colors.white70
+                                    : Colors.white30,
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 13,
+                              color: ctrl.canNavigatePanelForward
+                                  ? Colors.white
+                                  : Colors.white30,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    InkWell(
+                      key: const ValueKey('panel-undo-btn'),
+                      onTap: ctrl.canUndo ? ctrl.undo : null,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Icon(
+                          Icons.undo_rounded,
+                          size: 12.5,
+                          color: ctrl.canUndo
+                              ? const Color(0xFFFCD34D)
+                              : Colors.white30,
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      key: const ValueKey('panel-redo-btn'),
+                      onTap: ctrl.canRedo ? ctrl.redo : null,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Icon(
+                          Icons.redo_rounded,
+                          size: 12.5,
+                          color: ctrl.canRedo
+                              ? const Color(0xFF7DD3FC)
+                              : Colors.white30,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (hasArtChild)
+                      InkWell(
+                        key: const ValueKey('panel-edit-art-btn'),
+                        onTap: () =>
+                            ctrl.selectElement('$sel:Art', openPanel: true),
+                        borderRadius: BorderRadius.circular(5),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF0EA5E9,
+                            ).withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF38BDF8,
+                              ).withValues(alpha: 0.7),
+                            ),
+                          ),
+                          child: const Text(
+                            'Art Img',
+                            style: TextStyle(
+                              color: Color(0xFFE0F2FE),
+                              fontSize: 8.2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -3113,11 +3166,11 @@ class DebugInspectorOverlay extends StatelessWidget {
           );
           final baseBottom = ctrl.enabled
               ? (ctrl.toolBarHidden
-                    ? 46.0
+                    ? 54.0
                     : ctrl.toolBarMinimized
-                    ? 48.0
-                    : 196.0)
-              : 42.0;
+                    ? 54.0
+                    : 124.0)
+              : 48.0;
           final maxPanelW = (screen.width - 4) < 136.0
               ? 136.0
               : (screen.width - 4);
@@ -3181,20 +3234,24 @@ class DebugInspectorOverlay extends StatelessWidget {
             );
           }
           if (dockInspectorRight) {
-            final right = (6.0 - ctrl.panelOffset.dx).clamp(
+            final left = (screen.width - w - 6.0 + ctrl.panelOffset.dx).clamp(
               0.0,
-              screen.width - w,
+              math.max(0.0, screen.width - w),
             );
             final top = (72.0 + ctrl.panelOffset.dy).clamp(
-              0.0,
-              screen.height - 84.0,
+              8.0,
+              math.max(8.0, screen.height - baseBottom - 110.0),
             );
+            final maxH = math.max(110.0, screen.height - top - baseBottom);
             return Positioned(
-              right: right,
+              left: left,
               top: top,
               width: w,
-              height: size?.height.clamp(84.0, screen.height - top - 24),
-              child: decorated,
+              height: size?.height.clamp(110.0, maxH),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxH),
+                child: decorated,
+              ),
             );
           }
           if (size == null || minimized) {
@@ -11225,6 +11282,33 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         ),
                       ),
                     ),
+                    if (isExtra || item.id != root)
+                      InkWell(
+                        key: ValueKey(
+                          isExtra
+                              ? 'layer-del-${item.extraLayerId}'
+                              : 'layer-del-${item.id}',
+                        ),
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: () {
+                          if (isExtra && extraObj != null) {
+                            ctrl.removeImageLayer(item.id, extraObj.id);
+                          } else {
+                            ctrl.deleteElement(item.id);
+                          }
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 3,
+                            vertical: 2,
+                          ),
+                          child: Icon(
+                            Icons.delete_outline_rounded,
+                            color: Color(0xFFF87171),
+                            size: 13.5,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 if (isExpanded) ...[
@@ -11451,16 +11535,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _HeaderUndoRedo(ctrl: ctrl, scope: 'inspector'),
                           if (selectedId != null) ...[
-                            const SizedBox(width: 3),
                             _HeaderBtn(
                               label: 'Reset El',
                               color: const Color(0xFFF59E0B),
                               onTap: () => ctrl.resetElement(selectedId),
                             ),
+                            const SizedBox(width: 3),
                           ],
-                          const SizedBox(width: 3),
                           _HeaderBtn(
                             label: 'Reset All',
                             color: const Color(0xFFF87171),
@@ -11504,16 +11586,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _HeaderBtn(
-                      label: '↶ Undo',
-                      color: ctrl.canUndo ? Colors.white : Colors.white24,
-                      onTap: ctrl.canUndo ? ctrl.undo : null,
-                    ),
-                    _HeaderBtn(
-                      label: '↷ Redo',
-                      color: ctrl.canRedo ? Colors.white : Colors.white24,
-                      onTap: ctrl.canRedo ? ctrl.redo : null,
-                    ),
                     if (selectedId != null)
                       _HeaderBtn(
                         label: 'Global',
@@ -11649,174 +11721,116 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ],
               if (selectedId != null) ...[
                 const SizedBox(height: 3),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      key: const ValueKey('frequent-quick-bar'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    key: const ValueKey('frequent-quick-bar'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _TabChip(
+                        key: const ValueKey('quick-layer-tree-toggle'),
+                        label:
+                            'Layers (${ctrl.componentLayerStackFor(selectedId).length})',
+                        active: _showLayerTree,
+                        onTap: () =>
+                            setState(() => _showLayerTree = !_showLayerTree),
+                      ),
+                      if (ctrl.componentParentOf(selectedId) != null) ...[
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('quick-select-parent-btn'),
+                          label: '↑ ${ctrl.componentParentOf(selectedId)}',
+                          color: const Color(0xFF0EA5E9),
+                          onTap: () => ctrl.selectElement(
+                            ctrl.componentParentOf(selectedId),
+                          ),
+                        ),
+                      ] else if (const [
+                        'Attend',
+                        'Workout',
+                        'PayKPI',
+                        'Body',
+                      ].contains(selectedId)) ...[
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('quick-select-parent-btn'),
+                          label: '↑ KPI Stage BG',
+                          color: const Color(0xFF0EA5E9),
+                          onTap: () => ctrl.selectElement('KPIStats:StageBg'),
+                        ),
+                      ],
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        key: const ValueKey('quick-clip-toggle-btn'),
+                        label: ov.clipContent != false ? 'Clip ✓' : 'FreeOvfl',
+                        active: ov.clipContent != false,
+                        onTap: () {
+                          final nextClip = ov.clipContent == false;
+                          ctrl.setSyncedClipContent([selectedId], nextClip);
+                        },
+                      ),
+                      const SizedBox(width: 3),
+                      for (final edge in const [
+                        ('T', 'top'),
+                        ('R', 'right'),
+                        ('B', 'bottom'),
+                        ('L', 'left'),
+                      ]) ...[
                         _TabChip(
-                          key: const ValueKey('quick-layer-tree-toggle'),
+                          key: ValueKey('quick-edge-clip-${edge.$2}'),
                           label:
-                              'Layers(${ctrl.componentLayerStackFor(selectedId).length})',
-                          active: _showLayerTree,
-                          onTap: () =>
-                              setState(() => _showLayerTree = !_showLayerTree),
-                        ),
-                        const SizedBox(width: 3),
-                        _TabChip(
-                          key: const ValueKey('quick-clip-toggle-btn'),
-                          label: ov.clipContent != false
-                              ? 'Clip ✓'
-                              : 'FreeOvfl',
-                          active: ov.clipContent != false,
+                              '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
+                          active: !ov.effectiveEdgeClip(true, edge.$2),
                           onTap: () {
-                            final nextClip = ov.clipContent == false;
-                            ctrl.setSyncedClipContent([selectedId], nextClip);
-                          },
-                        ),
-                        const SizedBox(width: 2.5),
-                        for (final edge in const [
-                          ('T', 'top'),
-                          ('R', 'right'),
-                          ('B', 'bottom'),
-                          ('L', 'left'),
-                        ]) ...[
-                          _TabChip(
-                            key: ValueKey('quick-edge-clip-${edge.$2}'),
-                            label:
-                                '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
-                            active: !ov.effectiveEdgeClip(true, edge.$2),
-                            onTap: () {
-                              final cur = ov.effectiveEdgeClip(true, edge.$2);
-                              ctrl.setPerEdgeClip(
-                                [selectedId],
-                                top: edge.$2 == 'top' ? !cur : null,
-                                right: edge.$2 == 'right' ? !cur : null,
-                                bottom: edge.$2 == 'bottom' ? !cur : null,
-                                left: edge.$2 == 'left' ? !cur : null,
-                              );
-                            },
-                          ),
-                          const SizedBox(width: 2),
-                        ],
-                        const SizedBox(width: 1),
-                        _ActionChip(
-                          key: const ValueKey('quick-add-box-btn'),
-                          label: '+Box',
-                          color: const Color(0xFF8B5CF6),
-                          onTap: () =>
-                              ctrl.createSquareBoxForTarget(selectedId),
-                        ),
-                        const SizedBox(width: 3),
-                        _ActionChip(
-                          label: 'W-',
-                          color: const Color(0xFF38BDF8),
-                          onTap: () => ctrl.updateElement(
-                            selectedId,
-                            ov.copyWith(
-                              widthScale: (ov.widthScale - 0.1).clamp(
-                                0.05,
-                                100.0,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 2.5),
-                        _ActionChip(
-                          label: 'W+',
-                          color: const Color(0xFF22C55E),
-                          onTap: () => ctrl.updateElement(
-                            selectedId,
-                            ov.copyWith(
-                              widthScale: (ov.widthScale + 0.1).clamp(
-                                0.05,
-                                100.0,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 2.5),
-                        _ActionChip(
-                          label: 'H-',
-                          color: const Color(0xFF38BDF8),
-                          onTap: () => ctrl.updateElement(
-                            selectedId,
-                            ov.copyWith(
-                              heightScale: (ov.heightScale - 0.1).clamp(
-                                0.05,
-                                100.0,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 2.5),
-                        _ActionChip(
-                          label: 'H+',
-                          color: const Color(0xFF22C55E),
-                          onTap: () => ctrl.updateElement(
-                            selectedId,
-                            ov.copyWith(
-                              heightScale: (ov.heightScale + 0.1).clamp(
-                                0.05,
-                                100.0,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 2.5),
-                        _ActionChip(
-                          key: const ValueKey('quick-zoom-out-btn'),
-                          label: 'Z-',
-                          color: const Color(0xFF38BDF8),
-                          onTap: () => ctrl.adjustQuickZoom(-0.12),
-                        ),
-                        const SizedBox(width: 2),
-                        _ActionChip(
-                          key: const ValueKey('quick-zoom-in-btn'),
-                          label: 'Z+',
-                          color: const Color(0xFF10B981),
-                          onTap: () => ctrl.adjustQuickZoom(0.12),
-                        ),
-                        const SizedBox(width: 2.5),
-                        _TabChip(
-                          key: const ValueKey('quick-rot-blur-toggle'),
-                          label: _showQuickTransformStrip
-                              ? 'Rot/Blur ✓'
-                              : 'Rot/Blur',
-                          active:
-                              _showQuickTransformStrip ||
-                              ov.rotationDeg.abs() > 0.5 ||
-                              ov.blur > 0.2,
-                          onTap: () => setState(
-                            () => _showQuickTransformStrip =
-                                !_showQuickTransformStrip,
-                          ),
-                        ),
-                        const SizedBox(width: 2.5),
-                        _ActionChip(
-                          label: 'Img+',
-                          color: const Color(0xFF10B981),
-                          onTap: () {
-                            final cur = ov.imgScale;
-                            final step = cur >= 10
-                                ? 1.0
-                                : cur >= 4
-                                ? 0.5
-                                : 0.2;
-                            ctrl.updateElement(
-                              selectedId,
-                              ov.copyWith(
-                                imgScale: (cur + step).clamp(0.05, 100.0),
-                              ),
+                            final cur = ov.effectiveEdgeClip(true, edge.$2);
+                            ctrl.setPerEdgeClip(
+                              [selectedId],
+                              top: edge.$2 == 'top' ? !cur : null,
+                              right: edge.$2 == 'right' ? !cur : null,
+                              bottom: edge.$2 == 'bottom' ? !cur : null,
+                              left: edge.$2 == 'left' ? !cur : null,
                             );
                           },
                         ),
+                        const SizedBox(width: 2.5),
                       ],
-                    ),
+                      const SizedBox(width: 2),
+                      _ActionChip(
+                        key: const ValueKey('quick-add-box-btn'),
+                        label: '+Box',
+                        color: const Color(0xFF8B5CF6),
+                        onTap: () => ctrl.createSquareBoxForTarget(selectedId),
+                      ),
+                      const SizedBox(width: 3),
+                      _ActionChip(
+                        key: const ValueKey('quick-zoom-out-btn'),
+                        label: 'Z-',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () => ctrl.adjustQuickZoom(-0.12),
+                      ),
+                      const SizedBox(width: 2.5),
+                      _ActionChip(
+                        key: const ValueKey('quick-zoom-in-btn'),
+                        label: 'Z+',
+                        color: const Color(0xFF10B981),
+                        onTap: () => ctrl.adjustQuickZoom(0.12),
+                      ),
+                      const SizedBox(width: 3),
+                      _TabChip(
+                        key: const ValueKey('quick-rot-blur-toggle'),
+                        label: _showQuickTransformStrip
+                            ? 'Rot/Blur ✓'
+                            : 'Rot/Blur',
+                        active:
+                            _showQuickTransformStrip ||
+                            ov.rotationDeg.abs() > 0.5 ||
+                            ov.blur > 0.2,
+                        onTap: () => setState(
+                          () => _showQuickTransformStrip =
+                              !_showQuickTransformStrip,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (_showQuickTransformStrip) ...[
@@ -12377,6 +12391,28 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     style: const TextStyle(color: Colors.white38, fontSize: 9),
                   ),
                 ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              _TabChip(
+                key: const ValueKey('dashboard-waves-toggle-btn'),
+                label: ctrl.backdropWavesVisible ? 'Waves:ON' : 'Waves:OFF',
+                active: ctrl.backdropWavesVisible,
+                onTap: ctrl.toggleBackdropWavesVisible,
+              ),
+              _ActionChip(
+                key: const ValueKey('dashboard-split-waves-btn'),
+                label: 'Waves → Editable Layers',
+                color: const Color(0xFFA855F7),
+                onTap: () {
+                  ctrl.convertBackdropWavesToEditableLayers();
+                  ctrl.toggleLayersPanel();
+                },
+              ),
             ],
           ),
         ],
@@ -21572,11 +21608,9 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         color: const Color(0xFF22C55E),
                         onTap: () async {
                           final okLocal = await ctrl.publishLiveSyncToUser();
+                          final pkg = await ctrl.exportLiveSyncPackageJson();
                           final okFleet = await FleetSyncService.instance
-                              .pushSpecToFleet(
-                                ctrl.exportJson(),
-                                reason: 'canva-sync',
-                              );
+                              .pushSpecToFleet(pkg, reason: 'canva-sync');
                           if (context.mounted) {
                             ScaffoldMessenger.of(context)
                               ..hideCurrentSnackBar()
@@ -24592,6 +24626,119 @@ class _FleetSyncConsoleCard extends StatelessWidget {
 
   final LayoutDebugController ctrl;
 
+  Future<void> _promptGithubPush(
+    BuildContext context,
+    LayoutDebugController ctrl,
+    FleetSyncService fleet,
+  ) async {
+    final repoCtrl = TextEditingController(text: fleet.githubRepo);
+    final branchCtrl = TextEditingController(text: fleet.githubBranch);
+    final patCtrl = TextEditingController();
+    final msgCtrl = TextEditingController(
+      text: 'studio: live design spec from mobile',
+    );
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: const Text(
+          'Push Live Design to GitHub',
+          style: TextStyle(color: Colors.white, fontSize: 14),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: repoCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'Repository (owner/name)',
+                  labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: branchCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'Branch',
+                  labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: patCtrl,
+                obscureText: true,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: InputDecoration(
+                  labelText: fleet.hasGithubPat
+                      ? 'Fine-Grained PAT (saved — leave blank to keep)'
+                      : 'Fine-Grained PAT (Contents: Read & Write)',
+                  labelStyle: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                  ),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: msgCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'Commit message',
+                  labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Push Design'),
+          ),
+        ],
+      ),
+    );
+    final repo = repoCtrl.text.trim();
+    final branch = branchCtrl.text.trim();
+    final pat = patCtrl.text.trim();
+    final msg = msgCtrl.text.trim();
+    repoCtrl.dispose();
+    branchCtrl.dispose();
+    patCtrl.dispose();
+    msgCtrl.dispose();
+    if (confirmed != true) return;
+    await fleet.configureGithubSync(
+      repo: repo,
+      branch: branch,
+      pat: pat.isEmpty ? null : pat,
+    );
+    final res = await fleet.pushDesignToGitHub(
+      ctrl.exportJson(),
+      commitMessage: msg.isEmpty ? 'studio: live design spec' : msg,
+    );
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(res.message),
+            duration: const Duration(milliseconds: 2200),
+          ),
+        );
+    }
+  }
+
   Future<void> _promptChannelEdit(
     BuildContext context,
     FleetSyncService fleet,
@@ -24699,8 +24846,9 @@ class _FleetSyncConsoleCard extends StatelessWidget {
                     color: const Color(0xFF10B981),
                     onTap: () async {
                       await ctrl.publishLiveSyncToUser();
+                      final pkg = await ctrl.exportLiveSyncPackageJson();
                       final ok = await fleet.pushSpecToFleet(
-                        ctrl.exportJson(),
+                        pkg,
                         reason: 'fleet-all',
                       );
                       if (context.mounted) {
@@ -24735,6 +24883,12 @@ class _FleetSyncConsoleCard extends StatelessWidget {
                       await fleet.sendHeartbeat();
                       await fleet.refreshRoster();
                     },
+                  ),
+                  _ActionChip(
+                    key: const ValueKey('fleet-github-push-btn'),
+                    label: fleet.hasGithubPat ? 'GitHub Push ✓' : 'GitHub Push',
+                    color: const Color(0xFF0EA5E9),
+                    onTap: () => _promptGithubPush(context, ctrl, fleet),
                   ),
                 ],
               ),

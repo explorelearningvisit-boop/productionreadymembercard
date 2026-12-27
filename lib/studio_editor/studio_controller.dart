@@ -1042,9 +1042,11 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void movePanelBy(Offset delta) {
+    final maxDx = _viewport.width > 120 ? _viewport.width : 500.0;
+    final maxDy = _viewport.height > 120 ? _viewport.height : 900.0;
     _panelOffset = Offset(
-      (_panelOffset.dx + delta.dx).clamp(-500.0, 500.0),
-      (_panelOffset.dy + delta.dy).clamp(-900.0, 900.0),
+      (_panelOffset.dx + delta.dx).clamp(-maxDx, maxDx),
+      (_panelOffset.dy + delta.dy).clamp(-maxDy, maxDy),
     );
     notifyListeners();
   }
@@ -1587,8 +1589,9 @@ class LayoutDebugController extends ChangeNotifier {
             .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
         if (safeName.isEmpty) continue;
         final outFile = File('${dir.path}/$safeName');
-        if (!outFile.existsSync() || outFile.lengthSync() == 0) {
-          outFile.writeAsBytesSync(base64Decode(b64), flush: true);
+        final bytes = base64Decode(b64);
+        if (!outFile.existsSync() || outFile.lengthSync() != bytes.length) {
+          outFile.writeAsBytesSync(bytes, flush: true);
         }
         serialized = serialized.replaceAll(
           jsonEncode(oldPath),
@@ -2007,7 +2010,12 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void moveToolBarBy(Offset delta) {
-    _toolBarOffset += delta;
+    final minDx = _viewport.width > 120 ? -(_viewport.width - 108.0) : -320.0;
+    final maxDy = _viewport.height > 120 ? (_viewport.height - 76.0) : 700.0;
+    _toolBarOffset = Offset(
+      (_toolBarOffset.dx + delta.dx).clamp(minDx, 8.0),
+      (_toolBarOffset.dy + delta.dy).clamp(0.0, maxDy),
+    );
     notifyListeners();
   }
 
