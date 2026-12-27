@@ -748,7 +748,7 @@ class AttendancePanel extends StatelessWidget {
                                   ? 'Live member data • #${fleet.channelId}'
                                   : fleet.receiveCount > 0
                                   ? 'Live member data • Synced (${fleet.receiveCount})'
-                                  : 'Live member data • ${fleet.lastStatus}',
+                                  : 'Live member data • Live sync not connected',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

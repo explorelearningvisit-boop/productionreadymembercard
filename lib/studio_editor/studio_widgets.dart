@@ -3234,20 +3234,20 @@ class DebugInspectorOverlay extends StatelessWidget {
             );
           }
           if (dockInspectorRight) {
-            final left = (screen.width - w - 6.0 + ctrl.panelOffset.dx).clamp(
-              0.0,
-              math.max(0.0, screen.width - w),
-            );
-            final top = (72.0 + ctrl.panelOffset.dy).clamp(
-              8.0,
-              math.max(8.0, screen.height - baseBottom - 110.0),
-            );
-            final maxH = math.max(110.0, screen.height - top - baseBottom);
+            final left = (screen.width - w - 6.0 + ctrl.panelOffset.dx)
+                .clamp(0.0, math.max(0.0, screen.width - w))
+                .toDouble();
+            final top = (72.0 + ctrl.panelOffset.dy)
+                .clamp(8.0, math.max(8.0, screen.height - baseBottom - 110.0))
+                .toDouble();
+            final maxH = math
+                .max(110.0, screen.height - top - baseBottom)
+                .toDouble();
             return Positioned(
               left: left,
               top: top,
               width: w,
-              height: size?.height.clamp(110.0, maxH),
+              height: size?.height.clamp(110.0, maxH).toDouble(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxH),
                 child: decorated,

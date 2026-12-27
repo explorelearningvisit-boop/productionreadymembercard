@@ -1797,11 +1797,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ? (fleet.sseConnected
                                 ? 'Live Sync • #${fleet.channelId}'
                                 : fleet.receiveCount > 0
-                                ? 'Synced (${fleet.receiveCount}) • Tap to pair'
-                                : 'Live member data • Tap to sync')
+                                ? 'Synced (${fleet.receiveCount}) • #${fleet.channelId}'
+                                : 'Live member data • Verified pass')
                           : (fleet.sseConnected
                                 ? 'Fleet Online • #${fleet.channelId}'
-                                : 'Studio • ${fleet.lastStatus}');
+                                : fleet.pushCount > 0
+                                ? 'Fleet Pushed (${fleet.pushCount}) • #${fleet.channelId}'
+                                : 'Live member data • Live sync not connected');
                       return InkWell(
                         key: const ValueKey('footer-live-sync-status'),
                         borderRadius: BorderRadius.circular(8),
