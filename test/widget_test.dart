@@ -2411,4 +2411,125 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b268 9-Image Visual Systems: Liquid Glass Recipes, 5x5 Mosaic, Leaf Banner Flares, Water-Drop Login, Red/Blue Mirror Tones & Shapes',
+    (WidgetTester tester) async {
+      // 1. Shade catalog preserves exact 10 families / 260 shades contract
+      expect(kStudioShadeFamilies.length, 10);
+      final totalShades = kStudioShadeFamilies.fold<int>(
+        0,
+        (acc, fam) => acc + fam.shades.length,
+      );
+      expect(totalShades, 260);
+      expect(kLiquidGlassSurfaceRecipes.length, 12);
+      expect(kReferenceToneSwatches.length, 21);
+
+      // 2. ElementOverride round-trip preserves secondaryShadowColorValue, cornerFlares & mosaicTiles
+      const ovOrig = ElementOverride(
+        secondaryShadowColorValue: 0x880EA5E9,
+        cornerFlares: true,
+        mosaicTiles: true,
+        rTL: 26.0,
+        rTR: 2.0,
+        rBR: 26.0,
+        rBL: 2.0,
+      );
+      final ovDecoded = ElementOverride.fromJson(ovOrig.toJson());
+      expect(ovDecoded.secondaryShadowColorValue, 0x880EA5E9);
+      expect(ovDecoded.cornerFlares, isTrue);
+      expect(ovDecoded.mosaicTiles, isTrue);
+      expect(ovDecoded.rTL, 26.0);
+      expect(ovDecoded.rTR, 2.0);
+
+      // 3. Pump app at 360x780 and cycle all 10 new 9-image themes cleanly
+      setPhoneViewport(tester, const Size(360, 780));
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      const newThemeNames = <String>[
+        'Liquid Glass UI Kit',
+        'Emerald Frosted Mosaic 5x5',
+        'Frosted Cyan Mosaic Pattern',
+        'Leaf Banner Azure Glass',
+        'Leaf Banner Crimson Tangerine',
+        'Recenter Mint Soft Deck',
+        'Water-Drop Crystal Login',
+        'Red Tone Velvet Mirror',
+        '30 Shades of Blue Luxury',
+        'Blue Tone Crystal Mirror',
+      ];
+      for (final name in newThemeNames) {
+        final theme = kAllBuiltinDesignThemes.firstWhere((t) => t.name == name);
+        ctrl.applyDesignTheme(theme);
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'Theme $name threw');
+      }
+
+      // 4. Add & verify the 3 new drawable vector shape kinds
+      final leaf = ctrl.addShape(StudioShapeKind.leafBanner);
+      final splash = ctrl.addShape(StudioShapeKind.waterSplash);
+      final mosaic = ctrl.addShape(StudioShapeKind.mosaicTile);
+      await tester.pump();
+      expect(leaf.kind, StudioShapeKind.leafBanner);
+      expect(splash.kind, StudioShapeKind.waterSplash);
+      expect(mosaic.kind, StudioShapeKind.mosaicTile);
+      expect(tester.takeException(), isNull);
+
+      // 5. In Studio edition, test Liquid Recipes + Leaf 26/2 + Corner Flares + 5x5 Mosaic in Box/BG
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+        ctrl.selectElement('Attend', openPanel: true);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Box/BG'));
+        await tester.pumpAndSettle();
+
+        final recipeBtn = find.byKey(
+          const ValueKey('liquid-recipe-Surface 01 Peach'),
+        );
+        await tester.ensureVisible(recipeBtn);
+        await tester.tap(recipeBtn);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').bgColorValue, 0xFFFFC46B);
+        expect(ctrl.overrideFor('Attend').frostBlur, 14.0);
+
+        final leafBtn = find.byKey(const ValueKey('boxbg-corner-leaf'));
+        await tester.ensureVisible(leafBtn);
+        await tester.tap(leafBtn);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').rTL, 26.0);
+        expect(ctrl.overrideFor('Attend').rTR, 2.0);
+
+        final flaresBtn = find.byKey(const ValueKey('boxbg-corner-flares-btn'));
+        await tester.ensureVisible(flaresBtn);
+        await tester.tap(flaresBtn);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').cornerFlares, isTrue);
+
+        final mosaicBtn = find.byKey(const ValueKey('boxbg-mosaic-tiles-btn'));
+        await tester.ensureVisible(mosaicBtn);
+        await tester.tap(mosaicBtn);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').mosaicTiles, isTrue);
+      }
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

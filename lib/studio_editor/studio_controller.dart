@@ -3200,6 +3200,30 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyFlavorCaps = false;
       _uiAuraPearlMode = false;
       _uiEmeraldProgressBar = false;
+    } else if (theme.styleKind == PosterStyleKind.liquidGlassKit ||
+        theme.styleKind == PosterStyleKind.frostedMosaicLime ||
+        theme.styleKind == PosterStyleKind.leafVectorBanner ||
+        theme.styleKind == PosterStyleKind.frostedMosaicCyan ||
+        theme.styleKind == PosterStyleKind.recenterSoftDeck ||
+        theme.styleKind == PosterStyleKind.waterDropGlass ||
+        theme.styleKind == PosterStyleKind.velvetToneMirror) {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = false;
+      _uiPurelyGlass =
+          theme.isGlassSurface ||
+          theme.styleKind == PosterStyleKind.liquidGlassKit ||
+          theme.styleKind == PosterStyleKind.waterDropGlass;
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar =
+          theme.styleKind == PosterStyleKind.recenterSoftDeck ||
+          theme.styleKind == PosterStyleKind.frostedMosaicLime;
     } else {
       // Minimal, Porcelain, Obsidian, Emerald Pearl, Blinkit, Cobalt, & Shade Collections.
       _uiCloudScallop = false;
@@ -3813,10 +3837,28 @@ class LayoutDebugController extends ChangeNotifier {
         );
       }
       if (applyFx) {
+        final isLeaf = theme.styleKind == PosterStyleKind.leafVectorBanner;
+        final isMosaic =
+            theme.styleKind == PosterStyleKind.frostedMosaicLime ||
+            theme.styleKind == PosterStyleKind.frostedMosaicCyan;
         next = next.copyWith(
           neumorph: theme.useNeumorph,
-          shadowBlur: theme.useNeumorph ? 10.0 : 8.0,
+          shadowBlur: theme.useNeumorph ? 10.0 : 12.0,
           shadowColorValue: theme.accentSecondary,
+          secondaryShadowColorValue:
+              theme.borderStyle == StudioBorderStyle.dualUnderGlow
+              ? theme.accentPrimary
+              : null,
+          frostBlur: theme.surfaceStyle == StudioSurfaceStyle.glass
+              ? 14.0
+              : 0.0,
+          cornerFlares:
+              isLeaf || theme.styleKind == PosterStyleKind.waterDropGlass,
+          mosaicTiles: isMosaic,
+          rTL: isLeaf ? 24.0 : null,
+          rTR: isLeaf ? 3.0 : null,
+          rBR: isLeaf ? 24.0 : null,
+          rBL: isLeaf ? 3.0 : null,
         );
       }
       return next;
@@ -7008,6 +7050,30 @@ class LayoutDebugController extends ChangeNotifier {
         '',
       ),
       StudioShapeKind.goldRingBadge => (54.0, 54.0, 0x00000000, null, 1.5, '★'),
+      StudioShapeKind.leafBanner => (
+        160.0,
+        92.0,
+        0xFF21A6FF,
+        0xFF006CE0,
+        1.5,
+        'BANNER',
+      ),
+      StudioShapeKind.waterSplash => (
+        120.0,
+        104.0,
+        0xFF00D2FF,
+        0xFF0061FF,
+        1.5,
+        '',
+      ),
+      StudioShapeKind.mosaicTile => (
+        140.0,
+        140.0,
+        0xFF2DD99A,
+        0xFF18C6E8,
+        1.2,
+        '',
+      ),
     };
     final shape = StudioShape(
       id: id,

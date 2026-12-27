@@ -559,10 +559,23 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final rad = ov.bgGradientAngleDeg * math.pi / 180.0;
         final dirX = math.cos(rad);
         final dirY = math.sin(rad);
+        final bgCorners =
+            ov.rTL != null ||
+            ov.rTR != null ||
+            ov.rBR != null ||
+            ov.rBL != null;
+        final bgRad = bgCorners
+            ? BorderRadius.only(
+                topLeft: Radius.circular(ov.rTL ?? r2),
+                topRight: Radius.circular(ov.rTR ?? r2),
+                bottomRight: Radius.circular(ov.rBR ?? r2),
+                bottomLeft: Radius.circular(ov.rBL ?? r2),
+              )
+            : BorderRadius.circular(r2);
         return Positioned.fill(
           child: IgnorePointer(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(r2),
+              borderRadius: bgRad,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: hasGrad
@@ -718,20 +731,83 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: out,
       );
     }
-    if (ov.shadowBlur > 0) {
+    if (ov.mosaicTiles) {
+      final baseR = ov.borderRadius ?? widget.radius ?? 14.0;
+      final mRad = hasCornerRadii
+          ? BorderRadius.only(
+              topLeft: Radius.circular(ov.rTL ?? baseR),
+              topRight: Radius.circular(ov.rTR ?? baseR),
+              bottomRight: Radius.circular(ov.rBR ?? baseR),
+              bottomLeft: Radius.circular(ov.rBL ?? baseR),
+            )
+          : BorderRadius.circular(baseR);
+      out = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          out,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: mRad,
+                child: CustomPaint(
+                  painter: const _FrostedMosaicOverlayPainter(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (ov.cornerFlares) {
+      out = Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          out,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _CornerFlaresOverlayPainter(
+                  accent: ov.borderColorValue != null
+                      ? Color(ov.borderColorValue!)
+                      : Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (ov.shadowBlur > 0 || ov.secondaryShadowColorValue != null) {
+      final shBlur = ov.shadowBlur > 0 ? ov.shadowBlur : 16.0;
+      final baseR = ov.borderRadius ?? widget.radius ?? 0;
+      final shRad = hasCornerRadii
+          ? BorderRadius.only(
+              topLeft: Radius.circular(ov.rTL ?? baseR),
+              topRight: Radius.circular(ov.rTR ?? baseR),
+              bottomRight: Radius.circular(ov.rBR ?? baseR),
+              bottomLeft: Radius.circular(ov.rBL ?? baseR),
+            )
+          : BorderRadius.circular(baseR);
       out = Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(
-            ov.borderRadius ?? widget.radius ?? 0,
-          ),
+          borderRadius: shRad,
           boxShadow: [
-            BoxShadow(
-              color: ov.shadowColorValue != null
-                  ? Color(ov.shadowColorValue!)
-                  : const Color(0x66000000),
-              blurRadius: ov.shadowBlur,
-              offset: Offset(0, ov.shadowBlur / 3),
-            ),
+            if (ov.shadowBlur > 0)
+              BoxShadow(
+                color: ov.shadowColorValue != null
+                    ? Color(ov.shadowColorValue!)
+                    : const Color(0x66000000),
+                blurRadius: shBlur,
+                offset: Offset(0, shBlur / 3),
+              ),
+            if (ov.secondaryShadowColorValue != null)
+              BoxShadow(
+                color: Color(ov.secondaryShadowColorValue!),
+                blurRadius: shBlur * 1.15,
+                spreadRadius: 1.0,
+                offset: Offset(0, -shBlur * 0.22),
+              ),
           ],
         ),
         child: out,
@@ -4513,7 +4589,10 @@ Path _buildUniversalShapePath(StudioShape shape, Size size) {
       shape.kind == StudioShapeKind.flowerBlob ||
       shape.kind == StudioShapeKind.starburst ||
       shape.kind == StudioShapeKind.archWindow ||
-      shape.kind == StudioShapeKind.sCurveSplit) {
+      shape.kind == StudioShapeKind.sCurveSplit ||
+      shape.kind == StudioShapeKind.leafBanner ||
+      shape.kind == StudioShapeKind.waterSplash ||
+      shape.kind == StudioShapeKind.mosaicTile) {
     return _PosterVectorShapePainter(shape: shape)._buildPath(size);
   }
   if (shape.kind == StudioShapeKind.pen && shape.points.length >= 2) {
@@ -5171,7 +5250,10 @@ class _ShapeLayerItem extends StatelessWidget {
             StudioShapeKind.neumorphCard ||
             StudioShapeKind.capsulePortal ||
             StudioShapeKind.neonBacklitCard ||
-            StudioShapeKind.goldRingBadge => buildCustomVector(
+            StudioShapeKind.goldRingBadge ||
+            StudioShapeKind.leafBanner ||
+            StudioShapeKind.waterSplash ||
+            StudioShapeKind.mosaicTile => buildCustomVector(
               _PosterVectorShapePainter(shape: shape, shaderSpec: grad),
               withText: shape.kind != StudioShapeKind.rayBurst,
             ),
@@ -5538,6 +5620,61 @@ class _PosterVectorShapePainter extends CustomPainter {
       case StudioShapeKind.goldRingBadge:
         path.addOval(Offset.zero & size);
         return path;
+      case StudioShapeKind.leafBanner:
+        path.addRRect(
+          RRect.fromRectAndCorners(
+            Offset.zero & size,
+            topLeft: Radius.circular(math.min(w, h) * 0.34),
+            topRight: const Radius.circular(3.0),
+            bottomRight: Radius.circular(math.min(w, h) * 0.34),
+            bottomLeft: const Radius.circular(3.0),
+          ),
+        );
+        return path;
+      case StudioShapeKind.waterSplash:
+        path.moveTo(w * 0.14, h * 0.45);
+        path.cubicTo(
+          w * 0.02,
+          h * 0.18,
+          w * 0.34,
+          h * 0.02,
+          w * 0.56,
+          h * 0.12,
+        );
+        path.cubicTo(
+          w * 0.86,
+          h * 0.05,
+          w * 0.99,
+          h * 0.32,
+          w * 0.86,
+          h * 0.58,
+        );
+        path.cubicTo(
+          w * 0.96,
+          h * 0.86,
+          w * 0.68,
+          h * 0.98,
+          w * 0.44,
+          h * 0.88,
+        );
+        path.cubicTo(
+          w * 0.18,
+          h * 0.96,
+          w * 0.04,
+          h * 0.72,
+          w * 0.14,
+          h * 0.45,
+        );
+        path.close();
+        return path;
+      case StudioShapeKind.mosaicTile:
+        path.addRRect(
+          RRect.fromRectAndRadius(
+            Offset.zero & size,
+            Radius.circular(shape.cornerRadius.clamp(6.0, math.min(w, h) / 2)),
+          ),
+        );
+        return path;
       default:
         path.addRect(Offset.zero & size);
         return path;
@@ -5700,6 +5837,90 @@ class _PosterVectorShapePainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round,
       );
     }
+    if (shape.kind == StudioShapeKind.leafBanner) {
+      final gloss = Path()
+        ..moveTo(0, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width, size.height * 0.48)
+        ..quadraticBezierTo(
+          size.width * 0.5,
+          size.height * 0.38,
+          0,
+          size.height * 0.52,
+        )
+        ..close();
+      canvas.save();
+      canvas.clipPath(path);
+      canvas.drawPath(
+        gloss,
+        Paint()..color = Colors.white.withValues(alpha: 0.22),
+      );
+      canvas.restore();
+      _drawStarFlare(canvas, Offset(size.width * 0.18, 2));
+      _drawStarFlare(canvas, Offset(2, size.height * 0.72));
+    } else if (shape.kind == StudioShapeKind.waterSplash) {
+      canvas.save();
+      canvas.clipPath(path);
+      canvas.drawOval(
+        Rect.fromLTWH(
+          size.width * 0.18,
+          size.height * 0.14,
+          size.width * 0.34,
+          size.height * 0.18,
+        ),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.55)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+      canvas.restore();
+    } else if (shape.kind == StudioShapeKind.mosaicTile) {
+      canvas.save();
+      canvas.clipPath(path);
+      const cols = 5;
+      const rows = 5;
+      final cw = size.width / cols;
+      final ch = size.height / rows;
+      final gridPaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.28)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8;
+      for (var c = 0; c < cols; c++) {
+        for (var r = 0; r < rows; r++) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(c * cw + 1, r * ch + 1, cw - 2, ch - 2),
+              const Radius.circular(4),
+            ),
+            gridPaint,
+          );
+        }
+      }
+      canvas.restore();
+    }
+  }
+
+  void _drawStarFlare(Canvas canvas, Offset center) {
+    canvas.drawCircle(
+      center,
+      7.0,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.78)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    final p = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(center.dx - 7, center.dy),
+      Offset(center.dx + 7, center.dy),
+      p,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy - 7),
+      Offset(center.dx, center.dy + 7),
+      p,
+    );
   }
 
   @override
@@ -6260,6 +6481,17 @@ class _ShapesDrawerPanel extends StatelessWidget {
                         StudioShapeKind.goldRingBadge,
                         'Ring',
                         Icons.radio_button_unchecked_rounded,
+                      ),
+                      (StudioShapeKind.leafBanner, 'Leaf', Icons.eco_rounded),
+                      (
+                        StudioShapeKind.waterSplash,
+                        'Splash',
+                        Icons.water_drop_rounded,
+                      ),
+                      (
+                        StudioShapeKind.mosaicTile,
+                        'Mosaic',
+                        Icons.grid_view_rounded,
                       ),
                       (
                         StudioShapeKind.ellipse,
@@ -13058,6 +13290,86 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
             const SizedBox(height: 5),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Liquid Kits ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final recipe in kLiquidGlassSurfaceRecipes)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: InkWell(
+                        key: ValueKey('liquid-recipe-${recipe.label}'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(
+                                    bgColorValue: recipe.topColor,
+                                    bgGradientValue: recipe.bottomColor,
+                                    clearBgGradientMid: true,
+                                    borderColorValue: recipe.borderColor,
+                                    borderWidth: 1.3,
+                                    shadowColorValue: recipe.shadowColor,
+                                    secondaryShadowColorValue:
+                                        recipe.shadowColor,
+                                    shadowBlur: 18.0,
+                                    frostBlur: recipe.frostBlur,
+                                    cornerFlares: recipe.cornerFlares,
+                                    mosaicTiles: recipe.mosaicTiles,
+                                    rTL: recipe.rTL,
+                                    rTR: recipe.rTR,
+                                    rBR: recipe.rBR,
+                                    rBL: recipe.rBL,
+                                    bgStrength: 1.0,
+                                  ),
+                            );
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Color(recipe.topColor),
+                                Color(recipe.bottomColor),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.72),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Text(
+                            recipe.label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              shadows: [
+                                Shadow(color: Colors.black54, blurRadius: 4),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
             _buildInlineAssetStrip(ctrl, id, targets, asBackground: true),
             const SizedBox(height: 5),
             _buildTokenSection(ctrl),
@@ -13380,6 +13692,124 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
             const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Asym ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: const ValueKey('boxbg-corner-leaf'),
+                      label: 'Leaf 26/2',
+                      active: ov.rTL == 26.0 && ov.rTR == 2.0,
+                      onTap: () {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl
+                                .overrideFor(t)
+                                .copyWith(
+                                  rTL: 26.0,
+                                  rTR: 2.0,
+                                  rBR: 26.0,
+                                  rBL: 2.0,
+                                ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: const ValueKey('boxbg-corner-mirror'),
+                      label: 'Mirror 2/26',
+                      active: ov.rTL == 2.0 && ov.rTR == 26.0,
+                      onTap: () {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl
+                                .overrideFor(t)
+                                .copyWith(
+                                  rTL: 2.0,
+                                  rTR: 26.0,
+                                  rBR: 2.0,
+                                  rBL: 26.0,
+                                ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: const ValueKey('boxbg-corner-top-pill'),
+                      label: 'Top Pill',
+                      active: ov.rTL == 28.0 && ov.rBR == 8.0,
+                      onTap: () {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl
+                                .overrideFor(t)
+                                .copyWith(
+                                  rTL: 28.0,
+                                  rTR: 28.0,
+                                  rBR: 8.0,
+                                  rBL: 8.0,
+                                ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  _TabChip(
+                    key: const ValueKey('boxbg-corner-uniform'),
+                    label: 'Uniform',
+                    active: ov.rTL == null && ov.rTR == null,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(clearCornerRadii: true),
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            _SliderRow(
+              label: 'TL Rad',
+              valueText: '${(ov.rTL ?? ov.borderRadius ?? 14.0).round()}',
+              value: ov.rTL ?? ov.borderRadius ?? 14.0,
+              min: 0.0,
+              max: 36.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(rTL: v));
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'TR Rad',
+              valueText: '${(ov.rTR ?? ov.borderRadius ?? 14.0).round()}',
+              value: ov.rTR ?? ov.borderRadius ?? 14.0,
+              min: 0.0,
+              max: 36.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(rTR: v));
+                }
+              },
+            ),
+            const SizedBox(height: 4),
             _SliderRow(
               label: 'Opacity',
               valueText: ov.opacity.toStringAsFixed(2),
@@ -13459,6 +13889,37 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         },
                       ),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: const ValueKey('boxbg-corner-flares-btn'),
+                      label: 'Corner Flares ✨',
+                      active: ov.cornerFlares,
+                      onTap: () {
+                        for (final t in targets) {
+                          final cur = ctrl.overrideFor(t);
+                          ctrl.updateElement(
+                            t,
+                            cur.copyWith(cornerFlares: !cur.cornerFlares),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  _TabChip(
+                    key: const ValueKey('boxbg-mosaic-tiles-btn'),
+                    label: '5x5 Mosaic',
+                    active: ov.mosaicTiles,
+                    onTap: () {
+                      for (final t in targets) {
+                        final cur = ctrl.overrideFor(t);
+                        ctrl.updateElement(
+                          t,
+                          cur.copyWith(mosaicTiles: !cur.mosaicTiles),
+                        );
+                      }
+                    },
+                  ),
                 ],
               ),
             ),
@@ -13515,6 +13976,21 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     c == null
                         ? tov.copyWith(clearShadowColor: true)
                         : tov.copyWith(shadowColorValue: c),
+                  );
+                }
+              },
+            ),
+            _ColorSwatchRow(
+              label: 'MirrorGlow',
+              selected: ov.secondaryShadowColorValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearSecondaryShadowColor: true)
+                        : tov.copyWith(secondaryShadowColorValue: c),
                   );
                 }
               },
@@ -18251,6 +18727,50 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
                   ),
                   const SizedBox(height: 6),
                   _familyFilterStrip(),
+                  if (_tab == 0) ...[
+                    const SizedBox(height: 4),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          const Text(
+                            'Tones ',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          for (final sw in kReferenceToneSwatches)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: InkWell(
+                                key: ValueKey('tone-swatch-${sw.name}'),
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () => _emitOrClose(sw.hex),
+                                child: Tooltip(
+                                  message: '${sw.group}: ${sw.name}',
+                                  child: Container(
+                                    width: 22,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      color: Color(sw.hex),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: argb == sw.hex
+                                            ? Colors.white
+                                            : Colors.white38,
+                                        width: argb == sw.hex ? 2.0 : 1.0,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Expanded(
                     child: _tab == 0 ? _buildShadeList() : _buildGradientList(),
@@ -25057,4 +25577,76 @@ class _DraggableFloatingMiniDockState
       ),
     );
   }
+}
+
+/// Paints a translucent 5x5 beveled frosted mosaic tile matrix over any card
+/// or element (Owner Ref Images 2 & 4).
+class _FrostedMosaicOverlayPainter extends CustomPainter {
+  const _FrostedMosaicOverlayPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const cols = 5;
+    const rows = 5;
+    final cw = size.width / cols;
+    final ch = size.height / rows;
+    final bevel = Paint()
+      ..color = Colors.white.withValues(alpha: 0.24)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85;
+    final gloss = Paint()
+      ..color = Colors.white.withValues(alpha: 0.08)
+      ..style = PaintingStyle.fill;
+    for (var c = 0; c < cols; c++) {
+      for (var r = 0; r < rows; r++) {
+        final rect = Rect.fromLTWH(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
+        final rr = RRect.fromRectAndRadius(rect, const Radius.circular(5));
+        canvas.drawRRect(rr, gloss);
+        canvas.drawRRect(rr, bevel);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FrostedMosaicOverlayPainter oldDelegate) =>
+      false;
+}
+
+/// Paints crisp 4-point corner starburst flares & soft corner glow along the
+/// asymmetric rims (Owner Ref Image 3).
+class _CornerFlaresOverlayPainter extends CustomPainter {
+  const _CornerFlaresOverlayPainter({this.accent = Colors.white});
+
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void drawFlare(Offset c) {
+      canvas.drawCircle(
+        c,
+        7.5,
+        Paint()
+          ..color = accent.withValues(alpha: 0.65)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
+      canvas.drawCircle(
+        c,
+        3.0,
+        Paint()..color = Colors.white.withValues(alpha: 0.96),
+      );
+      final ray = Paint()
+        ..color = Colors.white
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(Offset(c.dx - 8, c.dy), Offset(c.dx + 8, c.dy), ray);
+      canvas.drawLine(Offset(c.dx, c.dy - 8), Offset(c.dx, c.dy + 8), ray);
+    }
+
+    drawFlare(Offset(size.width * 0.20, 2));
+    drawFlare(Offset(2, size.height * 0.66));
+  }
+
+  @override
+  bool shouldRepaint(covariant _CornerFlaresOverlayPainter oldDelegate) =>
+      oldDelegate.accent != accent;
 }
