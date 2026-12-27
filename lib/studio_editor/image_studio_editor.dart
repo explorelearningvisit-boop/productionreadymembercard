@@ -161,6 +161,119 @@ class StudioBitmapEngine {
     return mask;
   }
 
+  /// 1-Tap Connected Auto Color Background Eraser: flood-fills from
+  /// ([seedX], [seedY]) directly into alpha = 0 for matching pixels, with an
+  /// optional 1px soft transition on frontier pixels to prevent jagged stairs.
+  static Uint8List instantEraseFloodRgba(
+    Uint8List rgba,
+    int w,
+    int h,
+    int seedX,
+    int seedY, {
+    double tolerance = 48.0,
+    bool softEdge = true,
+  }) {
+    final total = w * h;
+    final out = Uint8List.fromList(rgba);
+    if (w <= 0 || h <= 0 || out.length < total * 4) return out;
+    final sx = seedX.clamp(0, w - 1);
+    final sy = seedY.clamp(0, h - 1);
+    final startIdx = sy * w + sx;
+    final si = startIdx * 4;
+    if (out[si + 3] < 12) return out;
+    final sr = out[si].toDouble();
+    final sg = out[si + 1].toDouble();
+    final sb = out[si + 2].toDouble();
+    final tolSq = tolerance * tolerance;
+    final softTolSq = (tolerance * 1.28) * (tolerance * 1.28);
+
+    final visited = Uint8List(total);
+    final queue = Int32List(total);
+    var head = 0;
+    var tail = 0;
+    queue[tail++] = startIdx;
+    visited[startIdx] = 1;
+
+    double colorDistSq(int pxIdx) {
+      final i = pxIdx * 4;
+      if (out[i + 3] < 12) return 0.0;
+      final dr = out[i] - sr;
+      final dg = out[i + 1] - sg;
+      final db = out[i + 2] - sb;
+      return dr * dr + dg * dg + db * db;
+    }
+
+    while (head < tail) {
+      final idx = queue[head++];
+      final p = idx * 4;
+      out[p + 3] = 0;
+      final x = idx % w;
+      final y = idx ~/ w;
+      void tryNeighbor(int n) {
+        if (visited[n] != 0) return;
+        final dSq = colorDistSq(n);
+        if (dSq <= tolSq) {
+          visited[n] = 1;
+          queue[tail++] = n;
+        } else if (softEdge && dSq <= softTolSq) {
+          visited[n] = 2;
+          final span = math.max(1.0, softTolSq - tolSq);
+          final ratio = ((dSq - tolSq) / span).clamp(0.0, 1.0);
+          final np = n * 4;
+          out[np + 3] = (out[np + 3] * ratio * 0.85).round().clamp(0, 255);
+        }
+      }
+
+      if (x > 0) tryNeighbor(idx - 1);
+      if (x + 1 < w) tryNeighbor(idx + 1);
+      if (y > 0) tryNeighbor(idx - w);
+      if (y + 1 < h) tryNeighbor(idx + w);
+    }
+    return out;
+  }
+
+  /// 1-Tap Global Auto Color Background Eraser: removes all pixels matching
+  /// ([seedX], [seedY]) across the entire image (ideal for enclosed cutouts).
+  static Uint8List instantEraseSimilarColorRgba(
+    Uint8List rgba,
+    int w,
+    int h,
+    int seedX,
+    int seedY, {
+    double tolerance = 44.0,
+  }) {
+    final total = w * h;
+    final out = Uint8List.fromList(rgba);
+    if (w <= 0 || h <= 0 || out.length < total * 4) return out;
+    final sx = seedX.clamp(0, w - 1);
+    final sy = seedY.clamp(0, h - 1);
+    final si = (sy * w + sx) * 4;
+    if (out[si + 3] < 12) return out;
+    final sr = out[si].toDouble();
+    final sg = out[si + 1].toDouble();
+    final sb = out[si + 2].toDouble();
+    final tolSq = tolerance * tolerance;
+    final softTolSq = (tolerance * 1.22) * (tolerance * 1.22);
+    final span = math.max(1.0, softTolSq - tolSq);
+
+    for (var i = 0; i < total; i++) {
+      final p = i * 4;
+      final a = out[p + 3];
+      if (a < 12) continue;
+      final dr = out[p] - sr;
+      final dg = out[p + 1] - sg;
+      final db = out[p + 2] - sb;
+      final dSq = dr * dr + dg * dg + db * db;
+      if (dSq <= tolSq) {
+        out[p + 3] = 0;
+      } else if (dSq <= softTolSq) {
+        final ratio = ((dSq - tolSq) / span).clamp(0.0, 1.0);
+        out[p + 3] = (a * ratio * 0.85).round().clamp(0, 255);
+      }
+    }
+    return out;
+  }
+
   /// Selects ALL pixels matching the sampled color at ([seedX], [seedY]) across
   /// the entire image (ideal for white gaps inside logos/handles).
   static Uint8List selectSimilarColorMask(
@@ -425,6 +538,173 @@ class StudioBitmapEngine {
           }
         }
       }
+    }
+    return out;
+  }
+
+  /// Edge-aware Magic Brush: anchors onto the color under the cursor tip at each
+  /// stroke point and erases only matching-color pixels within [tolerance] inside
+  /// the brush radius, preserving crisp subject outlines.
+  static Uint8List magicEdgeBrushStroke(
+    Uint8List rgba,
+    int w,
+    int h,
+    List<Offset> normPts,
+    double radiusPx, {
+    double tolerance = 44.0,
+    double strength = 1.0,
+  }) {
+    final out = Uint8List.fromList(rgba);
+    if (w <= 0 || h <= 0 || normPts.isEmpty || out.length < w * h * 4) {
+      return out;
+    }
+    final r = radiusPx.clamp(2.0, math.max(w, h) * 0.25);
+    final rSq = r * r;
+    final tolSq = tolerance * tolerance;
+    final softTolSq = (tolerance * 1.25) * (tolerance * 1.25);
+    final tolSpan = math.max(1.0, softTolSq - tolSq);
+    final sClamp = strength.clamp(0.15, 1.0);
+
+    // Latch first opaque color under cursor tip so stray edge crossings don't
+    // erase foreground skin/product colors when moving along a silhouette.
+    double? anchorR;
+    double? anchorG;
+    double? anchorB;
+
+    for (var s = 0; s < normPts.length; s++) {
+      final p0 = normPts[s];
+      final p1 = s + 1 < normPts.length ? normPts[s + 1] : p0;
+      final cx = (p1.dx.clamp(0.0, 1.0) * (w - 1)).round().clamp(0, w - 1);
+      final cy = (p1.dy.clamp(0.0, 1.0) * (h - 1)).round().clamp(0, h - 1);
+      final ci = (cy * w + cx) * 4;
+      if (out[ci + 3] >= 18) {
+        final cr = out[ci].toDouble();
+        final cg = out[ci + 1].toDouble();
+        final cb = out[ci + 2].toDouble();
+        if (anchorR == null) {
+          anchorR = cr;
+          anchorG = cg;
+          anchorB = cb;
+        } else {
+          final dr = cr - anchorR;
+          final dg = cg - anchorG!;
+          final db = cb - anchorB!;
+          // Allow smooth drift across gradient backgrounds within tolerance.
+          if ((dr * dr + dg * dg + db * db) <= tolSq * 1.35) {
+            anchorR = anchorR * 0.65 + cr * 0.35;
+            anchorG = anchorG * 0.65 + cg * 0.35;
+            anchorB = anchorB! * 0.65 + cb * 0.35;
+          }
+        }
+      }
+      if (anchorR == null) continue;
+
+      final x0 = p0.dx.clamp(0.0, 1.0) * (w - 1);
+      final y0 = p0.dy.clamp(0.0, 1.0) * (h - 1);
+      final x1 = p1.dx.clamp(0.0, 1.0) * (w - 1);
+      final y1 = p1.dy.clamp(0.0, 1.0) * (h - 1);
+      final dx = x1 - x0;
+      final dy = y1 - y0;
+      final lenSq = dx * dx + dy * dy;
+      final minX = (math.min(x0, x1) - r).floor().clamp(0, w - 1);
+      final maxX = (math.max(x0, x1) + r).ceil().clamp(0, w - 1);
+      final minY = (math.min(y0, y1) - r).floor().clamp(0, h - 1);
+      final maxY = (math.max(y0, y1) + r).ceil().clamp(0, h - 1);
+
+      for (var y = minY; y <= maxY; y++) {
+        final row = y * w;
+        for (var x = minX; x <= maxX; x++) {
+          var t = lenSq > 0.0001
+              ? ((x - x0) * dx + (y - y0) * dy) / lenSq
+              : 0.0;
+          t = t.clamp(0.0, 1.0);
+          final px = x0 + t * dx;
+          final py = y0 + t * dy;
+          final distSq = (x - px) * (x - px) + (y - py) * (y - py);
+          if (distSq > rSq) continue;
+
+          final idx = (row + x) * 4;
+          final a = out[idx + 3];
+          if (a < 8) continue;
+
+          final dr = out[idx] - anchorR;
+          final dg = out[idx + 1] - anchorG!;
+          final db = out[idx + 2] - anchorB!;
+          final cSq = dr * dr + dg * dg + db * db;
+          if (cSq > softTolSq) continue;
+
+          final colorMatch = cSq <= tolSq
+              ? 1.0
+              : (1.0 - ((cSq - tolSq) / tolSpan)).clamp(0.0, 1.0);
+          final radial = (1.0 - (math.sqrt(distSq) / r) * 0.25).clamp(0.3, 1.0);
+          final eraseAmt = (colorMatch * radial * sClamp).clamp(0.0, 1.0);
+          out[idx + 3] = (a * (1.0 - eraseAmt)).round().clamp(0, 255);
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Multi-level (`0..5`) anti-aliased edge smoothing & subtle halo trim for
+  /// finished transparent PNG cutouts. Interior solid pixels stay untouched.
+  static Uint8List smoothAlphaEdgesRgba(
+    Uint8List rgba,
+    int w,
+    int h,
+    int level,
+  ) {
+    final lv = level.clamp(0, 5);
+    if (lv == 0 || w < 4 || h < 4 || rgba.length < w * h * 4) return rgba;
+    final out = Uint8List.fromList(rgba);
+    final total = w * h;
+    var curAlpha = Uint8List(total);
+    for (var i = 0; i < total; i++) {
+      curAlpha[i] = out[i * 4 + 3];
+    }
+    final radius = lv >= 4 ? 2 : 1;
+    final passes = lv <= 2 ? 1 : 2;
+    for (var pass = 0; pass < passes; pass++) {
+      final next = Uint8List.fromList(curAlpha);
+      for (var y = radius; y < h - radius; y++) {
+        final row = y * w;
+        for (var x = radius; x < w - radius; x++) {
+          final idx = row + x;
+          final c = curAlpha[idx];
+          // Skip pixels deep inside solid foreground or empty background.
+          if ((c == 255 &&
+                  curAlpha[idx - 1] == 255 &&
+                  curAlpha[idx + 1] == 255 &&
+                  curAlpha[idx - w] == 255 &&
+                  curAlpha[idx + w] == 255) ||
+              (c == 0 &&
+                  curAlpha[idx - 1] == 0 &&
+                  curAlpha[idx + 1] == 0 &&
+                  curAlpha[idx - w] == 0 &&
+                  curAlpha[idx + w] == 0)) {
+            continue;
+          }
+          var sum = 0;
+          var cnt = 0;
+          for (var dy = -radius; dy <= radius; dy++) {
+            final nRow = (y + dy) * w;
+            for (var dx = -radius; dx <= radius; dx++) {
+              final wt = (dx == 0 && dy == 0) ? 2 : 1;
+              sum += curAlpha[nRow + x + dx] * wt;
+              cnt += wt;
+            }
+          }
+          var avg = sum / cnt;
+          // Gentle edge choke on higher smooth levels removes white halos.
+          if (lv >= 2 && c < 250) {
+            avg = math.max(0.0, avg - (lv * 6.5));
+          }
+          next[idx] = avg.round().clamp(0, 255);
+        }
+      }
+      curAlpha = next;
+    }
+    for (var i = 0; i < total; i++) {
+      out[i * 4 + 3] = curAlpha[i];
     }
     return out;
   }
@@ -1343,6 +1623,9 @@ class StudioBitmapEngine {
 }
 
 enum _CutoutTool {
+  autoColor,
+  autoGlobalColor,
+  magicBrush,
   wand,
   colorMatch,
   lasso,
@@ -1504,8 +1787,15 @@ class _StudioImageCutoutAndEditSheetState
   double _tolerance = 48;
   double _brushPx = 18;
   int _featherPx = 1;
+  int _smoothLevel = 0;
+  bool _comparingOriginal = false;
   bool _wandSubtract = false;
   List<Offset> _livePts = [];
+  final Map<int, Offset> _activePointers = {};
+  double? _pinchStartDist;
+  double _pinchStartScale = 1.0;
+  Offset _pinchStartMid = Offset.zero;
+  Offset _pinchStartViewOffset = Offset.zero;
 
   // Crop & Resize parameters (normalized 0..1)
   Rect _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
@@ -1733,9 +2023,13 @@ class _StudioImageCutoutAndEditSheetState
   }
 
   Future<void> _rebuildPreview() async {
-    final graded = _currentGradedRgba(_rgba);
+    final baseSrc = _comparingOriginal ? _cleanBaseRgba : _rgba;
+    final smoothed = (!_comparingOriginal && _smoothLevel > 0)
+        ? StudioBitmapEngine.smoothAlphaEdgesRgba(baseSrc, _w, _h, _smoothLevel)
+        : baseSrc;
+    final graded = _currentGradedRgba(smoothed);
     final overlayRgba = Uint8List.fromList(graded);
-    if (_tab == 0 && _showMaskOverlay) {
+    if (!_comparingOriginal && _tab == 0 && _showMaskOverlay) {
       for (var i = 0; i < _w * _h; i++) {
         if (_mask[i] >= 128) {
           final p = i * 4;
@@ -2705,6 +2999,14 @@ class _StudioImageCutoutAndEditSheetState
         sharpen: _sharpen,
       );
     }
+    if (_smoothLevel > 0) {
+      outRgba = StudioBitmapEngine.smoothAlphaEdgesRgba(
+        outRgba,
+        outW,
+        outH,
+        _smoothLevel,
+      );
+    }
     if (_shadowEnabled || _bgMode > 0) {
       outRgba = StudioBitmapEngine.applyDropShadowAndBackdrop(
         outRgba,
@@ -3189,6 +3491,39 @@ class _StudioImageCutoutAndEditSheetState
                                       );
                                 });
                                 _rebuildPreview();
+                              } else if (_tool == _CutoutTool.autoColor) {
+                                _pushUndo();
+                                setState(() {
+                                  _rgba =
+                                      StudioBitmapEngine.instantEraseFloodRgba(
+                                        _rgba,
+                                        _w,
+                                        _h,
+                                        (norm.dx * _w).floor(),
+                                        (norm.dy * _h).floor(),
+                                        tolerance: _tolerance,
+                                        softEdge: true,
+                                      );
+                                  _aiStatus =
+                                      'Auto Color erased (Sim ${_tolerance.round()})';
+                                });
+                                _rebuildPreview();
+                              } else if (_tool == _CutoutTool.autoGlobalColor) {
+                                _pushUndo();
+                                setState(() {
+                                  _rgba =
+                                      StudioBitmapEngine.instantEraseSimilarColorRgba(
+                                        _rgba,
+                                        _w,
+                                        _h,
+                                        (norm.dx * _w).floor(),
+                                        (norm.dy * _h).floor(),
+                                        tolerance: _tolerance,
+                                      );
+                                  _aiStatus =
+                                      'Global Color erased (Sim ${_tolerance.round()})';
+                                });
+                                _rebuildPreview();
                               }
                             }
 
@@ -3196,6 +3531,21 @@ class _StudioImageCutoutAndEditSheetState
                               key: const ValueKey('image-studio-canvas'),
                               behavior: HitTestBehavior.opaque,
                               onPointerDown: (e) {
+                                _activePointers[e.pointer] = e.localPosition;
+                                if (_activePointers.length == 2) {
+                                  final pts = _activePointers.values.toList();
+                                  _pinchStartDist = (pts[0] - pts[1]).distance
+                                      .clamp(1.0, 4000.0);
+                                  _pinchStartScale = _viewScale;
+                                  _pinchStartMid = (pts[0] + pts[1]) / 2;
+                                  _pinchStartViewOffset = _viewOffset;
+                                  setState(() {
+                                    _pointerLocal = null;
+                                    _livePts = [];
+                                  });
+                                  return;
+                                }
+                                _pinchStartDist = null;
                                 _pointerDownLocal = e.localPosition;
                                 _lastPanLocal = e.localPosition;
                                 _isDragging = false;
@@ -3216,6 +3566,7 @@ class _StudioImageCutoutAndEditSheetState
                                   } else if (_tab == 0 &&
                                       (_tool == _CutoutTool.lasso ||
                                           _tool == _CutoutTool.keepBrush ||
+                                          _tool == _CutoutTool.magicBrush ||
                                           _tool == _CutoutTool.eraseAlpha ||
                                           _tool == _CutoutTool.restoreBrush ||
                                           _tool == _CutoutTool.inpaintErase ||
@@ -3229,6 +3580,36 @@ class _StudioImageCutoutAndEditSheetState
                                 });
                               },
                               onPointerMove: (e) {
+                                _activePointers[e.pointer] = e.localPosition;
+                                if (_activePointers.length >= 2 &&
+                                    _pinchStartDist != null) {
+                                  final pts = _activePointers.values.toList();
+                                  final dist = (pts[0] - pts[1]).distance;
+                                  final mid = (pts[0] + pts[1]) / 2;
+                                  final nextScale =
+                                      (_pinchStartScale *
+                                              (dist / _pinchStartDist!))
+                                          .clamp(1.0, 8.0);
+                                  final maxX =
+                                      boxW * (nextScale - 1) * 0.55 + 40;
+                                  final maxY =
+                                      boxH * (nextScale - 1) * 0.55 + 40;
+                                  final midDelta = mid - _pinchStartMid;
+                                  setState(() {
+                                    _viewScale = nextScale;
+                                    _viewOffset = nextScale <= 1.02
+                                        ? Offset.zero
+                                        : Offset(
+                                            (_pinchStartViewOffset.dx +
+                                                    midDelta.dx)
+                                                .clamp(-maxX, maxX),
+                                            (_pinchStartViewOffset.dy +
+                                                    midDelta.dy)
+                                                .clamp(-maxY, maxY),
+                                          );
+                                  });
+                                  return;
+                                }
                                 final delta = e.localPosition - _lastPanLocal;
                                 _lastPanLocal = e.localPosition;
                                 final dist = (_pointerDownLocal == null)
@@ -3276,6 +3657,7 @@ class _StudioImageCutoutAndEditSheetState
                                     });
                                   } else if (_tool == _CutoutTool.lasso ||
                                       _tool == _CutoutTool.keepBrush ||
+                                      _tool == _CutoutTool.magicBrush ||
                                       _tool == _CutoutTool.eraseAlpha ||
                                       _tool == _CutoutTool.restoreBrush ||
                                       _tool == _CutoutTool.inpaintErase) {
@@ -3325,6 +3707,13 @@ class _StudioImageCutoutAndEditSheetState
                                 }
                               },
                               onPointerUp: (e) {
+                                _activePointers.remove(e.pointer);
+                                if (_pinchStartDist != null) {
+                                  if (_activePointers.isEmpty) {
+                                    _pinchStartDist = null;
+                                  }
+                                  return;
+                                }
                                 final tip = cursorTip(e.localPosition);
                                 final wasTap = !_isDragging;
                                 final pts = List<Offset>.from(_livePts);
@@ -3336,14 +3725,25 @@ class _StudioImageCutoutAndEditSheetState
                                 });
                                 if (_tab != 0) return;
 
-                                if (wasTap ||
+                                final isTapOnlyTool =
                                     _tool == _CutoutTool.wand ||
                                     _tool == _CutoutTool.colorMatch ||
-                                    _tool == _CutoutTool.eyedropper) {
+                                    _tool == _CutoutTool.autoColor ||
+                                    _tool == _CutoutTool.autoGlobalColor ||
+                                    _tool == _CutoutTool.aiPoint ||
+                                    _tool == _CutoutTool.eyedropper;
+                                if (isTapOnlyTool ||
+                                    (wasTap &&
+                                        _tool != _CutoutTool.magicBrush &&
+                                        _tool != _CutoutTool.eraseAlpha &&
+                                        _tool != _CutoutTool.restoreBrush &&
+                                        _tool != _CutoutTool.keepBrush)) {
                                   applyTapTool(tip);
                                   return;
                                 }
-                                if (pts.isEmpty) return;
+                                final strokePts = pts.isNotEmpty
+                                    ? pts
+                                    : <Offset>[toNorm(tip)];
 
                                 if (_tool == _CutoutTool.aiBox) {
                                   if (_aiBoxNorm != null &&
@@ -3353,7 +3753,7 @@ class _StudioImageCutoutAndEditSheetState
                                   }
                                 } else if (_tool == _CutoutTool.inpaintErase) {
                                   final pxPts = [
-                                    for (final p in pts)
+                                    for (final p in strokePts)
                                       Offset(p.dx * _w, p.dy * _h),
                                   ];
                                   setState(() {
@@ -3371,13 +3771,13 @@ class _StudioImageCutoutAndEditSheetState
                                         '${_inpaintStrokes.length} mask stroke(s) — tap Run Inpaint';
                                   });
                                 } else if (_tool == _CutoutTool.lasso &&
-                                    pts.length >= 3) {
+                                    strokePts.length >= 3) {
                                   setState(() {
                                     _mask =
                                         StudioBitmapEngine.polygonSelectMask(
                                           _w,
                                           _h,
-                                          pts,
+                                          strokePts,
                                           existingMask: _mask,
                                           add: !_wandSubtract,
                                         );
@@ -3385,20 +3785,36 @@ class _StudioImageCutoutAndEditSheetState
                                   _rebuildPreview();
                                 } else if (_tool == _CutoutTool.keepBrush) {
                                   var nextMask = _mask;
-                                  for (var i = 0; i < pts.length; i++) {
-                                    final prev = i > 0 ? pts[i - 1] : pts[i];
+                                  for (var i = 0; i < strokePts.length; i++) {
+                                    final prev = i > 0
+                                        ? strokePts[i - 1]
+                                        : strokePts[i];
                                     nextMask =
                                         StudioBitmapEngine.brushStrokeMask(
                                           nextMask,
                                           _w,
                                           _h,
                                           prev,
-                                          pts[i],
+                                          strokePts[i],
                                           _brushPx / _viewScale,
                                           erase: _wandSubtract,
                                         );
                                   }
                                   setState(() => _mask = nextMask);
+                                  _rebuildPreview();
+                                } else if (_tool == _CutoutTool.magicBrush) {
+                                  setState(() {
+                                    _rgba =
+                                        StudioBitmapEngine.magicEdgeBrushStroke(
+                                          _rgba,
+                                          _w,
+                                          _h,
+                                          strokePts,
+                                          _brushPx / _viewScale,
+                                          tolerance: _tolerance,
+                                          strength: _brushStrength,
+                                        );
+                                  });
                                   _rebuildPreview();
                                 } else if (_tool == _CutoutTool.eraseAlpha ||
                                     _tool == _CutoutTool.restoreBrush) {
@@ -3409,7 +3825,7 @@ class _StudioImageCutoutAndEditSheetState
                                           _cleanBaseRgba,
                                           _w,
                                           _h,
-                                          pts,
+                                          strokePts,
                                           _brushPx / _viewScale,
                                           erase:
                                               _tool == _CutoutTool.eraseAlpha,
@@ -3419,7 +3835,11 @@ class _StudioImageCutoutAndEditSheetState
                                   _rebuildPreview();
                                 }
                               },
-                              onPointerCancel: (_) {
+                              onPointerCancel: (e) {
+                                _activePointers.remove(e.pointer);
+                                if (_activePointers.isEmpty) {
+                                  _pinchStartDist = null;
+                                }
                                 setState(() {
                                   _pointerLocal = null;
                                   _pointerDownLocal = null;
@@ -3468,6 +3888,7 @@ class _StudioImageCutoutAndEditSheetState
                                       : cursorTip(_pointerLocal!),
                                   cursorRadiusPx:
                                       (_tool == _CutoutTool.keepBrush ||
+                                          _tool == _CutoutTool.magicBrush ||
                                           _tool == _CutoutTool.eraseAlpha ||
                                           _tool == _CutoutTool.restoreBrush ||
                                           _tool == _CutoutTool.inpaintErase)
@@ -3529,7 +3950,108 @@ class _StudioImageCutoutAndEditSheetState
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5),
+                  SizedBox(
+                    height: 26,
+                    key: const ValueKey('image-studio-canvas-hud'),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _chip(
+                            _checkerMode == 0
+                                ? 'Check: Dark'
+                                : _checkerMode == 1
+                                ? 'Check: Light'
+                                : _checkerMode == 2
+                                ? 'BG: White'
+                                : _checkerMode == 3
+                                ? 'BG: Black'
+                                : 'BG: Green',
+                            active: _checkerMode != 0,
+                            color: const Color(0xFF64748B),
+                            key: const ValueKey('cutout-checker-toggle'),
+                            onTap: () => setState(
+                              () => _checkerMode = (_checkerMode + 1) % 5,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Listener(
+                            key: const ValueKey('cutout-compare-hold-btn'),
+                            onPointerDown: (_) {
+                              setState(() => _comparingOriginal = true);
+                              _rebuildPreview();
+                            },
+                            onPointerUp: (_) {
+                              setState(() => _comparingOriginal = false);
+                              _rebuildPreview();
+                            },
+                            onPointerCancel: (_) {
+                              setState(() => _comparingOriginal = false);
+                              _rebuildPreview();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 4.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _comparingOriginal
+                                    ? const Color(
+                                        0xFF22C55E,
+                                      ).withValues(alpha: 0.34)
+                                    : Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: _comparingOriginal
+                                      ? const Color(0xFF22C55E)
+                                      : Colors.white24,
+                                ),
+                              ),
+                              child: Text(
+                                _comparingOriginal
+                                    ? 'Original ON'
+                                    : 'Hold Compare',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.8,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.white12),
+                            ),
+                            child: Text(
+                              'Undo:${_undo.length} · Redo:${_redo.length}',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 9.2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          _chip(
+                            '? Guide',
+                            color: const Color(0xFF38BDF8),
+                            key: const ValueKey('cutout-help-guide-btn'),
+                            onTap: _showEraserHowToDialog,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
                   SizedBox(
                     height: 186,
                     child: SingleChildScrollView(
@@ -3551,6 +4073,67 @@ class _StudioImageCutoutAndEditSheetState
     );
   }
 
+  Future<void> _showEraserHowToDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: const Color(0xF0111827),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFF7DD3FC)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Background Eraser · Quick Guide',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => Navigator.of(ctx).pop(),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white70,
+                        size: 18,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  '• Auto Color: Tap background once to erase connected matching shades instantly.\n'
+                  '• Auto Global: Tap enclosed gaps (O, A, handles) to clear that color everywhere.\n'
+                  '• Magic Brush: Drag along hair/edges — removes only target shade inside circle while protecting subject edges.\n'
+                  '• Manual Erase & Repair: Clean fine spots or restore accidentally erased areas with live Undo/Redo.\n'
+                  '• Cursor Gap (0–80dp): Moves the glowing crosshair above your thumb so fingers never cover the edge.\n'
+                  '• Pinch with 2 fingers to Zoom (1x–8x) & Pan anytime. Hold Compare to inspect Original.\n'
+                  '• Smooth Edge (0–5): Removes jagged pixels & white halos cleanly before Save/Apply.',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildCutoutControls() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3559,6 +4142,41 @@ class _StudioImageCutoutAndEditSheetState
           spacing: 5,
           runSpacing: 5,
           children: [
+            _chip(
+              'Auto Color',
+              active: _tool == _CutoutTool.autoColor,
+              color: const Color(0xFF10B981),
+              key: const ValueKey('cutout-tool-auto-color'),
+              onTap: () => setState(() => _tool = _CutoutTool.autoColor),
+            ),
+            _chip(
+              'Auto Global',
+              active: _tool == _CutoutTool.autoGlobalColor,
+              color: const Color(0xFF14B8A6),
+              key: const ValueKey('cutout-tool-auto-global'),
+              onTap: () => setState(() => _tool = _CutoutTool.autoGlobalColor),
+            ),
+            _chip(
+              'Magic Brush',
+              active: _tool == _CutoutTool.magicBrush,
+              color: const Color(0xFF06B6D4),
+              key: const ValueKey('cutout-tool-magic-brush'),
+              onTap: () => setState(() => _tool = _CutoutTool.magicBrush),
+            ),
+            _chip(
+              'Manual Erase',
+              active: _tool == _CutoutTool.eraseAlpha,
+              color: const Color(0xFFEF4444),
+              key: const ValueKey('cutout-tool-erase-alpha'),
+              onTap: () => setState(() => _tool = _CutoutTool.eraseAlpha),
+            ),
+            _chip(
+              'Repair',
+              active: _tool == _CutoutTool.restoreBrush,
+              color: const Color(0xFF22C55E),
+              key: const ValueKey('cutout-tool-restore'),
+              onTap: () => setState(() => _tool = _CutoutTool.restoreBrush),
+            ),
             _chip(
               'Tap Wand',
               active: _tool == _CutoutTool.wand,
@@ -3582,20 +4200,6 @@ class _StudioImageCutoutAndEditSheetState
               active: _tool == _CutoutTool.keepBrush,
               color: const Color(0xFF22C55E),
               onTap: () => setState(() => _tool = _CutoutTool.keepBrush),
-            ),
-            _chip(
-              'Erase Alpha',
-              active: _tool == _CutoutTool.eraseAlpha,
-              color: const Color(0xFFEF4444),
-              key: const ValueKey('cutout-tool-erase-alpha'),
-              onTap: () => setState(() => _tool = _CutoutTool.eraseAlpha),
-            ),
-            _chip(
-              'Restore',
-              active: _tool == _CutoutTool.restoreBrush,
-              color: const Color(0xFF10B981),
-              key: const ValueKey('cutout-tool-restore'),
-              onTap: () => setState(() => _tool = _CutoutTool.restoreBrush),
             ),
             _chip(
               'AI Point',
@@ -3678,19 +4282,6 @@ class _StudioImageCutoutAndEditSheetState
                   setState(() => _showMaskOverlay = !_showMaskOverlay);
                   _rebuildPreview();
                 },
-              ),
-              const SizedBox(width: 5),
-              _chip(
-                _checkerMode == 0
-                    ? 'Check: Dark'
-                    : _checkerMode == 1
-                    ? 'Check: Light'
-                    : 'BG: White',
-                active: _checkerMode != 0,
-                color: const Color(0xFF64748B),
-                key: const ValueKey('cutout-checker-toggle'),
-                onTap: () =>
-                    setState(() => _checkerMode = (_checkerMode + 1) % 3),
               ),
               const SizedBox(width: 5),
               _chip(
@@ -4095,6 +4686,38 @@ class _StudioImageCutoutAndEditSheetState
                         ),
                       ),
                     ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4, top: 2),
+          child: Row(
+            children: [
+              const SizedBox(
+                width: 64,
+                child: Text(
+                  'Smooth',
+                  style: TextStyle(
+                    color: Color(0xFF7DD3FC),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              for (var lv = 0; lv <= 5; lv++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _chip(
+                    '$lv',
+                    active: _smoothLevel == lv,
+                    color: const Color(0xFF06B6D4),
+                    key: ValueKey('cutout-smooth-edge-$lv'),
+                    onTap: () {
+                      setState(() => _smoothLevel = lv);
+                      _rebuildPreview();
+                    },
                   ),
                 ),
             ],
@@ -4556,6 +5179,10 @@ class _StudioCanvasPainter extends CustomPainter {
       );
     } else if (checkerMode == 2) {
       canvas.drawRect(imageRect, Paint()..color = Colors.white);
+    } else if (checkerMode == 3) {
+      canvas.drawRect(imageRect, Paint()..color = const Color(0xFF090D16));
+    } else if (checkerMode == 4) {
+      canvas.drawRect(imageRect, Paint()..color = const Color(0xFF059669));
     } else {
       final cLight = Paint()
         ..color = checkerMode == 1
@@ -4760,10 +5387,19 @@ class _StudioCanvasPainter extends CustomPainter {
             ..color = cursorColor.withValues(alpha: 0.72)
             ..strokeWidth = 1.4,
         );
+        // Red thumb anchor dot clearly indicates finger placement below tip.
         canvas.drawCircle(
           thumbPoint!,
-          4.5,
-          Paint()..color = Colors.white.withValues(alpha: 0.55),
+          5.0,
+          Paint()..color = const Color(0xFFEF4444),
+        );
+        canvas.drawCircle(
+          thumbPoint!,
+          5.0,
+          Paint()
+            ..color = Colors.white
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4,
         );
       }
       canvas.drawCircle(
@@ -4781,7 +5417,26 @@ class _StudioCanvasPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.0,
       );
-      canvas.drawCircle(cursorTip!, 2.2, Paint()..color = Colors.white);
+      // Precision target crosshair inside reticle
+      const arm = 5.0;
+      final crossPaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.92)
+        ..strokeWidth = 1.3;
+      canvas.drawLine(
+        Offset(cursorTip!.dx - arm, cursorTip!.dy),
+        Offset(cursorTip!.dx + arm, cursorTip!.dy),
+        crossPaint,
+      );
+      canvas.drawLine(
+        Offset(cursorTip!.dx, cursorTip!.dy - arm),
+        Offset(cursorTip!.dx, cursorTip!.dy + arm),
+        crossPaint,
+      );
+      canvas.drawCircle(
+        cursorTip!,
+        2.0,
+        Paint()..color = const Color(0xFFEF4444),
+      );
       if (loupeColor != null) {
         final loupe = Offset(cursorTip!.dx + 28, cursorTip!.dy - 24);
         canvas.drawCircle(loupe, 15, Paint()..color = Color(loupeColor!));
@@ -4825,6 +5480,7 @@ class _StudioCanvasPainter extends CustomPainter {
       oldDelegate.cursorRadiusPx != cursorRadiusPx ||
       oldDelegate.cursorColor != cursorColor ||
       oldDelegate.loupeColor != loupeColor ||
+      oldDelegate.checkerMode != checkerMode ||
       oldDelegate.previewBgTop != previewBgTop ||
       oldDelegate.previewBgBottom != previewBgBottom ||
       oldDelegate.aiPointsNorm != aiPointsNorm ||

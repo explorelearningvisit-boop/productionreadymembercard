@@ -7297,4 +7297,170 @@ void main() {
       });
     },
   );
+
+  testWidgets('b271 Background Eraser Pro: Auto Color, Magic Brush, Smooth 0-5 & Hub', (
+    tester,
+  ) async {
+    // 1. Pure-Dart pixel checks: Auto Color flood, Global erase, Magic Brush, Smooth 0-5
+    const w = 16;
+    const h = 16;
+    final img = Uint8List(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final i = (y * w + x) * 4;
+        final inBox = x >= 4 && x <= 11 && y >= 4 && y <= 11;
+        final inHole = x >= 7 && x <= 8 && y >= 7 && y <= 8;
+        if (inBox && !inHole) {
+          img[i] = 20;
+          img[i + 1] = 40;
+          img[i + 2] = 190;
+          img[i + 3] = 255;
+        } else {
+          img[i] = 250;
+          img[i + 1] = 250;
+          img[i + 2] = 250;
+          img[i + 3] = 255;
+        }
+      }
+    }
+
+    // Connected Auto Color removes outer white while keeping enclosed hole intact.
+    final floodErased = StudioBitmapEngine.instantEraseFloodRgba(
+      img,
+      w,
+      h,
+      1,
+      1,
+      tolerance: 36,
+      softEdge: false,
+    );
+    expect(floodErased[0 * 4 + 3], 0);
+    expect(floodErased[(5 * w + 5) * 4 + 3], 255);
+    expect(floodErased[(7 * w + 7) * 4 + 3], 255);
+
+    // Global Auto Color erases enclosed hole too while preserving blue ring.
+    final globalErased = StudioBitmapEngine.instantEraseSimilarColorRgba(
+      floodErased,
+      w,
+      h,
+      7,
+      7,
+      tolerance: 36,
+    );
+    expect(globalErased[(7 * w + 7) * 4 + 3], 0);
+    expect(globalErased[(5 * w + 5) * 4 + 3], 255);
+
+    // Magic Brush erases white border without cutting into blue subject.
+    final magicErased = StudioBitmapEngine.magicEdgeBrushStroke(
+      img,
+      w,
+      h,
+      const [Offset(0.12, 0.5), Offset(0.32, 0.5)],
+      4.0,
+      tolerance: 38,
+    );
+    expect(magicErased[(8 * w + 2) * 4 + 3], 0);
+    expect(magicErased[(8 * w + 5) * 4 + 3], 255);
+
+    // Smooth 0-5 produces clean anti-aliased edge alpha without touching interior.
+    final smoothed = StudioBitmapEngine.smoothAlphaEdgesRgba(
+      globalErased,
+      w,
+      h,
+      3,
+    );
+    expect(smoothed[(5 * w + 5) * 4 + 3], greaterThan(200));
+
+    // 2. UI widget check: Auto Color, Magic Brush, Hold Compare, Smooth 0..5, 5-BG cycle
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() async => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StudioImageCutoutAndEditSheet(
+            initialRgba: img,
+            initialWidth: w,
+            initialHeight: h,
+            title: 'eraser_test.png',
+            onSavePng: (_, __, ___) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 80));
+
+    expect(
+      find.byKey(const ValueKey('cutout-tool-auto-color')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('cutout-tool-auto-global')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('cutout-tool-magic-brush')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('cutout-compare-hold-btn')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('cutout-smooth-edge-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cutout-help-guide-btn')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('cutout-tool-magic-brush')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cutout-smooth-edge-3')));
+    await tester.pump(const Duration(milliseconds: 60));
+
+    // Cycle 5 backdrops cleanly
+    await tester.tap(find.byKey(const ValueKey('cutout-checker-toggle')));
+    await tester.pump();
+    expect(find.text('Check: Light'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cutout-checker-toggle')));
+    await tester.pump();
+    expect(find.text('BG: White'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cutout-checker-toggle')));
+    await tester.pump();
+    expect(find.text('BG: Black'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cutout-checker-toggle')));
+    await tester.pump();
+    expect(find.text('BG: Green'), findsOneWidget);
+
+    // 3. Background Eraser Hub opens from Assets Tray cleanly
+    final ctrl = LayoutDebugController.instance;
+    ctrl.resetAll();
+    if (!ctrl.enabled) ctrl.toggleEnabled();
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('toolbar-gallery-btn')),
+    );
+    ctrl.setAssetsSourceTab(0);
+    if (!ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
+    await tester.pump(const Duration(milliseconds: 80));
+
+    final hubBtn = find.byKey(const ValueKey('assets-bg-eraser-hub-btn'));
+    expect(hubBtn, findsOneWidget);
+    await tester.ensureVisible(hubBtn);
+    await tester.tap(hubBtn);
+    await tester.pump(const Duration(milliseconds: 120));
+
+    expect(find.byKey(const ValueKey('bg-eraser-hub-dialog')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('bg-eraser-hub-photo-picker')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('bg-eraser-hub-transparency-album')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('bg-eraser-hub-files')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('bg-eraser-hub-close')));
+    await tester.pump(const Duration(milliseconds: 120));
+    ctrl.resetAll();
+    expect(tester.takeException(), isNull);
+  });
 }

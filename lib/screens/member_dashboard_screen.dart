@@ -72,7 +72,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+270',
+        appVersion: '1.0.5+271',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(

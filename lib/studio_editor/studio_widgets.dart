@@ -8591,6 +8591,13 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                       color: const Color(0xFFA855F7),
                       onTap: () => _openQuickPhotoLab(context, ctrl),
                     ),
+                    const SizedBox(width: 5),
+                    _ActionChip(
+                      key: const ValueKey('assets-bg-eraser-hub-btn'),
+                      label: 'BG Eraser',
+                      color: const Color(0xFF10B981),
+                      onTap: () => _openBackgroundEraserHub(context, ctrl),
+                    ),
                   ],
                 ),
               ),
@@ -17989,6 +17996,562 @@ Future<void> _openStudioImageEditor(
   );
 }
 
+/// Frosted Liquid-Glass Background Eraser Source Hub:
+/// - Default Photo Picker
+/// - Transparency Preview Album (live checkerboard view of PNG cutouts)
+/// - Select from Files / Studio Vault
+/// - Edit Active Selected Layer
+/// - Interactive How-to & FAQ tips
+Future<void> _openBackgroundEraserHub(
+  BuildContext context,
+  LayoutDebugController ctrl,
+) async {
+  final sel = ctrl.selectedId;
+  String? activeSrc;
+  var asBg = false;
+  if (sel != null) {
+    final ov = ctrl.overrideFor(sel);
+    if (ov.imageSource != null && ov.imageSource!.isNotEmpty) {
+      activeSrc = ov.imageSource;
+    } else if (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty) {
+      activeSrc = ov.bgImageSource;
+      asBg = true;
+    }
+  }
+
+  final pickedSource = await showDialog<String>(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (hubCtx) => Dialog(
+      key: const ValueKey('bg-eraser-hub-dialog'),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      backgroundColor: Colors.transparent,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            width: 340,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFF1E293B).withValues(alpha: 0.90),
+                  const Color(0xFF0F172A).withValues(alpha: 0.94),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: const Color(0xFF7DD3FC).withValues(alpha: 0.65),
+              ),
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF10B981)),
+                        ),
+                        child: const Icon(
+                          Icons.auto_fix_high_rounded,
+                          color: Color(0xFF34D399),
+                          size: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Background Eraser',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'Auto Color · Magic Brush · Smooth 0–5',
+                              style: TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      InkWell(
+                        key: const ValueKey('bg-eraser-hub-close'),
+                        onTap: () => Navigator.of(hubCtx).pop(),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.close_rounded,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _EraserHubTile(
+                          key: const ValueKey('bg-eraser-hub-how-to'),
+                          icon: Icons.help_outline_rounded,
+                          accent: const Color(0xFF38BDF8),
+                          title: 'How to use',
+                          compact: true,
+                          onTap: () => _showEraserHubGuideDialog(hubCtx),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _EraserHubTile(
+                          key: const ValueKey('bg-eraser-hub-faq'),
+                          icon: Icons.tips_and_updates_outlined,
+                          accent: const Color(0xFFF59E0B),
+                          title: 'Tips & Smooth',
+                          compact: true,
+                          onTap: () => _showEraserHubGuideDialog(hubCtx),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _EraserHubTile(
+                    key: const ValueKey('bg-eraser-hub-photo-picker'),
+                    icon: Icons.photo_library_outlined,
+                    accent: const Color(0xFF38BDF8),
+                    title: 'Select Photo',
+                    subtitle: 'Default Photo Picker (Gallery)',
+                    highlighted: true,
+                    onTap: () async {
+                      final path = await ctrl.pickAndUploadImage();
+                      if (hubCtx.mounted && path != null && path.isNotEmpty) {
+                        Navigator.of(hubCtx).pop(path);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _EraserHubTile(
+                    key: const ValueKey('bg-eraser-hub-transparency-album'),
+                    icon: Icons.grid_on_rounded,
+                    accent: const Color(0xFF10B981),
+                    title: 'Transparency Preview Album',
+                    subtitle:
+                        'Inspect & edit PNG cutouts (${ctrl.uploadedImages.where((p) => p.toLowerCase().endsWith('.png')).length})',
+                    onTap: () async {
+                      final picked = await showDialog<String>(
+                        context: hubCtx,
+                        builder: (_) => _TransparencyPreviewAlbumDialog(
+                          paths: [
+                            ...ctrl.uploadedImages.where(
+                              (p) => p.toLowerCase().endsWith('.png'),
+                            ),
+                            ...ctrl.uploadedImages.where(
+                              (p) => !p.toLowerCase().endsWith('.png'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (hubCtx.mounted &&
+                          picked != null &&
+                          picked.isNotEmpty) {
+                        Navigator.of(hubCtx).pop(picked);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _EraserHubTile(
+                    key: const ValueKey('bg-eraser-hub-files'),
+                    icon: Icons.folder_open_rounded,
+                    accent: const Color(0xFFA855F7),
+                    title: 'Select from Files / Vault',
+                    subtitle:
+                        'Studio Vault & PulseVault Assets (${ctrl.uploadedImages.length + ctrl.bundledAssets.length})',
+                    onTap: () async {
+                      final picked = await showDialog<String>(
+                        context: hubCtx,
+                        builder: (_) => _TransparencyPreviewAlbumDialog(
+                          title: 'Files & Studio Asset Vault',
+                          paths: [
+                            ...ctrl.uploadedImages,
+                            ...ctrl.bundledAssets,
+                          ],
+                        ),
+                      );
+                      if (hubCtx.mounted &&
+                          picked != null &&
+                          picked.isNotEmpty) {
+                        Navigator.of(hubCtx).pop(picked);
+                      }
+                    },
+                  ),
+                  if (activeSrc != null) ...[
+                    const SizedBox(height: 8),
+                    _EraserHubTile(
+                      key: const ValueKey('bg-eraser-hub-active-layer'),
+                      icon: Icons.layers_outlined,
+                      accent: const Color(0xFFEC4899),
+                      title: 'Edit Active Layer ($sel)',
+                      subtitle: activeSrc.split('/').last,
+                      onTap: () => Navigator.of(hubCtx).pop(activeSrc),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  if (pickedSource == null || pickedSource.isEmpty || !context.mounted) return;
+  await _openStudioImageEditor(
+    context,
+    ctrl,
+    source: pickedSource,
+    targetId: pickedSource == activeSrc ? sel : null,
+    asBackground: pickedSource == activeSrc ? asBg : false,
+  );
+}
+
+Future<void> _showEraserHubGuideDialog(BuildContext context) async {
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      backgroundColor: const Color(0xF2111827),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFF7DD3FC)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Background Eraser · Workflow',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => Navigator.of(ctx).pop(),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              '1. Pick a photo from Gallery, Transparency Album, or Files.\n'
+              '2. Tap Auto Color to erase connected background shades in 1 tap.\n'
+              '3. Use Magic Brush along fine edges & hair (protects subject).\n'
+              '4. Adjust Cursor Gap (0–80dp) so your thumb stays clear of the tip.\n'
+              '5. Hold Compare to inspect original, toggle Dark/Light/Green BG, set Smooth 0–5, and Save/Apply PNG.',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 11,
+                height: 1.42,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _EraserHubTile extends StatelessWidget {
+  const _EraserHubTile({
+    super.key,
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.compact = false,
+    this.highlighted = false,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final bool compact;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: compact ? 10 : 12,
+        ),
+        decoration: BoxDecoration(
+          gradient: highlighted
+              ? LinearGradient(
+                  colors: [
+                    accent.withValues(alpha: 0.24),
+                    const Color(0xFF1E293B).withValues(alpha: 0.85),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: highlighted ? null : Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: highlighted
+                ? accent.withValues(alpha: 0.72)
+                : Colors.white.withValues(alpha: 0.14),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: accent, size: compact ? 18 : 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: compact ? 11.5 : 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white54,
+              size: 18,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TransparencyPreviewAlbumDialog extends StatefulWidget {
+  const _TransparencyPreviewAlbumDialog({
+    required this.paths,
+    this.title = 'Transparency Preview Album',
+  });
+
+  final List<String> paths;
+  final String title;
+
+  @override
+  State<_TransparencyPreviewAlbumDialog> createState() =>
+      _TransparencyPreviewAlbumDialogState();
+}
+
+class _TransparencyPreviewAlbumDialogState
+    extends State<_TransparencyPreviewAlbumDialog> {
+  bool _lightChecker = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: const Color(0xEC111827),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0xFF7DD3FC)),
+      ),
+      child: SizedBox(
+        width: 332,
+        height: 430,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    key: const ValueKey('transparency-album-bg-toggle'),
+                    onTap: () => setState(() => _lightChecker = !_lightChecker),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Text(
+                        _lightChecker ? 'Light Check' : 'Dark Check',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.white70,
+                      size: 18,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: widget.paths.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'No saved PNG cutouts yet — pick any photo to erase background!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white60, fontSize: 11),
+                        ),
+                      )
+                    : GridView.builder(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              mainAxisSpacing: 6,
+                              crossAxisSpacing: 6,
+                            ),
+                        itemCount: widget.paths.length,
+                        itemBuilder: (_, idx) {
+                          final p = widget.paths[idx];
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => Navigator.of(context).pop(p),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: CustomPaint(
+                                painter: _MiniCheckerPainter(
+                                  light: _lightChecker,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: Colors.white24),
+                                  ),
+                                  child: p.startsWith('/')
+                                      ? Image.file(
+                                          File(p),
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, __, ___) =>
+                                              const Icon(
+                                                Icons.broken_image,
+                                                color: Colors.white54,
+                                              ),
+                                        )
+                                      : Image.asset(p, fit: BoxFit.contain),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniCheckerPainter extends CustomPainter {
+  const _MiniCheckerPainter({required this.light});
+
+  final bool light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const cell = 8.0;
+    final darkPaint = Paint()
+      ..color = light ? const Color(0xFFDCE3EC) : const Color(0xFF1E293B);
+    final lightPaint = Paint()
+      ..color = light ? const Color(0xFFFFFFFF) : const Color(0xFF334155);
+    canvas.drawRect(Offset.zero & size, darkPaint);
+    for (var y = 0.0; y < size.height; y += cell * 2) {
+      for (var x = 0.0; x < size.width; x += cell * 2) {
+        canvas.drawRect(Rect.fromLTWH(x, y, cell, cell), lightPaint);
+        canvas.drawRect(
+          Rect.fromLTWH(x + cell, y + cell, cell, cell),
+          lightPaint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniCheckerPainter oldDelegate) =>
+      oldDelegate.light != light;
+}
+
 class _PickedStudioColor {
   const _PickedStudioColor(this.color, {this.gradientTo});
 
@@ -22152,6 +22715,12 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         label: '✂️ 1-Tap AI BG Remover',
                         color: const Color(0xFFEC4899),
                         onTap: () => _openQuickPhotoLab(context, ctrl),
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('canva-bg-eraser-hub-btn'),
+                        label: 'BG Eraser Hub',
+                        color: const Color(0xFF10B981),
+                        onTap: () => _openBackgroundEraserHub(context, ctrl),
                       ),
                       _ActionChip(
                         key: const ValueKey('canva-elements-shapes-btn'),
