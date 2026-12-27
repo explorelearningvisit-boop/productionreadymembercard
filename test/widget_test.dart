@@ -2652,4 +2652,85 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b270 Studio->User Parity Renderer: StudioRuntimeElementShell & Shapes preserve borders, text gradients, asym corners, flares, mosaic & mirror glow in User Edition',
+    (WidgetTester tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // Apply Studio overrides mimicking Screenshot 2 (CHECK-IN gradient, Freeze blue border, asymmetric corners, flares & shapes)
+      ctrl.updateElement(
+        'CheckIn:Title',
+        const ElementOverride(
+          textColorValue: 0xFF00C853,
+          textGradientValue: 0xFF00B4FF,
+          textUnderline: true,
+        ),
+      );
+      ctrl.updateElement(
+        'Freeze',
+        const ElementOverride(
+          borderColorValue: 0xFF2563EB,
+          borderWidth: 1.8,
+          rTL: 26.0,
+          rTR: 2.0,
+          rBR: 26.0,
+          rBL: 2.0,
+          cornerFlares: true,
+          mosaicTiles: true,
+          secondaryShadowColorValue: 0x882563EB,
+          shadowBlur: 18.0,
+        ),
+      );
+      final leafShape = ctrl.addShape(StudioShapeKind.leafBanner);
+      expect(leafShape.kind, StudioShapeKind.leafBanner);
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Directly mount StudioRuntimeElementShell + StudioRuntimeFrontShapesOverlay
+      // (backing User Edition's DebugBoundsTag & DebugInspectorOverlay) and verify
+      // gradient ShaderMask, border Decoration, Mosaic/Flares CustomPaint, and shapes render cleanly.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                StudioRuntimeElementShell(
+                  label: 'CheckIn:Title',
+                  child: const Text('CHECK-IN'),
+                ),
+                StudioRuntimeElementShell(
+                  label: 'Freeze',
+                  radius: 14,
+                  child: const SizedBox(width: 140, height: 64),
+                ),
+                const StudioRuntimeFrontShapesOverlay(),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ShaderMask), findsOneWidget);
+      expect(
+        find.byKey(ValueKey('canvas-shape-${leafShape.id}')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

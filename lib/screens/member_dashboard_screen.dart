@@ -48,6 +48,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   bool _detailsExpanded = true;
   int _activityRotationIndex = 0;
   Timer? _activityTimer;
+  Timer? _userLocalSyncTimer;
   bool _reduceMotion = false;
   AppLifecycleState _appLifecycleState = AppLifecycleState.resumed;
   late final AnimationController _moduleProgress;
@@ -71,7 +72,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+269',
+        appVersion: '1.0.5+270',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -82,7 +83,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         },
       ),
     );
-    if (!widget.userEdition) {
+    if (widget.userEdition) {
+      unawaited(LayoutDebugController.instance.checkLiveSyncFromStudio());
+      if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+        _userLocalSyncTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+          if (mounted && _appLifecycleState == AppLifecycleState.resumed) {
+            unawaited(LayoutDebugController.instance.checkLiveSyncFromStudio());
+          }
+        });
+      }
+    } else {
       LayoutDebugController.instance.onAutoPushSpec =
           FleetSyncService.instance.scheduleAutoPush;
     }
@@ -206,6 +216,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       AiAlertService.instance.onOpenDrawerRequested = null;
     }
     _activityTimer?.cancel();
+    _userLocalSyncTimer?.cancel();
     _moduleProgress.removeStatusListener(_handleModuleCycle);
     _moduleProgress.dispose();
     super.dispose();
