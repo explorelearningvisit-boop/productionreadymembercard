@@ -7522,17 +7522,21 @@ void main() {
       expect(box.zLayer, -1);
 
       // 4. UI check on 360x780 viewport: Ref Visuals Studio Mosaic, Leaf, Cyan & Motion
-      await tester.binding.setSurfaceSize(const Size(360, 780));
-      addTearDown(() async => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
       ctrl.resetAll();
       if (!ctrl.enabled) ctrl.toggleEnabled();
       await tester.pumpWidget(const BadGymApp());
-      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pumpAndSettle();
 
-      ctrl.selectElement('Body');
+      ctrl.selectElement('Body', openPanel: false);
       ctrl.selectRefKit(1, openDrawer: true); // 2. Green Mosaic
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
 
       expect(
         find.byKey(const ValueKey('mosaic-lock-square-toggle')),
@@ -7546,7 +7550,7 @@ void main() {
         find.byKey(const ValueKey('mosaic-palette-2')),
       );
       await tester.tap(find.byKey(const ValueKey('mosaic-palette-2')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(ctrl.overrideFor('Body').mosaicTiles, isTrue);
       expect(ctrl.overrideFor('Body').mosaicPaletteIndex, 2);
 
@@ -7557,15 +7561,15 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('ref-kit-remove-pattern-btn')),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(ctrl.overrideFor('Body').mosaicTiles, isFalse);
 
       // 5. Leaf Banners apply outer frosted glass frame & remember selected variant
       ctrl.selectRefKit(2, openDrawer: true);
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('leaf-variant-2')));
       await tester.tap(find.byKey(const ValueKey('leaf-variant-2')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(ctrl.overrideFor('Body').leafGlassFrame, isTrue);
       expect(ctrl.overrideFor('Body').cornerFlares, isTrue);
       expect(ctrl.overrideFor('Body').rTL, 26.0);
@@ -7575,18 +7579,18 @@ void main() {
         find.byKey(const ValueKey('ref-leaf-add-selected-btn')),
       );
       await tester.tap(find.byKey(const ValueKey('ref-leaf-add-selected-btn')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(ctrl.selectedId, startsWith('Shape:leafBanner'));
 
       // 6. Cyan Pattern (Ref Kit #4) applies cyan mosaic + glow
-      ctrl.selectElement('Attend');
+      ctrl.selectElement('Attend', openPanel: false);
       ctrl.selectRefKit(3, openDrawer: true);
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('cyan-pattern-Cyan Glow')),
       );
       await tester.tap(find.byKey(const ValueKey('cyan-pattern-Cyan Glow')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(ctrl.overrideFor('Attend').mosaicTiles, isTrue);
       expect(ctrl.overrideFor('Attend').mosaicPaletteIndex, 2);
 
@@ -7595,7 +7599,7 @@ void main() {
         find.byKey(const ValueKey('ref-motion-kpi-wave-btn')),
       );
       await tester.tap(find.byKey(const ValueKey('ref-motion-kpi-wave-btn')));
-      await tester.pump(const Duration(milliseconds: 80));
+      await tester.pump(const Duration(milliseconds: 120));
       for (final k in const ['Attend', 'Workout', 'PayKPI', 'Body']) {
         expect(ctrl.overrideFor(k).animType, DebugAnimType.slideUp);
       }

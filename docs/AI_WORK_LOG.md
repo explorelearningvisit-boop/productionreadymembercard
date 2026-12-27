@@ -64,3 +64,7 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-27 21:36:28 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52134760800 (f29fbf7) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52134760800` | result: conclusion=failure | device: not installed
 
 - [2026-12-27 21:40:34 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52135183861 (61677b2) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52135183861` | result: conclusion=failure | device: not installed
+
+- [2026-12-27 22:02:04 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52137420129 (a40eaa3) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52137420129` | result: conclusion=failure | device: not installed
+
+- [2026-12-27 22:11:07 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52137434842 (eb8d484) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52137434842` | result: build Flutter widget tests with coverage 2026-12-27T16:27:44.1201931Z 00:13 +43: All tests passed!; sha256=92f538d93c6168dfe1ac7e1728b48a8cff8e16812eed3bbb38ac27ca1eede27c; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-user-latest.apk (exit=0)
