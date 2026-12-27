@@ -94,10 +94,12 @@ def main() -> int:
 
     print(
         "\n--- Layered Reading Order (Do NOT read archives first) ---\n"
-        "1. Tier 1 (Latest): docs/AI_LIVING_CONTEXT.md, docs/AI_WORK_LOG.md (tail), "
-        "DESIGN.md (top 2026-12-24), docs/ECOSYSTEM_REDESIGN_PLAN.md, docs/studio_audit/TOOL_REGISTRY.md\n"
+        "1. Tier 1 (Latest): docs/AI_LIVING_CONTEXT.md, docs/AI_CODE_INDEX.md, "
+        "docs/LOW_TOKEN_AGENT_PLAYBOOK.md, docs/AI_WORK_LOG.md (tail), "
+        "DESIGN.md (top 2026-12-24), docs/ECOSYSTEM_REDESIGN_PLAN.md\n"
         "2. Tier 2 (Distilled): docs/AI_DISTILLED_KNOWLEDGE.md\n"
-        "3. Tier 3 (Archive ONLY if needed): docs/IMPLEMENTATION_PROGRESS.md, docs/CHAT_HANDOFF.md, legacy specs\n"
+        "3. Symbol Jump (Zero-Token): `python3 tool/ai_symbol_index.py --find <name>` & "
+        "`python3 tool/ai_context_compactor.py --compact`\n"
         "4. CI Wait Rule: run `bash tool/ci_watch_and_stage.sh <run_id>` (zero LLM polling)"
     )
     return 0

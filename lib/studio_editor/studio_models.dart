@@ -105,6 +105,13 @@ class StudioImageLayer {
     this.animSpeed = 1.0,
     this.pressScale = 1.0,
     this.hidden = false,
+    this.brightness = 0.0,
+    this.contrast = 0.0,
+    this.saturation = 0.0,
+    this.temperature = 0.0,
+    this.vignette = 0.0,
+    this.invert = false,
+    this.filterPreset,
   });
 
   final String id;
@@ -133,6 +140,13 @@ class StudioImageLayer {
   final double animSpeed;
   final double pressScale;
   final bool hidden;
+  final double brightness;
+  final double contrast;
+  final double saturation;
+  final double temperature;
+  final double vignette;
+  final bool invert;
+  final String? filterPreset;
 
   StudioImageLayer copyWith({
     String? id,
@@ -163,6 +177,14 @@ class StudioImageLayer {
     double? animSpeed,
     double? pressScale,
     bool? hidden,
+    double? brightness,
+    double? contrast,
+    double? saturation,
+    double? temperature,
+    double? vignette,
+    bool? invert,
+    String? filterPreset,
+    bool clearFilterPreset = false,
   }) {
     return StudioImageLayer(
       id: id ?? this.id,
@@ -195,6 +217,15 @@ class StudioImageLayer {
       animSpeed: animSpeed ?? this.animSpeed,
       pressScale: pressScale ?? this.pressScale,
       hidden: hidden ?? this.hidden,
+      brightness: brightness ?? this.brightness,
+      contrast: contrast ?? this.contrast,
+      saturation: saturation ?? this.saturation,
+      temperature: temperature ?? this.temperature,
+      vignette: vignette ?? this.vignette,
+      invert: invert ?? this.invert,
+      filterPreset: clearFilterPreset
+          ? null
+          : (filterPreset ?? this.filterPreset),
     );
   }
 
@@ -233,6 +264,16 @@ class StudioImageLayer {
     if (pressScale != 1.0)
       'pressScale': double.parse(pressScale.toStringAsFixed(2)),
     if (hidden) 'hidden': true,
+    if (brightness != 0.0)
+      'brightness': double.parse(brightness.toStringAsFixed(2)),
+    if (contrast != 0.0) 'contrast': double.parse(contrast.toStringAsFixed(2)),
+    if (saturation != 0.0)
+      'saturation': double.parse(saturation.toStringAsFixed(2)),
+    if (temperature != 0.0)
+      'temperature': double.parse(temperature.toStringAsFixed(2)),
+    if (vignette != 0.0) 'vignette': double.parse(vignette.toStringAsFixed(2)),
+    if (invert) 'invert': true,
+    if (filterPreset != null) 'filterPreset': filterPreset,
   };
 
   factory StudioImageLayer.fromJson(Map<String, dynamic> json) {
@@ -291,6 +332,25 @@ class StudioImageLayer {
         1.0,
       ),
       hidden: json['hidden'] == true,
+      brightness: ((json['brightness'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      contrast: ((json['contrast'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      saturation: ((json['saturation'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      temperature: ((json['temperature'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      vignette: ((json['vignette'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 1.0),
+      invert: json['invert'] == true,
+      filterPreset: json['filterPreset'] as String?,
     );
   }
 }
@@ -519,6 +579,16 @@ class ElementOverride {
     this.lightAzimuthDeg = 315.0,
     this.extrudeDepth = 0.0,
     this.fxPreset = 0,
+    this.imgBrightness = 0.0,
+    this.imgContrast = 0.0,
+    this.imgSaturation = 0.0,
+    this.imgTemperature = 0.0,
+    this.imgVignette = 0.0,
+    this.imgInvert = false,
+    this.imgFilterPreset,
+    this.videoOverlayPreset,
+    this.videoOpacity = 0.55,
+    this.videoClipInside = true,
   });
 
   final double dx;
@@ -759,6 +829,22 @@ class ElementOverride {
   final double extrudeDepth;
   final int fxPreset;
 
+  /// Canva Edit -> Adjust & Filters/Duotone non-destructive GPU image controls.
+  final double imgBrightness;
+  final double imgContrast;
+  final double imgSaturation;
+  final double imgTemperature;
+  final double imgVignette;
+  final bool imgInvert;
+  final String? imgFilterPreset;
+
+  /// Canva Video-over-Image / Animated Loop layer controls (`neon_pulse`,
+  /// `liquid_glass`, `gym_sparks`, `holo_matrix`, `ember_flow`, `aurora_drift`,
+  /// or local `.gif` file path).
+  final String? videoOverlayPreset;
+  final double videoOpacity;
+  final bool videoClipInside;
+
   /// Stage 4 Framer/Spline Scroll-3D Storytelling & Sticky Pause Range:
   /// drives swim (`scrollEndDx/Dy`), 3D yaw (`scrollEndRotateY`), spin (`scrollEndRotateZ`),
   /// scale (`scrollEndScale`), and opacity across `[scrollStartPx..scrollEndPx]`
@@ -912,7 +998,17 @@ class ElementOverride {
       scrollEndOpacity == 1.0 &&
       (lightAzimuthDeg - 315.0).abs() < 0.01 &&
       extrudeDepth == 0.0 &&
-      fxPreset == 0;
+      fxPreset == 0 &&
+      imgBrightness == 0.0 &&
+      imgContrast == 0.0 &&
+      imgSaturation == 0.0 &&
+      imgTemperature == 0.0 &&
+      imgVignette == 0.0 &&
+      !imgInvert &&
+      imgFilterPreset == null &&
+      videoOverlayPreset == null &&
+      (videoOpacity - 0.55).abs() < 0.01 &&
+      videoClipInside;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -1197,6 +1293,18 @@ class ElementOverride {
     double? lightAzimuthDeg,
     double? extrudeDepth,
     int? fxPreset,
+    double? imgBrightness,
+    double? imgContrast,
+    double? imgSaturation,
+    double? imgTemperature,
+    double? imgVignette,
+    bool? imgInvert,
+    String? imgFilterPreset,
+    bool clearImgFilterPreset = false,
+    String? videoOverlayPreset,
+    bool clearVideoOverlay = false,
+    double? videoOpacity,
+    bool? videoClipInside,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -1368,6 +1476,20 @@ class ElementOverride {
       lightAzimuthDeg: lightAzimuthDeg ?? this.lightAzimuthDeg,
       extrudeDepth: extrudeDepth ?? this.extrudeDepth,
       fxPreset: fxPreset ?? this.fxPreset,
+      imgBrightness: imgBrightness ?? this.imgBrightness,
+      imgContrast: imgContrast ?? this.imgContrast,
+      imgSaturation: imgSaturation ?? this.imgSaturation,
+      imgTemperature: imgTemperature ?? this.imgTemperature,
+      imgVignette: imgVignette ?? this.imgVignette,
+      imgInvert: imgInvert ?? this.imgInvert,
+      imgFilterPreset: clearImgFilterPreset
+          ? null
+          : (imgFilterPreset ?? this.imgFilterPreset),
+      videoOverlayPreset: clearVideoOverlay
+          ? null
+          : (videoOverlayPreset ?? this.videoOverlayPreset),
+      videoOpacity: videoOpacity ?? this.videoOpacity,
+      videoClipInside: videoClipInside ?? this.videoClipInside,
     );
   }
 
@@ -1562,6 +1684,22 @@ class ElementOverride {
     if (extrudeDepth != 0.0)
       'extrudeDepth': double.parse(extrudeDepth.toStringAsFixed(1)),
     if (fxPreset != 0) 'fxPreset': fxPreset,
+    if (imgBrightness != 0.0)
+      'imgBrightness': double.parse(imgBrightness.toStringAsFixed(2)),
+    if (imgContrast != 0.0)
+      'imgContrast': double.parse(imgContrast.toStringAsFixed(2)),
+    if (imgSaturation != 0.0)
+      'imgSaturation': double.parse(imgSaturation.toStringAsFixed(2)),
+    if (imgTemperature != 0.0)
+      'imgTemperature': double.parse(imgTemperature.toStringAsFixed(2)),
+    if (imgVignette != 0.0)
+      'imgVignette': double.parse(imgVignette.toStringAsFixed(2)),
+    if (imgInvert) 'imgInvert': true,
+    if (imgFilterPreset != null) 'imgFilterPreset': imgFilterPreset,
+    if (videoOverlayPreset != null) 'videoOverlayPreset': videoOverlayPreset,
+    if ((videoOpacity - 0.55).abs() >= 0.01)
+      'videoOpacity': double.parse(videoOpacity.toStringAsFixed(2)),
+    if (!videoClipInside) 'videoClipInside': false,
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -1846,9 +1984,69 @@ class ElementOverride {
         24.0,
       ),
       fxPreset: ((json['fxPreset'] as num?)?.toInt() ?? 0).clamp(0, 6),
+      imgBrightness: ((json['imgBrightness'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      imgContrast: ((json['imgContrast'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      imgSaturation: ((json['imgSaturation'] as num?)?.toDouble() ?? 0.0).clamp(
+        -1.0,
+        1.0,
+      ),
+      imgTemperature: ((json['imgTemperature'] as num?)?.toDouble() ?? 0.0)
+          .clamp(-1.0, 1.0),
+      imgVignette: ((json['imgVignette'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        1.0,
+      ),
+      imgInvert: json['imgInvert'] == true,
+      imgFilterPreset: json['imgFilterPreset'] as String?,
+      videoOverlayPreset: json['videoOverlayPreset'] as String?,
+      videoOpacity: ((json['videoOpacity'] as num?)?.toDouble() ?? 0.55).clamp(
+        0.05,
+        1.0,
+      ),
+      videoClipInside: (json['videoClipInside'] as bool?) ?? true,
     );
   }
 }
+
+/// Curated Canva Edit -> Filters & Duotone presets extracted from Canva DOM.
+const kCanvaFilterCatalog = <({String? id, String label, String cat})>[
+  (id: null, label: 'Original', cat: 'All'),
+  (id: 'Fresco', label: 'Fresco', cat: 'Natural'),
+  (id: 'Belvedere', label: 'Belvedere', cat: 'Natural'),
+  (id: 'Bali', label: 'Bali', cat: 'Warm'),
+  (id: 'Latte', label: 'Latte', cat: 'Warm'),
+  (id: 'Scandi', label: 'Scandi', cat: 'Cool'),
+  (id: 'Arctic', label: 'Arctic', cat: 'Cool'),
+  (id: 'Chroma', label: 'Chroma', cat: 'Vivid'),
+  (id: 'Retro', label: 'Retro', cat: 'Vintage'),
+  (id: 'Noir', label: 'Noir', cat: 'Mono'),
+  (id: 'Film', label: 'Film', cat: 'Mono'),
+  (id: 'Outrun', label: 'Outrun', cat: 'Colour Pop'),
+  (id: 'Cherry', label: 'Cherry', cat: 'Duotone'),
+  (id: 'Violet', label: 'Violet', cat: 'Duotone'),
+  (id: 'Sea Blue', label: 'Sea Blue', cat: 'Duotone'),
+  (id: 'Amber', label: 'Amber', cat: 'Duotone'),
+  (id: 'Lavender', label: 'Lavender', cat: 'Duotone'),
+  (id: 'Mint Choc', label: 'Mint Choc', cat: 'Duotone'),
+  (id: 'Sepia', label: 'Sepia', cat: 'Duotone'),
+];
+
+/// Animated Video/Motion overlays stackable onto any image, card, or canvas layer.
+const kStudioVideoOverlayPresets = <({String? id, String label})>[
+  (id: null, label: 'Off'),
+  (id: 'neon_pulse', label: 'Neon Pulse'),
+  (id: 'liquid_glass', label: 'Liquid Shimmer'),
+  (id: 'gym_sparks', label: 'Energy Sparks'),
+  (id: 'holo_matrix', label: 'Holo Prism'),
+  (id: 'ember_flow', label: 'Ember Wave'),
+  (id: 'aurora_drift', label: 'Aurora Veil'),
+];
 
 /// Free-form canvas & poster vector primitives the studio can compose layer by layer:
 /// rectangles, pills, diagonal ribbons, wavy dividers, flower blobs, starbursts,

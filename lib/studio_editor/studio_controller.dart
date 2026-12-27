@@ -83,6 +83,18 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   static final LayoutDebugController instance = LayoutDebugController._();
+
+  /// Captures only the clean rendered Member Dashboard canvas (never Studio
+  /// floating toolbars) for PNG / JPG / WebP / GIF / MP4 multi-format export.
+  final GlobalKey studioCanvasRepaintKey = GlobalKey();
+  bool _exportTransparentCanvas = false;
+  bool get exportTransparentCanvas => _exportTransparentCanvas;
+  void setExportTransparentCanvas(bool transparent) {
+    if (_exportTransparentCanvas == transparent) return;
+    _exportTransparentCanvas = transparent;
+    notifyListeners();
+  }
+
   static const MethodChannel _channel = MethodChannel('bad_gym/asset_picker');
   static const MethodChannel _liveSyncChannel = MethodChannel(
     'bad_gym/live_sync',
@@ -4975,6 +4987,13 @@ class LayoutDebugController extends ChangeNotifier {
       cropRight: ov.cropRight,
       tintColorValue: ov.imgTintColorValue,
       featherFade: ov.imgFeatherFade,
+      brightness: ov.imgBrightness,
+      contrast: ov.imgContrast,
+      saturation: ov.imgSaturation,
+      temperature: ov.imgTemperature,
+      vignette: ov.imgVignette,
+      invert: ov.imgInvert,
+      filterPreset: ov.imgFilterPreset,
     );
   }
 
@@ -5117,6 +5136,13 @@ class LayoutDebugController extends ChangeNotifier {
             cropRight: ov.cropRight,
             tintColorValue: ov.imgTintColorValue,
             featherFade: ov.imgFeatherFade,
+            brightness: ov.imgBrightness,
+            contrast: ov.imgContrast,
+            saturation: ov.imgSaturation,
+            temperature: ov.imgTemperature,
+            vignette: ov.imgVignette,
+            invert: ov.imgInvert,
+            filterPreset: ov.imgFilterPreset,
           );
     final child = IgnorePointer(child: img);
     return Positioned.fill(
@@ -5163,6 +5189,13 @@ class LayoutDebugController extends ChangeNotifier {
       featherFade: ov.bgFeatherFade,
       animType: ov.bgAnimType,
       animSpeed: ov.bgAnimSpeed,
+      brightness: ov.imgBrightness,
+      contrast: ov.imgContrast,
+      saturation: ov.imgSaturation,
+      temperature: ov.imgTemperature,
+      vignette: ov.imgVignette,
+      invert: ov.imgInvert,
+      filterPreset: ov.imgFilterPreset,
     );
     final child = IgnorePointer(child: img);
     if (ov.bgInside && radius > 0) {
@@ -5220,6 +5253,13 @@ class LayoutDebugController extends ChangeNotifier {
         animType: layer.animType,
         animSpeed: layer.animSpeed,
         pressScale: layer.pressScale,
+        brightness: layer.brightness,
+        contrast: layer.contrast,
+        saturation: layer.saturation,
+        temperature: layer.temperature,
+        vignette: layer.vignette,
+        invert: layer.invert,
+        filterPreset: layer.filterPreset,
       );
       final interactive = layer.pressScale < 0.999
           ? fx
