@@ -88,6 +88,12 @@ class FleetSyncService extends ChangeNotifier {
   int _receiveCount = 0;
   String _lastStatus = 'Ready';
   String _lastPushedSpecJson = '';
+  String? _queuedSpecToPush;
+  String _queuedReason = 'manual';
+  String _manualStudioUrl = '';
+  String _githubRepo = 'explorelearningvisit-boop/productionreadymembercard';
+  String _githubBranch = 'grok/purple-neon-member-dashboard';
+  String _githubPat = '';
 
   HttpServer? _lanServer;
   int _lanPort = 0;
@@ -365,8 +371,22 @@ class FleetSyncService extends ChangeNotifier {
     String specJson, {
     String reason = 'manual',
   }) async {
-    _lastPushedSpecJson = specJson;
-    if (_pushing) return false;
+    var payload = specJson;
+    if (resolvePushPayload != null &&
+        !payload.contains('"embeddedAssets"') &&
+        !isFlutterTestEnv) {
+      try {
+        payload = await resolvePushPayload!(payload);
+      } catch (_) {}
+    }
+    _lastPushedSpecJson = payload;
+    if (_pushing) {
+      _queuedSpecToPush = payload;
+      _queuedReason = reason;
+      _lastStatus = 'Queued latest edit ($reason)...';
+      notifyListeners();
+      return true;
+    }
     _pushing = true;
     notifyListeners();
 
@@ -374,7 +394,7 @@ class FleetSyncService extends ChangeNotifier {
     try {
       final ts = DateTime.now().millisecondsSinceEpoch;
       final envelopes = encodeSpecToEnvelopes(
-        specJson,
+        payload,
         senderId: deviceId,
         timestampMs: ts,
       );
@@ -414,6 +434,12 @@ class FleetSyncService extends ChangeNotifier {
     } finally {
       _pushing = false;
       notifyListeners();
+      final nextSpec = _queuedSpecToPush;
+      if (nextSpec != null && nextSpec.isNotEmpty) {
+        final nextReason = _queuedReason;
+        _queuedSpecToPush = null;
+        unawaited(pushSpecToFleet(nextSpec, reason: '$nextReason-flush'));
+      }
     }
   }
 
@@ -461,12 +487,143 @@ class FleetSyncService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  String get manualStudioUrl => _manualStudioUrl;
+  String get githubRepo => _githubRepo;
+  String get githubBranch => _githubBranch;
+  bool get hasGithubPat => _githubPat.isNotEmpty;
+
+  Future<void> setManualStudioUrl(String rawUrl) async {
+    _manualStudioUrl = rawUrl.trim();
+    await _saveIdentity();
+    notifyListeners();
+  }
+
+  Future<void> configureGithubSync({
+    String? repo,
+    String? branch,
+    String? pat,
+  }) async {
+    if (repo != null && repo.trim().isNotEmpty) _githubRepo = repo.trim();
+    if (branch != null && branch.trim().isNotEmpty) {
+      _githubBranch = branch.trim();
+    }
+    if (pat != null) _githubPat = pat.trim();
+    await _saveIdentity();
+    notifyListeners();
+  }
+
+  Future<bool> _pullFromLanPeer(String baseUrl) async {
+    if (isFlutterTestEnv || baseUrl.isEmpty) return false;
+    try {
+      final clean = baseUrl.endsWith('/')
+          ? baseUrl.substring(0, baseUrl.length - 1)
+          : baseUrl;
+      final url = clean.startsWith('http') ? clean : 'http://$clean';
+      final uri = Uri.parse('$url/sync');
+      final resp = await http
+          .get(uri)
+          .timeout(const Duration(milliseconds: 1400));
+      if (resp.statusCode == 200) {
+        final obj = jsonDecode(resp.body);
+        if (obj is Map<String, dynamic>) {
+          final ts = (obj['ts'] as num?)?.toInt() ?? 0;
+          final spec = obj['spec']?.toString() ?? '';
+          final sender = obj['deviceId']?.toString() ?? 'studio-lan';
+          if (spec.isNotEmpty && ts > _lastAppliedTs) {
+            _lastAppliedTs = ts;
+            _receiveCount++;
+            _lastStatus = 'LAN Live from $sender';
+            onRemoteSpecReceived?.call(spec);
+            notifyListeners();
+            return true;
+          }
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  Future<({bool ok, String message})> pushDesignToGitHub(
+    String designJson, {
+    String filePath = 'assets/studio_default_design.json',
+    String commitMessage = 'studio: live design update from mobile',
+  }) async {
+    if (_githubPat.trim().isEmpty) {
+      return (
+        ok: false,
+        message: 'GitHub PAT missing — enter token in Sync settings first',
+      );
+    }
+    if (isFlutterTestEnv) {
+      return (ok: false, message: 'Skipped in test env');
+    }
+    try {
+      final apiUrl = Uri.parse(
+        'https://api.github.com/repos/$_githubRepo/contents/$filePath',
+      );
+      final headers = {
+        'Authorization': 'Bearer $_githubPat',
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      };
+      String? existingSha;
+      final getResp = await http
+          .get(
+            apiUrl.replace(queryParameters: {'ref': _githubBranch}),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 10));
+      if (getResp.statusCode == 200) {
+        final body = jsonDecode(getResp.body);
+        if (body is Map<String, dynamic>) {
+          existingSha = body['sha']?.toString();
+        }
+      }
+      final putBody = jsonEncode({
+        'message': commitMessage,
+        'branch': _githubBranch,
+        'content': base64Encode(utf8.encode(designJson)),
+        if (existingSha != null) 'sha': existingSha,
+      });
+      final putResp = await http
+          .put(apiUrl, headers: headers, body: putBody)
+          .timeout(const Duration(seconds: 14));
+      if (putResp.statusCode == 200 || putResp.statusCode == 201) {
+        _lastStatus = 'GitHub pushed ($_githubBranch)';
+        notifyListeners();
+        return (ok: true, message: 'Design pushed to $_githubRepo ($filePath)');
+      }
+      return (
+        ok: false,
+        message: 'GitHub API ${putResp.statusCode}: ${putResp.body}',
+      );
+    } catch (e) {
+      return (ok: false, message: 'GitHub push error: $e');
+    }
+  }
+
   Future<bool> pollNow() async {
     if (isFlutterTestEnv) return false;
     var applied = false;
     try {
       await refreshRoster();
       if (_isUserEdition) {
+        if (_manualStudioUrl.isNotEmpty) {
+          if (await _pullFromLanPeer(_manualStudioUrl)) {
+            applied = true;
+          }
+        }
+        for (final d in _devices.values) {
+          if (d.edition == 'STUDIO' &&
+              d.isOnline &&
+              d.ip != 'unknown' &&
+              d.ip != 'discovering') {
+            if (await _pullFromLanPeer('${d.ip}:$defaultLanPort')) {
+              applied = true;
+              break;
+            }
+          }
+        }
         final resp = await http
             .get(Uri.parse('https://ntfy.sh/$_channelId/json?poll=1&since=24h'))
             .timeout(const Duration(seconds: 8));
@@ -671,6 +828,20 @@ class FleetSyncService extends ChangeNotifier {
           if (obj['autoPush'] is bool) {
             _autoPushOnEdit = obj['autoPush'] as bool;
           }
+          if (obj['manualStudioUrl'] is String) {
+            _manualStudioUrl = obj['manualStudioUrl'] as String;
+          }
+          if (obj['githubRepo'] is String &&
+              (obj['githubRepo'] as String).isNotEmpty) {
+            _githubRepo = obj['githubRepo'] as String;
+          }
+          if (obj['githubBranch'] is String &&
+              (obj['githubBranch'] as String).isNotEmpty) {
+            _githubBranch = obj['githubBranch'] as String;
+          }
+          if (obj['githubPat'] is String) {
+            _githubPat = obj['githubPat'] as String;
+          }
         }
       }
     } catch (_) {}
@@ -689,6 +860,10 @@ class FleetSyncService extends ChangeNotifier {
           'deviceId': deviceId,
           'channelId': _channelId,
           'autoPush': _autoPushOnEdit,
+          'manualStudioUrl': _manualStudioUrl,
+          'githubRepo': _githubRepo,
+          'githubBranch': _githubBranch,
+          'githubPat': _githubPat,
         }),
       );
     } catch (_) {}

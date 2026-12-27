@@ -71,7 +71,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+266',
+        appVersion: '1.0.5+267',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -127,6 +127,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     if (state == AppLifecycleState.resumed) {
       unawaited(AiAlertService.instance.refresh());
       unawaited(LayoutDebugController.instance.checkLiveSyncFromStudio());
+      unawaited(FleetSyncService.instance.pollNow());
     }
     _syncModuleCycle();
     _restartActivityRotation();
@@ -511,13 +512,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       child: IgnorePointer(
                                         ignoring:
                                             !dbgCtrl.enabled ||
-                                            !dbgCtrl.editMode ||
                                             backShape.locked,
                                         child: buildStudioBackShapeLayer(
                                           backShape,
-                                          interactive:
-                                              dbgCtrl.enabled &&
-                                              dbgCtrl.editMode,
+                                          interactive: dbgCtrl.enabled,
                                         ),
                                       ),
                                     ),
@@ -1183,6 +1181,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         color: const Color(0xFF0EA5E9),
         child: stageBox,
       );
+    } else if (!stageOv.hidden) {
+      kpiStageBody = DebugBoundsTag(
+        label: 'KPIStats:StageBg',
+        radius: stageRadius,
+        color: const Color(0xFF0EA5E9),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            dbg.buildBgLayer('KPIStats:StageBg', radius: stageRadius),
+            rowContent,
+          ],
+        ),
+      );
     }
     return Column(
       children: [
@@ -1262,6 +1273,79 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _showLiveSyncPairDialog(BuildContext context) async {
+    final fleet = FleetSyncService.instance;
+    final chCtrl = TextEditingController(text: fleet.channelId);
+    final urlCtrl = TextEditingController(text: fleet.manualStudioUrl);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F172A),
+        title: const Text(
+          'Live Fleet Sync & Pairing',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Status: ${fleet.lastStatus} · ${fleet.sseConnected ? "Connected" : "Polling"}',
+                style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: chCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'Fleet Channel ID',
+                  labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: urlCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'Studio LAN URL (optional, e.g. 192.168.1.5:8766)',
+                  labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final nextCh = chCtrl.text.trim();
+              if (nextCh.isNotEmpty) {
+                await fleet.setChannelId(nextCh);
+              }
+              await fleet.setManualStudioUrl(urlCtrl.text.trim());
+              await LayoutDebugController.instance.checkLiveSyncFromStudio();
+              await fleet.pollNow();
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            },
+            child: const Text('Pair & Sync Now'),
+          ),
+        ],
+      ),
+    );
+    chCtrl.dispose();
+    urlCtrl.dispose();
   }
 
   Widget _expandedWorkspace({required double railWidth}) => LayoutBuilder(
@@ -1705,19 +1789,37 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ),
                 Flexible(
                   flex: 2,
-                  child: Text(
-                    widget.userEdition
-                        ? 'Live member data • Verified pass'
-                        : 'Live member data • Live sync not connected',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isDarkDock
-                          ? Colors.white
-                          : const Color(0xFF1E1B4B),
-                      fontSize: compact ? 9.4 : 10.2,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: AnimatedBuilder(
+                    animation: FleetSyncService.instance,
+                    builder: (context, _) {
+                      final fleet = FleetSyncService.instance;
+                      final statusLabel = widget.userEdition
+                          ? (fleet.sseConnected
+                                ? 'Live Sync • #${fleet.channelId}'
+                                : fleet.receiveCount > 0
+                                ? 'Synced (${fleet.receiveCount}) • Tap to pair'
+                                : 'Live member data • Tap to sync')
+                          : (fleet.sseConnected
+                                ? 'Fleet Online • #${fleet.channelId}'
+                                : 'Studio • ${fleet.lastStatus}');
+                      return InkWell(
+                        key: const ValueKey('footer-live-sync-status'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _showLiveSyncPairDialog(context),
+                        child: Text(
+                          statusLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isDarkDock
+                                ? Colors.white
+                                : const Color(0xFF1E1B4B),
+                            fontSize: compact ? 9.4 : 10.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

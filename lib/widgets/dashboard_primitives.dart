@@ -745,12 +745,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     label: '$tagId:Art',
                                     isGraphic: true,
                                     color: const Color(0xFFF97316),
-                                    child: shellArtClip
-                                        ? ClipRRect(
-                                            borderRadius: radius,
-                                            child: shellArtImg,
-                                          )
-                                        : shellArtImg,
+                                    child: shellArtImg,
                                   ),
                                 ),
                               ),
@@ -765,14 +760,7 @@ class DashboardMetricTile extends StatelessWidget {
                               // andar (content ke peeche) — opaque gradient
                               // ke upar, isliye hamesha visible.
                               dbg.buildBgLayer(tagId, radius: radiusVal),
-                              Positioned.fill(
-                                child: shellArtClip
-                                    ? ClipRRect(
-                                        borderRadius: radius,
-                                        child: shellArtInner,
-                                      )
-                                    : shellArtInner,
-                              ),
+                              Positioned.fill(child: shellArtInner),
                               if (shellTint != null)
                                 Positioned.fill(
                                   child: IgnorePointer(
@@ -1036,22 +1024,12 @@ class DashboardMetricTile extends StatelessWidget {
                                   child: ArtworkEntrance(
                                     key: ValueKey('artwork-$label'),
                                     motion: metricMotion,
-                                    child: effectiveClip
-                                        ? ClipRRect(
-                                            borderRadius: radius,
-                                            child: DebugBoundsTag(
-                                              label: '$tagId:Art',
-                                              isGraphic: true,
-                                              color: const Color(0xFFF97316),
-                                              child: artImg,
-                                            ),
-                                          )
-                                        : DebugBoundsTag(
-                                            label: '$tagId:Art',
-                                            isGraphic: true,
-                                            color: const Color(0xFFF97316),
-                                            child: artImg,
-                                          ),
+                                    child: DebugBoundsTag(
+                                      label: '$tagId:Art',
+                                      isGraphic: true,
+                                      color: const Color(0xFFF97316),
+                                      child: artImg,
+                                    ),
                                   ),
                                 ),
                               );

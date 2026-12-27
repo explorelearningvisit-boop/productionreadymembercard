@@ -2315,4 +2315,101 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b267 Parent-card clip zoom on Attend:Art, KPIStats:StageBg discovery, unobstructed bottom-right resize, layer del & FleetSync status',
+    (WidgetTester tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      // Live footer never shows hardcoded 'Live sync not connected'
+      expect(find.textContaining('Live sync not connected'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('footer-live-sync-status')),
+        findsOneWidget,
+      );
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+
+        // KPIStats:StageBg is registered and selectable
+        expect(ctrl.registeredIds.contains('KPIStats:StageBg'), isTrue);
+
+        // Select Attend:Art with Clip:IN + imgScale=1.8 -> no sub-box clip error & outer Attend owns clip
+        ctrl.selectElement('Attend:Art', openPanel: true);
+        ctrl.setSyncedClipContent(['Attend:Art'], true);
+        ctrl.updateElement(
+          'Attend:Art',
+          ctrl.overrideFor('Attend:Art').copyWith(imgScale: 1.8),
+        );
+        await tester.pumpAndSettle();
+
+        // Properties stays cleanly above bottom AI/Show Tools dock when toolbar hidden
+        if (!ctrl.toolBarHidden) ctrl.toggleToolBarHidden();
+        await tester.pumpAndSettle();
+        final panelFinder = find.byKey(
+          const ValueKey('studio-inspector-panel'),
+        );
+        final dockFinder = find.byKey(const ValueKey('hiddenbar-ai-button'));
+        expect(panelFinder, findsOneWidget);
+        expect(dockFinder, findsOneWidget);
+        final panelRectBefore = tester.getRect(panelFinder);
+        final dockRect = tester.getRect(dockFinder);
+        expect(panelRectBefore.bottom, lessThanOrEqualTo(dockRect.top + 2.0));
+
+        // Bottom-right resize handle expands/shrinks cleanly (non-inverted)
+        await tester.drag(
+          find.byKey(const ValueKey('panel-resize-handle')),
+          const Offset(0, -40),
+        );
+        await tester.pumpAndSettle();
+        final panelRectResized = tester.getRect(panelFinder);
+        expect(panelRectResized.height, lessThan(panelRectBefore.height));
+        ctrl.resetPanelGeometry();
+        await tester.pumpAndSettle();
+
+        // Parent breadcrumb jumps Attend:Art -> Attend -> KPIStats:StageBg
+        await tester.tap(find.byKey(const ValueKey('quick-select-parent-btn')));
+        await tester.pumpAndSettle();
+        expect(ctrl.selectedId, 'Attend');
+        await tester.tap(find.byKey(const ValueKey('quick-select-parent-btn')));
+        await tester.pumpAndSettle();
+        expect(ctrl.selectedId, 'KPIStats:StageBg');
+
+        // Re-select Attend, open inline Layer Tree, verify per-layer delete works
+        ctrl.selectElement('Attend', openPanel: true);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('quick-layer-tree-toggle')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('layer-del-Attend:Art')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('layer-del-Attend:Art')));
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend:Art').hidden, isTrue);
+
+        if (ctrl.toolBarHidden) ctrl.toggleToolBarHidden();
+        if (ctrl.enabled) ctrl.toggleEnabled();
+      }
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
