@@ -575,8 +575,15 @@ class StudioBitmapEngine {
     for (var s = 0; s < normPts.length; s++) {
       final p0 = normPts[s];
       final p1 = s + 1 < normPts.length ? normPts[s + 1] : p0;
-      final cx = (p1.dx.clamp(0.0, 1.0) * (w - 1)).round().clamp(0, w - 1);
-      final cy = (p1.dy.clamp(0.0, 1.0) * (h - 1)).round().clamp(0, h - 1);
+      final samplePt = !hasAnchor ? p0 : p1;
+      final cx = (samplePt.dx.clamp(0.0, 1.0) * (w - 1)).round().clamp(
+        0,
+        w - 1,
+      );
+      final cy = (samplePt.dy.clamp(0.0, 1.0) * (h - 1)).round().clamp(
+        0,
+        h - 1,
+      );
       final ci = (cy * w + cx) * 4;
       if (out[ci + 3] >= 18) {
         final cr = out[ci].toDouble();
@@ -638,7 +645,11 @@ class StudioBitmapEngine {
           final colorMatch = cSq <= tolSq
               ? 1.0
               : (1.0 - ((cSq - tolSq) / tolSpan)).clamp(0.0, 1.0);
-          final radial = (1.0 - (math.sqrt(distSq) / r) * 0.25).clamp(0.3, 1.0);
+          final distNorm = (math.sqrt(distSq) / r).clamp(0.0, 1.0);
+          final radial = (sClamp >= 0.99 && distNorm <= 0.72)
+              ? 1.0
+              : (1.0 - ((distNorm - 0.72).clamp(0.0, 0.28) / 0.28) * 0.45)
+                    .clamp(0.45, 1.0);
           final eraseAmt = (colorMatch * radial * sClamp).clamp(0.0, 1.0);
           out[idx + 3] = (a * (1.0 - eraseAmt)).round().clamp(0, 255);
         }

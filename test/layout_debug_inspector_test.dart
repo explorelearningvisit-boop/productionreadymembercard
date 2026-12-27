@@ -7409,8 +7409,14 @@ void main() {
     expect(find.byKey(const ValueKey('cutout-smooth-edge-3')), findsOneWidget);
     expect(find.byKey(const ValueKey('cutout-help-guide-btn')), findsOneWidget);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cutout-tool-magic-brush')),
+    );
     await tester.tap(find.byKey(const ValueKey('cutout-tool-magic-brush')));
     await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cutout-smooth-edge-3')),
+    );
     await tester.tap(find.byKey(const ValueKey('cutout-smooth-edge-3')));
     await tester.pump(const Duration(milliseconds: 60));
 
