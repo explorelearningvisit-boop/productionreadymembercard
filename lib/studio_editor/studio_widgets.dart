@@ -28,6 +28,7 @@ import 'studio_collab.dart';
 import 'studio_controller.dart';
 import 'studio_format_exporter.dart';
 import 'studio_glass_chrome.dart';
+import 'studio_ref_kits_panel.dart';
 import 'studio_image_fx.dart';
 import 'studio_live_fx_renderer.dart';
 import 'studio_menu_presets.dart';
@@ -3611,6 +3612,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                 _QuickThemeTray(ctrl: ctrl),
                 title: 'Themes & Visual Styles',
               ),
+            if (ctrl.refKitsPanelOpen)
+              floatingPanel(
+                StudioRefKitsDrawerPanel(ctrl: ctrl),
+                title: 'Ref Visuals Studio',
+              ),
             if (ctrl.layersPanelOpen)
               floatingPanel(
                 _LayersDrawerPanel(ctrl: ctrl),
@@ -3987,6 +3993,8 @@ class DebugInspectorOverlay extends StatelessWidget {
                           active: false,
                           onTap: () => _openQuickPhotoLab(context, ctrl),
                         ),
+                        const SizedBox(width: 3),
+                        StudioRefKitsToolbarButton(ctrl: ctrl),
                         if (!ctrl.simpleCreativeMode) ...[
                           const SizedBox(width: 3),
                           _MiniPill(
@@ -13369,6 +13377,28 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ],
               ),
             ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Text(
+                  'Ref Visuals (9) — Tap image to open varieties',
+                  style: TextStyle(
+                    color: Color(0xFF7DD3FC),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                _ActionChip(
+                  key: const ValueKey('boxbg-open-refkits-btn'),
+                  label: 'Sub-Studio',
+                  color: const Color(0xFF38BDF8),
+                  onTap: ctrl.toggleRefKitsPanel,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            StudioRefKitsVisualStrip(ctrl: ctrl, compact: true),
             const SizedBox(height: 5),
             _buildInlineAssetStrip(ctrl, id, targets, asBackground: true),
             const SizedBox(height: 5),
@@ -17223,6 +17253,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           ],
         ),
         const SizedBox(height: 3),
+        StudioRefKitsVisualStrip(ctrl: ctrl, compact: true),
+        const SizedBox(height: 4),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(

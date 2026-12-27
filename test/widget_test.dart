@@ -2532,4 +2532,114 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b269 Visual Ref Kits Toolbar & Sub-Studio: 9 real image cards, 30 Blue Luxury shades, 5x5 Mosaic mode, Leaf Banners & Box/BG wiring',
+    (WidgetTester tester) async {
+      // 1. Complete 9-kit visual catalog invariants (Studio + User)
+      expect(kOwnerRefKits9.length, 9);
+      expect(kThirtyShadesOfBlue.length, 30);
+      expect(kThirtyShadesOfBlue.first.code, '01');
+      expect(kThirtyShadesOfBlue.first.name, 'NAVY BLUE');
+      expect(kThirtyShadesOfBlue.last.code, '30');
+      expect(kThirtyShadesOfBlue.last.name, 'SLATE BLUE');
+      expect(kGreenMosaicTiles25.length, 25);
+      expect(kLeafBannerVariants6.length, 6);
+      expect(kRedTonePalette.length, 6);
+      expect(kBlueTonePalette.length, 6);
+      expect(kRecenterDeckCards.length, 3);
+
+      setPhoneViewport(tester, const Size(360, 780));
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
+
+        // Main bottom Studio Toolbar exposes prominent Ref Kits image button
+        final tbBtn = find.byKey(const ValueKey('toolbar-ref-kits-btn'));
+        await tester.ensureVisible(tbBtn);
+        await tester.tap(tbBtn);
+        await tester.pumpAndSettle();
+        expect(ctrl.refKitsPanelOpen, isTrue);
+
+        // Card 0 (Liquid Glass) -> tap Surface 01 -> Copy Style
+        await tester.tap(find.byKey(const ValueKey('ref-kit-card-0')));
+        await tester.pumpAndSettle();
+        final surf0 = find.byKey(const ValueKey('ref-liquid-surface-0'));
+        await tester.ensureVisible(surf0);
+        await tester.tap(surf0);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').bgColorValue, 0xFFFFC46B);
+        await tester.tap(find.byKey(const ValueKey('ref-kit-copy-style-btn')));
+        await tester.pumpAndSettle();
+        expect(ctrl.canPasteStyle, isTrue);
+
+        // Card 1 (Green 5x5 Mosaic) -> toggle Attached/Individual -> tap R2C2 (#68C900)
+        await tester.tap(find.byKey(const ValueKey('ref-kit-card-1')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('mosaic-mode-toggle')));
+        await tester.pumpAndSettle();
+        final tile12 = find.byKey(const ValueKey('mosaic-tile-12'));
+        await tester.ensureVisible(tile12);
+        await tester.tap(tile12);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').bgGradientMidValue, 0xFF68C900);
+
+        // Card 2 (Leaf Banners) -> tap Tangerine Orange (index 3) -> +Add Leaf Card
+        await tester.tap(find.byKey(const ValueKey('ref-kit-card-2')));
+        await tester.pumpAndSettle();
+        final leaf3 = find.byKey(const ValueKey('leaf-variant-3'));
+        await tester.ensureVisible(leaf3);
+        await tester.tap(leaf3);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').rTL, 26.0);
+        expect(ctrl.overrideFor('Attend').rTR, 2.0);
+        expect(ctrl.overrideFor('Attend').cornerFlares, isTrue);
+        await tester.tap(find.byKey(const ValueKey('ref-kit-add-card-btn')));
+        await tester.pumpAndSettle();
+        expect(
+          ctrl.shapes.any((s) => s.kind == StudioShapeKind.leafBanner),
+          isTrue,
+        );
+
+        // Card 7 (30 Shades of Blue Luxury) -> tap 30 SLATE BLUE (#334F79) on Attend
+        ctrl.selectElement('Attend', openPanel: false);
+        ctrl.selectRefKit(7, openDrawer: true);
+        await tester.pumpAndSettle();
+        final slate30 = find.byKey(const ValueKey('blue-30-30'));
+        await tester.ensureVisible(slate30);
+        await tester.tap(slate30);
+        await tester.pumpAndSettle();
+        expect(ctrl.overrideFor('Attend').bgColorValue, 0xFF334F79);
+
+        // Component Box/BG inspector also embeds the Ref Visuals 9 strip & button
+        ctrl.selectElement('Attend', openPanel: true);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Box/BG'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('boxbg-open-refkits-btn')),
+          findsOneWidget,
+        );
+      }
+
+      ctrl.resetAll();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
