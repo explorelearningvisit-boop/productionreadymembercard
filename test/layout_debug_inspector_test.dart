@@ -7475,6 +7475,7 @@ void main() {
     (tester) async {
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
 
       // 1. ElementOverride mosaic dimensions & leafGlassFrame JSON + applyStyleFrom
       const srcOv = ElementOverride(
