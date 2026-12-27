@@ -2511,15 +2511,15 @@ class _ToolBarResizeHandleState extends State<_ToolBarResizeHandle> {
       },
       onPointerCancel: (_) => _pointerId = null,
       child: const SizedBox(
-        width: 38,
-        height: 38,
+        width: 22,
+        height: 22,
         child: Align(
           alignment: Alignment.bottomRight,
           child: Padding(
-            padding: EdgeInsets.only(right: 4, bottom: 4),
+            padding: EdgeInsets.only(right: 3, bottom: 3),
             child: Icon(
               Icons.open_in_full_rounded,
-              size: 13,
+              size: 11,
               color: Colors.white70,
             ),
           ),
@@ -2649,15 +2649,15 @@ class _PanelResizeHandleState extends State<_PanelResizeHandle> {
       onPointerUp: _onUp,
       onPointerCancel: (_) => _pointerId = null,
       child: const SizedBox(
-        width: 42,
-        height: 42,
+        width: 26,
+        height: 26,
         child: Align(
           alignment: Alignment.bottomRight,
           child: Padding(
-            padding: EdgeInsets.only(right: 6, bottom: 6),
+            padding: EdgeInsets.only(right: 5, bottom: 5),
             child: Icon(
               Icons.open_in_full_rounded,
-              size: 15,
+              size: 13,
               color: Colors.white70,
             ),
           ),
@@ -4357,7 +4357,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                                                   const EdgeInsets.fromLTRB(
                                                     6,
                                                     4,
-                                                    24,
+                                                    28,
                                                     6,
                                                   ),
                                               child: wrapPills,
@@ -11535,14 +11535,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          _HeaderUndoRedo(ctrl: ctrl, scope: 'inspector'),
                           if (selectedId != null) ...[
+                            const SizedBox(width: 3),
                             _HeaderBtn(
                               label: 'Reset El',
                               color: const Color(0xFFF59E0B),
                               onTap: () => ctrl.resetElement(selectedId),
                             ),
-                            const SizedBox(width: 3),
                           ],
+                          const SizedBox(width: 3),
                           _HeaderBtn(
                             label: 'Reset All',
                             color: const Color(0xFFF87171),
@@ -11721,116 +11723,124 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ],
               if (selectedId != null) ...[
                 const SizedBox(height: 3),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    key: const ValueKey('frequent-quick-bar'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _TabChip(
-                        key: const ValueKey('quick-layer-tree-toggle'),
-                        label:
-                            'Layers (${ctrl.componentLayerStackFor(selectedId).length})',
-                        active: _showLayerTree,
-                        onTap: () =>
-                            setState(() => _showLayerTree = !_showLayerTree),
-                      ),
-                      if (ctrl.componentParentOf(selectedId) != null) ...[
-                        const SizedBox(width: 4),
-                        _ActionChip(
-                          key: const ValueKey('quick-select-parent-btn'),
-                          label: '↑ ${ctrl.componentParentOf(selectedId)}',
-                          color: const Color(0xFF0EA5E9),
-                          onTap: () => ctrl.selectElement(
-                            ctrl.componentParentOf(selectedId),
-                          ),
-                        ),
-                      ] else if (const [
-                        'Attend',
-                        'Workout',
-                        'PayKPI',
-                        'Body',
-                      ].contains(selectedId)) ...[
-                        const SizedBox(width: 4),
-                        _ActionChip(
-                          key: const ValueKey('quick-select-parent-btn'),
-                          label: '↑ KPI Stage BG',
-                          color: const Color(0xFF0EA5E9),
-                          onTap: () => ctrl.selectElement('KPIStats:StageBg'),
-                        ),
-                      ],
-                      const SizedBox(width: 4),
-                      _TabChip(
-                        key: const ValueKey('quick-clip-toggle-btn'),
-                        label: ov.clipContent != false ? 'Clip ✓' : 'FreeOvfl',
-                        active: ov.clipContent != false,
-                        onTap: () {
-                          final nextClip = ov.clipContent == false;
-                          ctrl.setSyncedClipContent([selectedId], nextClip);
-                        },
-                      ),
-                      const SizedBox(width: 3),
-                      for (final edge in const [
-                        ('T', 'top'),
-                        ('R', 'right'),
-                        ('B', 'bottom'),
-                        ('L', 'left'),
-                      ]) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      key: const ValueKey('frequent-quick-bar'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         _TabChip(
-                          key: ValueKey('quick-edge-clip-${edge.$2}'),
+                          key: const ValueKey('quick-layer-tree-toggle'),
                           label:
-                              '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
-                          active: !ov.effectiveEdgeClip(true, edge.$2),
+                              'Layers (${ctrl.componentLayerStackFor(selectedId).length})',
+                          active: _showLayerTree,
+                          onTap: () =>
+                              setState(() => _showLayerTree = !_showLayerTree),
+                        ),
+                        if (const [
+                          'Attend',
+                          'Workout',
+                          'PayKPI',
+                          'Body',
+                        ].contains(selectedId)) ...[
+                          const SizedBox(width: 4),
+                          _ActionChip(
+                            key: const ValueKey('quick-select-parent-btn'),
+                            label: '↑ Stage BG',
+                            color: const Color(0xFF0EA5E9),
+                            onTap: () => ctrl.selectElement('KPIStats:StageBg'),
+                          ),
+                        ] else if (ctrl.componentParentOf(selectedId) !=
+                            null) ...[
+                          const SizedBox(width: 4),
+                          _ActionChip(
+                            key: const ValueKey('quick-select-parent-btn'),
+                            label: '↑ ${ctrl.componentParentOf(selectedId)}',
+                            color: const Color(0xFF0EA5E9),
+                            onTap: () => ctrl.selectElement(
+                              ctrl.componentParentOf(selectedId),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(width: 4),
+                        _TabChip(
+                          key: const ValueKey('quick-clip-toggle-btn'),
+                          label: ov.clipContent != false
+                              ? 'Clip ✓'
+                              : 'FreeOvfl',
+                          active: ov.clipContent != false,
                           onTap: () {
-                            final cur = ov.effectiveEdgeClip(true, edge.$2);
-                            ctrl.setPerEdgeClip(
-                              [selectedId],
-                              top: edge.$2 == 'top' ? !cur : null,
-                              right: edge.$2 == 'right' ? !cur : null,
-                              bottom: edge.$2 == 'bottom' ? !cur : null,
-                              left: edge.$2 == 'left' ? !cur : null,
-                            );
+                            final nextClip = ov.clipContent == false;
+                            ctrl.setSyncedClipContent([selectedId], nextClip);
                           },
                         ),
-                        const SizedBox(width: 2.5),
-                      ],
-                      const SizedBox(width: 2),
-                      _ActionChip(
-                        key: const ValueKey('quick-add-box-btn'),
-                        label: '+Box',
-                        color: const Color(0xFF8B5CF6),
-                        onTap: () => ctrl.createSquareBoxForTarget(selectedId),
-                      ),
-                      const SizedBox(width: 3),
-                      _ActionChip(
-                        key: const ValueKey('quick-zoom-out-btn'),
-                        label: 'Z-',
-                        color: const Color(0xFF38BDF8),
-                        onTap: () => ctrl.adjustQuickZoom(-0.12),
-                      ),
-                      const SizedBox(width: 2.5),
-                      _ActionChip(
-                        key: const ValueKey('quick-zoom-in-btn'),
-                        label: 'Z+',
-                        color: const Color(0xFF10B981),
-                        onTap: () => ctrl.adjustQuickZoom(0.12),
-                      ),
-                      const SizedBox(width: 3),
-                      _TabChip(
-                        key: const ValueKey('quick-rot-blur-toggle'),
-                        label: _showQuickTransformStrip
-                            ? 'Rot/Blur ✓'
-                            : 'Rot/Blur',
-                        active:
-                            _showQuickTransformStrip ||
-                            ov.rotationDeg.abs() > 0.5 ||
-                            ov.blur > 0.2,
-                        onTap: () => setState(
-                          () => _showQuickTransformStrip =
-                              !_showQuickTransformStrip,
+                        const SizedBox(width: 3),
+                        for (final edge in const [
+                          ('T', 'top'),
+                          ('R', 'right'),
+                          ('B', 'bottom'),
+                          ('L', 'left'),
+                        ]) ...[
+                          _TabChip(
+                            key: ValueKey('quick-edge-clip-${edge.$2}'),
+                            label:
+                                '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
+                            active: !ov.effectiveEdgeClip(true, edge.$2),
+                            onTap: () {
+                              final cur = ov.effectiveEdgeClip(true, edge.$2);
+                              ctrl.setPerEdgeClip(
+                                [selectedId],
+                                top: edge.$2 == 'top' ? !cur : null,
+                                right: edge.$2 == 'right' ? !cur : null,
+                                bottom: edge.$2 == 'bottom' ? !cur : null,
+                                left: edge.$2 == 'left' ? !cur : null,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 2.5),
+                        ],
+                        const SizedBox(width: 2),
+                        _ActionChip(
+                          key: const ValueKey('quick-add-box-btn'),
+                          label: '+Box',
+                          color: const Color(0xFF8B5CF6),
+                          onTap: () =>
+                              ctrl.createSquareBoxForTarget(selectedId),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 3),
+                        _ActionChip(
+                          key: const ValueKey('quick-zoom-out-btn'),
+                          label: 'Z-',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () => ctrl.adjustQuickZoom(-0.12),
+                        ),
+                        const SizedBox(width: 2.5),
+                        _ActionChip(
+                          key: const ValueKey('quick-zoom-in-btn'),
+                          label: 'Z+',
+                          color: const Color(0xFF10B981),
+                          onTap: () => ctrl.adjustQuickZoom(0.12),
+                        ),
+                        const SizedBox(width: 3),
+                        _TabChip(
+                          key: const ValueKey('quick-rot-blur-toggle'),
+                          label: _showQuickTransformStrip
+                              ? 'Rot/Blur ✓'
+                              : 'Rot/Blur',
+                          active:
+                              _showQuickTransformStrip ||
+                              ov.rotationDeg.abs() > 0.5 ||
+                              ov.blur > 0.2,
+                          onTap: () => setState(
+                            () => _showQuickTransformStrip =
+                                !_showQuickTransformStrip,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 if (_showQuickTransformStrip) ...[
