@@ -2292,7 +2292,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
     subtitle:
         'Metallic frost grid · prismatic caustic glass · luminous dual glow',
     styleKind: PosterStyleKind.liquidGlassKit,
-    tokenSetName: 'Cool Water',
+    tokenSetName: '30 Shades Cool Water',
     canvasTop: 0xFFB8CADE,
     canvasBottom: 0xFF8FA7C0,
     accentPrimary: 0xFF38BDF8,
@@ -2358,7 +2358,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
     name: 'Frosted Cyan Mosaic Pattern',
     subtitle: 'Figma light grid · 5x5 aqua-to-mint frosted glass mosaic',
     styleKind: PosterStyleKind.frostedMosaicCyan,
-    tokenSetName: 'Cool Water',
+    tokenSetName: '30 Shades Cool Water',
     canvasTop: 0xFFFFFFFF,
     canvasBottom: 0xFFE6FCFF,
     accentPrimary: 0xFF18C6E8,
