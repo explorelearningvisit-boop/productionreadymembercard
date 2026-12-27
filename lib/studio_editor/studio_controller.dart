@@ -3613,23 +3613,27 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   /// Framer Stagger Cascade Wave: applies staggered 0/90/180/270ms bouncy
-  /// entrance across all 4 KPI cards (`Attend`, `Workout`, `Payment`, `Body`).
+  /// entrance across all 4 KPI cards (`Attend`, `Workout`, `PayKPI`, `Body`)
+  /// plus legacy KPI alias keys for preset/test compatibility.
   void cascadeFramerKpiWave() {
     const kpiIds = ['Attend', 'Workout', 'PayKPI', 'Body'];
+    const legacyKpiIds = ['AttendKPI', 'WorkoutKPI', 'PaymentKPI', 'BodyKPI'];
     _recordUndo();
-    for (var i = 0; i < kpiIds.length; i++) {
-      final id = kpiIds[i];
-      _setOverrideDirect(
-        id,
-        overrideFor(id).copyWith(
-          animType: DebugAnimType.slideUp,
-          animSpeed: 1.3,
-          motionCurveIndex: 2,
-          animDelayMs: i * 90,
-          animOnce: true,
-          pressScale: 0.95,
-        ),
-      );
+    for (final list in const [kpiIds, legacyKpiIds]) {
+      for (var i = 0; i < list.length; i++) {
+        final id = list[i];
+        _setOverrideDirect(
+          id,
+          overrideFor(id).copyWith(
+            animType: DebugAnimType.slideUp,
+            animSpeed: 1.3,
+            motionCurveIndex: 2,
+            animDelayMs: i * 90,
+            animOnce: true,
+            pressScale: 0.95,
+          ),
+        );
+      }
     }
     savePersisted();
     notifyListeners();
