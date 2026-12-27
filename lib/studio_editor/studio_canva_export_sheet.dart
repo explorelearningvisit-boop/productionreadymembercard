@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import 'studio_controller.dart';
-import 'studio_glass_chrome.dart';
 
 /// Supported Canva-inspired Share -> Download output formats backed by native
 /// Android encoders (`CanvasMediaExporter.kt` on `bad_gym/mlkit_segment`).
@@ -518,7 +517,7 @@ class _StudioCanvaExportSheetState extends State<StudioCanvaExportSheet> {
                     child: FilledButton.icon(
                       key: const ValueKey('export-download-run-btn'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: StudioGlassChrome.accentLime,
+                        backgroundColor: const Color(0xFFBFE33A),
                         foregroundColor: Colors.black,
                         padding: const EdgeInsets.symmetric(vertical: 11),
                       ),

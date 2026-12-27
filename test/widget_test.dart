@@ -2225,18 +2225,17 @@ void main() {
 
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: MemberDashboardScreen(
-            member: kSampleMember,
-            store: GymActivityStore.demo(),
-          ),
-        ),
-      );
+      await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
 
-      if (isStudioEdition) {
-        if (!ctrl.enabled) ctrl.toggleEnabled();
+      if (!kIsUserEdition) {
+        if (!ctrl.enabled) {
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('studio-toggle-button')),
+          );
+          await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+          await tester.pumpAndSettle();
+        }
         ctrl.selectElement('CheckIn');
         await tester.pumpAndSettle();
 
@@ -2251,9 +2250,12 @@ void main() {
         ctrl.toggleLayersPanel();
         await tester.pumpAndSettle();
 
-        // Switch Inspector to tab 4 (ImgFX & Anim) & verify Canva Adjust/Filters + Video Overlay
-        ctrl.setInspectorTab(4);
-        ctrl.toggleInspectorPanel();
+        // Open Inspector & switch to Img/Anim tab -> verify Canva Adjust/Filters + Video Overlay
+        if (!ctrl.panelOpen) ctrl.togglePanel();
+        await tester.pumpAndSettle();
+        final imgTab = find.text('Img/Anim');
+        await tester.ensureVisible(imgTab);
+        await tester.tap(imgTab);
         await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('inspector-canva-adjust-section')),
@@ -2283,7 +2285,7 @@ void main() {
         await tester.ensureVisible(vidOffChip);
         await tester.tap(vidOffChip);
         await tester.pump();
-        ctrl.toggleInspectorPanel();
+        if (ctrl.panelOpen) ctrl.togglePanel();
         await tester.pumpAndSettle();
 
         // Drag Bar -> Export -> Canva Export & Multi-Format Render sheet
