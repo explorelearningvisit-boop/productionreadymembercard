@@ -306,7 +306,8 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
           ),
           IconButton(
             tooltip: 'Undo',
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: const EdgeInsets.all(4),
             onPressed: ctrl.canUndo ? ctrl.undo : null,
             icon: Icon(
               Icons.undo_rounded,
@@ -316,7 +317,8 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
           ),
           IconButton(
             tooltip: 'Redo',
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: const EdgeInsets.all(4),
             onPressed: ctrl.canRedo ? ctrl.redo : null,
             icon: Icon(
               Icons.redo_rounded,
@@ -349,28 +351,28 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
               }
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFF10B981),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Text(
-                'Push User',
+                'Push',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 9.5,
+                  fontSize: 9.2,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 4),
           InkWell(
             key: const ValueKey('ide-export-btn'),
             borderRadius: BorderRadius.circular(8),
             onTap: () => StudioCanvaExportSheet.show(context, ctrl),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFF0EA5E9),
                 borderRadius: BorderRadius.circular(8),
@@ -379,16 +381,17 @@ class _StudioProIdeWorkspaceState extends State<StudioProIdeWorkspace>
                 'Export',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 9.5,
+                  fontSize: 9.2,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
           IconButton(
             key: const ValueKey('ide-close-btn'),
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: const EdgeInsets.all(4),
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(
               Icons.close_rounded,

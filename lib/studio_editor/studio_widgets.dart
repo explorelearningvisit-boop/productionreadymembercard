@@ -14873,7 +14873,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       ),
                       _ActionChip(
                         key: const ValueKey('video-clip-inside-btn'),
-                        label: ov.videoClipInside ? 'Clip:IN' : 'Overflow:ON',
+                        label: ov.videoClipInside ? 'VidClip:IN' : 'VidOvfl:ON',
                         color: ov.videoClipInside
                             ? const Color(0xFF34D399)
                             : const Color(0xFFA855F7),

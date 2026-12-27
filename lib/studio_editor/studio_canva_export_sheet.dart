@@ -318,21 +318,28 @@ class _StudioCanvaExportSheetState extends State<StudioCanvaExportSheet> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Text(
-                        'Resolution Scale',
-                        style: TextStyle(color: Colors.white70, fontSize: 10.8),
+                      const Expanded(
+                        child: Text(
+                          'Resolution Scale',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10.8,
+                          ),
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 6),
                       for (final s in const [1.0, 2.0, 3.0])
                         Padding(
-                          padding: const EdgeInsets.only(left: 5),
+                          padding: const EdgeInsets.only(left: 4),
                           child: InkWell(
                             key: ValueKey('export-scale-${s.toInt()}x'),
                             borderRadius: BorderRadius.circular(8),
                             onTap: () => setState(() => _scale = s),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
+                                horizontal: 8,
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
@@ -408,29 +415,49 @@ class _StudioCanvaExportSheetState extends State<StudioCanvaExportSheet> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Text(
-                          'Clip Frames',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10.5,
+                        const Expanded(
+                          child: Text(
+                            'Clip Frames',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.5,
+                            ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 6),
                         for (final f in const [6, 12, 18])
                           Padding(
-                            padding: const EdgeInsets.only(left: 5),
-                            child: ChoiceChip(
-                              label: Text(
-                                '${f}f',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: Colors.white,
+                            padding: const EdgeInsets.only(left: 4),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => setState(() => _frames = f),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _frames == f
+                                      ? const Color(0xFFEC4899)
+                                      : Colors.white10,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: _frames == f
+                                        ? const Color(0xFFF472B6)
+                                        : Colors.white24,
+                                  ),
+                                ),
+                                child: Text(
+                                  '${f}f',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                              selected: _frames == f,
-                              selectedColor: const Color(0xFFEC4899),
-                              backgroundColor: Colors.white10,
-                              onSelected: (_) => setState(() => _frames = f),
                             ),
                           ),
                       ],
@@ -438,29 +465,49 @@ class _StudioCanvaExportSheetState extends State<StudioCanvaExportSheet> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Text(
-                          'Frame Rate',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10.5,
+                        const Expanded(
+                          child: Text(
+                            'Frame Rate',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.5,
+                            ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 6),
                         for (final r in const [10, 15, 24])
                           Padding(
-                            padding: const EdgeInsets.only(left: 5),
-                            child: ChoiceChip(
-                              label: Text(
-                                '$r FPS',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: Colors.white,
+                            padding: const EdgeInsets.only(left: 4),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => setState(() => _fps = r),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _fps == r
+                                      ? const Color(0xFF06B6D4)
+                                      : Colors.white10,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: _fps == r
+                                        ? const Color(0xFF38BDF8)
+                                        : Colors.white24,
+                                  ),
+                                ),
+                                child: Text(
+                                  '$r FPS',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                              selected: _fps == r,
-                              selectedColor: const Color(0xFF06B6D4),
-                              backgroundColor: Colors.white10,
-                              onSelected: (_) => setState(() => _fps = r),
                             ),
                           ),
                       ],
