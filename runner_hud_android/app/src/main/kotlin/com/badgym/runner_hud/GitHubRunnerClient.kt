@@ -388,6 +388,57 @@ object GitHubRunnerClient {
         )
     }
 
+    fun requestDeviceCode(): Map<String, String> {
+        val body = "client_id=178c6fc778ccc68e1d6a&scope=" + URLEncoder.encode("repo codespace gist", "UTF-8")
+        val (code, resp, _) = httpFormPost("https://github.com/login/device/code", body)
+        if (code !in 200..299) {
+            return mapOf("error" to "GitHub HTTP $code: ${resp.take(120)}")
+        }
+        val obj = JSONObject(resp)
+        return mapOf(
+            "device_code" to obj.optString("device_code", ""),
+            "user_code" to obj.optString("user_code", ""),
+            "verification_uri" to obj.optString("verification_uri", "https://github.com/login/device"),
+            "interval" to obj.optInt("interval", 5).toString(),
+        )
+    }
+
+    fun pollDeviceToken(deviceCode: String): Map<String, String> {
+        val body = "client_id=178c6fc778ccc68e1d6a&device_code=" +
+            URLEncoder.encode(deviceCode, "UTF-8") +
+            "&grant_type=" + URLEncoder.encode("urn:ietf:params:oauth:grant-type:device_code", "UTF-8")
+        val (code, resp, _) = httpFormPost("https://github.com/login/oauth/access_token", body)
+        if (code !in 200..299) {
+            return mapOf("error" to "HTTP $code")
+        }
+        val obj = JSONObject(resp)
+        return mapOf(
+            "access_token" to obj.optString("access_token", ""),
+            "error" to obj.optString("error", ""),
+        )
+    }
+
+    private fun httpFormPost(urlStr: String, formBody: String): Triple<Int, String, Int> {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 9000
+            readTimeout = 9000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            setRequestProperty("User-Agent", "BadGymRunnerHud/1.3")
+            outputStream.use { it.write(formBody.toByteArray(Charsets.UTF_8)) }
+        }
+        return try {
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val body = if (stream != null) BufferedReader(InputStreamReader(stream)).use { it.readText() } else ""
+            Triple(code, body, -1)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     private fun httpRequest(
         method: String,
         urlStr: String,

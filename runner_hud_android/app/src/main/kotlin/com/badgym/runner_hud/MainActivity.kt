@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private lateinit var permBadge: TextView
     private lateinit var toggleHudBtn: Button
     private lateinit var fadeLabel: TextView
+    private lateinit var quickConnectBox: LinearLayout
+    private lateinit var deviceCodeStatusText: TextView
     private lateinit var csStateText: TextView
     private lateinit var csTimerText: TextView
     private lateinit var csMetricsText: TextView
@@ -57,9 +59,15 @@ class MainActivity : Activity() {
     private val busListener: (RunnerSnapshot?) -> Unit = { snap ->
         runOnUiThread { renderSnapshot(snap) }
     }
+    private var pollCounter = 0
     private val timerTicker = object : Runnable {
         override fun run() {
             renderLiveTimerOnly()
+            pollCounter++
+            // Auto-refresh live Codespace/RAM/Space every 6s while dashboard is open
+            if (pollCounter % 6 == 0 && !RunnerStateBus.serviceRunning && prefs.githubToken.isNotBlank()) {
+                refreshSnapshotOnce()
+            }
             uiHandler.postDelayed(this, 1_000L)
         }
     }
@@ -174,6 +182,31 @@ class MainActivity : Activity() {
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor("#38BDF8"))
         }
+        quickConnectBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1D2636"))
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), Color.parseColor("#38BDF8"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(6); bottomMargin = dp(8) }
+        }
+        deviceCodeStatusText = TextView(this).apply {
+            text = "Connect GitHub once for live ON/OFF, RAM, Space, Tools & Notifications:"
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#BAE6FD"))
+        }
+        quickConnectBox.addView(deviceCodeStatusText)
+        quickConnectBox.addView(makeActionButton("🔑 1-Tap Sign In with GitHub (Auto Token)", "#2563EB", "#FFFFFF") {
+            startGitHubDeviceLogin()
+        })
+        quickConnectBox.addView(makeActionButton("📋 Paste Token from Clipboard & Connect", "#0F766E", "#CCFBF1") {
+            pasteAndConnectToken()
+        })
         csTimerText = TextView(this).apply {
             text = "Timer: —"
             textSize = 12.5f
@@ -253,6 +286,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         csCard.addView(csStateText)
+        csCard.addView(quickConnectBox)
         csCard.addView(csTimerText)
         csCard.addView(csMetricsText)
         csCard.addView(toolsInventoryText)
@@ -380,6 +414,69 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Pasted $label", Toast.LENGTH_SHORT).show()
     }
 
+    private fun pasteAndConnectToken() {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val txt = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+        if (txt.length < 12) {
+            Toast.makeText(this, "Clipboard empty — run: gh auth token | termux-clipboard-set", Toast.LENGTH_LONG).show()
+            return
+        }
+        prefs.githubToken = txt
+        tokenInput.setText(txt)
+        quickConnectBox.visibility = android.view.View.GONE
+        Toast.makeText(this, "GitHub Token connected! Syncing live telemetry...", Toast.LENGTH_SHORT).show()
+        refreshSnapshotOnce()
+        if (RunnerStateBus.serviceRunning) {
+            startService(Intent(this, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_REFRESH))
+        }
+    }
+
+    private fun startGitHubDeviceLogin() {
+        deviceCodeStatusText.text = "Requesting 1-time GitHub login code..."
+        ioExecutor.execute {
+            val res = GitHubRunnerClient.requestDeviceCode()
+            val err = res["error"].orEmpty()
+            val userCode = res["user_code"].orEmpty()
+            val deviceCode = res["device_code"].orEmpty()
+            val uri = res["verification_uri"] ?: "https://github.com/login/device"
+            val interval = res["interval"]?.toIntOrNull()?.coerceAtLeast(5) ?: 5
+            if (err.isNotBlank() || userCode.isBlank() || deviceCode.isBlank()) {
+                runOnUiThread { deviceCodeStatusText.text = "Error: $err" }
+                return@execute
+            }
+            runOnUiThread {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("GitHub Code", userCode))
+                deviceCodeStatusText.text = "CODE COPIED: $userCode\nPaste this code on GitHub page opening now..."
+                openUrl(uri)
+            }
+            // Poll up to 3 minutes for user approval
+            for (i in 0 until 32) {
+                Thread.sleep(interval * 1000L)
+                val tokRes = GitHubRunnerClient.pollDeviceToken(deviceCode)
+                val tok = tokRes["access_token"].orEmpty()
+                if (tok.isNotBlank()) {
+                    prefs.githubToken = tok
+                    runOnUiThread {
+                        tokenInput.setText(tok)
+                        quickConnectBox.visibility = android.view.View.GONE
+                        Toast.makeText(this, "GitHub Connected ✓ Syncing Codespace!", Toast.LENGTH_LONG).show()
+                        refreshSnapshotOnce()
+                        if (RunnerStateBus.serviceRunning) {
+                            startService(Intent(this, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_REFRESH))
+                        }
+                    }
+                    return@execute
+                }
+                val perr = tokRes["error"].orEmpty()
+                if (perr.isNotBlank() && perr != "authorization_pending" && perr != "slow_down") {
+                    runOnUiThread { deviceCodeStatusText.text = "Login cancelled/expired ($perr)" }
+                    return@execute
+                }
+            }
+        }
+    }
+
     private fun makeEdit(value: String, hintText: String, secret: Boolean): EditText {
         return EditText(this).apply {
             setText(value)
@@ -480,6 +577,7 @@ class MainActivity : Activity() {
         permBadge.text = if (canDraw) "Overlay Permission: Granted ✓" else "Overlay Permission: Needed (tap step 1)"
         permBadge.setTextColor(Color.parseColor(if (canDraw) "#4ADE80" else "#FBBF24"))
         toggleHudBtn.text = if (RunnerStateBus.serviceRunning) "Stop Floating HUD" else "2. Start Floating HUD & Drawer Bar"
+        quickConnectBox.visibility = if (prefs.githubToken.isBlank()) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     private fun toggleOverlayService() {
