@@ -7764,6 +7764,9 @@ void main() {
       expect(ctrl.overrideFor('Workout').rainbowEdgeGlow, greaterThan(0.5));
 
       // Switch to 10 FX & Figma tab -> apply Graphic Effect 09 Satin Wave
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ref-tab-graphic-fx')),
+      );
       await tester.tap(find.byKey(const ValueKey('ref-tab-graphic-fx')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
@@ -7774,6 +7777,9 @@ void main() {
       expect(ctrl.overrideFor('Workout').surfacePatternType, 8);
 
       // Switch to 18 Dividers tab -> tap Divider #14 Clouds -> + Add Canvas Divider
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ref-tab-dividers-18')),
+      );
       await tester.tap(find.byKey(const ValueKey('ref-tab-dividers-18')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
