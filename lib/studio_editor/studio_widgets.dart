@@ -20086,7 +20086,7 @@ class _SliderRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 58,
+            width: 54,
             child: Text(
               label,
               maxLines: 1,
@@ -20099,29 +20099,46 @@ class _SliderRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 2,
-                thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 5.5,
-                ),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
-              ),
-              child: Slider(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                activeColor: const Color(0xFF22C55E),
-                inactiveColor: Colors.white24,
-                onChanged: onChanged,
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slider = SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 2,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 5.5,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 9,
+                    ),
+                  ),
+                  child: Slider(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    value: value.clamp(min, max),
+                    min: min,
+                    max: max,
+                    activeColor: const Color(0xFF22C55E),
+                    inactiveColor: Colors.white24,
+                    onChanged: onChanged,
+                  ),
+                );
+                if (constraints.maxWidth >= 164.0) {
+                  return slider;
+                }
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(width: 164.0, height: 22, child: slider),
+                );
+              },
             ),
           ),
           SizedBox(
-            width: 44,
+            width: 38,
             child: Text(
               valueText,
               textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Color(0xFF38BDF8),
                 fontSize: 10,

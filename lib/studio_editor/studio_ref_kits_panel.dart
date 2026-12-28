@@ -3559,20 +3559,33 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
             ),
           ),
           Expanded(
-            child: SliderTheme(
-              data: const SliderThemeData(
-                trackHeight: 2.2,
-                thumbShape: RoundSliderThumbShape(enabledThumbRadius: 5.5),
-                overlayShape: RoundSliderOverlayShape(overlayRadius: 10),
-              ),
-              child: Slider(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                activeColor: const Color(0xFF34D399),
-                inactiveColor: Colors.white24,
-                onChanged: onChanged,
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slider = SliderTheme(
+                  data: const SliderThemeData(
+                    trackHeight: 2.2,
+                    thumbShape: RoundSliderThumbShape(enabledThumbRadius: 5.5),
+                    overlayShape: RoundSliderOverlayShape(overlayRadius: 10),
+                  ),
+                  child: Slider(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    value: value.clamp(min, max),
+                    min: min,
+                    max: max,
+                    activeColor: const Color(0xFF34D399),
+                    inactiveColor: Colors.white24,
+                    onChanged: onChanged,
+                  ),
+                );
+                if (constraints.maxWidth >= 164.0) {
+                  return slider;
+                }
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(width: 164.0, height: 22, child: slider),
+                );
+              },
             ),
           ),
           SizedBox(
