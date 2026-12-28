@@ -18,6 +18,15 @@ backup_sqlite() {
   fi
 }
 
+echo "[sync-sessions] 0/5 Ensuring Codespace $CS_NAME is Available..."
+gh api -X POST "/user/codespaces/$CS_NAME/start" >/dev/null 2>&1 || true
+for _i in $(seq 1 24); do
+  _st="$(gh api "/user/codespaces/$CS_NAME" --jq '.state' 2>/dev/null || echo 'Unknown')"
+  if [ "$_st" = "Available" ]; then break; fi
+  sleep 3
+done
+sleep 4
+
 echo "[sync-sessions] 1/5 Preparing Codespace disk space & pulling latest branch..."
 gh codespace ssh -c "$CS_NAME" -- '
   export PATH="$HOME/.npm-global/bin:$HOME/.local/bin:$PATH"
@@ -25,7 +34,7 @@ gh codespace ssh -c "$CS_NAME" -- '
   git fetch origin grok/purple-neon-member-dashboard >/dev/null 2>&1 || true
   git checkout -B grok/purple-neon-member-dashboard origin/grok/purple-neon-member-dashboard >/dev/null 2>&1 || true
   rm -rf build .workstation/builds/*.apk ~/.cache/pip ~/.gradle/caches/build-cache-* 2>/dev/null || true
-  pkill -f "antigem" >/dev/null 2>&1 || true
+  pkill -f "[a]ntigem" >/dev/null 2>&1 || true
   df -h /
 '
 
