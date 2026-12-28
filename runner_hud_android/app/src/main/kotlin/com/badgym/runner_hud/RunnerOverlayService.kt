@@ -30,12 +30,14 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
  * Translucent faded floating HUD ("Display over other apps") showing live
- * GitHub Actions runner progress, animated spinner, MM:SS elapsed timer,
- * step breakdown, and pass/fail state over any Android screen.
+ * Codespace ON/OFF state, RAM/Disk/CPU telemetry, installed tools/dependencies
+ * count, active cloud tasks, and GitHub Actions runner steps over every screen.
  */
 class RunnerOverlayService : Service() {
     private lateinit var prefs: HudPrefs
@@ -43,14 +45,18 @@ class RunnerOverlayService : Service() {
     private lateinit var layoutParams: WindowManager.LayoutParams
     private lateinit var rootContainer: LinearLayout
     private lateinit var compactPill: LinearLayout
+    private lateinit var compactTopRow: LinearLayout
     private lateinit var spinnerRing: MiniSpinnerView
     private lateinit var pillStatusDot: TextView
+    private lateinit var pillCsBadge: TextView
     private lateinit var pillLabel: TextView
     private lateinit var pillTimer: TextView
+    private lateinit var pillSubMetrics: TextView
 
     private lateinit var expandedCard: LinearLayout
     private lateinit var expandedTitle: TextView
     private lateinit var expandedSub: TextView
+    private lateinit var expandedMetricsBox: TextView
     private lateinit var expandedStepsBox: LinearLayout
     private lateinit var apkActionBtn: TextView
 
@@ -71,9 +77,12 @@ class RunnerOverlayService : Service() {
             val snap = RunnerStateBus.latestSnapshot
             val now = System.currentTimeMillis()
             val running = snap?.latestRun?.status?.let { it != "completed" } ?: false
+            val csTransition = snap?.codespace?.isTransitioning ?: false
+            val csActive = snap?.codespace?.isActive ?: false
             val hasToken = prefs.githubToken.isNotBlank()
             val pollEveryMs = when {
-                running && hasToken -> 4_000L
+                (running || csTransition) && hasToken -> 4_000L
+                csActive && hasToken -> 10_000L
                 running -> 15_000L
                 hasToken -> 20_000L
                 else -> 45_000L
@@ -92,7 +101,7 @@ class RunnerOverlayService : Service() {
         prefs = HudPrefs(this)
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         createChannel()
-        startForegroundCompat("Syncing GitHub Runner...")
+        startForegroundCompat("Syncing Cloud & Runner...")
         buildOverlayView()
         RunnerStateBus.serviceRunning = true
         RunnerStateBus.addListener(stateListener)
@@ -142,7 +151,7 @@ class RunnerOverlayService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("BAD GYM Runner HUD")
+            .setContentTitle("BAD GYM Cloud HUD")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentIntent(openIntent)
@@ -161,10 +170,10 @@ class RunnerOverlayService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         val ch = NotificationChannel(
             CHANNEL_ID,
-            "Runner Overlay HUD",
+            "Cloud & Runner Overlay HUD",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Keeps the floating GitHub Actions monitor pill alive over other apps."
+            description = "Keeps the floating Codespace & GitHub Actions monitor pill alive over other apps."
             setShowBadge(false)
         }
         nm.createNotificationChannel(ch)
@@ -178,68 +187,114 @@ class RunnerOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
         }
 
-        // 1. Compact translucent faded pill
+        // 1. Compact translucent faded pill (2-line HUD: CS state + Work + RAM/Disk/Tools)
         compactPill = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            layoutParams = LinearLayout.LayoutParams(dp(236), LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+
+        compactTopRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(6), dp(10), dp(6))
         }
 
         spinnerRing = MiniSpinnerView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(14), dp(14)).apply {
-                marginEnd = dp(7)
+            layoutParams = LinearLayout.LayoutParams(dp(13), dp(13)).apply {
+                marginEnd = dp(6)
             }
         }
         pillStatusDot = TextView(this).apply {
             textSize = 11f
             setTypeface(Typeface.DEFAULT_BOLD)
-            setPadding(0, 0, dp(6), 0)
+            setPadding(0, 0, dp(5), 0)
             visibility = View.GONE
         }
+        pillCsBadge = TextView(this).apply {
+            text = "CS"
+            textSize = 9.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(dp(5), dp(1), dp(5), dp(1))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E293B"))
+                cornerRadius = dp(6).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(5) }
+        }
         pillLabel = TextView(this).apply {
-            text = "Syncing Runner..."
-            textSize = 11.5f
+            text = "Syncing Cloud..."
+            textSize = 11f
             setTextColor(Color.parseColor("#E8EEF5"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(8)
+                marginEnd = dp(6)
             }
         }
         pillTimer = TextView(this).apply {
             text = "00:00"
-            textSize = 11f
+            textSize = 10.5f
             typeface = Typeface.MONOSPACE
             setTextColor(Color.parseColor("#A3E635"))
         }
 
-        compactPill.addView(spinnerRing)
-        compactPill.addView(pillStatusDot)
-        compactPill.addView(pillLabel)
-        compactPill.addView(pillTimer)
-        compactPill.layoutParams = LinearLayout.LayoutParams(dp(196), LinearLayout.LayoutParams.WRAP_CONTENT)
+        compactTopRow.addView(spinnerRing)
+        compactTopRow.addView(pillStatusDot)
+        compactTopRow.addView(pillCsBadge)
+        compactTopRow.addView(pillLabel)
+        compactTopRow.addView(pillTimer)
+
+        pillSubMetrics = TextView(this).apply {
+            text = "2c · 8GB · Tap for RAM/Disk/Tools"
+            textSize = 9.5f
+            setTextColor(Color.parseColor("#94A3B8"))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(2), 0, 0)
+        }
+
+        compactPill.addView(compactTopRow)
+        compactPill.addView(pillSubMetrics)
 
         // 2. Expanded floating micro-drawer
         expandedCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(dp(256), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(278), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(6)
             }
         }
 
         expandedTitle = TextView(this).apply {
-            text = "BAD GYM Runner"
+            text = "BAD GYM Cloud HUD"
             textSize = 12.5f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
         }
         expandedSub = TextView(this).apply {
-            text = "Loading workflow steps..."
+            text = "Loading workstation telemetry..."
             textSize = 10.5f
             setTextColor(Color.parseColor("#9AA5B4"))
-            setPadding(0, dp(2), 0, dp(8))
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        expandedMetricsBox = TextView(this).apply {
+            text = "RAM: — · Disk: — · Tools: —"
+            textSize = 10.5f
+            setTextColor(Color.parseColor("#BAE6FD"))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#111924"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(6) }
         }
 
         expandedStepsBox = LinearLayout(this).apply {
@@ -248,15 +303,28 @@ class RunnerOverlayService : Service() {
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(170),
+                dp(165),
             )
             addView(expandedStepsBox)
         }
 
+        val csRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        csRow.addView(makeChip("Start CS ▶", "#173317", "#86EFAC") { sendCodespaceCmd("start") })
+        csRow.addView(makeChip("Stop CS ■", "#3D181C", "#FCA5A5") { sendCodespaceCmd("stop") })
+        csRow.addView(makeChip("Billing", "#1E2530", "#FDE68A") { openExternalUrl(prefs.billingUrl()) })
+        csRow.addView(makeChip("App ↗", "#1E2530", "#93C5FD") {
+            val act = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(act)
+        })
+
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, dp(6), 0, 0)
         }
         apkActionBtn = makeChip("APK ↓", "#1F3315", "#A3E635") {
             val branch = RunnerStateBus.latestSnapshot?.latestRun?.branch
@@ -277,7 +345,9 @@ class RunnerOverlayService : Service() {
 
         expandedCard.addView(expandedTitle)
         expandedCard.addView(expandedSub)
+        expandedCard.addView(expandedMetricsBox)
         expandedCard.addView(scroll)
+        expandedCard.addView(csRow)
         expandedCard.addView(btnRow)
 
         rootContainer.addView(compactPill)
@@ -300,16 +370,26 @@ class RunnerOverlayService : Service() {
         windowManager.addView(rootContainer, layoutParams)
     }
 
+    private fun sendCodespaceCmd(action: String) {
+        ioExecutor.execute {
+            val (ok, msg) = GitHubRunnerClient.controlCodespace(prefs, action)
+            mainHandler.post {
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                if (ok) triggerPoll()
+            }
+        }
+    }
+
     private fun makeChip(label: String, bgHex: String, fgHex: String, onClick: () -> Unit): TextView {
         return TextView(this).apply {
             text = label
-            textSize = 10.5f
+            textSize = 10f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor(fgHex))
-            setPadding(dp(8), dp(5), dp(8), dp(5))
+            setPadding(dp(7), dp(4), dp(7), dp(4))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor(bgHex))
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(9).toFloat()
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -391,10 +471,12 @@ class RunnerOverlayService : Service() {
     private fun applyTranslucentStyle(snap: RunnerSnapshot?) {
         val alphaPct = prefs.fadePercent
         val bgAlpha = ((alphaPct / 100f) * 230).toInt().coerceIn(40, 235)
-        val cardAlpha = ((alphaPct / 100f) * 245).toInt().coerceIn(70, 245)
+        val cardAlpha = ((alphaPct / 100f) * 245).toInt().coerceIn(75, 248)
 
         val run = snap?.latestRun
+        val cs = snap?.codespace
         val strokeHex = when {
+            cs?.isActive == true -> "#38BDF8"
             snap?.errorText != null -> "#F59E0B"
             run == null -> "#475569"
             run.status != "completed" -> "#A3E635"
@@ -405,7 +487,7 @@ class RunnerOverlayService : Service() {
         val strokeColor = Color.parseColor(strokeHex)
         compactPill.background = GradientDrawable().apply {
             setColor(Color.argb(bgAlpha, 15, 19, 26))
-            cornerRadius = dp(20).toFloat()
+            cornerRadius = dp(16).toFloat()
             setStroke(dp(1), Color.argb((bgAlpha * 0.85f).toInt(), Color.red(strokeColor), Color.green(strokeColor), Color.blue(strokeColor)))
         }
         expandedCard.background = GradientDrawable().apply {
@@ -428,7 +510,36 @@ class RunnerOverlayService : Service() {
     private fun renderUi(snap: RunnerSnapshot?) {
         applyTranslucentStyle(snap)
         val run = snap?.latestRun
+        val cs = snap?.codespace
+        val ws = snap?.workstation
         val now = System.currentTimeMillis()
+
+        // Update CS ON/OFF badge inside compact pill
+        val (csShort, csBg, csFg) = when {
+            cs == null -> Triple("CS?", "#1E293B", "#94A3B8")
+            cs.isActive -> Triple("CS:ON", "#14532D", "#86EFAC")
+            cs.isTransitioning -> Triple("CS:...", "#422006", "#FDE047")
+            cs.state.equals("Shutdown", ignoreCase = true) -> Triple("CS:OFF", "#1E293B", "#94A3B8")
+            else -> Triple(cs.state.take(6), "#312E81", "#C7D2FE")
+        }
+        pillCsBadge.text = csShort
+        pillCsBadge.setTextColor(Color.parseColor(csFg))
+        pillCsBadge.background = GradientDrawable().apply {
+            setColor(Color.parseColor(csBg))
+            cornerRadius = dp(6).toFloat()
+        }
+
+        // Subtitle metrics inside compact pill
+        pillSubMetrics.text = if (ws != null) {
+            val tag = if (ws.reachable) "LIVE" else "LAST"
+            String.format(
+                Locale.US,
+                "%s · RAM %.1f/%.1fG · Free %.1fG · Tools %d/%d",
+                tag, ws.ramUsedGb, ws.ramTotalGb, ws.diskFreeGb, ws.toolsInstalled, ws.toolsTotal,
+            )
+        } else {
+            cs?.machineDisplay ?: "Add Monitor URL (:8787) for RAM/Disk"
+        }
 
         if (run == null) {
             spinnerRing.visibility = View.VISIBLE
@@ -436,49 +547,52 @@ class RunnerOverlayService : Service() {
             pillStatusDot.visibility = View.GONE
             pillLabel.text = snap?.errorText ?: "Connecting GitHub..."
             pillTimer.text = "--:--"
-            return
-        }
-
-        val branchTag = when (run.branch) {
-            "user-member-app" -> "user"
-            "grok/purple-neon-member-dashboard" -> "studio"
-            else -> run.branch.take(8)
-        }
-        val endMs = if (run.status == "completed" && run.completedMs > 0L) run.completedMs else now
-        val elapsedStr = if (run.startedMs > 0L) GitHubRunnerClient.formatDuration(endMs - run.startedMs) else "--:--"
-        pillTimer.text = elapsedStr
-
-        if (run.status != "completed") {
-            spinnerRing.visibility = View.VISIBLE
-            spinnerRing.isActive = true
-            pillStatusDot.visibility = View.GONE
-            val active = snap.activeStep
-            val stepText = active?.name ?: run.status.replace('_', ' ')
-            val countPrefix = if (snap.steps.isNotEmpty()) "${snap.completedStepsCount + 1}/${snap.steps.size} · " else ""
-            pillLabel.text = "$branchTag: $countPrefix$stepText"
-            pillTimer.setTextColor(Color.parseColor("#A3E635"))
-        } else if (run.conclusion == "success") {
-            spinnerRing.visibility = View.GONE
-            pillStatusDot.visibility = View.VISIBLE
-            pillStatusDot.text = "✓"
-            pillStatusDot.setTextColor(Color.parseColor("#22C55E"))
-            pillLabel.text = "Pass · $branchTag (#${run.runNumber})"
-            pillTimer.setTextColor(Color.parseColor("#4ADE80"))
         } else {
-            spinnerRing.visibility = View.GONE
-            pillStatusDot.visibility = View.VISIBLE
-            pillStatusDot.text = "✗"
-            pillStatusDot.setTextColor(Color.parseColor("#EF4444"))
-            val failedStep = snap.steps.firstOrNull { it.conclusion == "failure" }?.name
-            pillLabel.text = if (failedStep != null) "Fail: $failedStep" else "Fail · $branchTag"
-            pillTimer.setTextColor(Color.parseColor("#FDA4AF"))
+            val branchTag = when (run.branch) {
+                "user-member-app" -> "user"
+                "grok/purple-neon-member-dashboard" -> "studio"
+                else -> run.branch.take(7)
+            }
+            val endMs = if (run.status == "completed" && run.completedMs > 0L) run.completedMs else now
+            val elapsedStr = if (run.startedMs > 0L) GitHubRunnerClient.formatDuration(endMs - run.startedMs) else "--:--"
+            pillTimer.text = elapsedStr
+
+            if (run.status != "completed") {
+                spinnerRing.visibility = View.VISIBLE
+                spinnerRing.isActive = true
+                pillStatusDot.visibility = View.GONE
+                val active = snap.activeStep
+                val stepText = active?.name ?: run.status.replace('_', ' ')
+                pillLabel.text = "$branchTag: $stepText"
+                pillTimer.setTextColor(Color.parseColor("#A3E635"))
+            } else if (ws != null && ws.activeTaskCount > 0) {
+                spinnerRing.visibility = View.VISIBLE
+                spinnerRing.isActive = true
+                pillStatusDot.visibility = View.GONE
+                pillLabel.text = "Work: ${ws.activeTaskCount} running"
+                pillTimer.setTextColor(Color.parseColor("#38BDF8"))
+            } else if (run.conclusion == "success") {
+                spinnerRing.visibility = View.GONE
+                pillStatusDot.visibility = View.VISIBLE
+                pillStatusDot.text = "✓"
+                pillStatusDot.setTextColor(Color.parseColor("#22C55E"))
+                pillLabel.text = "CI Pass · $branchTag #${run.runNumber}"
+                pillTimer.setTextColor(Color.parseColor("#4ADE80"))
+            } else {
+                spinnerRing.visibility = View.GONE
+                pillStatusDot.visibility = View.VISIBLE
+                pillStatusDot.text = "✗"
+                pillStatusDot.setTextColor(Color.parseColor("#EF4444"))
+                val failedStep = snap.steps.firstOrNull { it.conclusion == "failure" }?.name
+                pillLabel.text = if (failedStep != null) "Fail: $failedStep" else "Fail · $branchTag"
+                pillTimer.setTextColor(Color.parseColor("#FDA4AF"))
+            }
         }
 
-        // Update silent notification bar text
         val nm = getSystemService(NotificationManager::class.java)
         val notif = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("BAD GYM Runner HUD")
-            .setContentText("${pillLabel.text} ($elapsedStr)")
+            .setContentTitle("BAD GYM Cloud HUD ($csShort)")
+            .setContentText("${pillLabel.text} | ${pillSubMetrics.text}")
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setOngoing(true)
             .build()
@@ -486,28 +600,68 @@ class RunnerOverlayService : Service() {
 
         if (!expanded) return
 
-        val stateBadge = when {
-            run.status != "completed" -> "RUNNING"
-            run.conclusion == "success" -> "SUCCESS"
-            else -> run.conclusion.uppercase().ifBlank { "FAILED" }
+        val csLine = if (cs != null) "${cs.name.take(18)} · ${cs.state} (${cs.machineDisplay})" else "Codespace: —"
+        expandedTitle.text = if (run != null) {
+            "CS ${cs?.state ?: "?"} · CI #${run.runNumber}"
+        } else {
+            "CS ${cs?.state ?: "?"}"
         }
-        expandedTitle.text = "$branchTag #${run.runNumber} · $stateBadge ($elapsedStr)"
         expandedSub.text = buildString {
-            append(run.shaShort).append(" · ").append(run.title.take(44))
-            if (!snap.errorText.isNullOrBlank()) {
-                append("\n⚠ ").append(snap.errorText)
-            }
+            append(csLine)
+            if (cs?.errorText != null) append("\n⚠ ").append(cs.errorText)
+            if (!snap?.errorText.isNullOrBlank()) append("\n⚠ ").append(snap?.errorText)
         }
-        apkActionBtn.visibility = if (run.status == "completed" && run.conclusion == "success") View.VISIBLE else View.GONE
+
+        expandedMetricsBox.text = if (ws != null) {
+            val modeLabel = if (ws.reachable) "Live Telemetry" else "Cached Last Session (${ws.errorText ?: "offline"})"
+            val idleMin = ws.idleSeconds / 60
+            val maxIdle = ws.autoStopThresholdSeconds / 60
+            val missStr = if (ws.missingTools.isEmpty()) "None" else ws.missingTools.joinToString(", ")
+            String.format(
+                Locale.US,
+                "%s\nRAM: %.2f / %.2f GB · CPU: %d%%\nSpace Free: %.2f / %.2f GB (Used %.2f GB)\nIdle: %dm / %dm · AntiGem :1270 %s\nTools: %d/%d OK · MCP: %d/%d · Tasks: %d run / %d fail\nMissing tools: %s",
+                modeLabel,
+                ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
+                ws.diskFreeGb, ws.diskTotalGb, ws.diskUsedGb,
+                idleMin, maxIdle, if (ws.antigemWebUp) "ON" else "OFF",
+                ws.toolsInstalled, ws.toolsTotal, ws.mcpReady, ws.mcpTotal,
+                ws.activeTaskCount, ws.failedTaskCount, missStr,
+            )
+        } else {
+            "Monitor :8787 not linked yet.\nOpen app -> enter Monitor URL (Tailscale :8787) + Token to view live RAM, Disk Space & Tools count."
+        }
+
+        apkActionBtn.visibility = if (run != null && run.status == "completed" && run.conclusion == "success") View.VISIBLE else View.GONE
 
         expandedStepsBox.removeAllViews()
-        if (snap.steps.isEmpty()) {
+        // Show recent Cloud Tasks first if any
+        if (ws != null && ws.recentTasks.isNotEmpty()) {
             expandedStepsBox.addView(TextView(this).apply {
-                text = "Waiting for runner step list..."
-                textSize = 11f
-                setTextColor(Color.parseColor("#9AA5B4"))
+                text = "CLOUD WORK QUEUE"
+                textSize = 9.5f
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor("#38BDF8"))
+                setPadding(0, dp(2), 0, dp(2))
             })
-        } else {
+            for (t in ws.recentTasks.take(4)) {
+                val (ic, col) = when (t.status) {
+                    "COMPLETED" -> "✓" to "#4ADE80"
+                    "FAILED" -> "✗" to "#F87171"
+                    else -> "●" to "#38BDF8"
+                }
+                addStepRow(ic, "[${t.agent}] ${t.prompt}", t.status, col)
+            }
+        }
+
+        // CI Steps
+        if (snap != null && snap.steps.isNotEmpty()) {
+            expandedStepsBox.addView(TextView(this).apply {
+                text = "GITHUB ACTIONS STEPS"
+                textSize = 9.5f
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor("#A3E635"))
+                setPadding(0, dp(4), 0, dp(2))
+            })
             for (st in snap.steps) {
                 val (icon, colorHex, durText) = when {
                     st.status == "in_progress" -> {
@@ -525,36 +679,39 @@ class RunnerOverlayService : Service() {
                     }
                     else -> Triple("○", "#64748B", "wait")
                 }
-
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    setPadding(0, dp(3), 0, dp(3))
-                }
-                row.addView(TextView(this).apply {
-                    text = icon
-                    textSize = 11f
-                    setTextColor(Color.parseColor(colorHex))
-                    setPadding(0, 0, dp(6), 0)
-                })
-                row.addView(TextView(this).apply {
-                    text = st.name
-                    textSize = 11f
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(Color.parseColor(if (st.status == "in_progress") "#FFFFFF" else "#CBD5E1"))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        marginEnd = dp(6)
-                    }
-                })
-                row.addView(TextView(this).apply {
-                    text = durText
-                    textSize = 10f
-                    typeface = Typeface.MONOSPACE
-                    setTextColor(Color.parseColor(colorHex))
-                })
-                expandedStepsBox.addView(row)
+                addStepRow(icon, st.name, durText, colorHex)
             }
         }
+    }
+
+    private fun addStepRow(icon: String, label: String, rightTag: String, colorHex: String) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(2))
+        }
+        row.addView(TextView(this).apply {
+            text = icon
+            textSize = 10.5f
+            setTextColor(Color.parseColor(colorHex))
+            setPadding(0, 0, dp(5), 0)
+        })
+        row.addView(TextView(this).apply {
+            text = label
+            textSize = 10.5f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(Color.parseColor("#E2E8F0"))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(6)
+            }
+        })
+        row.addView(TextView(this).apply {
+            text = rightTag
+            textSize = 9.5f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.parseColor(colorHex))
+        })
+        expandedStepsBox.addView(row)
     }
 
     private fun openExternalUrl(url: String) {
@@ -564,7 +721,6 @@ class RunnerOverlayService : Service() {
         }
     }
 
-    /** Lightweight Canvas rotating ring spinner for the floating pill. */
     private class MiniSpinnerView(context: Context) : View(context) {
         private var angle = 0f
         var isActive: Boolean = true

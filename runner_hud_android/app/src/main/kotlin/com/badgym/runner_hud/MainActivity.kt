@@ -20,22 +20,30 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * Companion controller UI for BAD GYM Runner HUD.
- * Grants Display-Over-Other-Apps permission, toggles the translucent floating
- * HUD pill, configures opacity/fade + branch filter, and shows live runs.
+ * Companion controller UI for BAD GYM Cloud & Runner HUD.
+ * Controls Display-Over-Other-Apps floating HUD, GitHub Codespace Start/Stop,
+ * live/cached RAM/Disk/CPU & installed tools inventory, and CI runs.
  */
 class MainActivity : Activity() {
     private lateinit var prefs: HudPrefs
     private lateinit var permBadge: TextView
     private lateinit var toggleHudBtn: Button
     private lateinit var fadeLabel: TextView
+    private lateinit var csStateText: TextView
+    private lateinit var csMetricsText: TextView
+    private lateinit var toolsInventoryText: TextView
     private lateinit var liveSummaryText: TextView
     private lateinit var runsContainer: LinearLayout
     private lateinit var repoInput: EditText
     private lateinit var tokenInput: EditText
+    private lateinit var csNameInput: EditText
+    private lateinit var monitorUrlInput: EditText
+    private lateinit var monitorTokenInput: EditText
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val busListener: (RunnerSnapshot?) -> Unit = { snap ->
@@ -74,14 +82,14 @@ class MainActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = "BAD GYM Runner HUD"
+            text = "BAD GYM Cloud & Runner HUD"
             textSize = 21f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
         }
         val subtitle = TextView(this).apply {
-            text = "Translucent floating monitor over all apps (Zero AI tokens, no Termux command needed)"
-            textSize = 12.5f
+            text = "Floating overlay over all apps: Codespace ON/OFF, RAM, Space, Active Work & Tools"
+            textSize = 12f
             setTextColor(Color.parseColor("#94A3B8"))
             setPadding(0, dp(4), 0, dp(14))
         }
@@ -97,11 +105,7 @@ class MainActivity : Activity() {
         }
         val permBtn = makeActionButton("1. Allow Display Over Other Apps", "#1E293B", "#E2E8F0") {
             if (!Settings.canDrawOverlays(this)) {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName"),
-                )
-                startActivity(intent)
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }
             requestNotificationPermIfNeeded()
         }
@@ -116,7 +120,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, dp(4))
         }
         val fadeBar = SeekBar(this).apply {
-            max = 75 // maps 20..95
+            max = 75
             progress = prefs.fadePercent - 20
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, p: Int, fromUser: Boolean) {
@@ -124,13 +128,9 @@ class MainActivity : Activity() {
                     prefs.fadePercent = pct
                     fadeLabel.text = "Floating HUD Opacity / Fade: $pct%"
                     if (RunnerStateBus.serviceRunning) {
-                        startService(
-                            Intent(this@MainActivity, RunnerOverlayService::class.java)
-                                .setAction(RunnerOverlayService.ACTION_UPDATE_FADE),
-                        )
+                        startService(Intent(this@MainActivity, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_UPDATE_FADE))
                     }
                 }
-
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {}
             })
@@ -143,10 +143,54 @@ class MainActivity : Activity() {
         ctrlCard.addView(fadeBar)
         root.addView(ctrlCard)
 
-        // Card 2: Branch Filter + Repo / Token
+        // Card 2: Codespace ON/OFF + RAM / Space / Tools & Dependencies
+        val csCard = makeCard()
+        csCard.addView(TextView(this).apply {
+            text = "Cloud Workstation (Codespace + Memory + Tools)"
+            textSize = 14f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(0, 0, 0, dp(6))
+        })
+        csStateText = TextView(this).apply {
+            text = "Codespace: checking..."
+            textSize = 13f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
+        }
+        csMetricsText = TextView(this).apply {
+            text = "RAM: — | Disk Space: — | CPU: —"
+            textSize = 12f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(0, dp(4), 0, dp(6))
+        }
+        toolsInventoryText = TextView(this).apply {
+            text = "Tools & Dependencies: connect Monitor (:8787) to read live list"
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 0, 0, dp(8))
+        }
+        val csBtnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        csBtnRow.addView(makeActionButton("Start Codespace", "#166534", "#DCFCE7") {
+            controlCodespace("start")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
+        })
+        csBtnRow.addView(makeActionButton("Stop Codespace", "#7F1D1D", "#FEE2E2") {
+            controlCodespace("stop")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        csCard.addView(csStateText)
+        csCard.addView(csMetricsText)
+        csCard.addView(toolsInventoryText)
+        csCard.addView(csBtnRow)
+        root.addView(csCard)
+
+        // Card 3: Config (Repo, GitHub Token, Codespace, Monitor URL + Token)
         val cfgCard = makeCard()
         cfgCard.addView(TextView(this).apply {
-            text = "Branch Filter & GitHub Access"
+            text = "Branch Filter, GitHub & Monitor Connection"
             textSize = 13.5f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
@@ -186,62 +230,49 @@ class MainActivity : Activity() {
         }
         cfgCard.addView(branchRow)
 
-        repoInput = EditText(this).apply {
-            setText(prefs.repo)
-            hint = "owner/repo"
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#64748B"))
-        }
-        tokenInput = EditText(this).apply {
-            setText(prefs.githubToken)
-            hint = "Optional GitHub Token (only for 4s ultra-fast polling)"
-            textSize = 12f
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#64748B"))
-        }
+        repoInput = makeEdit(prefs.repo, "owner/repo", secret = false)
+        tokenInput = makeEdit(prefs.githubToken, "GitHub Token (repo + codespace scopes)", secret = true)
+        csNameInput = makeEdit(prefs.codespaceName, "Codespace name", secret = false)
+        monitorUrlInput = makeEdit(prefs.monitorUrl, "Workstation Monitor URL (e.g. http://100.x.x.x:8787)", secret = false)
+        monitorTokenInput = makeEdit(prefs.monitorToken, "Workstation Monitor Token (~/.config/badgym-workstation/token)", secret = true)
+
         val saveBtn = makeActionButton("Save Config & Sync Now", "#1E293B", "#93C5FD") {
             prefs.repo = repoInput.text.toString()
             prefs.githubToken = tokenInput.text.toString()
+            prefs.codespaceName = csNameInput.text.toString()
+            prefs.monitorUrl = monitorUrlInput.text.toString()
+            prefs.monitorToken = monitorTokenInput.text.toString()
             refreshSnapshotOnce()
             if (RunnerStateBus.serviceRunning) {
-                startService(
-                    Intent(this, RunnerOverlayService::class.java)
-                        .setAction(RunnerOverlayService.ACTION_REFRESH),
-                )
+                startService(Intent(this, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_REFRESH))
             }
         }
         cfgCard.addView(repoInput)
         cfgCard.addView(tokenInput)
+        cfgCard.addView(csNameInput)
+        cfgCard.addView(monitorUrlInput)
+        cfgCard.addView(monitorTokenInput)
         cfgCard.addView(saveBtn)
         root.addView(cfgCard)
 
-        // Card 3: Live Runs + Direct APK Links
+        // Card 4: Live Work + GitHub Actions Runs + Quota Billing link
         val runsCard = makeCard()
         liveSummaryText = TextView(this).apply {
-            text = "Fetching live GitHub Runner runs..."
+            text = "Fetching live Cloud & GitHub Runner status..."
             textSize = 13f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor("#E2E8F0"))
             setPadding(0, 0, 0, dp(8))
         }
-        runsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        runsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val linksRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, 0)
         }
-        linksRow.addView(makeMiniLink("User APK (68MB)") {
-            openUrl(prefs.releaseApkUrl("user-member-app"))
-        })
-        linksRow.addView(makeMiniLink("Studio APK") {
-            openUrl(prefs.releaseApkUrl("grok/purple-neon-member-dashboard"))
-        })
-        linksRow.addView(makeMiniLink("Codespaces") {
-            openUrl("https://github.com/codespaces")
-        })
+        linksRow.addView(makeMiniLink("Billing Quota") { openUrl(prefs.billingUrl()) })
+        linksRow.addView(makeMiniLink("Codespaces") { openUrl("https://github.com/codespaces") })
+        linksRow.addView(makeMiniLink("Studio APK") { openUrl(prefs.releaseApkUrl("grok/purple-neon-member-dashboard")) })
+        linksRow.addView(makeMiniLink("User APK") { openUrl(prefs.releaseApkUrl("user-member-app")) })
 
         runsCard.addView(liveSummaryText)
         runsCard.addView(runsContainer)
@@ -250,6 +281,30 @@ class MainActivity : Activity() {
 
         scroll.addView(root)
         setContentView(scroll)
+    }
+
+    private fun makeEdit(value: String, hintText: String, secret: Boolean): EditText {
+        return EditText(this).apply {
+            setText(value)
+            hint = hintText
+            textSize = 12f
+            if (secret) {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#64748B"))
+        }
+    }
+
+    private fun controlCodespace(action: String) {
+        Toast.makeText(this, "Sending Codespace $action request...", Toast.LENGTH_SHORT).show()
+        ioExecutor.execute {
+            val (ok, msg) = GitHubRunnerClient.controlCodespace(prefs, action)
+            runOnUiThread {
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                if (ok) refreshSnapshotOnce()
+            }
+        }
     }
 
     private fun makeCard(): LinearLayout {
@@ -290,10 +345,10 @@ class MainActivity : Activity() {
     private fun makeMiniLink(label: String, onClick: () -> Unit): TextView {
         return TextView(this).apply {
             text = label
-            textSize = 11.5f
+            textSize = 11f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor("#93C5FD"))
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#1E293B"))
                 cornerRadius = dp(10).toFloat()
@@ -301,7 +356,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { marginEnd = dp(8) }
+            ).apply { marginEnd = dp(6) }
             setOnClickListener { onClick() }
         }
     }
@@ -316,15 +371,9 @@ class MainActivity : Activity() {
 
     private fun updatePermissionAndButtonState() {
         val canDraw = Settings.canDrawOverlays(this)
-        permBadge.text = if (canDraw) {
-            "Overlay Permission: Granted ✓"
-        } else {
-            "Overlay Permission: Needed (tap step 1 below)"
-        }
+        permBadge.text = if (canDraw) "Overlay Permission: Granted ✓" else "Overlay Permission: Needed (tap step 1)"
         permBadge.setTextColor(Color.parseColor(if (canDraw) "#4ADE80" else "#FBBF24"))
-
-        val active = RunnerStateBus.serviceRunning
-        toggleHudBtn.text = if (active) "Stop Floating HUD" else "2. Start Floating HUD"
+        toggleHudBtn.text = if (RunnerStateBus.serviceRunning) "Stop Floating HUD" else "2. Start Floating HUD"
     }
 
     private fun toggleOverlayService() {
@@ -349,9 +398,7 @@ class MainActivity : Activity() {
                 val snap = GitHubRunnerClient.fetchLatest(prefs)
                 RunnerStateBus.publish(snap)
             } catch (t: Throwable) {
-                runOnUiThread {
-                    liveSummaryText.text = "Sync error: ${t.localizedMessage}"
-                }
+                runOnUiThread { liveSummaryText.text = "Sync error: ${t.localizedMessage}" }
             }
         }
     }
@@ -359,15 +406,63 @@ class MainActivity : Activity() {
     private fun renderSnapshot(snap: RunnerSnapshot?) {
         updatePermissionAndButtonState()
         if (snap == null) return
+
+        val cs = snap.codespace
+        if (cs != null) {
+            val csColor = when {
+                cs.isActive -> "#4ADE80"
+                cs.isTransitioning -> "#FACC15"
+                cs.state.equals("Shutdown", ignoreCase = true) -> "#94A3B8"
+                else -> "#FCA5A5"
+            }
+            csStateText.setTextColor(Color.parseColor(csColor))
+            csStateText.text = "Codespace (${cs.name}): ${cs.state} · ${cs.machineDisplay}" +
+                (if (cs.errorText != null) "\n⚠ ${cs.errorText}" else "")
+        }
+
+        val ws = snap.workstation
+        if (ws != null) {
+            val src = if (ws.reachable) "LIVE" else "CACHED"
+            csMetricsText.text = String.format(
+                Locale.US,
+                "[%s] RAM: %.2f / %.2f GB · CPU: %d%%\nDisk Free: %.2f GB / %.2f GB (Used %.2f GB) · Idle: %dm/%dm",
+                src, ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
+                ws.diskFreeGb, ws.diskTotalGb, ws.diskUsedGb,
+                ws.idleSeconds / 60, ws.autoStopThresholdSeconds / 60,
+            )
+            val miss = if (ws.missingTools.isEmpty()) "None" else ws.missingTools.joinToString(", ")
+            toolsInventoryText.text =
+                "Installed Tools: ${ws.toolsInstalled}/${ws.toolsTotal} · MCP: ${ws.mcpReady}/${ws.mcpTotal}\n" +
+                "Ready: ${ws.readyTools.joinToString(", ")}\nMissing: $miss"
+        } else {
+            csMetricsText.text = "RAM & Disk: Enter Workstation Monitor URL (:8787) + Token below"
+            toolsInventoryText.text = "Tools & Dependencies count appears automatically once Monitor (:8787) connects."
+        }
+
         val latest = snap.latestRun
         liveSummaryText.text = if (latest == null) {
             snap.errorText ?: "No workflow runs found"
         } else {
             val active = snap.activeStep?.name ?: latest.conclusion.ifBlank { latest.status }
-            "Latest: #${latest.runNumber} (${latest.branch}) — $active"
+            "Latest CI: #${latest.runNumber} (${latest.branch}) — $active"
         }
 
         runsContainer.removeAllViews()
+        if (ws != null && ws.recentTasks.isNotEmpty()) {
+            for (t in ws.recentTasks.take(3)) {
+                val col = when (t.status) {
+                    "COMPLETED" -> "#4ADE80"
+                    "FAILED" -> "#F87171"
+                    else -> "#38BDF8"
+                }
+                runsContainer.addView(TextView(this).apply {
+                    text = "[Cloud ${t.status}] ${t.agent}: ${t.prompt.take(55)}"
+                    textSize = 11.5f
+                    setTextColor(Color.parseColor(col))
+                    setPadding(0, dp(3), 0, dp(3))
+                })
+            }
+        }
         for (run in snap.recentRuns.take(4)) {
             val icon = when {
                 run.status != "completed" -> "●"
@@ -379,15 +474,14 @@ class MainActivity : Activity() {
                 run.conclusion == "success" -> "#4ADE80"
                 else -> "#F87171"
             }
-            val row = TextView(this).apply {
+            runsContainer.addView(TextView(this).apply {
                 text = "$icon #${run.runNumber} [${run.branch}] · ${run.shaShort} · ${run.title}"
                 textSize = 11.5f
                 setTextColor(Color.parseColor(color))
                 setPadding(0, dp(4), 0, dp(4))
                 gravity = Gravity.CENTER_VERTICAL
                 setOnClickListener { openUrl(run.htmlUrl) }
-            }
-            runsContainer.addView(row)
+            })
         }
     }
 

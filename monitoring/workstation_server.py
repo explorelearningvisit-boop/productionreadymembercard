@@ -285,6 +285,51 @@ def _git_info() -> dict:
     return {"branch": branch, "head": head, "dirty_count": len(status_lines), "dirty_files": status_lines[:15], "recent_commits": recent}
 
 
+_TOOLS_CACHE: dict[str, object] = {"ts": 0.0, "data": {}}
+TOOL_BINARIES = [
+    "git", "gh", "docker", "sshd", "tailscale",
+    "java", "kotlinc", "gradle", "flutter", "dart", "sdkmanager", "adb",
+    "node", "npm", "pnpm", "eslint", "prettier", "vite", "playwright",
+    "python3", "sqlite3", "psql", "mongosh",
+    "antigem", "agy", "codex", "opencode", "claude", "gemini",
+]
+
+
+def _tools_inventory() -> dict:
+    now = time.time()
+    cached = _TOOLS_CACHE.get("data")
+    if now - float(_TOOLS_CACHE.get("ts", 0.0)) < 60 and isinstance(cached, dict) and cached:
+        return cached
+    extra_bins = [
+        "/opt/workstation-venv/bin",
+        "/opt/flutter/bin",
+        "/opt/android-sdk/cmdline-tools/latest/bin",
+        "/opt/android-sdk/platform-tools",
+        "/opt/gradle/bin",
+        "/opt/kotlin/bin",
+        str(Path.home() / ".npm-global" / "bin"),
+        str(Path.home() / ".local" / "bin"),
+        "/usr/sbin",
+    ]
+    search_path = ":".join(extra_bins) + ":" + os.environ.get("PATH", "")
+    ready: list[str] = []
+    missing: list[str] = []
+    for name in TOOL_BINARIES:
+        if shutil.which(name, path=search_path):
+            ready.append(name)
+        else:
+            missing.append(name)
+    data = {
+        "installed_count": len(ready),
+        "total_count": len(TOOL_BINARIES),
+        "ready": ready,
+        "missing": missing,
+    }
+    _TOOLS_CACHE["ts"] = now
+    _TOOLS_CACHE["data"] = data
+    return data
+
+
 def _provider_mcp_health() -> dict:
     providers = {
         "antigem_web": bool(shutil.which("antigem")),
@@ -329,6 +374,7 @@ def _provider_mcp_health() -> dict:
         "antigem_web_port": 1270,
         "antigem_local_url_hint": bool(antigem_url),
         "mcp_servers": mcp_servers,
+        "tools_inventory": _tools_inventory(),
     }
 
 

@@ -26,6 +26,56 @@ data class WorkflowRunSummary(
     val completedMs: Long,
 )
 
+data class CodespaceStatus(
+    val name: String,
+    val state: String,
+    val machineDisplay: String,
+    val machineName: String,
+    val lastUsedIso: String,
+    val idleTimeoutMin: Int,
+    val errorText: String? = null,
+) {
+    val isActive: Boolean
+        get() = state.equals("Available", ignoreCase = true)
+
+    val isTransitioning: Boolean
+        get() = state.equals("Starting", ignoreCase = true) ||
+            state.equals("Rebuilding", ignoreCase = true) ||
+            state.equals("ShuttingDown", ignoreCase = true)
+}
+
+data class WorkstationTelemetry(
+    val reachable: Boolean,
+    val fromCache: Boolean,
+    val cpuPct: Int,
+    val ramUsedGb: Double,
+    val ramTotalGb: Double,
+    val diskFreeGb: Double,
+    val diskUsedGb: Double,
+    val diskTotalGb: Double,
+    val idleSeconds: Int,
+    val autoStopThresholdSeconds: Int,
+    val toolsInstalled: Int,
+    val toolsTotal: Int,
+    val readyTools: List<String>,
+    val missingTools: List<String>,
+    val mcpReady: Int,
+    val mcpTotal: Int,
+    val antigemWebUp: Boolean,
+    val tailscaleIp: String,
+    val activeTaskCount: Int,
+    val failedTaskCount: Int,
+    val recentTasks: List<CloudTaskItem>,
+    val errorText: String? = null,
+)
+
+data class CloudTaskItem(
+    val id: String,
+    val agent: String,
+    val status: String,
+    val prompt: String,
+)
+
 data class RunnerSnapshot(
     val latestRun: WorkflowRunSummary?,
     val recentRuns: List<WorkflowRunSummary>,
@@ -33,6 +83,8 @@ data class RunnerSnapshot(
     val errorText: String?,
     val rateRemaining: Int,
     val fetchedAtMs: Long,
+    val codespace: CodespaceStatus? = null,
+    val workstation: WorkstationTelemetry? = null,
 ) {
     val activeStep: RunnerStep?
         get() = steps.firstOrNull { it.status == "in_progress" }
@@ -87,6 +139,23 @@ class HudPrefs(context: Context) {
         get() = prefs.getString("github_token", "").orEmpty()
         set(value) = prefs.edit().putString("github_token", value.trim()).apply()
 
+    var codespaceName: String
+        get() = prefs.getString("codespace_name", DEFAULT_CODESPACE).orEmpty().ifBlank { DEFAULT_CODESPACE }
+        set(value) = prefs.edit().putString("codespace_name", value.trim().ifBlank { DEFAULT_CODESPACE }).apply()
+
+    /** Optional direct URL to Workstation Monitor (:8787), e.g. http://100.x.x.x:8787 over Tailscale. */
+    var monitorUrl: String
+        get() = prefs.getString("monitor_url", "").orEmpty()
+        set(value) = prefs.edit().putString("monitor_url", value.trim().trimEnd('/')).apply()
+
+    var monitorToken: String
+        get() = prefs.getString("monitor_token", "").orEmpty()
+        set(value) = prefs.edit().putString("monitor_token", value.trim()).apply()
+
+    var lastTelemetryJson: String
+        get() = prefs.getString("last_telemetry_json", "").orEmpty()
+        set(value) = prefs.edit().putString("last_telemetry_json", value).apply()
+
     /** Overlay opacity in 20..95 (default 68 = subtle translucent faded pill). */
     var fadePercent: Int
         get() = prefs.getInt("fade_percent", 68).coerceIn(20, 95)
@@ -107,7 +176,10 @@ class HudPrefs(context: Context) {
 
     fun actionsUrl(): String = "https://github.com/$repo/actions"
 
+    fun billingUrl(): String = "https://github.com/settings/billing"
+
     companion object {
         const val DEFAULT_REPO = "explorelearningvisit-boop/productionreadymembercard"
+        const val DEFAULT_CODESPACE = "glowing-funicular-6v4j7vvwgxq6fx54p"
     }
 }

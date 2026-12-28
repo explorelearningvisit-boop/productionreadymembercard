@@ -106,8 +106,9 @@
       <div id="providers-list" style="margin-top:6px;"></div>
     </div>
     <div>
-      <b>MCP Servers</b>
+      <b>MCP Servers & Tools</b>
       <div id="mcp-list" style="margin-top:6px;"></div>
+      <div id="tools-summary" class="label" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -238,6 +239,10 @@ async function refresh() {
     document.getElementById('mcp-list').innerHTML = (d.health.mcp_servers || []).map(m =>
       `<span class="pill ${m.ready?'ok':'warn'}" style="display:inline-block;margin:2px;">${m.name}: ${m.ready?'✓':'check'}</span>`
     ).join('');
+    const ti = d.health.tools_inventory || {};
+    document.getElementById('tools-summary').textContent =
+      'Tools: ' + (ti.installed_count ?? 0) + '/' + (ti.total_count ?? 0) +
+      ((ti.missing && ti.missing.length) ? (' · Missing: ' + ti.missing.join(', ')) : ' · All ready');
 
     document.getElementById('git-box').textContent = 'Commits: ' + (d.git.recent_commits || []).slice(0,2).join(' | ');
     document.getElementById('builds-list').innerHTML = (d.builds || []).map(b =>
