@@ -7736,10 +7736,20 @@ void main() {
       ctrl.selectRefKit(0, openDrawer: true);
       await tester.pumpAndSettle();
 
-      // Switch to 51 Boards tab -> tap board #25 -> Apply Sel -> Hover FX -> Delete FX
+      // Switch to 51 Boards tab -> scroll horizontal list to board #25 -> Apply Sel
       await tester.tap(find.byKey(const ValueKey('ref-tab-51-boards')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('ref-51-board-25')));
+      final boardStripScroll = find
+          .ancestor(
+            of: find.byKey(const ValueKey('ref-51-board-1')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('ref-51-board-25')),
+        180.0,
+        scrollable: boardStripScroll,
+      );
       await tester.tap(find.byKey(const ValueKey('ref-51-board-25')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
