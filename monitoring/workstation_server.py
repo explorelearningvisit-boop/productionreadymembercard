@@ -333,9 +333,31 @@ TOOL_BINARIES = [
     "java", "kotlinc", "gradle", "flutter", "dart", "sdkmanager", "adb",
     "node", "npm", "pnpm", "eslint", "prettier", "vite", "playwright",
     "python3", "sqlite3", "psql", "mongosh",
-    "ffmpeg", "convert", "gs",
+    "ffmpeg", "convert", "gs", "rsvg-convert", "optipng", "pngquant", "cwebp", "fzf",
     "antigem", "agy", "codex", "opencode", "claude", "gemini",
 ]
+
+
+def _skills_inventory() -> dict:
+    found: set[str] = set()
+    scan_dirs = [
+        ROOT / ".agents" / "skills",
+        Path.home() / ".gemini" / "antigravity" / "skills",
+        Path.home() / ".gemini" / "antigravity-cli" / "skills",
+        Path.home() / ".codex" / "skills",
+    ]
+    plugins_dir = Path.home() / ".gemini" / "config" / "plugins"
+    if plugins_dir.exists():
+        for p in plugins_dir.glob("*/skills/*"):
+            if p.is_dir():
+                found.add(p.name)
+    for d in scan_dirs:
+        if d.exists():
+            for p in d.iterdir():
+                if p.is_dir():
+                    found.add(p.name)
+    names = sorted(found)
+    return {"count": len(names), "skills": names[:60]}
 
 
 def _tools_inventory() -> dict:
@@ -418,6 +440,7 @@ def _provider_mcp_health() -> dict:
         "antigem_local_url_hint": bool(antigem_url),
         "mcp_servers": mcp_servers,
         "tools_inventory": _tools_inventory(),
+        "skills_inventory": _skills_inventory(),
     }
 
 
@@ -743,6 +766,15 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                 stderr=subprocess.DEVNULL,
             )
             self._send_json(202, {"restarting": True})
+            return
+
+        if path == "/api/actions/clean-disk":
+            task = submit_task(
+                "shell",
+                "shell",
+                "rm -rf build/app/outputs .workstation/builds/*.apk .workstation/builds/*.apk.sha256 ~/.gradle/caches/build-cache-* ~/.npm/_cacache 2>/dev/null || true; df -h /",
+            )
+            self._send_json(202, task)
             return
 
         if path == "/api/actions/git-push":

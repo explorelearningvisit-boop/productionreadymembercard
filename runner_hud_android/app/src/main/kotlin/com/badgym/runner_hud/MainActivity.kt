@@ -84,6 +84,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         updatePermissionAndButtonState()
+        if (prefs.githubToken.isNotBlank() && prefs.bgAlertsEnabled) {
+            HudAlarmReceiver.scheduleNext(this)
+        }
     }
 
     override fun onDestroy() {
@@ -292,6 +295,18 @@ class MainActivity : Activity() {
         csCard.addView(toolsInventoryText)
         csCard.addView(ledgerAndErrorsText)
         csCard.addView(warnRow)
+        csCard.addView(TextView(this).apply {
+            text = if (prefs.bgAlertsEnabled) "🔔 Background 60s Start/Stop Alerts: ON (tap to toggle)" else "🔕 Background 60s Alerts: OFF (tap to enable)"
+            textSize = 11f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor(if (prefs.bgAlertsEnabled) "#4ADE80" else "#FBBF24"))
+            setPadding(0, dp(2), 0, dp(6))
+            setOnClickListener {
+                prefs.bgAlertsEnabled = !prefs.bgAlertsEnabled
+                if (prefs.bgAlertsEnabled) HudAlarmReceiver.scheduleNext(this@MainActivity) else HudAlarmReceiver.cancel(this@MainActivity)
+                recreate()
+            }
+        })
         csCard.addView(csBtnRow)
         root.addView(csCard)
 
@@ -424,6 +439,7 @@ class MainActivity : Activity() {
         prefs.githubToken = txt
         tokenInput.setText(txt)
         quickConnectBox.visibility = android.view.View.GONE
+        HudAlarmReceiver.scheduleNext(this)
         Toast.makeText(this, "GitHub Token connected! Syncing live telemetry...", Toast.LENGTH_SHORT).show()
         refreshSnapshotOnce()
         if (RunnerStateBus.serviceRunning) {
@@ -460,6 +476,7 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         tokenInput.setText(tok)
                         quickConnectBox.visibility = android.view.View.GONE
+                        HudAlarmReceiver.scheduleNext(this)
                         Toast.makeText(this, "GitHub Connected ✓ Syncing Codespace!", Toast.LENGTH_LONG).show()
                         refreshSnapshotOnce()
                         if (RunnerStateBus.serviceRunning) {

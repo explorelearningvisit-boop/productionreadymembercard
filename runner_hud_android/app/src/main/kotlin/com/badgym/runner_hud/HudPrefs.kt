@@ -213,6 +213,10 @@ class HudPrefs(context: Context) {
         get() = prefs.getInt("runtime_warn_minutes", 15).coerceIn(5, 120)
         set(value) = prefs.edit().putInt("runtime_warn_minutes", value.coerceIn(5, 120)).apply()
 
+    var bgAlertsEnabled: Boolean
+        get() = prefs.getBoolean("bg_alerts_enabled", true)
+        set(value) = prefs.edit().putBoolean("bg_alerts_enabled", value).apply()
+
     fun releaseApkUrl(branch: String?): String {
         val tag = if (branch == "user-member-app") "latest-user" else "latest-qa"
         return "https://github.com/$repo/releases/tag/$tag"

@@ -90,6 +90,7 @@
         <button onclick="triggerBuild('apk-debug')">Build APK</button>
         <button onclick="triggerBuild('aab')">Build AAB</button>
         <button onclick="triggerBuild('test-android')">Test Android</button>
+        <button onclick="cleanDisk()">🧹 Clean Disk</button>
         <button onclick="restartAntiGem()">Restart AntiGem Web</button>
         <button class="danger" onclick="stopCodespace()">Safe Stop Codespace</button>
       </div>
@@ -230,6 +231,11 @@ async function triggerBuild(target) {
   await fetch('/api/actions/build', { method: 'POST', headers: headers(), body: JSON.stringify({ target }) });
   refresh();
 }
+async function cleanDisk() {
+  if (!confirm('Clean build/app/outputs, old APKs and caches to free Codespace disk?')) return;
+  await fetch('/api/actions/clean-disk', { method: 'POST', headers: headers(), body: '{}' });
+  refresh();
+}
 async function restartAntiGem() {
   if (!confirm('Restart AntiGem Web UI on port 1270?')) return;
   await fetch('/api/actions/restart-antigem', { method: 'POST', headers: headers(), body: '{}' });
@@ -283,8 +289,10 @@ async function refresh() {
       `<span class="pill ${m.ready?'ok':'warn'}" style="display:inline-block;margin:2px;">${m.name}: ${m.ready?'✓':'check'}</span>`
     ).join('');
     const ti = d.health.tools_inventory || {};
+    const si = d.health.skills_inventory || {};
     document.getElementById('tools-summary').textContent =
       'Tools: ' + (ti.installed_count ?? 0) + '/' + (ti.total_count ?? 0) +
+      ' · Skills: ' + (si.count ?? 0) +
       ((ti.missing && ti.missing.length) ? (' · Missing: ' + ti.missing.join(', ')) : ' · All ready');
 
     document.getElementById('git-box').textContent = 'Commits: ' + (d.git.recent_commits || []).slice(0,2).join(' | ');

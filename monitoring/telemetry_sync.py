@@ -39,6 +39,10 @@ def scrub_text(text: str) -> str:
     return out
 
 
+ERROR_WORD_RE = re.compile(r"\b(error|failed|failure|exception|traceback|killed|fatal|timeout)\b", re.I)
+NOISE_LINE_RE = re.compile(r"(CLOUD_FAILSAFE_OK|BrokenPipeError|Broken pipe|http://127\.0\.0\.1)")
+
+
 def collect_error_log_tail(max_lines: int = 20) -> list[str]:
     if not LOGS_DIR.exists():
         return []
@@ -48,9 +52,11 @@ def collect_error_log_tail(max_lines: int = 20) -> list[str]:
         try:
             lines = f.read_text(errors="replace").splitlines()[-40:]
             for line in lines:
-                low = line.lower()
-                if any(k in low for k in ("error", "fail", "exception", "traceback", "killed", "warn", "timeout")):
-                    hits.append(f"[{f.name}] {scrub_text(line.strip())[:180]}")
+                s = line.strip()
+                if not s or NOISE_LINE_RE.search(s):
+                    continue
+                if ERROR_WORD_RE.search(s):
+                    hits.append(f"[{f.name}] {scrub_text(s)[:180]}")
         except OSError:
             pass
     return hits[-max_lines:]

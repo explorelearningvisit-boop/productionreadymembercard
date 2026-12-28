@@ -141,6 +141,7 @@ class RunnerOverlayService : Service() {
             }
         } catch (_: Throwable) {
         }
+        HudAlarmReceiver.scheduleNext(this)
         super.onDestroy()
     }
 
@@ -526,12 +527,13 @@ class RunnerOverlayService : Service() {
                 if (prefs.csActiveSinceMs == 0L) prefs.csActiveSinceMs = now
                 val warnAfterMs = prefs.runtimeWarnMinutes * 60_000L
                 val activeDur = now - prefs.csActiveSinceMs
-                if (activeDur >= warnAfterMs && prefs.quotaAlertWarnedForSessionMs == 0L) {
+                val sinceLastWarn = now - prefs.quotaAlertWarnedForSessionMs
+                if (activeDur >= warnAfterMs && (prefs.quotaAlertWarnedForSessionMs == 0L || sinceLastWarn >= 300_000L)) {
                     prefs.quotaAlertWarnedForSessionMs = now
                     val elapsedStr = GitHubRunnerClient.formatDuration(activeDur)
                     postAlertNotification(
-                        "⏱ Codespace $elapsedStr से ON है!",
-                        "${cs.name} लगातार $elapsedStr से चल रहा है। Quota बचाने के लिए बंद करना है?",
+                        "🚨 Codespace $elapsedStr से ON है — Stop करें!",
+                        "${cs.name} लगातार $elapsedStr से चल रहा है। कोटा बचाने के लिए तुरंत बंद करें!",
                         includeStopPrompt = true,
                     )
                 }
@@ -586,8 +588,7 @@ class RunnerOverlayService : Service() {
 
     private fun applyTranslucentStyle(snap: RunnerSnapshot?) {
         val alphaPct = prefs.fadePercent
-        val bgAlpha = ((alphaPct / 100f) * 230).toInt().coerceIn(40, 235)
-        val cardAlpha = ((alphaPct / 100f) * 245).toInt().coerceIn(75, 248)
+        val bgAlpha = ((alphaPct / 100f) * 230).toInt().coerceIn(45, 235)
 
         val run = snap?.latestRun
         val cs = snap?.codespace
@@ -603,16 +604,17 @@ class RunnerOverlayService : Service() {
 
         val strokeColor = Color.parseColor(strokeHex)
         compactPill.background = GradientDrawable().apply {
-            setColor(Color.argb(bgAlpha, 15, 19, 26))
+            setColor(Color.argb(if (expanded) 244 else bgAlpha, 15, 19, 26))
             cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), Color.argb((bgAlpha * 0.85f).toInt(), Color.red(strokeColor), Color.green(strokeColor), Color.blue(strokeColor)))
+            setStroke(dp(1), Color.argb(if (expanded) 230 else (bgAlpha * 0.85f).toInt(), Color.red(strokeColor), Color.green(strokeColor), Color.blue(strokeColor)))
         }
+        // Solid crisp dark card when expanded so underlying dark app text never bleeds through
         expandedCard.background = GradientDrawable().apply {
-            setColor(Color.argb(cardAlpha, 13, 17, 23))
+            setColor(Color.argb(248, 12, 16, 24))
             cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), Color.argb(140, 56, 68, 84))
+            setStroke(dp(1), Color.argb(210, Color.red(strokeColor), Color.green(strokeColor), Color.blue(strokeColor)))
         }
-        rootContainer.alpha = (alphaPct / 100f).coerceIn(0.25f, 0.98f)
+        rootContainer.alpha = if (expanded) 0.98f else (alphaPct / 100f).coerceIn(0.28f, 0.98f)
     }
 
     private fun computeTimerDisplay(snap: RunnerSnapshot?): String {

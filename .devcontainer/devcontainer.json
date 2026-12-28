@@ -39,7 +39,7 @@
   "updateRemoteUserUID": true,
   "postCreateCommand": "bash .devcontainer/setup.sh",
   "postStartCommand": "bash scripts/start-cloud-studio.sh --daemon",
-  "forwardPorts": [1270, 1244, 1245, 1246, 1250, 3000, 4173, 5000, 5173, 6006, 8000, 8080, 8765, 8787, 9000],
+  "forwardPorts": [1270, 1244, 1245, 1246, 1250, 3000, 4173, 5000, 5173, 6006, 6080, 8000, 8080, 8765, 8787, 9000],
   "portsAttributes": {
     "1270": { "label": "AntiGem Web UI", "visibility": "private", "onAutoForward": "notify" },
     "1244": { "label": "AntiGem Bridge", "visibility": "private", "onAutoForward": "silent" },
@@ -49,6 +49,7 @@
     "3000": { "label": "React / Next.js", "visibility": "private", "onAutoForward": "notify" },
     "5173": { "label": "Vite Dev", "visibility": "private", "onAutoForward": "notify" },
     "6006": { "label": "Storybook", "visibility": "private", "onAutoForward": "notify" },
+    "6080": { "label": "Ubuntu Desktop (noVNC)", "visibility": "private", "onAutoForward": "notify" },
     "8000": { "label": "FastAPI / Django", "visibility": "private", "onAutoForward": "notify" },
     "8765": { "label": "BAD GYM Studio Bridge", "visibility": "private", "onAutoForward": "notify" },
     "8787": { "label": "Cloud Workstation Monitor & Queue", "visibility": "private", "onAutoForward": "notify" }

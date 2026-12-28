@@ -42,4 +42,21 @@ if command -v gh >/dev/null 2>&1 && gh auth token >/dev/null 2>&1; then
   echo "  [OK] Synced gh CLI auth (with codespace + gist scopes) over encrypted SSH"
 fi
 
-echo "[sync-sessions] Encrypted session sync complete."
+echo "[sync-sessions] Syncing AntiGem/Google/Flutter/Android/Web skills & plugins (~7.6 MB)..."
+SKILL_PATHS=()
+[ -d "$HOME/.gemini/config/plugins" ] && SKILL_PATHS+=(".gemini/config/plugins")
+[ -d "$HOME/.gemini/antigravity-cli/skills" ] && SKILL_PATHS+=(".gemini/antigravity-cli/skills")
+if [ "${#SKILL_PATHS[@]}" -gt 0 ]; then
+  tar -C "$HOME" -czf - "${SKILL_PATHS[@]}" | gh codespace ssh -c "$CS_NAME" -- '
+    mkdir -p ~/.gemini/antigravity/skills ~/.codex/skills
+    tar -C "$HOME" -xzf -
+    for sk in /workspaces/productionreadymembercard/.agents/skills/* ~/.gemini/config/plugins/*/skills/* ~/.gemini/antigravity-cli/skills/*; do
+      [ -d "$sk" ] || continue
+      ln -sfn "$sk" "$HOME/.gemini/antigravity/skills/$(basename "$sk")"
+      ln -sfn "$sk" "$HOME/.codex/skills/$(basename "$sk")"
+    done
+    echo "[remote] Synced $(ls -1 ~/.gemini/antigravity/skills | wc -l) skills into Antigravity + Codex"
+  '
+fi
+
+echo "[sync-sessions] Encrypted session & skills sync complete."

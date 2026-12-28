@@ -12,7 +12,7 @@ mkdir -p "$ROOT/.workstation/logs" "$ROOT/.workstation/builds" "$ROOT/.workstati
 echo "==> [Phase 1/5] Ensuring system packages (OpenJDK 17/21, SSHD, DB clients, media & build tools)"
 if command -v apt-get >/dev/null 2>&1; then
   MISSING_PKGS=()
-  for pair in "sshd:openssh-server" "sqlite3:sqlite3" "psql:postgresql-client" "tmux:tmux" "jq:jq" "rg:ripgrep" "ffmpeg:ffmpeg" "convert:imagemagick" "gs:ghostscript"; do
+  for pair in "sshd:openssh-server" "sqlite3:sqlite3" "psql:postgresql-client" "tmux:tmux" "jq:jq" "rg:ripgrep" "ffmpeg:ffmpeg" "convert:imagemagick" "gs:ghostscript" "rsvg-convert:librsvg2-bin" "optipng:optipng" "pngquant:pngquant" "cwebp:webp" "fzf:fzf"; do
     bin="${pair%%:*}"
     pkg="${pair##*:}"
     if ! command -v "$bin" >/dev/null 2>&1; then
@@ -96,6 +96,14 @@ bash scripts/configure-agents.sh || true
 bash mcp/install-mcp.sh || true
 if [ -f "$ROOT/scripts/codex-account.sh" ]; then
   sudo install -m 0755 "$ROOT/scripts/codex-account.sh" /usr/local/bin/codex-account 2>/dev/null || true
+fi
+mkdir -p "$HOME/.gemini/antigravity/skills" "$HOME/.codex/skills"
+if [ -d "$ROOT/.agents/skills" ]; then
+  for sk in "$ROOT/.agents/skills/"*; do
+    [ -d "$sk" ] || continue
+    ln -sfn "$sk" "$HOME/.gemini/antigravity/skills/$(basename "$sk")"
+    ln -sfn "$sk" "$HOME/.codex/skills/$(basename "$sk")"
+  done
 fi
 
 echo "==> [Phase 5/5] Ensuring SSHD & persistent environment permissions"
