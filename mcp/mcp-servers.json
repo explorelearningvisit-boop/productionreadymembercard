@@ -51,6 +51,16 @@
       ],
       "description": "Read-only PostgreSQL schema & query inspector (requires WORKSTATION_POSTGRES_URL env var)."
     },
+    "dart-mcp": {
+      "command": "/opt/flutter/bin/dart",
+      "args": ["mcp-server"],
+      "description": "Official Dart & Flutter MCP server inside the Codespace for analysis, pub & widget helpers."
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest", "--headless"],
+      "description": "Chrome DevTools DOM, console, network & performance inspector inside Codespace."
+    },
     "badgym-workstation": {
       "command": "python3",
       "args": ["/workspaces/productionreadymembercard/mcp/badgym_project_mcp.py"],

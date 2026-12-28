@@ -54,7 +54,10 @@ else
   echo "  [MISS] py-web-stack       run .devcontainer/setup.sh"
 fi
 
-echo "--- Databases ---"
+echo "--- Media & Databases ---"
+check_bin "ffmpeg" "ffmpeg" "ffmpeg -version | head -n 1"
+check_bin "imagemagick" "convert" "convert -version | head -n 1"
+check_bin "ghostscript" "gs" "gs --version"
 check_bin "sqlite3" "sqlite3" "sqlite3 --version"
 check_bin "psql" "psql" "psql --version"
 check_bin "mongosh" "mongosh" "mongosh --version"

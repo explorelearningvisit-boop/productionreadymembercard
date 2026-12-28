@@ -32,6 +32,7 @@ STATE_DIR = ROOT / ".workstation"
 LOGS_DIR = STATE_DIR / "logs"
 BUILDS_DIR = STATE_DIR / "builds"
 CHECKPOINTS_DIR = STATE_DIR / "checkpoints"
+UPLOADS_DIR = STATE_DIR / "uploads"
 DB_PATH = STATE_DIR / "workstation.db"
 ACTIVITY_FILE = STATE_DIR / "last_activity.ts"
 TOKEN_FILE = Path.home() / ".config" / "badgym-workstation" / "token"
@@ -291,6 +292,7 @@ TOOL_BINARIES = [
     "java", "kotlinc", "gradle", "flutter", "dart", "sdkmanager", "adb",
     "node", "npm", "pnpm", "eslint", "prettier", "vite", "playwright",
     "python3", "sqlite3", "psql", "mongosh",
+    "ffmpeg", "convert", "gs",
     "antigem", "agy", "codex", "opencode", "claude", "gemini",
 ]
 
@@ -539,6 +541,27 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/uploads":
+            import base64
+            fname = re.sub(r"[^A-Za-z0-9._-]", "_", str(body.get("filename", "upload.bin")).strip()) or "upload.bin"
+            b64 = str(body.get("data_base64", "")).strip()
+            if not b64:
+                self._send_json(400, {"error": "Missing data_base64"})
+                return
+            if "," in b64 and b64.startswith("data:"):
+                b64 = b64.split(",", 1)[1]
+            raw = base64.b64decode(b64)
+            if len(raw) > 10 * 1024 * 1024:
+                self._send_json(413, {"error": "File exceeds 10 MB upload limit"})
+                return
+            UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+            dest = UPLOADS_DIR / f"{int(time.time())}_{fname}"
+            dest.write_bytes(raw)
+            rel = str(dest.relative_to(ROOT))
+            log_event("upload", f"Uploaded file from mobile: {rel} ({len(raw)} bytes)")
+            self._send_json(201, {"path": rel, "bytes": len(raw)})
+            return
+
         if path == "/api/tasks":
             self._send_json(200, {"tasks": _list_tasks(50)})
             return
@@ -604,6 +627,27 @@ class WorkstationHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         body = self._read_json_body()
+
+        if path == "/api/uploads":
+            import base64
+            fname = re.sub(r"[^A-Za-z0-9._-]", "_", str(body.get("filename", "upload.bin")).strip()) or "upload.bin"
+            b64 = str(body.get("data_base64", "")).strip()
+            if not b64:
+                self._send_json(400, {"error": "Missing data_base64"})
+                return
+            if "," in b64 and b64.startswith("data:"):
+                b64 = b64.split(",", 1)[1]
+            raw = base64.b64decode(b64)
+            if len(raw) > 10 * 1024 * 1024:
+                self._send_json(413, {"error": "File exceeds 10 MB upload limit"})
+                return
+            UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+            dest = UPLOADS_DIR / f"{int(time.time())}_{fname}"
+            dest.write_bytes(raw)
+            rel = str(dest.relative_to(ROOT))
+            log_event("upload", f"Uploaded file from mobile: {rel} ({len(raw)} bytes)")
+            self._send_json(201, {"path": rel, "bytes": len(raw)})
+            return
 
         if path == "/api/tasks":
             agent = str(body.get("agent", "shell")).strip()

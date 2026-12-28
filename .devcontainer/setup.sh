@@ -7,12 +7,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-mkdir -p "$ROOT/.workstation/logs" "$ROOT/.workstation/builds" "$ROOT/.workstation/checkpoints"
+mkdir -p "$ROOT/.workstation/logs" "$ROOT/.workstation/builds" "$ROOT/.workstation/checkpoints" "$ROOT/.workstation/uploads"
 
-echo "==> [Phase 1/5] Ensuring system packages (OpenJDK 17/21, SSHD, DB clients, build tools)"
+echo "==> [Phase 1/5] Ensuring system packages (OpenJDK 17/21, SSHD, DB clients, media & build tools)"
 if command -v apt-get >/dev/null 2>&1; then
   MISSING_PKGS=()
-  for pair in "sshd:openssh-server" "sqlite3:sqlite3" "psql:postgresql-client" "tmux:tmux" "jq:jq" "rg:ripgrep"; do
+  for pair in "sshd:openssh-server" "sqlite3:sqlite3" "psql:postgresql-client" "tmux:tmux" "jq:jq" "rg:ripgrep" "ffmpeg:ffmpeg" "convert:imagemagick" "gs:ghostscript"; do
     bin="${pair%%:*}"
     pkg="${pair##*:}"
     if ! command -v "$bin" >/dev/null 2>&1; then
@@ -91,9 +91,12 @@ if command -v npx >/dev/null 2>&1; then
   sudo env "PATH=$PATH" "$HOME/.npm-global/bin/playwright" install-deps chromium 2>/dev/null || true
 fi
 
-echo "==> [Phase 4/5] Configuring AI Agents, OpenRouter & MCP Servers"
+echo "==> [Phase 4/5] Configuring AI Agents, OpenRouter, Multi-Account Codex & MCP Servers"
 bash scripts/configure-agents.sh || true
 bash mcp/install-mcp.sh || true
+if [ -f "$ROOT/scripts/codex-account.sh" ]; then
+  sudo install -m 0755 "$ROOT/scripts/codex-account.sh" /usr/local/bin/codex-account 2>/dev/null || true
+fi
 
 echo "==> [Phase 5/5] Ensuring SSHD & persistent environment permissions"
 if [ -x /usr/sbin/sshd ]; then
