@@ -72,3 +72,15 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-27 22:23:07 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52139343696 (c3f26d5) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52139343696` | result: build Flutter widget tests with coverage 2026-12-27T16:45:58.4027384Z 01:46 +138: All tests passed!; sha256=67748981c144fc5e71a559007b7e5068ded78e5fe4e2439426889bc56616d4ff; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)
 
 - [2026-12-27 22:23:37 IST] actor: antigravity; model: gemini; kind: ci | summary: b272 complete: Studio c3f26d5 (+138 passed, 0 analyze issues, 302M APK) & User eb8d484 (+43 passed, 0 analyze issues, 76M APK) staged in /sdcard/Download/BADGYM_APP/ | result: CI pass; device verification pending (Shizuku rish not running) | device: not checked
+
+- [2026-12-28 09:41:09 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52221451960 (5465e8e) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52221451960` | result: build Flutter widget tests with coverage 2026-12-28T04:06:53.8528935Z 00:20 +43: All tests passed!; sha256=0dcccd477a4b319436678798760f567823ba6129ed11b2dbe465644935783f72; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-user-latest.apk (exit=0)
+
+- [2026-12-28 09:41:19 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52221433070 (d0992a8) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52221433070` | result: conclusion=failure | device: not installed
+
+- [2026-12-28 09:48:29 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52222501682 (a12ce47) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52222501682` | result: conclusion=failure | device: not installed
+
+- [2026-12-28 09:56:53 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52223492340 (5ca9192) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52223492340` | result: conclusion=failure | device: not installed
+
+- [2026-12-28 10:12:27 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52224409347 (91e4d2f) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52224409347` | result: build Flutter widget tests with coverage 2026-12-28T04:33:36.3130720Z 02:06 +139: All tests passed!; sha256=4c4c951cdf0cbaf0e3e30b2380c6b6e4988f7662619f0a890af0c6d5079110a7; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)
+
+- [2026-12-28 10:13:11 IST] actor: antigravity; model: gemini; kind: ci | summary: b273 complete: 51 Reference Boards + 10 Graphic FX + 6 Figma FX + 10 Surface Patterns + 18 Shape Dividers + 40+ Palettes + Multi-scope Apply/Hover/Delete. Studio 91e4d2f (+139 passed, 0 issues, 306M APK) & User 5465e8e (+43 passed, 0 issues, 76M APK) staged in /sdcard/Download/BADGYM_APP/ | result: CI pass; device verification pending (Shizuku rish not running) | device: not checked

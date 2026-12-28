@@ -2279,7 +2279,7 @@ class ElementOverride {
           .clamp(0, 6),
       leafGlassFrame: json['leafGlassFrame'] == true,
       surfacePatternType: ((json['surfacePatternType'] as num?)?.toInt() ?? 0)
-          .clamp(0, 10),
+          .clamp(0, 14),
       patternScale: ((json['patternScale'] as num?)?.toDouble() ?? 1.0).clamp(
         0.2,
         4.0,
