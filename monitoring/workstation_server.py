@@ -40,7 +40,7 @@ HTML_PATH = Path(__file__).resolve().parent / "index.html"
 SECRET_PATTERNS = [
     re.compile(r"gh[opusr]_[A-Za-z0-9_]{12,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{16,}"),
-    re.compile(r"sk-[A-Za-z0-9\-_]{16,}"),
+    re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9\-_]{16,}"),
     re.compile(r"tskey-[A-Za-z0-9\-_]{12,}"),
     re.compile(r"(?i)(authorization:\s*bearer\s+|token=)[^\s&\"']+"),
 ]

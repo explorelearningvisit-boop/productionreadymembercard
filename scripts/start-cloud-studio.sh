@@ -77,8 +77,14 @@ if pgrep -f "monitoring/workstation_server.py" >/dev/null 2>&1; then
   echo "[cloud-studio] Workstation Monitoring Server already running on :8787."
 else
   echo "[cloud-studio] Starting Workstation Monitoring Server (:8787)..."
-  nohup "$PY_BIN" "$ROOT/monitoring/workstation_server.py" --host 0.0.0.0 --port 8787 \
-    > "$ROOT/.workstation/logs/workstation_server.log" 2>&1 &
+  "$PY_BIN" - "$ROOT/monitoring/workstation_server.py" "$ROOT/.workstation/logs/workstation_server.log" <<'PY'
+import subprocess, sys
+with open(sys.argv[2], "a", encoding="utf-8") as lf:
+    subprocess.Popen(
+        [sys.executable, sys.argv[1], "--host", "0.0.0.0", "--port", "8787"],
+        start_new_session=True, close_fds=True, stdin=subprocess.DEVNULL, stdout=lf, stderr=subprocess.STDOUT,
+    )
+PY
   sleep 1
 fi
 
@@ -87,8 +93,14 @@ if pgrep -f "monitoring/auto_stop_guard.py" >/dev/null 2>&1; then
   echo "[cloud-studio] Auto-Stop Guard already active."
 else
   echo "[cloud-studio] Starting 15-min Auto-Stop Guard daemon..."
-  nohup "$PY_BIN" "$ROOT/monitoring/auto_stop_guard.py" --daemon \
-    > "$ROOT/.workstation/logs/auto_stop_guard.log" 2>&1 &
+  "$PY_BIN" - "$ROOT/monitoring/auto_stop_guard.py" "$ROOT/.workstation/logs/auto_stop_guard.log" <<'PY'
+import subprocess, sys
+with open(sys.argv[2], "a", encoding="utf-8") as lf:
+    subprocess.Popen(
+        [sys.executable, sys.argv[1], "--daemon"],
+        start_new_session=True, close_fds=True, stdin=subprocess.DEVNULL, stdout=lf, stderr=subprocess.STDOUT,
+    )
+PY
 fi
 
 # Print clean redacted summary
