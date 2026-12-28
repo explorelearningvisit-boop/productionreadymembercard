@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'studio_models.dart';
@@ -17,6 +19,7 @@ class PosterBackdropPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    if (w <= 0 || h <= 0) return;
     final accent = Color(theme.accentPrimary);
     final secondary = Color(theme.accentSecondary);
 
@@ -1090,6 +1093,85 @@ class PosterBackdropPainter extends CustomPainter {
               ],
             ).createShader(mirrorRect),
         );
+      case PosterStyleKind.flutedPrismCurtain:
+        final sheen = theme.glossSheenIntensity.clamp(0.15, 1.0);
+        _drawFlutedPrismCurtain(
+          canvas,
+          size,
+          accent: accent,
+          secondary: secondary,
+          stepWidth: 22.0,
+          peakAlpha: 0.42 * sheen + 0.10,
+          bodyAlpha: 0.16,
+          isBackdrop: true,
+        );
+      case PosterStyleKind.hexNeonMatrix:
+        _drawHexNeonMatrix(
+          canvas,
+          size,
+          accent: accent,
+          secondary: secondary,
+          tileFillColor: Color(theme.cardSurfaceTop),
+          radius: (w / 10.5).clamp(24.0, 42.0),
+          glow: theme.rimGlowIntensity.clamp(0.20, 1.5),
+          isDark: theme.isDarkPassCard,
+          isBackdrop: true,
+        );
+      case PosterStyleKind.waterDropletLayers:
+        _drawWaterDropletLayers(
+          canvas,
+          size,
+          accent: accent,
+          secondary: secondary,
+          isBackdrop: true,
+        );
+      case PosterStyleKind.crystalLiquidMercury:
+        _drawCrystalLiquidMercuryFrame(
+          canvas,
+          size,
+          accent: accent,
+          secondary: secondary,
+          thickness: (w * 0.068).clamp(16.0, 34.0),
+          isBackdrop: true,
+        );
+      case PosterStyleKind.pastelFrostBento:
+        _drawPastelFrostBento(
+          canvas,
+          size,
+          accent: accent,
+          secondary: secondary,
+          isBackdrop: true,
+        );
+      case PosterStyleKind.diagonalCampaignSplit:
+        _drawDiagonalCampaignSplit(
+          canvas,
+          size,
+          topColor: Color(theme.canvasTop),
+          bottomColor: accent,
+          secondary: secondary,
+          swing: theme.curveSwing,
+          edgeStrokeWidth: 2.2,
+        );
+      case PosterStyleKind.obsidianSparkStrips:
+        _drawObsidianSparkStrips(
+          canvas,
+          size,
+          accent: accent,
+          secondary: secondary,
+          glow: theme.rimGlowIntensity.clamp(0.20, 1.5),
+          isBackdrop: true,
+        );
+      case PosterStyleKind.radialSpotlightCard:
+        _drawRadialSpotlight(
+          canvas,
+          size,
+          focal: Offset(w * 0.50, h * 0.28),
+          accent: accent,
+          secondary: secondary,
+          glow: theme.rimGlowIntensity.clamp(0.25, 1.5),
+          ringCount: 6,
+          isBackdrop: true,
+        );
     }
 
     final effectiveGridAlpha = theme.styleKind == PosterStyleKind.ecoHelixGrid
@@ -1143,8 +1225,11 @@ class PosterBackdropPainter extends CustomPainter {
   bool shouldRepaint(covariant PosterBackdropPainter oldDelegate) =>
       oldDelegate.theme.name != theme.name ||
       oldDelegate.theme.styleKind != theme.styleKind ||
+      oldDelegate.theme.canvasTop != theme.canvasTop ||
+      oldDelegate.theme.canvasBottom != theme.canvasBottom ||
       oldDelegate.theme.accentPrimary != theme.accentPrimary ||
       oldDelegate.theme.accentSecondary != theme.accentSecondary ||
+      oldDelegate.theme.accentBadge != theme.accentBadge ||
       oldDelegate.theme.bottomWaveColor != theme.bottomWaveColor ||
       oldDelegate.theme.waveHeightRatio != theme.waveHeightRatio ||
       oldDelegate.theme.curveSwing != theme.curveSwing ||
@@ -1166,6 +1251,7 @@ class PosterPassCardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    if (w <= 0 || h <= 0) return;
     final primary = Color(theme.accentPrimary);
     final secondary = Color(theme.accentSecondary);
 
@@ -1474,6 +1560,85 @@ class PosterPassCardPainter extends CustomPainter {
           gloss,
           Paint()..color = Colors.white.withValues(alpha: 0.16),
         );
+      case PosterStyleKind.flutedPrismCurtain:
+        final sheen = theme.glossSheenIntensity.clamp(0.15, 1.0);
+        _drawFlutedPrismCurtain(
+          canvas,
+          size,
+          accent: primary,
+          secondary: secondary,
+          stepWidth: 16.0,
+          peakAlpha: 0.24 * sheen + 0.08,
+          bodyAlpha: 0.10,
+          isBackdrop: false,
+        );
+      case PosterStyleKind.hexNeonMatrix:
+        _drawHexNeonMatrix(
+          canvas,
+          size,
+          accent: primary,
+          secondary: secondary,
+          tileFillColor: Color(theme.cardSurfaceTop),
+          radius: 16.0,
+          glow: theme.rimGlowIntensity.clamp(0.20, 1.5),
+          isDark: theme.isDarkPassCard,
+          isBackdrop: false,
+        );
+      case PosterStyleKind.waterDropletLayers:
+        _drawWaterDropletLayers(
+          canvas,
+          size,
+          accent: primary,
+          secondary: secondary,
+          isBackdrop: false,
+        );
+      case PosterStyleKind.crystalLiquidMercury:
+        _drawCrystalLiquidMercuryFrame(
+          canvas,
+          size,
+          accent: primary,
+          secondary: secondary,
+          thickness: (h * 0.085).clamp(7.0, 16.0),
+          isBackdrop: false,
+        );
+      case PosterStyleKind.pastelFrostBento:
+        _drawPastelFrostBento(
+          canvas,
+          size,
+          accent: primary,
+          secondary: secondary,
+          isBackdrop: false,
+        );
+      case PosterStyleKind.diagonalCampaignSplit:
+        _drawDiagonalCampaignSplit(
+          canvas,
+          size,
+          topColor: Color(theme.canvasTop),
+          bottomColor: primary.withValues(alpha: 0.90),
+          secondary: secondary,
+          swing: theme.curveSwing,
+          edgeStrokeWidth: 1.6,
+        );
+      case PosterStyleKind.obsidianSparkStrips:
+        _drawObsidianSparkStrips(
+          canvas,
+          size,
+          accent: primary,
+          secondary: secondary,
+          glow: theme.rimGlowIntensity.clamp(0.20, 1.5),
+          isBackdrop: false,
+        );
+      case PosterStyleKind.radialSpotlightCard:
+        _drawRadialSpotlight(
+          canvas,
+          size,
+          focal: Offset(w * 0.78, h * 0.28),
+          accent: primary,
+          secondary: secondary,
+          glow: theme.rimGlowIntensity.clamp(0.25, 1.5),
+          ringCount: 4,
+          isBackdrop: false,
+        );
     }
   }
 
@@ -1481,7 +1646,12 @@ class PosterPassCardPainter extends CustomPainter {
   bool shouldRepaint(covariant PosterPassCardPainter oldDelegate) =>
       oldDelegate.theme.name != theme.name ||
       oldDelegate.theme.styleKind != theme.styleKind ||
-      oldDelegate.theme.accentPrimary != theme.accentPrimary;
+      oldDelegate.theme.canvasTop != theme.canvasTop ||
+      oldDelegate.theme.accentPrimary != theme.accentPrimary ||
+      oldDelegate.theme.accentSecondary != theme.accentSecondary ||
+      oldDelegate.theme.rimGlowIntensity != theme.rimGlowIntensity ||
+      oldDelegate.theme.glossSheenIntensity != theme.glossSheenIntensity ||
+      oldDelegate.theme.curveSwing != theme.curveSwing;
 }
 
 /// Paints each KPI card's Poster Arch cutout + 3D elliptical pedestal stage
@@ -1765,4 +1935,808 @@ class PosterKpiArchPainter extends CustomPainter {
       oldDelegate.theme.name != theme.name ||
       oldDelegate.tileTint != tileTint ||
       oldDelegate.accentColor != accentColor;
+}
+
+void _drawFlutedPrismCurtain(
+  Canvas canvas,
+  Size size, {
+  required Color accent,
+  required Color secondary,
+  required double stepWidth,
+  required double peakAlpha,
+  required double bodyAlpha,
+  required bool isBackdrop,
+}) {
+  final w = size.width;
+  final h = size.height;
+  final count = (w / stepWidth.clamp(8.0, 48.0)).clamp(4.0, 64.0).ceil();
+  final pitch = w / count;
+
+  // Soft prismatic caustic wash behind the reeded glass curtain.
+  final auraCenter = Offset(w * 0.72, h * (isBackdrop ? 0.28 : 0.36));
+  final auraRadius = math.max(w, h) * (isBackdrop ? 0.56 : 0.68);
+  canvas.drawCircle(
+    auraCenter,
+    auraRadius,
+    Paint()
+      ..shader = RadialGradient(
+        colors: [
+          accent.withValues(alpha: isBackdrop ? 0.24 : 0.16),
+          secondary.withValues(alpha: isBackdrop ? 0.14 : 0.08),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromCircle(center: auraCenter, radius: auraRadius)),
+  );
+
+  // Single repeated-tile shader draws all fluted glass refraction bands.
+  final fluteRect = Rect.fromLTWH(0, 0, pitch, h);
+  canvas.drawRect(
+    Offset.zero & size,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        tileMode: TileMode.repeated,
+        colors: [
+          Colors.white.withValues(alpha: peakAlpha.clamp(0.0, 0.75)),
+          Colors.white.withValues(alpha: (peakAlpha * 0.58).clamp(0.0, 0.55)),
+          accent.withValues(alpha: bodyAlpha.clamp(0.0, 0.4)),
+          Colors.transparent,
+          secondary.withValues(alpha: (bodyAlpha * 0.85).clamp(0.0, 0.35)),
+          const Color(
+            0xFF0F172A,
+          ).withValues(alpha: (bodyAlpha * 0.72).clamp(0.0, 0.28)),
+          Colors.white.withValues(alpha: (peakAlpha * 0.82).clamp(0.0, 0.65)),
+        ],
+        stops: const [0.0, 0.09, 0.30, 0.58, 0.84, 0.96, 1.0],
+      ).createShader(fluteRect),
+  );
+
+  // Crisp left specular ridge hairline per flute.
+  final ridgePaint = Paint()
+    ..color = Colors.white.withValues(
+      alpha: (peakAlpha * 1.15).clamp(0.0, 0.72),
+    )
+    ..strokeWidth = isBackdrop ? 1.0 : 0.8;
+  for (var i = 0; i < count; i++) {
+    final x = i * pitch + 0.5;
+    canvas.drawLine(Offset(x, 0), Offset(x, h), ridgePaint);
+  }
+}
+
+void _drawHexNeonMatrix(
+  Canvas canvas,
+  Size size, {
+  required Color accent,
+  required Color secondary,
+  required Color tileFillColor,
+  required double radius,
+  required double glow,
+  required bool isDark,
+  required bool isBackdrop,
+}) {
+  final w = size.width;
+  final h = size.height;
+  final r = radius.clamp(12.0, 48.0);
+  final rInner = r * 0.89;
+  final dx = math.sqrt(3) * r;
+  final dy = 1.5 * r;
+
+  // Soft neon backlit pools behind the hex seams (zero blur jank).
+  for (final pool in [
+    (Offset(w * 0.24, h * 0.22), accent, 0.32 * glow),
+    (Offset(w * 0.78, h * 0.66), secondary, 0.28 * glow),
+  ]) {
+    final rad = math.max(w, h) * (isBackdrop ? 0.44 : 0.55);
+    canvas.drawCircle(
+      pool.$1,
+      rad,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            pool.$2.withValues(alpha: pool.$3.clamp(0.0, 0.50)),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: pool.$1, radius: rad)),
+    );
+  }
+
+  final rows = (h / dy).ceil() + 2;
+  final cols = (w / dx).ceil() + 2;
+  final fillPath = Path();
+  final accentPath = Path();
+  final seamPath = Path();
+  final bevelPath = Path();
+
+  const startAngle = math.pi / 6; // 30 deg -> pointy-top hexagon.
+  const stepAngle = math.pi / 3;
+
+  for (var row = -1; row < rows; row++) {
+    final cy = row * dy;
+    final rowOffset = (row & 1) == 1 ? dx * 0.5 : 0.0;
+    for (var col = -1; col < cols; col++) {
+      final cx = col * dx + rowOffset;
+      final isHighlighted = ((row * 7 + col * 13) % 11) == 0;
+
+      for (var k = 0; k < 6; k++) {
+        final a = startAngle + k * stepAngle;
+        final cosA = math.cos(a);
+        final sinA = math.sin(a);
+        final vx = cx + r * cosA;
+        final vy = cy + r * sinA;
+        final ix = cx + rInner * cosA;
+        final iy = cy + rInner * sinA;
+        if (k == 0) {
+          seamPath.moveTo(vx, vy);
+          fillPath.moveTo(ix, iy);
+          if (isHighlighted) accentPath.moveTo(ix, iy);
+        } else {
+          seamPath.lineTo(vx, vy);
+          fillPath.lineTo(ix, iy);
+          if (isHighlighted) accentPath.lineTo(ix, iy);
+        }
+        // Top-left 3D edge bevel (150 -> 210 -> 270 -> 330 deg).
+        if (k == 2) {
+          bevelPath.moveTo(ix, iy);
+        } else if (k >= 3 && k <= 5) {
+          bevelPath.lineTo(ix, iy);
+        }
+      }
+      seamPath.close();
+      fillPath.close();
+      if (isHighlighted) accentPath.close();
+    }
+  }
+
+  canvas.drawPath(
+    fillPath,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          tileFillColor.withValues(alpha: isDark ? 0.42 : 0.52),
+          Color.lerp(
+            tileFillColor,
+            Colors.black,
+            isDark ? 0.35 : 0.08,
+          )!.withValues(alpha: isDark ? 0.56 : 0.36),
+        ],
+      ).createShader(Offset.zero & size),
+  );
+
+  canvas.drawPath(
+    accentPath,
+    Paint()
+      ..color = secondary.withValues(alpha: (0.14 * glow).clamp(0.0, 0.28)),
+  );
+
+  // Backlit soft neon seam aura + crisp core seam line.
+  canvas.drawPath(
+    seamPath,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isBackdrop ? 3.8 : 2.4
+      ..strokeJoin = StrokeJoin.round
+      ..color = accent.withValues(alpha: (0.20 * glow).clamp(0.0, 0.42)),
+  );
+  canvas.drawPath(
+    seamPath,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isBackdrop ? 1.0 : 0.75
+      ..strokeJoin = StrokeJoin.round
+      ..color = Color.lerp(
+        accent,
+        Colors.white,
+        0.35,
+      )!.withValues(alpha: (0.48 * glow).clamp(0.0, 0.75)),
+  );
+  canvas.drawPath(
+    bevelPath,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isBackdrop ? 0.9 : 0.7
+      ..color = Colors.white.withValues(alpha: isDark ? 0.14 : 0.38),
+  );
+}
+
+void _drawWaterDropletLayers(
+  Canvas canvas,
+  Size size, {
+  required Color accent,
+  required Color secondary,
+  required bool isBackdrop,
+}) {
+  final w = size.width;
+  final h = size.height;
+
+  // Sweeping diagonal layered wave curves.
+  final backWave = Path()
+    ..moveTo(0, h * (isBackdrop ? 0.36 : 0.42))
+    ..cubicTo(
+      w * 0.28,
+      h * (isBackdrop ? 0.18 : 0.16),
+      w * 0.68,
+      h * (isBackdrop ? 0.44 : 0.56),
+      w,
+      h * (isBackdrop ? 0.14 : 0.18),
+    )
+    ..lineTo(w, h)
+    ..lineTo(0, h)
+    ..close();
+  canvas.drawPath(
+    backWave,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          accent.withValues(alpha: isBackdrop ? 0.18 : 0.12),
+          secondary.withValues(alpha: isBackdrop ? 0.26 : 0.18),
+        ],
+      ).createShader(Offset.zero & size),
+  );
+
+  final midWave = Path()
+    ..moveTo(0, h * (isBackdrop ? 0.60 : 0.64))
+    ..cubicTo(
+      w * 0.32,
+      h * (isBackdrop ? 0.42 : 0.38),
+      w * 0.66,
+      h * (isBackdrop ? 0.68 : 0.78),
+      w,
+      h * (isBackdrop ? 0.40 : 0.44),
+    )
+    ..lineTo(w, h)
+    ..lineTo(0, h)
+    ..close();
+  canvas.drawPath(
+    midWave,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: [
+          secondary.withValues(alpha: isBackdrop ? 0.22 : 0.15),
+          accent.withValues(alpha: isBackdrop ? 0.14 : 0.10),
+        ],
+      ).createShader(Offset.zero & size),
+  );
+
+  final crestStroke = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = isBackdrop ? 1.4 : 1.0
+    ..color = Colors.white.withValues(alpha: isBackdrop ? 0.62 : 0.44);
+  canvas.drawPath(
+    Path()
+      ..moveTo(0, h * (isBackdrop ? 0.36 : 0.42))
+      ..cubicTo(
+        w * 0.28,
+        h * (isBackdrop ? 0.18 : 0.16),
+        w * 0.68,
+        h * (isBackdrop ? 0.44 : 0.56),
+        w,
+        h * (isBackdrop ? 0.14 : 0.18),
+      ),
+    crestStroke,
+  );
+  canvas.drawPath(
+    Path()
+      ..moveTo(0, h * (isBackdrop ? 0.60 : 0.64))
+      ..cubicTo(
+        w * 0.32,
+        h * (isBackdrop ? 0.42 : 0.38),
+        w * 0.66,
+        h * (isBackdrop ? 0.68 : 0.78),
+        w,
+        h * (isBackdrop ? 0.40 : 0.44),
+      ),
+    crestStroke,
+  );
+
+  final drops = isBackdrop
+      ? [
+          (Offset(w * 0.14, h * 0.24), (w * 0.036).clamp(10.0, 18.0)),
+          (Offset(w * 0.84, h * 0.18), (w * 0.028).clamp(8.0, 14.0)),
+          (Offset(w * 0.74, h * 0.42), (w * 0.042).clamp(12.0, 20.0)),
+          (Offset(w * 0.20, h * 0.54), (w * 0.032).clamp(9.0, 16.0)),
+          (Offset(w * 0.86, h * 0.70), (w * 0.038).clamp(11.0, 18.0)),
+          (Offset(w * 0.34, h * 0.82), (w * 0.026).clamp(7.0, 13.0)),
+          (Offset(w * 0.10, h * 0.76), (w * 0.022).clamp(6.0, 11.0)),
+        ]
+      : [
+          (Offset(w * 0.88, h * 0.24), (h * 0.075).clamp(7.0, 13.0)),
+          (Offset(w * 0.79, h * 0.72), (h * 0.060).clamp(6.0, 11.0)),
+          (Offset(w * 0.14, h * 0.78), (h * 0.055).clamp(5.0, 10.0)),
+        ];
+  for (final d in drops) {
+    _drawDroplet(canvas, d.$1, d.$2, accent);
+  }
+}
+
+/// Paints a crisp 3D refracting water droplet with drop shadow, interior
+/// crescent shadow, caustic rim highlight, and tilted white specular glint.
+void _drawDroplet(Canvas canvas, Offset center, double radius, Color tint) {
+  if (radius <= 0.5) return;
+
+  // 1. Soft directional drop shadow underneath lower-right.
+  final shadowCenter = center + Offset(radius * 0.18, radius * 0.26);
+  final shadowRadius = radius * 1.18;
+  canvas.drawCircle(
+    shadowCenter,
+    shadowRadius,
+    Paint()
+      ..shader =
+          RadialGradient(
+            colors: [const Color(0x400F172A), Colors.transparent],
+          ).createShader(
+            Rect.fromCircle(center: shadowCenter, radius: shadowRadius),
+          ),
+  );
+
+  // 2. Refracting lens fill.
+  final bodyRect = Rect.fromCircle(center: center, radius: radius);
+  canvas.drawCircle(
+    center,
+    radius,
+    Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0.32, 0.32),
+        focal: const Alignment(-0.24, -0.24),
+        focalRadius: 0.15,
+        colors: [
+          Colors.white.withValues(alpha: 0.16),
+          tint.withValues(alpha: 0.18),
+          tint.withValues(alpha: 0.34),
+          Colors.white.withValues(alpha: 0.64),
+        ],
+        stops: const [0.0, 0.46, 0.82, 1.0],
+      ).createShader(bodyRect),
+  );
+
+  // 3. Upper-left crescent shadow + lower-right refracted caustic rim.
+  canvas.drawArc(
+    Rect.fromCircle(center: center, radius: radius * 0.85),
+    math.pi * 0.94,
+    math.pi * 0.72,
+    false,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (radius * 0.14).clamp(1.0, 2.8)
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF0F172A).withValues(alpha: 0.22),
+  );
+  canvas.drawArc(
+    Rect.fromCircle(center: center, radius: radius * 0.82),
+    math.pi * 0.06,
+    math.pi * 0.66,
+    false,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (radius * 0.15).clamp(1.1, 3.0)
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.78),
+  );
+
+  // 4. Crisp meniscus outline.
+  canvas.drawCircle(
+    center,
+    radius,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85
+      ..color = Colors.white.withValues(alpha: 0.54),
+  );
+
+  // 5. Tilted specular white glint + secondary micro highlight dot.
+  canvas.save();
+  canvas.translate(center.dx - radius * 0.34, center.dy - radius * 0.34);
+  canvas.rotate(-math.pi / 4);
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: Offset.zero,
+      width: radius * 0.44,
+      height: radius * 0.22,
+    ),
+    Paint()..color = Colors.white.withValues(alpha: 0.92),
+  );
+  canvas.restore();
+  canvas.drawCircle(
+    center + Offset(-radius * 0.14, -radius * 0.54),
+    (radius * 0.09).clamp(0.8, 2.1),
+    Paint()..color = Colors.white.withValues(alpha: 0.84),
+  );
+}
+
+void _drawCrystalLiquidMercuryFrame(
+  Canvas canvas,
+  Size size, {
+  required Color accent,
+  required Color secondary,
+  required double thickness,
+  required bool isBackdrop,
+}) {
+  final w = size.width;
+  final h = size.height;
+  final t = thickness.clamp(7.0, 38.0);
+
+  // Organic curved inner loop cut from the outer canvas bounds via evenOdd.
+  final inner = Path()
+    ..moveTo(w * 0.50, t * 0.72)
+    ..cubicTo(
+      w * 0.78,
+      t * 0.58,
+      w - t * 0.72,
+      t * 1.15,
+      w - t * 0.82,
+      h * 0.28,
+    )
+    ..cubicTo(
+      w - t * 1.38,
+      h * 0.50,
+      w - t * 0.65,
+      h * 0.72,
+      w - t * 0.86,
+      h - t * 1.05,
+    )
+    ..cubicTo(
+      w * 0.76,
+      h - t * 0.62,
+      w * 0.26,
+      h - t * 1.25,
+      t * 0.88,
+      h - t * 0.95,
+    )
+    ..cubicTo(t * 0.62, h * 0.70, t * 1.36, h * 0.46, t * 0.80, h * 0.22)
+    ..cubicTo(t * 0.96, t * 0.92, w * 0.24, t * 0.86, w * 0.50, t * 0.72)
+    ..close();
+
+  final framePath = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(Offset.zero & size)
+    ..addPath(inner, Offset.zero);
+
+  final azureDeep = Color.lerp(const Color(0xFF0A2463), accent, 0.22)!;
+  final azureMid = Color.lerp(const Color(0xFF2563EB), secondary, 0.28)!;
+  canvas.drawPath(
+    framePath,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          azureDeep,
+          azureMid,
+          const Color(0xFF7DD3FC),
+          const Color(0xFFF8FAFC),
+          const Color(0xFFCBD5E1),
+          azureDeep,
+        ],
+        stops: const [0.0, 0.22, 0.45, 0.62, 0.80, 1.0],
+      ).createShader(Offset.zero & size),
+  );
+
+  // Soft liquid metallic sheen along inner contour + crisp specular edge.
+  canvas.drawPath(
+    inner,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isBackdrop ? 4.2 : 2.2
+      ..color = const Color(0xFF0F172A).withValues(alpha: 0.22),
+  );
+  canvas.drawPath(
+    inner,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isBackdrop ? 1.6 : 1.1
+      ..color = Colors.white.withValues(alpha: 0.86),
+  );
+}
+
+void _drawPastelFrostBento(
+  Canvas canvas,
+  Size size, {
+  required Color accent,
+  required Color secondary,
+  required bool isBackdrop,
+}) {
+  final w = size.width;
+  final h = size.height;
+
+  final orbs = isBackdrop
+      ? [
+          (Offset(w * 0.16, h * 0.16), w * 0.44, const Color(0xFFFDBA74), 0.36),
+          (Offset(w * 0.86, h * 0.26), w * 0.46, const Color(0xFFC4B5FD), 0.38),
+          (Offset(w * 0.22, h * 0.62), w * 0.48, const Color(0xFF7DD3FC), 0.34),
+          (Offset(w * 0.80, h * 0.74), w * 0.38, accent, 0.20),
+        ]
+      : [
+          (Offset(w * 0.14, h * 0.22), w * 0.42, const Color(0xFFFDBA74), 0.28),
+          (Offset(w * 0.84, h * 0.30), w * 0.44, const Color(0xFFC4B5FD), 0.30),
+          (Offset(w * 0.50, h * 0.78), w * 0.46, const Color(0xFF7DD3FC), 0.24),
+        ];
+
+  for (final orb in orbs) {
+    canvas.drawCircle(
+      orb.$1,
+      orb.$2,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            orb.$3.withValues(alpha: orb.$4),
+            orb.$3.withValues(alpha: orb.$4 * 0.35),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: orb.$1, radius: orb.$2)),
+    );
+  }
+
+  // Translucent frost veil.
+  canvas.drawRect(
+    Offset.zero & size,
+    Paint()..color = Colors.white.withValues(alpha: isBackdrop ? 0.12 : 0.08),
+  );
+
+  // Bottom translucent podium halo.
+  final podiumRect = Rect.fromCenter(
+    center: Offset(w * 0.50, h * (isBackdrop ? 0.90 : 0.88)),
+    width: w * 0.92,
+    height: h * (isBackdrop ? 0.22 : 0.36),
+  );
+  canvas.drawOval(
+    podiumRect,
+    Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: isBackdrop ? 0.58 : 0.44),
+          secondary.withValues(alpha: isBackdrop ? 0.18 : 0.12),
+          Colors.transparent,
+        ],
+      ).createShader(podiumRect),
+  );
+  canvas.drawArc(
+    podiumRect,
+    math.pi * 1.06,
+    math.pi * 0.88,
+    false,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isBackdrop ? 1.4 : 1.0
+      ..color = Colors.white.withValues(alpha: isBackdrop ? 0.74 : 0.56),
+  );
+}
+
+void _drawDiagonalCampaignSplit(
+  Canvas canvas,
+  Size size, {
+  required Color topColor,
+  required Color bottomColor,
+  required Color secondary,
+  required double swing,
+  required double edgeStrokeWidth,
+}) {
+  final w = size.width;
+  final h = size.height;
+  const angleRad = 28.0 * math.pi / 180.0;
+  final slope = math.tan(angleRad);
+  final clampedSwing = swing.clamp(-0.22, 0.22);
+  final midY = h * (0.50 + clampedSwing * 0.42);
+  final halfRise = (w * 0.5) * slope;
+  final yLeft = midY + halfRise;
+  final yRight = midY - halfRise;
+
+  canvas.save();
+  canvas.clipRect(Offset.zero & size);
+
+  final topPoly = Path()
+    ..moveTo(0, -h)
+    ..lineTo(w, -h)
+    ..lineTo(w, yRight)
+    ..lineTo(0, yLeft)
+    ..close();
+  canvas.drawPath(topPoly, Paint()..color = topColor);
+
+  final bottomPoly = Path()
+    ..moveTo(0, yLeft)
+    ..lineTo(w, yRight)
+    ..lineTo(w, h * 2)
+    ..lineTo(0, h * 2)
+    ..close();
+  canvas.drawPath(
+    bottomPoly,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [bottomColor, Color.lerp(bottomColor, secondary, 0.22)!],
+      ).createShader(Offset.zero & size),
+  );
+
+  // Subtle shadow depth under the split + crisp white highlight edge.
+  canvas.drawLine(
+    Offset(0, yLeft + 2.2),
+    Offset(w, yRight + 2.2),
+    Paint()
+      ..color = const Color(0x300F172A)
+      ..strokeWidth = edgeStrokeWidth * 1.8,
+  );
+  canvas.drawLine(
+    Offset(0, yLeft),
+    Offset(w, yRight),
+    Paint()
+      ..color = Colors.white.withValues(alpha: 0.94)
+      ..strokeWidth = edgeStrokeWidth
+      ..strokeCap = StrokeCap.square,
+  );
+  canvas.restore();
+}
+
+void _drawObsidianSparkStrips(
+  Canvas canvas,
+  Size size, {
+  required Color accent,
+  required Color secondary,
+  required double glow,
+  required bool isBackdrop,
+}) {
+  final w = size.width;
+  final h = size.height;
+
+  canvas.drawRect(
+    Offset.zero & size,
+    Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF07090E), Color(0xFF0F131C), Color(0xFF090B11)],
+      ).createShader(Offset.zero & size),
+  );
+
+  const heights = [0.66, 0.84, 0.54, 0.92, 0.62, 0.78, 0.48, 0.88, 0.72];
+  final stripCount = isBackdrop ? 9 : 7;
+  final stripW = w / stripCount;
+
+  for (var i = 0; i < stripCount; i++) {
+    final ratio = heights[i % heights.length];
+    final x = i * stripW;
+    final topY = h * (1.0 - ratio);
+    final rect = Rect.fromLTWH(x + 1.5, topY, stripW - 3.0, h - topY);
+
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF1A202E).withValues(alpha: isBackdrop ? 0.92 : 0.70),
+            const Color(0xFF0B0E15).withValues(alpha: isBackdrop ? 0.96 : 0.82),
+          ],
+        ).createShader(rect),
+    );
+
+    if (i == 1 || i == 4 || i == 7) {
+      final neonClr = i == 4 ? secondary : accent;
+      final neonW = isBackdrop ? 3.2 : 2.2;
+      final neonRect = Rect.fromLTWH(x + 1.5, topY, neonW, h - topY);
+      canvas.drawRect(
+        neonRect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              neonClr.withValues(alpha: (0.88 * glow).clamp(0.0, 1.0)),
+              neonClr.withValues(alpha: (0.18 * glow).clamp(0.0, 0.45)),
+            ],
+          ).createShader(neonRect),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(x + 1.5, topY, stripW - 3.0, 1.8),
+        Paint()
+          ..color = Color.lerp(
+            neonClr,
+            Colors.white,
+            0.35,
+          )!.withValues(alpha: (0.80 * glow).clamp(0.0, 0.95)),
+      );
+    }
+  }
+
+  // Crisp deterministic spark scatter dots.
+  final dotCount = isBackdrop ? 28 : 14;
+  for (var i = 0; i < dotCount; i++) {
+    final nx = ((i * 37 + 13) % 97) / 97.0;
+    final ny = ((i * 53 + 29) % 89) / 89.0;
+    final dotColor = switch (i % 3) {
+      0 => accent,
+      1 => secondary,
+      _ => Colors.white,
+    };
+    final dotRadius = (i % 4 == 0 ? 2.1 : 1.2) * (isBackdrop ? 1.0 : 0.8);
+    canvas.drawCircle(
+      Offset(w * nx, h * ny),
+      dotRadius,
+      Paint()
+        ..color = dotColor.withValues(
+          alpha: ((i % 2 == 0 ? 0.72 : 0.44) * glow).clamp(0.0, 0.90),
+        ),
+    );
+  }
+}
+
+void _drawRadialSpotlight(
+  Canvas canvas,
+  Size size, {
+  required Offset focal,
+  required Color accent,
+  required Color secondary,
+  required double glow,
+  required int ringCount,
+  required bool isBackdrop,
+}) {
+  final w = size.width;
+  final h = size.height;
+  final maxDim = math.max(w, h);
+  final bloomRadius = maxDim * (isBackdrop ? 0.62 : 0.78);
+
+  if (isBackdrop) {
+    // Subtle top-down volumetric spotlight cone.
+    final cone = Path()
+      ..moveTo(w * 0.42, 0)
+      ..lineTo(w * 0.58, 0)
+      ..lineTo(w * 0.94, h * 0.72)
+      ..lineTo(w * 0.06, h * 0.72)
+      ..close();
+    canvas.drawPath(
+      cone,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: (0.14 * glow).clamp(0.0, 0.25)),
+            accent.withValues(alpha: (0.08 * glow).clamp(0.0, 0.16)),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, w, h * 0.72)),
+    );
+  }
+
+  // Atmospheric radial spotlight bloom.
+  canvas.drawCircle(
+    focal,
+    bloomRadius,
+    Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: (0.26 * glow).clamp(0.0, 0.44)),
+          accent.withValues(alpha: (0.34 * glow).clamp(0.0, 0.56)),
+          secondary.withValues(alpha: (0.16 * glow).clamp(0.0, 0.30)),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.28, 0.62, 1.0],
+      ).createShader(Rect.fromCircle(center: focal, radius: bloomRadius)),
+  );
+
+  // Subtle concentric ripple halo rings.
+  final baseStep = maxDim * (isBackdrop ? 0.085 : 0.11);
+  for (var i = 1; i <= ringCount; i++) {
+    final ringRadius = baseStep * i;
+    final fade = 1.0 - (i - 1) / ringCount;
+    final ringColor = i.isOdd
+        ? Colors.white
+        : Color.lerp(accent, Colors.white, 0.42)!;
+    canvas.drawCircle(
+      focal,
+      ringRadius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isBackdrop ? 1.05 : 0.85
+        ..color = ringColor.withValues(
+          alpha: (0.24 * fade * glow).clamp(0.0, 0.34),
+        ),
+    );
+  }
 }

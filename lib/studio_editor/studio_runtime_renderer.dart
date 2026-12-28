@@ -8,6 +8,191 @@ import 'studio_controller.dart';
 import 'studio_image_fx.dart';
 import 'studio_live_fx_renderer.dart';
 import 'studio_models.dart';
+import 'studio_surface_fx_painters.dart';
+
+/// Wraps [child] with surface pattern, graphic lighting/edge FX, and section
+/// divider treatments configured on [ov], shared across Studio preview and
+/// User Member Edition runtime rendering.
+Widget wrapStudioSurfaceAndGraphicFxLayers({
+  required ElementOverride ov,
+  required BorderRadius borderRadius,
+  required Widget child,
+  bool includeInner = true,
+  bool includeOuter = true,
+}) {
+  final bool hasPattern =
+      includeInner && ov.surfacePatternType > 0 && ov.patternIntensity > 0.001;
+  final bool hasInnerGraphicFx =
+      includeInner &&
+      (ov.innerShadowBlur > 0.1 ||
+          ov.bevelIntensity > 0.01 ||
+          ov.glassDiagonalSheen > 0.01);
+  final bool hasOuterGraphicFx =
+      includeOuter && (ov.outerGlowBlur > 0.1 || ov.rainbowEdgeGlow > 0.01);
+  final bool hasDivider =
+      includeInner && ov.dividerShapeIndex > 0 && ov.dividerHeight > 0.5;
+
+  if (!hasPattern && !hasInnerGraphicFx && !hasOuterGraphicFx && !hasDivider) {
+    return child;
+  }
+
+  Widget out = child;
+
+  // 1. Procedural surface texture / pattern clipped cleanly inside [borderRadius].
+  if (hasPattern) {
+    final Color? topTint = ov.bgColorValue != null
+        ? Color(ov.bgColorValue!)
+        : null;
+    final Color? botTint = ov.bgGradientValue != null
+        ? Color(ov.bgGradientValue!)
+        : null;
+    final Color? accent = ov.patternAccentColorValue != null
+        ? Color(ov.patternAccentColorValue!)
+        : topTint;
+    out = Stack(
+      fit: StackFit.passthrough,
+      children: [
+        out,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ClipRRect(
+              borderRadius: borderRadius,
+              child: CustomPaint(
+                painter: StudioPatternOverlayPainter(
+                  patternType: ov.surfacePatternType.clamp(0, 10),
+                  patternScale: ov.patternScale.clamp(0.4, 2.5),
+                  intensity: ov.patternIntensity.clamp(0.0, 1.0),
+                  accentColor: accent,
+                  tintTop: topTint,
+                  tintBot: botTint,
+                  borderRadius: borderRadius,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  final int divIdx = ov.dividerShapeIndex.clamp(1, 18);
+  final int divEdge = ov.dividerEdge == 1 ? 1 : 0;
+  final double divH = ov.dividerHeight.clamp(1.0, 240.0);
+
+  // 2a. Colored section divider band painted along top/bottom edge inside [borderRadius].
+  if (hasDivider && ov.dividerColorValue != null) {
+    final Color divColor = Color(
+      ov.dividerColorValue ??
+          ov.bgGradientValue ??
+          ov.bgColorValue ??
+          0xFF6366F1,
+    );
+    out = Stack(
+      fit: StackFit.passthrough,
+      children: [
+        out,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ClipRRect(
+              borderRadius: borderRadius,
+              child: CustomPaint(
+                painter: StudioSectionDividerPainter(
+                  dividerIndex: divIdx,
+                  edge: divEdge,
+                  bandHeight: divH,
+                  color: divColor,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 3a. Inner shadow, 3D bevel, and curved glass sheen clipped inside [borderRadius].
+  if (hasInnerGraphicFx) {
+    final Color innerCol = ov.innerShadowColorValue != null
+        ? Color(ov.innerShadowColorValue!)
+        : const Color(0x66000000);
+    out = Stack(
+      fit: StackFit.passthrough,
+      children: [
+        out,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ClipRRect(
+              borderRadius: borderRadius,
+              child: CustomPaint(
+                painter: StudioGraphicFxPainter(
+                  borderRadius: borderRadius,
+                  innerShadowBlur: ov.innerShadowBlur.clamp(0.0, 48.0),
+                  innerShadowOffsetX: 0.0,
+                  innerShadowOffsetY: ov.innerShadowOffsetY.clamp(-32.0, 32.0),
+                  innerShadowColor: innerCol,
+                  bevelIntensity: ov.bevelIntensity.clamp(0.0, 1.0),
+                  glassDiagonalSheen: ov.glassDiagonalSheen.clamp(0.0, 1.0),
+                  drawInner: true,
+                  drawOuter: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 2b. When no divider color is specified, carve the edge using StudioDividerClipper.
+  if (hasDivider && ov.dividerColorValue == null) {
+    out = ClipPath(
+      clipper: StudioDividerClipper(
+        dividerIndex: divIdx,
+        edge: divEdge,
+        bandHeight: divH,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: out,
+    );
+    if (borderRadius != BorderRadius.zero) {
+      out = ClipRRect(
+        borderRadius: borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: out,
+      );
+    }
+  }
+
+  // 3b. Outer glow and rainbow neon rim kept unclipped outside bounds when needed.
+  if (hasOuterGraphicFx) {
+    final Color outerCol = ov.outerGlowColorValue != null
+        ? Color(ov.outerGlowColorValue!)
+        : const Color(0x8000E5FF);
+    out = Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        out,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: StudioGraphicFxPainter(
+                borderRadius: borderRadius,
+                outerGlowBlur: ov.outerGlowBlur.clamp(0.0, 48.0),
+                outerGlowColor: outerCol,
+                rainbowEdgeGlow: ov.rainbowEdgeGlow.clamp(0.0, 1.0),
+                drawInner: false,
+                drawOuter: true,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  return out;
+}
 
 /// Shared pure-Flutter runtime wrapper rendering EVERY [ElementOverride]
 /// visual transform, typography gradient/underline/glow, per-edge clip/crop,
@@ -565,6 +750,21 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
         ],
       );
     }
+    final fxBaseR = ov.borderRadius ?? widget.radius ?? 14.0;
+    final fxRadius = hasCornerRadii
+        ? BorderRadius.only(
+            topLeft: Radius.circular(ov.rTL ?? fxBaseR),
+            topRight: Radius.circular(ov.rTR ?? fxBaseR),
+            bottomRight: Radius.circular(ov.rBR ?? fxBaseR),
+            bottomLeft: Radius.circular(ov.rBL ?? fxBaseR),
+          )
+        : BorderRadius.circular(fxBaseR);
+    out = wrapStudioSurfaceAndGraphicFxLayers(
+      ov: ov,
+      borderRadius: fxRadius,
+      includeOuter: false,
+      child: out,
+    );
     if (ov.leafGlassFrame) {
       final baseR = ov.rTL ?? ov.borderRadius ?? widget.radius ?? 24.0;
       out = Container(
@@ -753,6 +953,13 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
         ),
       );
     }
+    // Outer glow & rainbow RGB edge bloom render AFTER frost clip so blur never chops them.
+    out = wrapStudioSurfaceAndGraphicFxLayers(
+      ov: ov,
+      borderRadius: fxRadius,
+      includeInner: false,
+      child: out,
+    );
     if (ov.specularSheen > 0.01) {
       final lx = (-ov.tiltYDeg / 35.0).clamp(-1.0, 1.0);
       final ly = (-ov.tiltXDeg / 35.0).clamp(-1.0, 1.0);
@@ -1437,6 +1644,13 @@ class _RuntimeShapePainter extends CustomPainter {
         }
         path.close();
         return path;
+      case StudioShapeKind.dividerBand:
+        return StudioDividerPathBuilder.buildPath(
+          dividerIndex: shape.pointsCount.clamp(1, 18),
+          size: size,
+          bandHeight: size.height,
+          edge: shape.skewDeg < 0 ? 1 : 0,
+        );
       default:
         path.addRRect(
           RRect.fromRectAndRadius(
@@ -1460,6 +1674,47 @@ class _RuntimeShapePainter extends CustomPainter {
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, shape.shadowBlur),
       );
     }
+    for (final sh in shape.shadows) {
+      if (sh.inset || sh.blur <= 0.1) continue;
+      canvas.drawPath(
+        path.shift(Offset(sh.dx, sh.dy)),
+        Paint()
+          ..color = Color(sh.color)
+          ..style = PaintingStyle.fill
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            sh.blur.clamp(0.5, 64.0),
+          ),
+      );
+    }
+    if (shape.kind == StudioShapeKind.dividerBand) {
+      final dividerLayers = StudioDividerPathBuilder.buildLayers(
+        dividerIndex: shape.pointsCount.clamp(1, 18),
+        size: size,
+        bandHeight: size.height,
+        edge: shape.skewDeg < 0 ? 1 : 0,
+      );
+      if (dividerLayers.length > 1) {
+        for (var i = 0; i < dividerLayers.length - 1; i++) {
+          final layer = dividerLayers[i];
+          final layerPaint = Paint()..style = PaintingStyle.fill;
+          if (shaderSpec != null) {
+            layerPaint
+              ..shader = shaderSpec!.createShader(Offset.zero & size)
+              ..colorFilter = ColorFilter.mode(
+                Colors.white.withValues(alpha: layer.opacity.clamp(0.0, 1.0)),
+                BlendMode.modulate,
+              );
+          } else {
+            final baseColor = Color(shape.fillValue);
+            layerPaint.color = baseColor.withValues(
+              alpha: (baseColor.a * layer.opacity).clamp(0.0, 1.0),
+            );
+          }
+          canvas.drawPath(layer.path, layerPaint);
+        }
+      }
+    }
     final fillPaint = Paint()..style = PaintingStyle.fill;
     if (shaderSpec != null) {
       fillPaint.shader = shaderSpec!.createShader(Offset.zero & size);
@@ -1467,6 +1722,28 @@ class _RuntimeShapePainter extends CustomPainter {
       fillPaint.color = Color(shape.fillValue);
     }
     canvas.drawPath(path, fillPaint);
+
+    final insetShadows = shape.shadows.where((s) => s.inset).toList();
+    if (insetShadows.isNotEmpty) {
+      canvas.save();
+      canvas.clipPath(path);
+      for (final sh in insetShadows) {
+        final effBlur = sh.blur.clamp(0.5, 48.0);
+        final pad = effBlur * 2.0 + sh.dx.abs() + sh.dy.abs() + 24.0;
+        final hole = Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect((Offset.zero & size).inflate(pad))
+          ..addPath(path, Offset(sh.dx, sh.dy));
+        canvas.drawPath(
+          hole,
+          Paint()
+            ..color = Color(sh.color)
+            ..style = PaintingStyle.fill
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, effBlur),
+        );
+      }
+      canvas.restore();
+    }
 
     if (shape.glossIntensity > 0.02 &&
         shape.kind != StudioShapeKind.leafBanner) {

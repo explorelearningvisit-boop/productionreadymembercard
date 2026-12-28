@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'ref_51_catalog.dart';
 import 'shade_catalog.dart';
 
 /// Computes WCAG 2.1 contrast ratio (`1.0..21.0`) between two opaque/blended colors.
@@ -599,6 +600,22 @@ class ElementOverride {
     this.mosaicGlow = 0.78,
     this.mosaicPaletteIndex = 0,
     this.leafGlassFrame = false,
+    this.surfacePatternType = 0,
+    this.patternScale = 1.0,
+    this.patternIntensity = 0.75,
+    this.patternAccentColorValue,
+    this.innerShadowBlur = 0.0,
+    this.innerShadowColorValue,
+    this.innerShadowOffsetY = 4.0,
+    this.outerGlowBlur = 0.0,
+    this.outerGlowColorValue,
+    this.bevelIntensity = 0.0,
+    this.glassDiagonalSheen = 0.0,
+    this.rainbowEdgeGlow = 0.0,
+    this.dividerShapeIndex = 0,
+    this.dividerEdge = 0,
+    this.dividerHeight = 18.0,
+    this.dividerColorValue,
   });
 
   final double dx;
@@ -868,6 +885,28 @@ class ElementOverride {
   final int mosaicPaletteIndex;
   final bool leafGlassFrame;
 
+  /// Surface pattern overlay (`0=none, 1=flutedGlass, 2=hexGrid, 3=voronoiWeb,
+  /// 4=waterDroplets, 5=iceCubes, 6=confettiSparks, 7=steppedBars,
+  /// 8=satinWave, 9=grainTexture, 10=plushBezel`), inner shadow, outer glow,
+  /// bevel/sheen/rainbow edge treatments, and shaped edge divider band
+  /// (`dividerShapeIndex: 0=none, 1..18`, `dividerEdge: 0=bottom, 1=top`).
+  final int surfacePatternType;
+  final double patternScale;
+  final double patternIntensity;
+  final int? patternAccentColorValue;
+  final double innerShadowBlur;
+  final int? innerShadowColorValue;
+  final double innerShadowOffsetY;
+  final double outerGlowBlur;
+  final int? outerGlowColorValue;
+  final double bevelIntensity;
+  final double glassDiagonalSheen;
+  final double rainbowEdgeGlow;
+  final int dividerShapeIndex;
+  final int dividerEdge;
+  final double dividerHeight;
+  final int? dividerColorValue;
+
   /// Stage 4 Framer/Spline Scroll-3D Storytelling & Sticky Pause Range:
   /// drives swim (`scrollEndDx/Dy`), 3D yaw (`scrollEndRotateY`), spin (`scrollEndRotateZ`),
   /// scale (`scrollEndScale`), and opacity across `[scrollStartPx..scrollEndPx]`
@@ -1041,7 +1080,23 @@ class ElementOverride {
       (mosaicCornerRadius - 8.0).abs() < 0.01 &&
       (mosaicGlow - 0.78).abs() < 0.01 &&
       mosaicPaletteIndex == 0 &&
-      !leafGlassFrame;
+      !leafGlassFrame &&
+      surfacePatternType == 0 &&
+      (patternScale - 1.0).abs() < 0.01 &&
+      (patternIntensity - 0.75).abs() < 0.01 &&
+      patternAccentColorValue == null &&
+      innerShadowBlur == 0.0 &&
+      innerShadowColorValue == null &&
+      (innerShadowOffsetY - 4.0).abs() < 0.05 &&
+      outerGlowBlur == 0.0 &&
+      outerGlowColorValue == null &&
+      bevelIntensity == 0.0 &&
+      glassDiagonalSheen == 0.0 &&
+      rainbowEdgeGlow == 0.0 &&
+      dividerShapeIndex == 0 &&
+      dividerEdge == 0 &&
+      (dividerHeight - 18.0).abs() < 0.05 &&
+      dividerColorValue == null;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -1155,6 +1210,26 @@ class ElementOverride {
     mosaicGlow: source.mosaicGlow,
     mosaicPaletteIndex: source.mosaicPaletteIndex,
     leafGlassFrame: source.leafGlassFrame,
+    surfacePatternType: source.surfacePatternType,
+    patternScale: source.patternScale,
+    patternIntensity: source.patternIntensity,
+    patternAccentColorValue: source.patternAccentColorValue,
+    clearPatternAccentColor: source.patternAccentColorValue == null,
+    innerShadowBlur: source.innerShadowBlur,
+    innerShadowColorValue: source.innerShadowColorValue,
+    clearInnerShadowColor: source.innerShadowColorValue == null,
+    innerShadowOffsetY: source.innerShadowOffsetY,
+    outerGlowBlur: source.outerGlowBlur,
+    outerGlowColorValue: source.outerGlowColorValue,
+    clearOuterGlowColor: source.outerGlowColorValue == null,
+    bevelIntensity: source.bevelIntensity,
+    glassDiagonalSheen: source.glassDiagonalSheen,
+    rainbowEdgeGlow: source.rainbowEdgeGlow,
+    dividerShapeIndex: source.dividerShapeIndex,
+    dividerEdge: source.dividerEdge,
+    dividerHeight: source.dividerHeight,
+    dividerColorValue: source.dividerColorValue,
+    clearDividerColor: source.dividerColorValue == null,
     pressScale: source.pressScale,
     blur: source.blur,
     imgScale: source.imgScale,
@@ -1316,6 +1391,26 @@ class ElementOverride {
     double? mosaicGlow,
     int? mosaicPaletteIndex,
     bool? leafGlassFrame,
+    int? surfacePatternType,
+    double? patternScale,
+    double? patternIntensity,
+    int? patternAccentColorValue,
+    bool clearPatternAccentColor = false,
+    double? innerShadowBlur,
+    int? innerShadowColorValue,
+    bool clearInnerShadowColor = false,
+    double? innerShadowOffsetY,
+    double? outerGlowBlur,
+    int? outerGlowColorValue,
+    bool clearOuterGlowColor = false,
+    double? bevelIntensity,
+    double? glassDiagonalSheen,
+    double? rainbowEdgeGlow,
+    int? dividerShapeIndex,
+    int? dividerEdge,
+    double? dividerHeight,
+    int? dividerColorValue,
+    bool clearDividerColor = false,
     double? pressScale,
     double? blur,
     double? imgScale,
@@ -1511,6 +1606,30 @@ class ElementOverride {
       mosaicGlow: mosaicGlow ?? this.mosaicGlow,
       mosaicPaletteIndex: mosaicPaletteIndex ?? this.mosaicPaletteIndex,
       leafGlassFrame: leafGlassFrame ?? this.leafGlassFrame,
+      surfacePatternType: surfacePatternType ?? this.surfacePatternType,
+      patternScale: patternScale ?? this.patternScale,
+      patternIntensity: patternIntensity ?? this.patternIntensity,
+      patternAccentColorValue: clearPatternAccentColor
+          ? null
+          : (patternAccentColorValue ?? this.patternAccentColorValue),
+      innerShadowBlur: innerShadowBlur ?? this.innerShadowBlur,
+      innerShadowColorValue: clearInnerShadowColor
+          ? null
+          : (innerShadowColorValue ?? this.innerShadowColorValue),
+      innerShadowOffsetY: innerShadowOffsetY ?? this.innerShadowOffsetY,
+      outerGlowBlur: outerGlowBlur ?? this.outerGlowBlur,
+      outerGlowColorValue: clearOuterGlowColor
+          ? null
+          : (outerGlowColorValue ?? this.outerGlowColorValue),
+      bevelIntensity: bevelIntensity ?? this.bevelIntensity,
+      glassDiagonalSheen: glassDiagonalSheen ?? this.glassDiagonalSheen,
+      rainbowEdgeGlow: rainbowEdgeGlow ?? this.rainbowEdgeGlow,
+      dividerShapeIndex: dividerShapeIndex ?? this.dividerShapeIndex,
+      dividerEdge: dividerEdge ?? this.dividerEdge,
+      dividerHeight: dividerHeight ?? this.dividerHeight,
+      dividerColorValue: clearDividerColor
+          ? null
+          : (dividerColorValue ?? this.dividerColorValue),
       pressScale: pressScale ?? this.pressScale,
       blur: blur ?? this.blur,
       imgScale: imgScale ?? this.imgScale,
@@ -1716,6 +1835,33 @@ class ElementOverride {
       'mosaicGlow': double.parse(mosaicGlow.toStringAsFixed(2)),
     if (mosaicPaletteIndex != 0) 'mosaicPaletteIndex': mosaicPaletteIndex,
     if (leafGlassFrame) 'leafGlassFrame': true,
+    if (surfacePatternType != 0) 'surfacePatternType': surfacePatternType,
+    if ((patternScale - 1.0).abs() >= 0.01)
+      'patternScale': double.parse(patternScale.toStringAsFixed(2)),
+    if ((patternIntensity - 0.75).abs() >= 0.01)
+      'patternIntensity': double.parse(patternIntensity.toStringAsFixed(2)),
+    if (patternAccentColorValue != null)
+      'patternAccentColorValue': patternAccentColorValue,
+    if (innerShadowBlur != 0.0)
+      'innerShadowBlur': double.parse(innerShadowBlur.toStringAsFixed(1)),
+    if (innerShadowColorValue != null)
+      'innerShadowColorValue': innerShadowColorValue,
+    if ((innerShadowOffsetY - 4.0).abs() >= 0.05)
+      'innerShadowOffsetY': double.parse(innerShadowOffsetY.toStringAsFixed(1)),
+    if (outerGlowBlur != 0.0)
+      'outerGlowBlur': double.parse(outerGlowBlur.toStringAsFixed(1)),
+    if (outerGlowColorValue != null) 'outerGlowColorValue': outerGlowColorValue,
+    if (bevelIntensity != 0.0)
+      'bevelIntensity': double.parse(bevelIntensity.toStringAsFixed(2)),
+    if (glassDiagonalSheen != 0.0)
+      'glassDiagonalSheen': double.parse(glassDiagonalSheen.toStringAsFixed(2)),
+    if (rainbowEdgeGlow != 0.0)
+      'rainbowEdgeGlow': double.parse(rainbowEdgeGlow.toStringAsFixed(2)),
+    if (dividerShapeIndex != 0) 'dividerShapeIndex': dividerShapeIndex,
+    if (dividerEdge != 0) 'dividerEdge': dividerEdge,
+    if ((dividerHeight - 18.0).abs() >= 0.05)
+      'dividerHeight': double.parse(dividerHeight.toStringAsFixed(1)),
+    if (dividerColorValue != null) 'dividerColorValue': dividerColorValue,
     if (pressScale != 1.0)
       'pressScale': double.parse(pressScale.toStringAsFixed(2)),
     if (blur != 0) 'blur': double.parse(blur.toStringAsFixed(1)),
@@ -2132,6 +2278,43 @@ class ElementOverride {
       mosaicPaletteIndex: ((json['mosaicPaletteIndex'] as num?)?.toInt() ?? 0)
           .clamp(0, 6),
       leafGlassFrame: json['leafGlassFrame'] == true,
+      surfacePatternType: ((json['surfacePatternType'] as num?)?.toInt() ?? 0)
+          .clamp(0, 10),
+      patternScale: ((json['patternScale'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.2,
+        4.0,
+      ),
+      patternIntensity: ((json['patternIntensity'] as num?)?.toDouble() ?? 0.75)
+          .clamp(0.0, 1.0),
+      patternAccentColorValue: json['patternAccentColorValue'] as int?,
+      innerShadowBlur: ((json['innerShadowBlur'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 48.0),
+      innerShadowColorValue: json['innerShadowColorValue'] as int?,
+      innerShadowOffsetY:
+          ((json['innerShadowOffsetY'] as num?)?.toDouble() ?? 4.0).clamp(
+            -32.0,
+            32.0,
+          ),
+      outerGlowBlur: ((json['outerGlowBlur'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        64.0,
+      ),
+      outerGlowColorValue: json['outerGlowColorValue'] as int?,
+      bevelIntensity: ((json['bevelIntensity'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 1.0),
+      glassDiagonalSheen:
+          ((json['glassDiagonalSheen'] as num?)?.toDouble() ?? 0.0).clamp(
+            0.0,
+            1.0,
+          ),
+      rainbowEdgeGlow: ((json['rainbowEdgeGlow'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 1.0),
+      dividerShapeIndex: ((json['dividerShapeIndex'] as num?)?.toInt() ?? 0)
+          .clamp(0, 18),
+      dividerEdge: ((json['dividerEdge'] as num?)?.toInt() ?? 0).clamp(0, 1),
+      dividerHeight: ((json['dividerHeight'] as num?)?.toDouble() ?? 18.0)
+          .clamp(4.0, 96.0),
+      dividerColorValue: json['dividerColorValue'] as int?,
     );
   }
 }
@@ -2199,6 +2382,7 @@ enum StudioShapeKind {
   leafBanner,
   waterSplash,
   mosaicTile,
+  dividerBand,
 }
 
 /// Dynamic stop for the multi-stop gradient editor (2–6 stops on any shape).
@@ -3450,6 +3634,14 @@ enum PosterStyleKind {
   recenterSoftDeck,
   waterDropGlass,
   velvetToneMirror,
+  flutedPrismCurtain,
+  hexNeonMatrix,
+  waterDropletLayers,
+  crystalLiquidMercury,
+  pastelFrostBento,
+  diagonalCampaignSplit,
+  obsidianSparkStrips,
+  radialSpotlightCard,
 }
 
 /// Global switchable card/surface treatment inside any theme.
@@ -5260,6 +5452,7 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
 final kAllBuiltinDesignThemes = <StudioDesignTheme>[
   ...kBuiltinDesignThemes,
   ...kOwnerReferenceImageThemes,
+  ...kOwner51VisualThemes,
 ];
 
 /// Independent 4-edge directional rectangle clipper: any edge marked

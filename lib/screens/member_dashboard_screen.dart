@@ -72,7 +72,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+272',
+        appVersion: '1.0.5+273',
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -505,6 +505,57 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                       )
                                                     : null,
                                               ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (bgOv.surfacePatternType > 0 &&
+                                      !exportTransparent)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter: StudioPatternOverlayPainter(
+                                            patternType:
+                                                bgOv.surfacePatternType,
+                                            patternScale: bgOv.patternScale,
+                                            intensity: bgOv.patternIntensity,
+                                            accentColor:
+                                                bgOv.patternAccentColorValue !=
+                                                    null
+                                                ? Color(
+                                                    bgOv.patternAccentColorValue!,
+                                                  )
+                                                : null,
+                                            tintTop: bgOv.bgColorValue != null
+                                                ? Color(bgOv.bgColorValue!)
+                                                : Color(activeTheme.canvasTop),
+                                            tintBot:
+                                                bgOv.bgGradientValue != null
+                                                ? Color(bgOv.bgGradientValue!)
+                                                : Color(
+                                                    activeTheme.canvasBottom,
+                                                  ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (bgOv.dividerShapeIndex > 0 &&
+                                      !exportTransparent)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter: StudioSectionDividerPainter(
+                                            dividerIndex:
+                                                bgOv.dividerShapeIndex,
+                                            edge: bgOv.dividerEdge,
+                                            bandHeight:
+                                                (bgOv.dividerHeight * 1.8)
+                                                    .clamp(16.0, 96.0),
+                                            color: Color(
+                                              bgOv.dividerColorValue ??
+                                                  activeTheme.bottomWaveColor ??
+                                                  activeTheme.accentPrimary,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
