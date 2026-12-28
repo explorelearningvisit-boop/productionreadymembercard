@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-29 00:32:31 IST
+- Last work-log update: 2026-12-29 00:42:20 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: CI — Upgraded BAD GYM Cloud HUD to v1.6.0 (versionCode=8) with daily/monthly progress bars, per-day breakdown, AntiGem key launch, and guarded port redirects
+- Latest event: command — Configured Tailscale Reusable Auth Key (TS_AUTH_KEY) and verified Phone->Tailscale->Codespace direct mesh
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
