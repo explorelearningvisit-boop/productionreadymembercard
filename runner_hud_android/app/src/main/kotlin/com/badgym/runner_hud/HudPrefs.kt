@@ -66,7 +66,22 @@ data class WorkstationTelemetry(
     val activeTaskCount: Int,
     val failedTaskCount: Int,
     val recentTasks: List<CloudTaskItem>,
+    val monthLabel: String = "",
+    val monthCoreHoursEst: Double = 0.0,
+    val monthTotalMinutes: Double = 0.0,
+    val monthSessionsCount: Int = 0,
+    val quotaLimitCoreHours: Double = 120.0,
+    val recentSessions: List<SessionHistoryItem> = emptyList(),
+    val errorLogs: List<String> = emptyList(),
+    val sourceLabel: String = "Monitor",
     val errorText: String? = null,
+)
+
+data class SessionHistoryItem(
+    val startedIso: String,
+    val durationSec: Int,
+    val coreHours: Double,
+    val endReason: String,
 )
 
 data class CloudTaskItem(
@@ -155,6 +170,10 @@ class HudPrefs(context: Context) {
     var lastTelemetryJson: String
         get() = prefs.getString("last_telemetry_json", "").orEmpty()
         set(value) = prefs.edit().putString("last_telemetry_json", value).apply()
+
+    var telemetryGistId: String
+        get() = prefs.getString("telemetry_gist_id", "").orEmpty()
+        set(value) = prefs.edit().putString("telemetry_gist_id", value.trim()).apply()
 
     /** Overlay opacity in 20..95 (default 68 = subtle translucent faded pill). */
     var fadePercent: Int

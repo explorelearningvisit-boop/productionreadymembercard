@@ -20,12 +20,17 @@ import shutil
 import signal
 import sqlite3
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import quota_ledger  # noqa: E402
+import telemetry_sync  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_DIR = ROOT / ".workstation"
@@ -48,6 +53,8 @@ SECRET_PATTERNS = [
 
 _DB_LOCK = threading.Lock()
 _CI_CACHE: dict[str, object] = {"ts": 0.0, "runs": []}
+_AUTO_STOP_TASKS: set[str] = set()
+AUTO_STOP_ARMED_FILE = STATE_DIR / "auto_stop_armed"
 
 
 def scrub_secrets(text: str) -> str:
@@ -216,13 +223,46 @@ def _task_supervisor(task_id: str, cmd_args: list[str], log_path: Path) -> None:
         log_fh.write(footer)
     log_event("task", f"Task {task_id} finished (exit={rc})", "info" if rc == 0 else "error")
 
+    # Sync telemetry + Failsafe #1 immediate auto-stop on task completion
+    want_stop = False
+    if task_id in _AUTO_STOP_TASKS:
+        _AUTO_STOP_TASKS.discard(task_id)
+        with _DB_LOCK:
+            conn = sqlite3.connect(str(DB_PATH))
+            try:
+                rem = conn.execute("SELECT COUNT(*) FROM tasks WHERE status IN ('QUEUED', 'RUNNING')").fetchone()
+                want_stop = (int(rem[0]) if rem else 0) == 0
+            finally:
+                conn.close()
+    if want_stop:
+        AUTO_STOP_ARMED_FILE.write_text(f"{time.time()}\n", encoding="utf-8")
+        try:
+            import auto_stop_guard  # noqa: E402
+            auto_stop_guard.checkpoint_work(f"Task {task_id} finished (exit={rc}, auto_stop)")
+            quota_ledger.record_stop("task_complete_autostop", "" if rc == 0 else f"{task_id} exit={rc}")
+            telemetry_sync.publish_once("ShuttingDown")
+            cs_name = os.environ.get("CODESPACE_NAME", "")
+            if cs_name and shutil.which("gh"):
+                log_event("codespace", f"Failsafe-1 stopping {cs_name} after {task_id}", "warn")
+                subprocess.Popen(["bash", "-lc", f"sleep 2 && gh codespace stop -c '{cs_name}'"], start_new_session=True)
+        except Exception as exc:
+            log_event("codespace", f"Failsafe-1 error (Guard-2 armed): {exc}", "error")
+    else:
+        try:
+            telemetry_sync.publish_once("Available")
+        except Exception:
+            pass
 
-def submit_task(agent: str, kind: str, prompt: str) -> dict:
+
+def submit_task(agent: str, kind: str, prompt: str, auto_stop: bool = False) -> dict:
     task_id = f"tsk-{int(time.time())}-{secrets.token_hex(3)}"
     cmd_args = _resolve_command(agent, kind, prompt)
     cmd_display = scrub_secrets(" ".join(cmd_args))
     log_path = LOGS_DIR / f"{task_id}.log"
     now = time.time()
+    if auto_stop:
+        _AUTO_STOP_TASKS.add(task_id)
+        AUTO_STOP_ARMED_FILE.write_text(f"{now}\n", encoding="utf-8")
     with _DB_LOCK:
         conn = sqlite3.connect(str(DB_PATH))
         try:
@@ -235,10 +275,10 @@ def submit_task(agent: str, kind: str, prompt: str) -> dict:
             conn.commit()
         finally:
             conn.close()
-    log_event("task", f"Submitted {task_id} ({agent}/{kind})")
+    log_event("task", f"Submitted {task_id} ({agent}/{kind}, auto_stop={auto_stop})")
     t = threading.Thread(target=_task_supervisor, args=(task_id, cmd_args, log_path), daemon=False)
     t.start()
-    return {"id": task_id, "agent": agent, "kind": kind, "status": "QUEUED", "created_at": now}
+    return {"id": task_id, "agent": agent, "kind": kind, "status": "QUEUED", "auto_stop": auto_stop, "created_at": now}
 
 
 def _read_cpu_ram() -> dict:
@@ -536,7 +576,9 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     "events": _list_events(30),
                     "ci_runs": _recent_ci_runs(),
                     "idle_seconds": idle_age,
-                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "900")),
+                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
+                    "quota_ledger": quota_ledger.get_summary(),
+                    "error_log_tail": telemetry_sync.collect_error_log_tail(15),
                 },
             )
             return
@@ -653,10 +695,11 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             agent = str(body.get("agent", "shell")).strip()
             kind = str(body.get("kind", "agent")).strip()
             prompt = str(body.get("prompt", "")).strip()
+            auto_stop = bool(body.get("auto_stop", False))
             if not prompt:
                 self._send_json(400, {"error": "Missing prompt/command"})
                 return
-            task = submit_task(agent, kind, prompt)
+            task = submit_task(agent, kind, prompt, auto_stop=auto_stop)
             self._send_json(201, task)
             return
 
@@ -739,6 +782,7 @@ def main() -> int:
 
     init_db()
     touch_activity()
+    quota_ledger.record_start(reason="server_start")
     tok = ensure_token()
     log_event("system", f"Workstation server started on {args.host}:{args.port}")
 

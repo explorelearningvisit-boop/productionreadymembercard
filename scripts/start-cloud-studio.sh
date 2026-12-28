@@ -91,11 +91,12 @@ PY
   sleep 1
 fi
 
-# 6. Idle Auto-Stop Guard (15-min idle + active-job check + git checkpoint)
+# 6. Idle Auto-Stop Guard (10-min idle + active-job check + git checkpoint + 30s telemetry sync)
+"$PY_BIN" -c "import sys; sys.path.insert(0, '$ROOT/monitoring'); import quota_ledger; quota_ledger.record_start(reason='cloud_studio_start')" >/dev/null 2>&1 || true
 if pgrep -f "monitoring/auto_stop_guard.py" >/dev/null 2>&1; then
   echo "[cloud-studio] Auto-Stop Guard already active."
 else
-  echo "[cloud-studio] Starting 15-min Auto-Stop Guard daemon..."
+  echo "[cloud-studio] Starting Auto-Stop Guard + Telemetry daemon..."
   "$PY_BIN" - "$ROOT/monitoring/auto_stop_guard.py" "$ROOT/.workstation/logs/auto_stop_guard.log" <<'PY'
 import subprocess, sys
 with open(sys.argv[2], "a", encoding="utf-8") as lf:

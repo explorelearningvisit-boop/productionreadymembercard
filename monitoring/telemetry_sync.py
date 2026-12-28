@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Secret-free Private GitHub Gist telemetry publisher for Mobile HUD worldwide sync."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE_DIR = ROOT / ".workstation"
+LOGS_DIR = STATE_DIR / "logs"
+GIST_ID_FILE = Path.home() / ".config" / "badgym-workstation" / "telemetry_gist_id"
+GIST_FILENAME = "badgym-workstation-telemetry.json"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import quota_ledger  # noqa: E402
+
+SECRET_PATTERNS = [
+    re.compile(r"gh[opusr]_[A-Za-z0-9_]{12,}"),
+    re.compile(r"github_pat_[A-Za-z0-9_]{16,}"),
+    re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9\-_]{16,}"),
+    re.compile(r"tskey-[A-Za-z0-9\-_]{12,}"),
+    re.compile(r"(?i)(authorization:\s*bearer\s+|token=)[^\s&\"']+"),
+]
+
+
+def scrub_text(text: str) -> str:
+    out = text
+    for pat in SECRET_PATTERNS:
+        out = pat.sub("[REDACTED]", out)
+    return out
+
+
+def collect_error_log_tail(max_lines: int = 20) -> list[str]:
+    if not LOGS_DIR.exists():
+        return []
+    hits: list[str] = []
+    files = sorted(LOGS_DIR.glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]
+    for f in files:
+        try:
+            lines = f.read_text(errors="replace").splitlines()[-40:]
+            for line in lines:
+                low = line.lower()
+                if any(k in low for k in ("error", "fail", "exception", "traceback", "killed", "warn", "timeout")):
+                    hits.append(f"[{f.name}] {scrub_text(line.strip())[:180]}")
+        except OSError:
+            pass
+    return hits[-max_lines:]
+
+
+def _fetch_local_overview() -> dict:
+    tok_file = Path.home() / ".config" / "badgym-workstation" / "token"
+    tok = os.environ.get("WORKSTATION_TOKEN", "").strip()
+    if not tok and tok_file.exists():
+        tok = tok_file.read_text().strip()
+    if tok:
+        try:
+            req = urllib.request.Request(
+                "http://127.0.0.1:8787/api/overview",
+                headers={"Authorization": f"Bearer {tok}"},
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            pass
+    du = shutil.disk_usage(str(ROOT))
+    return {
+        "system": {
+            "codespace_name": os.environ.get("CODESPACE_NAME", os.uname().nodename),
+            "cores": os.cpu_count() or 2,
+            "cpu_pct_est": 0,
+            "ram_used_gb": 0.0,
+            "ram_total_gb": 7.8,
+            "disk_free_gb": round(du.free / (1024**3), 2),
+            "disk_used_gb": round(du.used / (1024**3), 2),
+            "disk_total_gb": round(du.total / (1024**3), 2),
+        },
+        "health": {"tools_inventory": {"installed_count": 0, "total_count": 0, "ready": [], "missing": []}, "mcp_servers": []},
+        "tasks": [],
+        "idle_seconds": 0,
+        "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
+    }
+
+
+def _find_or_create_gist_id(payload_path: Path) -> str:
+    if GIST_ID_FILE.exists():
+        gid = GIST_ID_FILE.read_text().strip()
+        if gid:
+            return gid
+    res = subprocess.run(["gh", "api", "/gists?per_page=30"], text=True, capture_output=True)
+    if res.returncode == 0 and res.stdout.strip():
+        try:
+            for g in json.loads(res.stdout):
+                files = g.get("files") or {}
+                if GIST_FILENAME in files and not g.get("public", True):
+                    gid = str(g["id"])
+                    GIST_ID_FILE.parent.mkdir(parents=True, exist_ok=True)
+                    GIST_ID_FILE.write_text(gid + "\n")
+                    return gid
+        except Exception:
+            pass
+
+    cr = subprocess.run(
+        ["gh", "gist", "create", str(payload_path), "--desc", "BAD GYM Cloud Workstation Telemetry (Redacted)"],
+        text=True,
+        capture_output=True,
+    )
+    if cr.returncode == 0 and cr.stdout.strip():
+        gid = cr.stdout.strip().rstrip("/").split("/")[-1]
+        GIST_ID_FILE.parent.mkdir(parents=True, exist_ok=True)
+        GIST_ID_FILE.write_text(gid + "\n")
+        return gid
+    return ""
+
+
+def publish_once(state_label: str = "Available") -> dict:
+    ov = _fetch_local_overview()
+    ledger = quota_ledger.get_summary()
+    errors = collect_error_log_tail()
+    tasks_sanitized = [
+        {
+            "id": t.get("id", ""),
+            "agent": t.get("agent", "shell"),
+            "status": t.get("status", ""),
+            "prompt": scrub_text(str(t.get("prompt", "")))[:90],
+        }
+        for t in (ov.get("tasks") or [])[:8]
+    ]
+    payload = {
+        "schema": "badgym.workstation_telemetry/v1",
+        "updated_ts": time.time(),
+        "codespace_name": (ov.get("system") or {}).get("codespace_name", ""),
+        "codespace_state": state_label,
+        "system": ov.get("system") or {},
+        "idle_seconds": ov.get("idle_seconds", 0),
+        "auto_stop_threshold_seconds": ov.get("auto_stop_threshold_seconds", 600),
+        "health": {
+            "antigem_web_running": bool((ov.get("health") or {}).get("antigem_web_running", False)),
+            "tailscale_ip": (ov.get("health") or {}).get("tailscale_ip", ""),
+            "mcp_servers": (ov.get("health") or {}).get("mcp_servers", []),
+            "tools_inventory": (ov.get("health") or {}).get("tools_inventory", {}),
+        },
+        "tasks": tasks_sanitized,
+        "quota_ledger": ledger,
+        "error_log_tail": errors,
+    }
+    tmp_file = STATE_DIR / GIST_FILENAME
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_file.write_text(scrub_text(json.dumps(payload, indent=2)), encoding="utf-8")
+
+    synced = False
+    gist_id = ""
+    if shutil.which("gh"):
+        gid = _find_or_create_gist_id(tmp_file)
+        if gid:
+            gist_id = gid
+            ed = subprocess.run(["gh", "gist", "edit", gid, str(tmp_file)], text=True, capture_output=True)
+            synced = ed.returncode == 0
+    return {"synced": synced, "gist_id": gist_id, "errors_count": len(errors), "month_core_hours": ledger.get("month_core_hours_est")}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--state", default="Available")
+    args = parser.parse_args()
+    res = publish_once(state_label=args.state)
+    print(json.dumps(res))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -748,14 +748,14 @@ class RunnerOverlayService : Service() {
         }
 
         expandedMetricsBox.text = if (ws != null) {
-            val modeLabel = if (ws.reachable) "Live Telemetry" else "Cached Last Session (${ws.errorText ?: "offline"})"
             val idleMin = ws.idleSeconds / 60
             val maxIdle = ws.autoStopThresholdSeconds / 60
             val missStr = if (ws.missingTools.isEmpty()) "None" else ws.missingTools.joinToString(", ")
             String.format(
                 Locale.US,
-                "%s\nRAM: %.2f / %.2f GB · CPU: %d%%\nSpace Free: %.2f / %.2f GB (Used %.2f GB)\nIdle: %dm / %dm · AntiGem :1270 %s\nTools: %d/%d OK · MCP: %d/%d · Tasks: %d run / %d fail\nMissing tools: %s",
-                modeLabel,
+                "[%s] Month %s: %.2f / %.0f core-hrs (%.0fm, %d runs)\nRAM: %.2f / %.2f GB · CPU: %d%%\nSpace Free: %.2f / %.2f GB (Used %.2f GB)\nIdle: %dm / %dm · AntiGem :1270 %s\nTools: %d/%d OK · MCP: %d/%d · Tasks: %d run / %d fail\nMissing tools: %s",
+                ws.sourceLabel,
+                ws.monthLabel.ifBlank { "Now" }, ws.monthCoreHoursEst, ws.quotaLimitCoreHours, ws.monthTotalMinutes, ws.monthSessionsCount,
                 ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
                 ws.diskFreeGb, ws.diskTotalGb, ws.diskUsedGb,
                 idleMin, maxIdle, if (ws.antigemWebUp) "ON" else "OFF",
@@ -763,12 +763,25 @@ class RunnerOverlayService : Service() {
                 ws.activeTaskCount, ws.failedTaskCount, missStr,
             )
         } else {
-            "Monitor :8787 not linked yet.\nUse Tailscale IP (http://100.x.x.x:8787) + Monitor Token in App Config for live RAM, Disk Space & Tools."
+            "Telemetry awaits first cloud sync.\nEnter GitHub Token (repo+codespace+gist) and tap Start CS once."
         }
 
         apkActionBtn.visibility = if (run != null && run.status == "completed" && run.conclusion == "success") View.VISIBLE else View.GONE
 
         expandedStepsBox.removeAllViews()
+        if (ws != null && ws.errorLogs.isNotEmpty()) {
+            expandedStepsBox.addView(TextView(this).apply {
+                text = "RECENT CLOUD ERRORS / LOGS"
+                textSize = 9.5f
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor("#FCA5A5"))
+                setPadding(0, dp(4), 0, dp(2))
+            })
+            for (el in ws.errorLogs.takeLast(4)) {
+                addStepRow("!", el, "log", "#FCA5A5")
+            }
+        }
+
         if (ws != null && ws.recentTasks.isNotEmpty()) {
             expandedStepsBox.addView(TextView(this).apply {
                 text = "CLOUD WORK QUEUE"

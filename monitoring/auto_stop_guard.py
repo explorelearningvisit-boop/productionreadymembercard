@@ -19,11 +19,17 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import quota_ledger  # noqa: E402
+import telemetry_sync  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 STATE_DIR = ROOT / ".workstation"
+AUTO_STOP_ARMED_FILE = STATE_DIR / "auto_stop_armed"
 DB_PATH = STATE_DIR / "workstation.db"
 ACTIVITY_FILE = STATE_DIR / "last_activity.ts"
 CHECKPOINTS_DIR = STATE_DIR / "checkpoints"
@@ -102,28 +108,44 @@ def checkpoint_work(reason: str) -> dict:
 
 
 def evaluate_once(*, dry_run: bool = False, threshold_override: int | None = None) -> dict:
-    threshold = threshold_override if threshold_override is not None else int(os.environ.get("WORKSTATION_IDLE_SECONDS", "900"))
+    threshold = threshold_override if threshold_override is not None else int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600"))
     idle_s = max(0, int(time.time() - last_user_activity_ts()))
     queued = active_queue_tasks()
     procs = active_busy_processes()
+    armed = AUTO_STOP_ARMED_FILE.exists()
+    should_stop = (queued == 0 and len(procs) == 0) and (armed or idle_s >= threshold)
 
     decision = {
         "idle_seconds": idle_s,
         "threshold_seconds": threshold,
         "queued_or_running_tasks": queued,
         "busy_processes": procs,
-        "should_stop": idle_s >= threshold and queued == 0 and len(procs) == 0,
+        "auto_stop_armed": armed,
+        "should_stop": should_stop,
         "stopped": False,
     }
     if not decision["should_stop"]:
+        if not dry_run:
+            try:
+                quota_ledger.record_heartbeat()
+                telemetry_sync.publish_once("Available")
+            except Exception:
+                pass
         return decision
 
-    cp = checkpoint_work(f"Idle for {idle_s}s (>= {threshold}s) with 0 active jobs")
+    reason = "Auto-stop armed & 0 active jobs (Failsafe-2)" if armed else f"Idle for {idle_s}s (>= {threshold}s) with 0 active jobs"
+    cp = checkpoint_work(reason)
     decision["checkpoint"] = cp
     cs_name = os.environ.get("CODESPACE_NAME", "")
-    if not dry_run and cs_name and shutil.which("gh"):
-        subprocess.run(["gh", "codespace", "stop", "-c", cs_name], check=False)
-        decision["stopped"] = True
+    if not dry_run:
+        errs = telemetry_sync.collect_error_log_tail(5)
+        quota_ledger.record_stop("auto_stop_guard", errs[-1] if errs else reason)
+        telemetry_sync.publish_once("ShuttingDown")
+        if AUTO_STOP_ARMED_FILE.exists():
+            AUTO_STOP_ARMED_FILE.unlink(missing_ok=True)
+        if cs_name and shutil.which("gh"):
+            subprocess.run(["gh", "codespace", "stop", "-c", cs_name], check=False)
+            decision["stopped"] = True
     return decision
 
 
@@ -140,11 +162,12 @@ def main() -> int:
         print(json.dumps(res, indent=2))
         return 0
 
+    quota_ledger.record_start(reason="guard_daemon")
     while True:
         res = evaluate_once(dry_run=args.dry_run, threshold_override=args.threshold_seconds)
         if res.get("should_stop"):
             break
-        time.sleep(60)
+        time.sleep(30)
     return 0
 
 

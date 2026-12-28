@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var csTimerText: TextView
     private lateinit var csMetricsText: TextView
     private lateinit var toolsInventoryText: TextView
+    private lateinit var ledgerAndErrorsText: TextView
     private lateinit var liveSummaryText: TextView
     private lateinit var runsContainer: LinearLayout
     private lateinit var repoInput: EditText
@@ -187,10 +188,24 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(6))
         }
         toolsInventoryText = TextView(this).apply {
-            text = "Tools & Dependencies: connect Monitor (:8787) to read live list"
+            text = "Tools & Dependencies: auto-loads after GitHub Token + first sync"
             textSize = 11.5f
             setTextColor(Color.parseColor("#94A3B8"))
-            setPadding(0, 0, 0, dp(8))
+            setPadding(0, 0, 0, dp(6))
+        }
+        ledgerAndErrorsText = TextView(this).apply {
+            text = "Quota Ledger & Bug Logs: waiting for sync..."
+            textSize = 11f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0F151E"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(8) }
         }
 
         val warnRow = LinearLayout(this).apply {
@@ -241,6 +256,7 @@ class MainActivity : Activity() {
         csCard.addView(csTimerText)
         csCard.addView(csMetricsText)
         csCard.addView(toolsInventoryText)
+        csCard.addView(ledgerAndErrorsText)
         csCard.addView(warnRow)
         csCard.addView(csBtnRow)
         root.addView(csCard)
@@ -530,11 +546,10 @@ class MainActivity : Activity() {
 
         val ws = snap.workstation
         if (ws != null) {
-            val src = if (ws.reachable) "LIVE" else "CACHED"
             csMetricsText.text = String.format(
                 Locale.US,
                 "[%s] RAM: %.2f / %.2f GB · CPU: %d%%\nDisk Free: %.2f GB / %.2f GB (Used %.2f GB) · Idle: %dm/%dm",
-                src, ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
+                ws.sourceLabel, ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
                 ws.diskFreeGb, ws.diskTotalGb, ws.diskUsedGb,
                 ws.idleSeconds / 60, ws.autoStopThresholdSeconds / 60,
             )
@@ -542,9 +557,25 @@ class MainActivity : Activity() {
             toolsInventoryText.text =
                 "Installed Tools: ${ws.toolsInstalled}/${ws.toolsTotal} · MCP: ${ws.mcpReady}/${ws.mcpTotal}\n" +
                 "Ready: ${ws.readyTools.joinToString(", ")}\nMissing: $miss"
+
+            val sessLines = if (ws.recentSessions.isEmpty()) {
+                "No past sessions logged yet."
+            } else {
+                ws.recentSessions.take(4).joinToString("\n") { s ->
+                    "• ${s.startedIso.take(16).replace('T', ' ')} | ${GitHubRunnerClient.formatDuration(s.durationSec * 1000L)} (${s.coreHours} ch) · ${s.endReason}"
+                }
+            }
+            val errLines = if (ws.errorLogs.isEmpty()) "None ✓" else ws.errorLogs.takeLast(3).joinToString("\n")
+            ledgerAndErrorsText.text = String.format(
+                Locale.US,
+                "LEKHA-JOKHA (%s): %.2f / %.0f core-hrs (%.0fm, %d runs)\n%s\nRECENT BUG / ERROR LOGS:\n%s",
+                ws.monthLabel.ifBlank { "Month" }, ws.monthCoreHoursEst, ws.quotaLimitCoreHours, ws.monthTotalMinutes, ws.monthSessionsCount,
+                sessLines, errLines,
+            )
         } else {
-            csMetricsText.text = "RAM & Disk: Enter Tailscale Monitor URL (:8787) + Token below"
-            toolsInventoryText.text = "Tools & Dependencies count appears automatically once Monitor (:8787) connects."
+            csMetricsText.text = "RAM & Disk: Enter GitHub Token (auto Private Gist) or Tailscale URL"
+            toolsInventoryText.text = "Tools & Dependencies count appears automatically on next Codespace run."
+            ledgerAndErrorsText.text = "Quota Ledger & Bug Logs: waiting for first Codespace telemetry sync."
         }
 
         val latest = snap.latestRun

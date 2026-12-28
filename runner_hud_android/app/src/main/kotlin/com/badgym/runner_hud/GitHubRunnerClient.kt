@@ -201,20 +201,78 @@ object GitHubRunnerClient {
                 val (code, body, _) = httpRequest("GET", "$url/api/overview", prefs.monitorToken, timeoutMs = 4500)
                 if (code == 200 && body.isNotBlank()) {
                     prefs.lastTelemetryJson = body
-                    return parseTelemetryJson(body, reachable = true, fromCache = false)
+                    return parseTelemetryJson(body, reachable = true, fromCache = false, sourceLabel = "Direct :8787")
                 }
             } catch (_: Throwable) {
-                // Fall back cleanly to cached telemetry below
+            }
+        }
+
+        // Fallback: Auto-discover & read secret-free Private Telemetry Gist using GitHub Token
+        val ghTok = prefs.githubToken
+        if (ghTok.isNotBlank()) {
+            try {
+                val gistJson = fetchTelemetryFromPrivateGist(prefs, ghTok)
+                if (gistJson != null) {
+                    prefs.lastTelemetryJson = gistJson
+                    val isLive = codespace?.isActive == true
+                    return parseTelemetryJson(
+                        gistJson,
+                        reachable = isLive,
+                        fromCache = !isLive,
+                        sourceLabel = if (isLive) "Live Gist" else "Last Gist",
+                    )
+                }
+            } catch (_: Throwable) {
             }
         }
 
         val cached = prefs.lastTelemetryJson
         if (cached.isNotBlank()) {
             return try {
-                parseTelemetryJson(cached, reachable = false, fromCache = true, err = if (url.isBlank()) "Set Monitor URL (:8787) for live RAM/Disk" else "Codespace offline · showing cached")
+                parseTelemetryJson(cached, reachable = false, fromCache = true, sourceLabel = "Cached", err = "Offline cache")
             } catch (_: Throwable) {
                 null
             }
+        }
+        return null
+    }
+
+    private fun fetchTelemetryFromPrivateGist(prefs: HudPrefs, ghTok: String): String? {
+        var gid = prefs.telemetryGistId
+        if (gid.isBlank()) {
+            val (code, body, _) = httpRequest("GET", "https://api.github.com/gists?per_page=20", ghTok, timeoutMs = 7000)
+            if (code == 200 && body.isNotBlank()) {
+                val arr = org.json.JSONArray(body)
+                for (i in 0 until arr.length()) {
+                    val g = arr.getJSONObject(i)
+                    val files = g.optJSONObject("files")
+                    if (files != null && files.has("badgym-workstation-telemetry.json")) {
+                        gid = g.optString("id", "")
+                        if (gid.isNotBlank()) {
+                            prefs.telemetryGistId = gid
+                            break
+                        }
+                    }
+                }
+            }
+        }
+        if (gid.isBlank()) return null
+        val (gCode, gBody, _) = httpRequest("GET", "https://api.github.com/gists/$gid", ghTok, timeoutMs = 7000)
+        if (gCode == 404) {
+            prefs.telemetryGistId = ""
+            return null
+        }
+        if (gCode != 200 || gBody.isBlank()) return null
+        val gObj = JSONObject(gBody)
+        val fileObj = gObj.optJSONObject("files")?.optJSONObject("badgym-workstation-telemetry.json") ?: return null
+        val rawUrl = fileObj.optString("raw_url", "")
+        val content = fileObj.optString("content", "")
+        if (content.isNotBlank() && !fileObj.optBoolean("truncated", false)) {
+            return content
+        }
+        if (rawUrl.isNotBlank()) {
+            val (rCode, rBody, _) = httpRequest("GET", rawUrl, ghTok, timeoutMs = 7000)
+            if (rCode == 200 && rBody.isNotBlank()) return rBody
         }
         return null
     }
@@ -223,6 +281,7 @@ object GitHubRunnerClient {
         body: String,
         reachable: Boolean,
         fromCache: Boolean,
+        sourceLabel: String = "Monitor",
         err: String? = null,
     ): WorkstationTelemetry {
         val obj = JSONObject(body)
@@ -273,6 +332,28 @@ object GitHubRunnerClient {
             }
         }
 
+        val ledger = obj.optJSONObject("quota_ledger") ?: JSONObject()
+        val sessionsArr = ledger.optJSONArray("recent_sessions")
+        val sessions = ArrayList<SessionHistoryItem>()
+        if (sessionsArr != null) {
+            for (i in 0 until sessionsArr.length()) {
+                val s = sessionsArr.optJSONObject(i) ?: continue
+                sessions.add(
+                    SessionHistoryItem(
+                        startedIso = s.optString("started_iso", ""),
+                        durationSec = s.optInt("duration_sec", 0),
+                        coreHours = s.optDouble("core_hours", 0.0),
+                        endReason = s.optString("end_reason", ""),
+                    ),
+                )
+            }
+        }
+        val errArr = obj.optJSONArray("error_log_tail")
+        val errLogs = ArrayList<String>()
+        if (errArr != null) {
+            for (i in 0 until errArr.length()) errLogs.add(errArr.optString(i))
+        }
+
         return WorkstationTelemetry(
             reachable = reachable,
             fromCache = fromCache,
@@ -283,7 +364,7 @@ object GitHubRunnerClient {
             diskUsedGb = sys.optDouble("disk_used_gb", 0.0),
             diskTotalGb = sys.optDouble("disk_total_gb", 0.0),
             idleSeconds = obj.optInt("idle_seconds", 0),
-            autoStopThresholdSeconds = obj.optInt("auto_stop_threshold_seconds", 900),
+            autoStopThresholdSeconds = obj.optInt("auto_stop_threshold_seconds", 600),
             toolsInstalled = toolsInv.optInt("installed_count", readyTools.size),
             toolsTotal = toolsInv.optInt("total_count", readyTools.size + missingTools.size),
             readyTools = readyTools,
@@ -295,6 +376,14 @@ object GitHubRunnerClient {
             activeTaskCount = activeTasks,
             failedTaskCount = failedTasks,
             recentTasks = tasksList,
+            monthLabel = ledger.optString("month", ""),
+            monthCoreHoursEst = ledger.optDouble("month_core_hours_est", 0.0),
+            monthTotalMinutes = ledger.optDouble("month_total_minutes", 0.0),
+            monthSessionsCount = ledger.optInt("month_sessions_count", 0),
+            quotaLimitCoreHours = ledger.optDouble("free_quota_core_hours_limit", 120.0),
+            recentSessions = sessions,
+            errorLogs = errLogs,
+            sourceLabel = sourceLabel,
             errorText = err,
         )
     }
