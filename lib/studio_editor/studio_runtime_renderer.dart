@@ -59,7 +59,7 @@ Widget wrapStudioSurfaceAndGraphicFxLayers({
               borderRadius: borderRadius,
               child: CustomPaint(
                 painter: StudioPatternOverlayPainter(
-                  patternType: ov.surfacePatternType.clamp(0, 10),
+                  patternType: ov.surfacePatternType.clamp(0, 14),
                   patternScale: ov.patternScale.clamp(0.4, 2.5),
                   intensity: ov.patternIntensity.clamp(0.0, 1.0),
                   accentColor: accent,
@@ -1355,6 +1355,7 @@ FontWeight _runtimeShapeWeight(int level) => switch (level.clamp(0, 3)) {
 Widget buildStudioRuntimeShape(StudioShape shape) {
   if (shape.hidden) return const SizedBox.shrink();
   final ctrl = LayoutDebugController.instance;
+  final shapeOv = ctrl.overrideFor(shape.id);
   final textId = '${shape.id}:Text';
   final textOv = ctrl.overrideFor(textId);
   final label = ctrl.effectiveText(textId, shape.text);
@@ -1452,6 +1453,26 @@ Widget buildStudioRuntimeShape(StudioShape shape) {
       ],
     ),
   );
+
+  if (shape.kind != StudioShapeKind.dividerBand &&
+      shape.kind != StudioShapeKind.line &&
+      (shapeOv.surfacePatternType > 0 ||
+          shapeOv.frostBlur > 0.1 ||
+          shapeOv.bevelIntensity > 0.01 ||
+          shapeOv.outerGlowBlur > 0.1 ||
+          shapeOv.innerShadowBlur > 0.1 ||
+          shapeOv.rainbowEdgeGlow > 0.01)) {
+    body = wrapStudioSurfaceAndGraphicFxLayers(
+      ov: shapeOv,
+      borderRadius: BorderRadius.circular(
+        shape.cornerRadius.clamp(
+          0.0,
+          math.max(0.0, math.min(shape.width, shape.height) / 2),
+        ),
+      ),
+      child: body,
+    );
+  }
 
   if (shape.blurSigma > 0.2) {
     body = ImageFiltered(
@@ -1551,7 +1572,9 @@ class _RuntimeShapePainter extends CustomPainter {
         path.addRRect(
           RRect.fromRectAndRadius(
             Offset.zero & size,
-            Radius.circular(shape.cornerRadius.clamp(0.0, math.min(w, h) / 2)),
+            Radius.circular(
+              shape.cornerRadius.clamp(0.0, math.max(0.0, math.min(w, h) / 2)),
+            ),
           ),
         );
         return path;
@@ -1644,6 +1667,62 @@ class _RuntimeShapePainter extends CustomPainter {
         }
         path.close();
         return path;
+      case StudioShapeKind.wave:
+        final cycles = shape.pointsCount.clamp(2, 12);
+        final amp = h * shape.waveAmplitude.clamp(0.05, 0.42);
+        final step = w / cycles;
+        path.moveTo(0, h * 0.5);
+        for (var i = 0; i < cycles; i++) {
+          final x0 = i * step;
+          final xMid = x0 + step * 0.5;
+          final x1 = x0 + step;
+          final dir = i.isEven ? -1.0 : 1.0;
+          path.quadraticBezierTo(xMid, h * 0.5 + dir * amp, x1, h * 0.5);
+        }
+        path.lineTo(w, h);
+        path.lineTo(0, h);
+        path.close();
+        return path;
+      case StudioShapeKind.arrow:
+        path
+          ..moveTo(2, h * 0.35)
+          ..lineTo(w * 0.6, h * 0.35)
+          ..lineTo(w * 0.6, h * 0.08)
+          ..lineTo(math.max(4.0, w - 2), h * 0.5)
+          ..lineTo(w * 0.6, h * 0.92)
+          ..lineTo(w * 0.6, h * 0.65)
+          ..lineTo(2, h * 0.65)
+          ..close();
+        return path;
+      case StudioShapeKind.starburst:
+      case StudioShapeKind.flowerBlob:
+        final pts = shape.pointsCount.clamp(6, 24);
+        final cx = w / 2;
+        final cy = h / 2;
+        final outer = math.max(1.0, math.min(w, h) * 0.48);
+        final inner =
+            outer * (shape.kind == StudioShapeKind.flowerBlob ? 0.72 : 0.52);
+        for (var i = 0; i < pts * 2; i++) {
+          final a = -math.pi / 2 + i * math.pi / pts;
+          final r = i.isEven ? outer : inner;
+          final px = cx + r * math.cos(a);
+          final py = cy + r * math.sin(a);
+          if (i == 0) {
+            path.moveTo(px, py);
+          } else {
+            path.lineTo(px, py);
+          }
+        }
+        path.close();
+        return path;
+      case StudioShapeKind.ribbon:
+        path
+          ..moveTo(0, h * 0.25)
+          ..quadraticBezierTo(w * 0.5, 0, w, h * 0.25)
+          ..lineTo(w, h * 0.75)
+          ..quadraticBezierTo(w * 0.5, h, 0, h * 0.75)
+          ..close();
+        return path;
       case StudioShapeKind.dividerBand:
         return StudioDividerPathBuilder.buildPath(
           dividerIndex: shape.pointsCount.clamp(1, 18),
@@ -1655,7 +1734,9 @@ class _RuntimeShapePainter extends CustomPainter {
         path.addRRect(
           RRect.fromRectAndRadius(
             Offset.zero & size,
-            Radius.circular(shape.cornerRadius.clamp(0.0, math.min(w, h) / 2)),
+            Radius.circular(
+              shape.cornerRadius.clamp(0.0, math.max(0.0, math.min(w, h) / 2)),
+            ),
           ),
         );
         return path;
@@ -1715,13 +1796,26 @@ class _RuntimeShapePainter extends CustomPainter {
         }
       }
     }
-    final fillPaint = Paint()..style = PaintingStyle.fill;
-    if (shaderSpec != null) {
-      fillPaint.shader = shaderSpec!.createShader(Offset.zero & size);
-    } else {
-      fillPaint.color = Color(shape.fillValue);
+    if (shape.kind == StudioShapeKind.line) {
+      canvas.drawLine(
+        Offset(0, size.height / 2),
+        Offset(size.width, size.height / 2),
+        Paint()
+          ..color = Color(shape.strokeValue)
+          ..strokeWidth = shape.strokeWidth <= 0 ? 3.0 : shape.strokeWidth
+          ..strokeCap = StrokeCap.round,
+      );
+      return;
     }
-    canvas.drawPath(path, fillPaint);
+    if (shape.kind != StudioShapeKind.text) {
+      final fillPaint = Paint()..style = PaintingStyle.fill;
+      if (shaderSpec != null) {
+        fillPaint.shader = shaderSpec!.createShader(Offset.zero & size);
+      } else {
+        fillPaint.color = Color(shape.fillValue);
+      }
+      canvas.drawPath(path, fillPaint);
+    }
 
     final insetShadows = shape.shadows.where((s) => s.inset).toList();
     if (insetShadows.isNotEmpty) {

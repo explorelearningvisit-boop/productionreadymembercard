@@ -5079,6 +5079,7 @@ class _ShapeLayerItem extends StatelessWidget {
   Widget build(BuildContext context) {
     if (shape.hidden) return const SizedBox.shrink();
     final ctrl = LayoutDebugController.instance;
+    final shapeOv = ctrl.overrideFor(shape.id);
     final textId = '${shape.id}:Text';
     final textOv = ctrl.overrideFor(textId);
     final label = ctrl.effectiveText(textId, shape.text);
@@ -5560,6 +5561,24 @@ class _ShapeLayerItem extends StatelessWidget {
             ),
           ),
         ],
+      );
+    }
+
+    if (shape.kind != StudioShapeKind.dividerBand &&
+        shape.kind != StudioShapeKind.line &&
+        (shapeOv.surfacePatternType > 0 ||
+            shapeOv.frostBlur > 0.1 ||
+            shapeOv.bevelIntensity > 0.01 ||
+            shapeOv.outerGlowBlur > 0.1 ||
+            shapeOv.innerShadowBlur > 0.1 ||
+            shapeOv.rainbowEdgeGlow > 0.01)) {
+      final maxRad = math.max(0.0, math.min(shape.width, shape.height) / 2);
+      body = wrapStudioSurfaceAndGraphicFxLayers(
+        ov: shapeOv,
+        borderRadius: BorderRadius.circular(
+          shape.cornerRadius.clamp(0.0, maxRad),
+        ),
+        child: body,
       );
     }
 
@@ -14229,19 +14248,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               child: Row(
                 children: [
                   const Text(
-                    '10 Patterns ',
+                    '14 Patterns ',
                     style: TextStyle(color: Colors.white70, fontSize: 10),
                   ),
                   for (
                     var pIdx = 0;
-                    pIdx < kSurfacePattern10Names.length;
+                    pIdx < kSurfacePatternAllNames.length;
                     pIdx++
                   )
                     Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: _TabChip(
                         key: ValueKey('boxbg-pattern-$pIdx'),
-                        label: kSurfacePattern10Names[pIdx],
+                        label: kSurfacePatternAllNames[pIdx],
                         active: ov.surfacePatternType == pIdx,
                         onTap: () {
                           final next = pIdx > 0 && ov.surfacePatternType == pIdx
@@ -14260,6 +14279,106 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                             );
                           }
                         },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Recolor ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: InkWell(
+                      key: const ValueKey('boxbg-recolor-original'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => ctrl.recolorWithPreset(
+                        targets,
+                        BoardRecolorPreset.original,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.white38),
+                        ),
+                        child: const Text(
+                          'Original',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (
+                    var rIdx = 0;
+                    rIdx < kBoardRecolorPresets10.length;
+                    rIdx++
+                  )
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: InkWell(
+                        key: ValueKey('boxbg-recolor-$rIdx'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => ctrl.recolorWithPreset(
+                          targets,
+                          kBoardRecolorPresets10[rIdx],
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: kBoardRecolorPresets10[rIdx].primaryColor
+                                  .withValues(alpha: 0.72),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 9,
+                                height: 9,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      kBoardRecolorPresets10[rIdx].primaryColor,
+                                      kBoardRecolorPresets10[rIdx]
+                                          .secondaryColor,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                kBoardRecolorPresets10[rIdx].label,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.2,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -14390,9 +14509,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   for (final clr in const [
                     ('pattern', '✕ Pattern'),
                     ('glass', '✕ Glass'),
+                    ('innerShadow', '✕ InnerShdw'),
                     ('glow', '✕ Glow'),
                     ('bevel', '✕ Bevel'),
                     ('divider', '✕ Div'),
+                    ('gradient', '✕ Grad'),
+                    ('shapes', '✕ Shapes'),
                     ('hover', '✕ Hover'),
                     ('allFx', '✕ All FX'),
                   ])
@@ -20037,11 +20159,6 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
   double _tuneIntensity = 1.0;
   double _tuneBorder = 1.5;
   double _tuneRadius = 14.0;
-  double _tuneGlow = 8.0;
-  double _tuneFrost = 0.0;
-  double _tunePatternScale = 1.0;
-  double _tuneInnerShadow = 0.0;
-  double _tuneBevel = 0.0;
 
   static const _themeCategories = <String>[
     'All',
@@ -20090,6 +20207,826 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
     for (final tid in expanded) {
       ctrl.updateElement(tid, patch(ctrl.overrideFor(tid)));
     }
+  }
+
+  void _applyBoardSubEffect(BoardSubEffectPreset se) {
+    final ctrl = widget.ctrl;
+    final explicit = _resolvedTargets.whereType<String>().toList();
+    final expanded = <String>{};
+    if (explicit.isEmpty) {
+      expanded.addAll(const <String>[
+        LayoutDebugController.canvasBgId,
+        'Attend',
+        'Workout',
+        'PayKPI',
+        'Body',
+      ]);
+    } else {
+      for (final id in explicit) {
+        switch (id) {
+          case 'KPIStats':
+            expanded.addAll(const ['Attend', 'Workout', 'PayKPI', 'Body']);
+          case 'TopActionRow':
+            expanded.addAll(const ['CheckIn', 'Freeze']);
+          default:
+            expanded.add(id);
+        }
+      }
+    }
+    for (final tid in expanded) {
+      final cur = ctrl.overrideFor(tid);
+      final next = se.patch(cur);
+      ctrl.updateElement(tid, next);
+      if (se.syncText &&
+          next.textColorValue != null &&
+          tid != LayoutDebugController.canvasBgId) {
+        final childText = ctrl.textTargetFor(tid);
+        if (childText != tid) {
+          ctrl.updateElement(
+            childText,
+            ctrl
+                .overrideFor(childText)
+                .copyWith(
+                  textColorValue: next.textColorValue,
+                  clearTextGradient: true,
+                ),
+          );
+        }
+      }
+    }
+  }
+
+  Widget _buildBoardStudioInlineCard(
+    LayoutDebugController ctrl,
+    OwnerBoard51Entry activeBoard,
+  ) {
+    final explicitTargets = _resolvedTargets.whereType<String>().toList();
+    final storyText = activeBoard.visualStory.trim().isNotEmpty
+        ? activeBoard.visualStory.trim()
+        : activeBoard.subtitle;
+    final accentColor = Color(activeBoard.accentHex);
+
+    return Container(
+      key: const ValueKey('quick-board-studio-card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xCC0F172A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: accentColor.withValues(alpha: 0.72),
+          width: 1.0,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Image.asset(
+                    activeBoard.assetPath,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(activeBoard.bgHex), accentColor],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            activeBoard.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.24),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: accentColor.withValues(alpha: 0.75),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            'Menu: ${activeBoard.menuStyle}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      storyText,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFE2E8F0),
+                        fontSize: 9.5,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              _ActionChip(
+                key: const ValueKey('quick-board-scope-whole'),
+                label: 'Whole App FX',
+                color: accentColor,
+                onTap: () =>
+                    ctrl.applyBoard51Action(activeBoard, scope: 'wholeApp'),
+              ),
+              _ActionChip(
+                key: const ValueKey('quick-board-scope-menu'),
+                label: 'H+V Menu',
+                color: const Color(0xFF0EA5E9),
+                onTap: () =>
+                    ctrl.applyBoard51Action(activeBoard, scope: 'menuStrip'),
+              ),
+              _ActionChip(
+                key: const ValueKey('quick-board-menu-preset-btn'),
+                label: 'Apply Menu Style',
+                color: const Color(0xFFA855F7),
+                onTap: () => ctrl.applyMenuPresetStyleForBoard(activeBoard),
+              ),
+              _ActionChip(
+                key: const ValueKey('quick-board-scope-sel'),
+                label: 'Selected',
+                color: const Color(0xFF38BDF8),
+                onTap: () => ctrl.applyBoard51Action(
+                  activeBoard,
+                  scope: 'selected',
+                  targets: explicitTargets,
+                ),
+              ),
+              _ActionChip(
+                key: const ValueKey('quick-board-scope-cards'),
+                label: 'All Cards',
+                color: const Color(0xFF22C55E),
+                onTap: () =>
+                    ctrl.applyBoard51Action(activeBoard, scope: 'allFxCards'),
+              ),
+              _ActionChip(
+                key: const ValueKey('quick-board-scope-bg'),
+                label: 'Canvas BG',
+                color: const Color(0xFF8B5CF6),
+                onTap: () =>
+                    ctrl.applyBoard51Action(activeBoard, scope: 'canvasBg'),
+              ),
+            ],
+          ),
+          if (activeBoard.subEffects.isNotEmpty) ...[
+            const SizedBox(height: 7),
+            const Text(
+              'Sub-Effects (1-Tap Concept Layers)',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final maxW = constraints.maxWidth;
+                final chipW = maxW >= 220
+                    ? ((maxW - 5) / 2).floorToDouble()
+                    : maxW;
+                return Wrap(
+                  spacing: 5,
+                  runSpacing: 4,
+                  children: [
+                    for (var i = 0; i < activeBoard.subEffects.length; i++)
+                      InkWell(
+                        key: ValueKey('quick-board-subfx-$i'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () =>
+                            _applyBoardSubEffect(activeBoard.subEffects[i]),
+                        child: Container(
+                          width: chipW,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xD91E293B),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: activeBoard.subEffects[i].swatch
+                                  .withValues(alpha: 0.72),
+                              width: 0.9,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: activeBoard.subEffects[i].swatch,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white70,
+                                    width: 0.7,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  activeBoard.subEffects[i].label,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8.8,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+          const SizedBox(height: 7),
+          const Text(
+            'Floating Graphics & Shapes',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              _ActionChip(
+                key: const ValueKey('quick-board-spawn-all-btn'),
+                label: '+ Spawn All Art',
+                color: const Color(0xFF10B981),
+                onTap: () => ctrl.spawnAllBoardFloatingShapes(activeBoard),
+              ),
+              _ActionChip(
+                key: const ValueKey('quick-board-clear-shapes-btn'),
+                label: '✕ Clear Art',
+                color: const Color(0xFFF87171),
+                onTap: ctrl.clearBoardFloatingShapes,
+              ),
+              for (var i = 0; i < activeBoard.floatingShapes.length; i++)
+                InkWell(
+                  key: ValueKey('quick-board-shape-$i'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => ctrl.spawnBoardFloatingShape(
+                    activeBoard,
+                    activeBoard.floatingShapes[i],
+                    index: i,
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xD91E293B),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Color(
+                          activeBoard.floatingShapes[i].fillHex,
+                        ).withValues(alpha: 0.75),
+                        width: 0.9,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: Color(activeBoard.floatingShapes[i].fillHex),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white70,
+                              width: 0.7,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${activeBoard.floatingShapes[i].label} '
+                          '${activeBoard.floatingShapes[i].width.round()}×'
+                          '${activeBoard.floatingShapes[i].height.round()}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 8.8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (ctrl.shapes.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Canvas ',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.2),
+                  ),
+                  for (final s in ctrl.shapes)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ctrl.selectedId == s.id
+                              ? const Color(0xFF06B6D4).withValues(alpha: 0.28)
+                              : const Color(0xD90F172A),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: ctrl.selectedId == s.id
+                                ? const Color(0xFF38BDF8)
+                                : Colors.white24,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              onTap: () =>
+                                  ctrl.selectElement(s.id, openPanel: false),
+                              child: Text(
+                                s.kind.name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8.8,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            InkWell(
+                              onTap: () => ctrl.deleteShape(s.id),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 12,
+                                color: Color(0xFFF87171),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 7),
+          const Text(
+            'Live Recolor Swatches',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: InkWell(
+                    key: const ValueKey('quick-board-recolor-original'),
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => ctrl.recolorWithPreset(
+                      _resolvedTargets,
+                      BoardRecolorPreset.original,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xD91E293B),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.white38),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: SweepGradient(
+                                colors: [
+                                  Color(0xFF8FD400),
+                                  Color(0xFF06B6D4),
+                                  Color(0xFF9333EA),
+                                  Color(0xFFEC4899),
+                                  Color(0xFF8FD400),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Text(
+                            'Original',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.8,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                for (var i = 0; i < kBoardRecolorPresets10.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: InkWell(
+                      key: ValueKey('quick-board-recolor-$i'),
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => ctrl.recolorWithPreset(
+                        _resolvedTargets,
+                        kBoardRecolorPresets10[i],
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xD91E293B),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: kBoardRecolorPresets10[i].primaryColor
+                                .withValues(alpha: 0.72),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    kBoardRecolorPresets10[i].primaryColor,
+                                    kBoardRecolorPresets10[i].secondaryColor,
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: Colors.white70,
+                                  width: 0.6,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              kBoardRecolorPresets10[i].label,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 8.8,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            'Menu Indicator (H+V Strip)',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final entry in const <(String, String)>[
+                ('capsule', 'Capsule'),
+                ('glowRim', 'GlowRim'),
+                ('leftBar', 'LeftBar'),
+                ('notch', 'Notch'),
+                ('floatingDot', 'Dot'),
+              ])
+                _TabChip(
+                  key: ValueKey('quick-board-menu-ind-${entry.$1}'),
+                  label: entry.$2,
+                  active: ctrl.menuIndicatorStyle == entry.$1,
+                  onTap: () => ctrl.setMenuIndicatorStyle(entry.$1),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSyncedFxSliders(LayoutDebugController ctrl) {
+    final explicitTargets = _resolvedTargets.whereType<String>().toList();
+    final previewTid = explicitTargets.isNotEmpty
+        ? explicitTargets.first
+        : (ctrl.selectedId != null &&
+                  ctrl.selectedId != LayoutDebugController.canvasBgId
+              ? ctrl.selectedId!
+              : 'Attend');
+    final ov = ctrl.overrideFor(previewTid);
+    final intensityVal = (ov.bgStrength ?? _tuneIntensity).clamp(0.2, 1.0);
+    final borderVal = (ov.borderWidth ?? _tuneBorder).clamp(0.0, 4.5);
+    final radiusVal = (ov.borderRadius ?? _tuneRadius).clamp(4.0, 28.0);
+    final glowVal = ov.shadowBlur.clamp(0.0, 24.0);
+    final patScaleVal = ov.patternScale.clamp(0.4, 2.5);
+    final patIntVal = ov.patternIntensity.clamp(0.0, 1.0);
+    final frostVal = ov.frostBlur.clamp(0.0, 32.0);
+    final outerGlowVal = ov.outerGlowBlur.clamp(0.0, 36.0);
+    final innerShadowVal = ov.innerShadowBlur.clamp(0.0, 36.0);
+    final bevelVal = ov.bevelIntensity.clamp(0.0, 1.0);
+    final rgbRimVal = ov.rainbowEdgeGlow.clamp(0.0, 1.0);
+    final sheenVal = ov.glassDiagonalSheen.clamp(0.0, 1.0);
+
+    final String? selectedShapeId =
+        (_targetId != null && _targetId!.startsWith('Shape:'))
+        ? _targetId
+        : (explicitTargets.any((t) => t.startsWith('Shape:'))
+              ? explicitTargets.firstWhere((t) => t.startsWith('Shape:'))
+              : (ctrl.selectedId != null &&
+                        ctrl.selectedId!.startsWith('Shape:')
+                    ? ctrl.selectedId
+                    : null));
+    final StudioShape? activeShape = selectedShapeId == null
+        ? null
+        : ctrl.shapeById(selectedShapeId);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SliderRow(
+          label: 'Intensity',
+          valueText: '${(intensityVal * 100).round()}%',
+          value: intensityVal,
+          min: 0.2,
+          max: 1.0,
+          onChanged: (v) {
+            setState(() => _tuneIntensity = v);
+            ctrl.adjustTargetIntensity(_resolvedTargets, bgStrength: v);
+          },
+        ),
+        _SliderRow(
+          label: 'Border',
+          valueText: '${borderVal.toStringAsFixed(1)}dp',
+          value: borderVal,
+          min: 0.0,
+          max: 4.5,
+          onChanged: (v) {
+            setState(() => _tuneBorder = v);
+            ctrl.adjustTargetIntensity(_resolvedTargets, borderWidth: v);
+          },
+        ),
+        _SliderRow(
+          label: 'Radius',
+          valueText: '${radiusVal.round()}dp',
+          value: radiusVal,
+          min: 4.0,
+          max: 28.0,
+          onChanged: (v) {
+            setState(() => _tuneRadius = v);
+            ctrl.adjustTargetIntensity(_resolvedTargets, borderRadius: v);
+          },
+        ),
+        _SliderRow(
+          label: 'Glow',
+          valueText: '${glowVal.round()}dp',
+          value: glowVal,
+          min: 0.0,
+          max: 24.0,
+          onChanged: (v) {
+            ctrl.adjustTargetIntensity(_resolvedTargets, shadowBlur: v);
+          },
+        ),
+        _SliderRow(
+          label: 'Pattern W×H',
+          valueText: '${patScaleVal.toStringAsFixed(2)}x',
+          value: patScaleVal,
+          min: 0.4,
+          max: 2.5,
+          onChanged: (v) => _updateResolvedSurfaceFx(
+            (cur) => cur.copyWith(patternScale: v),
+            includeCanvasBg: true,
+          ),
+        ),
+        _SliderRow(
+          label: 'Pattern Int',
+          valueText: '${(patIntVal * 100).round()}%',
+          value: patIntVal,
+          min: 0.0,
+          max: 1.0,
+          onChanged: (v) => _updateResolvedSurfaceFx(
+            (cur) => cur.copyWith(patternIntensity: v),
+            includeCanvasBg: true,
+          ),
+        ),
+        _SliderRow(
+          label: 'Glass Frost',
+          valueText: '${frostVal.toStringAsFixed(1)}dp',
+          value: frostVal,
+          min: 0.0,
+          max: 32.0,
+          onChanged: (v) =>
+              _updateResolvedSurfaceFx((cur) => cur.copyWith(frostBlur: v)),
+        ),
+        _SliderRow(
+          label: 'Outer Glow',
+          valueText: '${outerGlowVal.round()}dp',
+          value: outerGlowVal,
+          min: 0.0,
+          max: 36.0,
+          onChanged: (v) =>
+              _updateResolvedSurfaceFx((cur) => cur.copyWith(outerGlowBlur: v)),
+        ),
+        _SliderRow(
+          label: 'Inner Shdw',
+          valueText: '${innerShadowVal.round()}dp',
+          value: innerShadowVal,
+          min: 0.0,
+          max: 36.0,
+          onChanged: (v) => _updateResolvedSurfaceFx(
+            (cur) => cur.copyWith(innerShadowBlur: v),
+          ),
+        ),
+        _SliderRow(
+          label: 'Bevel 3D',
+          valueText: '${(bevelVal * 100).round()}%',
+          value: bevelVal,
+          min: 0.0,
+          max: 1.0,
+          onChanged: (v) => _updateResolvedSurfaceFx(
+            (cur) => cur.copyWith(bevelIntensity: v),
+          ),
+        ),
+        _SliderRow(
+          label: 'RGB Rim',
+          valueText: '${(rgbRimVal * 100).round()}%',
+          value: rgbRimVal,
+          min: 0.0,
+          max: 1.0,
+          onChanged: (v) => _updateResolvedSurfaceFx(
+            (cur) => cur.copyWith(rainbowEdgeGlow: v),
+          ),
+        ),
+        _SliderRow(
+          label: 'Glass Sheen',
+          valueText: '${(sheenVal * 100).round()}%',
+          value: sheenVal,
+          min: 0.0,
+          max: 1.0,
+          onChanged: (v) => _updateResolvedSurfaceFx(
+            (cur) => cur.copyWith(glassDiagonalSheen: v),
+          ),
+        ),
+        if (activeShape != null) ...[
+          _SliderRow(
+            label: 'Width',
+            valueText: '${activeShape.width.round()}dp',
+            value: activeShape.width.clamp(16.0, 360.0),
+            min: 16.0,
+            max: 360.0,
+            onChanged: (v) => ctrl.updateShape(activeShape.copyWith(width: v)),
+          ),
+          _SliderRow(
+            label: 'Height',
+            valueText: '${activeShape.height.round()}dp',
+            value: activeShape.height.clamp(16.0, 360.0),
+            min: 16.0,
+            max: 360.0,
+            onChanged: (v) => ctrl.updateShape(activeShape.copyWith(height: v)),
+          ),
+          _SliderRow(
+            label: 'Rotate',
+            valueText: '${activeShape.rotationDeg.round()}°',
+            value: activeShape.rotationDeg.clamp(-180.0, 180.0),
+            min: -180.0,
+            max: 180.0,
+            onChanged: (v) =>
+                ctrl.updateShape(activeShape.copyWith(rotationDeg: v)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildGranularClearChips(LayoutDebugController ctrl) {
+    final explicitTargets = _resolvedTargets.whereType<String>().toList();
+    final clearTargets = explicitTargets.isNotEmpty
+        ? explicitTargets
+        : const <String>[
+            LayoutDebugController.canvasBgId,
+            ..._dashboardTuneTargets,
+          ];
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (final clr in const <(String, String)>[
+          ('pattern', '✕ Pattern'),
+          ('glass', '✕ Frost'),
+          ('glow', '✕ Glow'),
+          ('innerShadow', '✕ InnerShdw'),
+          ('bevel', '✕ Bevel'),
+          ('divider', '✕ Div'),
+          ('gradient', '✕ Gradient'),
+          ('shapes', '✕ Shapes'),
+          ('hover', '✕ Hover'),
+          ('allFx', '✕ All'),
+        ])
+          _ActionChip(
+            key: ValueKey('quick-board-clear-${clr.$1}'),
+            label: clr.$2,
+            color: clr.$1 == 'allFx'
+                ? const Color(0xFFF87171)
+                : const Color(0xFFF97316),
+            onTap: () => ctrl.clearSpecificEffect(clearTargets, clr.$1),
+          ),
+      ],
+    );
   }
 
   List<StudioDesignTheme> _filteredThemes(List<StudioDesignTheme> all) {
@@ -20204,707 +21141,786 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
               color: Color(activeTheme.accentSecondary).withValues(alpha: 0.75),
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Poster & Design Themes',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      _HeaderUndoRedo(ctrl: ctrl, scope: 'theme'),
-                      const SizedBox(width: 4),
-                      _HeaderBtn(
-                        label: 'Done',
-                        color: const Color(0xFF22C55E),
-                        onTap: ctrl.toggleQuickThemeTray,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          (_targetId == null && !_multiMode)
-                              ? '${activeTheme.name} · ${activeTheme.subtitle}'
-                              : 'Target: $_targetSummary ($_applyMode) · live edit',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 9.5,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      if (ctrl.activeDesignThemeName != null ||
-                          _targetId != null) ...[
-                        _HeaderBtn(
-                          label: _targetId == null
-                              ? 'Reset'
-                              : 'Clear $_targetId',
-                          color: const Color(0xFFF87171),
-                          onTap: _targetId == null
-                              ? ctrl.resetDesignTheme
-                              : () => ctrl.resetTargetStyling(_targetId!),
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      _TabChip(
-                        key: const ValueKey('ad-banner-toggle'),
-                        label: ctrl.showBottomPromoBanner
-                            ? 'Ad: ON'
-                            : 'Ad: OFF',
-                        active: ctrl.showBottomPromoBanner,
-                        onTap: ctrl.toggleBottomPromoBanner,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+          child: SingleChildScrollView(
+            physics: (ctrl.panelSize != null || ctrl.panelMaximized)
+                ? const ClampingScrollPhysics()
+                : const NeverScrollableScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _TabChip(
-                      key: const ValueKey('quick-theme-tab-themes'),
-                      label: 'Themes (${ctrl.allDesignThemes.length})',
-                      active: _trayTab == 0,
-                      onTap: () => setState(() => _trayTab = 0),
-                    ),
-                    const SizedBox(width: 6),
-                    _TabChip(
-                      key: const ValueKey('quick-theme-edit-toggle'),
-                      label: 'Edit Theme',
-                      active: _trayTab == 2,
-                      onTap: () => setState(() => _trayTab = 2),
-                    ),
-                    const SizedBox(width: 6),
-                    _TabChip(
-                      key: const ValueKey('quick-theme-tab-features'),
-                      label: 'Features (UI/UX)',
-                      active: _trayTab == 1,
-                      onTap: () => setState(() => _trayTab = 1),
-                    ),
-                    const SizedBox(width: 6),
-                    _ActionChip(
-                      key: const ValueKey('quick-theme-260-shades'),
-                      label: '260 Shades',
-                      color: const Color(0xFF38BDF8),
-                      onTap: () async {
-                        final picked = await showDialog<_PickedStudioColor>(
-                          context: context,
-                          barrierColor: Colors.black26,
-                          builder: (_) => _StudioColorPickerDialog(
-                            initial: activeTheme.accentPrimary,
-                            supportsGradient:
-                                _applyMode == 'all' || _applyMode == 'bg',
-                            initialIntensity: _tuneIntensity,
-                            onLiveSelect: (c) => ctrl.applyShadeColorToTargets(
-                              _resolvedTargets,
-                              c,
-                              mode: _applyMode,
-                              strength: _tuneIntensity,
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Poster & Design Themes',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
                             ),
-                            onLiveSelectGradient: (top, bot) =>
-                                ctrl.applyShadeColorToTargets(
-                                  _resolvedTargets,
-                                  top,
-                                  gradientToValue: bot,
-                                  mode: _applyMode,
-                                  strength: _tuneIntensity,
-                                ),
-                            onLiveIntensity: (v) {
-                              setState(() => _tuneIntensity = v);
-                              ctrl.adjustTargetIntensity(
-                                _resolvedTargets,
-                                bgStrength: v,
-                              );
-                            },
                           ),
-                        );
-                        if (picked != null) {
-                          ctrl.applyShadeColorToTargets(
-                            _resolvedTargets,
-                            picked.color,
-                            gradientToValue: picked.gradientTo,
-                            mode: _applyMode,
-                            strength: _tuneIntensity,
-                          );
-                        }
-                      },
+                        ),
+                        _HeaderUndoRedo(ctrl: ctrl, scope: 'theme'),
+                        const SizedBox(width: 4),
+                        _HeaderBtn(
+                          label: 'Done',
+                          color: const Color(0xFF22C55E),
+                          onTap: ctrl.toggleQuickThemeTray,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    _TabChip(
-                      key: const ValueKey('quick-theme-tune-fx'),
-                      label: _showTuneFx ? 'Tune FX ✓' : 'Tune FX',
-                      active: _showTuneFx,
-                      onTap: () => setState(() => _showTuneFx = !_showTuneFx),
-                    ),
-                    const SizedBox(width: 6),
-                    _TabChip(
-                      key: const ValueKey('quick-theme-multi-toggle'),
-                      label: _multiMode ? 'Multi ✓' : '+ Multi',
-                      active: _multiMode,
-                      onTap: () => setState(() {
-                        _multiMode = !_multiMode;
-                        if (_multiMode && _targetId != null) {
-                          _multiTargets.add(_targetId!);
-                        }
-                      }),
-                    ),
-                    const SizedBox(width: 6),
-                    _ActionChip(
-                      key: const ValueKey('quick-theme-fresh-reset'),
-                      label: 'Clean Cache',
-                      color: const Color(0xFF10B981),
-                      onTap: ctrl.resetElementOverridesKeepTheme,
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            (_targetId == null && !_multiMode)
+                                ? '${activeTheme.name} · ${activeTheme.subtitle}'
+                                : 'Target: $_targetSummary ($_applyMode) · live edit',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 9.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        if (ctrl.activeDesignThemeName != null ||
+                            _targetId != null) ...[
+                          _HeaderBtn(
+                            label: _targetId == null
+                                ? 'Reset'
+                                : 'Clear $_targetId',
+                            color: const Color(0xFFF87171),
+                            onTap: _targetId == null
+                                ? ctrl.resetDesignTheme
+                                : () => ctrl.resetTargetStyling(_targetId!),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        _TabChip(
+                          key: const ValueKey('ad-banner-toggle'),
+                          label: ctrl.showBottomPromoBanner
+                              ? 'Ad: ON'
+                              : 'Ad: OFF',
+                          active: ctrl.showBottomPromoBanner,
+                          onTap: ctrl.toggleBottomPromoBanner,
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 6),
-              if (_trayTab == 1)
-                _UiUxFeaturesStrip(ctrl: ctrl)
-              else if (_trayTab == 2)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 255),
-                  child: SingleChildScrollView(
-                    child: _ThemeEditorPanel(ctrl: ctrl),
-                  ),
-                )
-              else ...[
+                const SizedBox(height: 6),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      const Text(
-                        'Target ',
-                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      _TabChip(
+                        key: const ValueKey('quick-theme-tab-themes'),
+                        label: 'Themes (${ctrl.allDesignThemes.length})',
+                        active: _trayTab == 0,
+                        onTap: () => setState(() => _trayTab = 0),
                       ),
-                      for (final item in targetChips)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: _TabChip(
-                            label: item.$2,
-                            active: _multiMode
-                                ? (item.$1 == null
-                                      ? _multiTargets.isEmpty
-                                      : _multiTargets.contains(item.$1))
-                                : _targetId == item.$1,
-                            onTap: () => setState(() {
-                              if (_multiMode) {
-                                if (item.$1 == null) {
-                                  _multiTargets.clear();
-                                } else if (!_multiTargets.remove(item.$1!)) {
-                                  _multiTargets.add(item.$1!);
-                                }
-                              } else {
-                                _targetId = item.$1;
-                              }
-                            }),
-                          ),
-                        ),
+                      const SizedBox(width: 6),
+                      _TabChip(
+                        key: const ValueKey('quick-theme-edit-toggle'),
+                        label: 'Edit Theme',
+                        active: _trayTab == 2,
+                        onTap: () => setState(() => _trayTab = 2),
+                      ),
+                      const SizedBox(width: 6),
+                      _TabChip(
+                        key: const ValueKey('quick-theme-tab-features'),
+                        label: 'Features (UI/UX)',
+                        active: _trayTab == 1,
+                        onTap: () => setState(() => _trayTab = 1),
+                      ),
+                      const SizedBox(width: 6),
+                      _ActionChip(
+                        key: const ValueKey('quick-theme-260-shades'),
+                        label: '260 Shades',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () async {
+                          final picked = await showDialog<_PickedStudioColor>(
+                            context: context,
+                            barrierColor: Colors.black26,
+                            builder: (_) => _StudioColorPickerDialog(
+                              initial: activeTheme.accentPrimary,
+                              supportsGradient:
+                                  _applyMode == 'all' || _applyMode == 'bg',
+                              initialIntensity: _tuneIntensity,
+                              onLiveSelect: (c) =>
+                                  ctrl.applyShadeColorToTargets(
+                                    _resolvedTargets,
+                                    c,
+                                    mode: _applyMode,
+                                    strength: _tuneIntensity,
+                                  ),
+                              onLiveSelectGradient: (top, bot) =>
+                                  ctrl.applyShadeColorToTargets(
+                                    _resolvedTargets,
+                                    top,
+                                    gradientToValue: bot,
+                                    mode: _applyMode,
+                                    strength: _tuneIntensity,
+                                  ),
+                              onLiveIntensity: (v) {
+                                setState(() => _tuneIntensity = v);
+                                ctrl.adjustTargetIntensity(
+                                  _resolvedTargets,
+                                  bgStrength: v,
+                                );
+                              },
+                            ),
+                          );
+                          if (picked != null) {
+                            ctrl.applyShadeColorToTargets(
+                              _resolvedTargets,
+                              picked.color,
+                              gradientToValue: picked.gradientTo,
+                              mode: _applyMode,
+                              strength: _tuneIntensity,
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      _TabChip(
+                        key: const ValueKey('quick-theme-tune-fx'),
+                        label: _showTuneFx ? 'Tune FX ✓' : 'Tune FX',
+                        active: _showTuneFx,
+                        onTap: () => setState(() => _showTuneFx = !_showTuneFx),
+                      ),
+                      const SizedBox(width: 6),
+                      _TabChip(
+                        key: const ValueKey('quick-theme-multi-toggle'),
+                        label: _multiMode ? 'Multi ✓' : '+ Multi',
+                        active: _multiMode,
+                        onTap: () => setState(() {
+                          _multiMode = !_multiMode;
+                          if (_multiMode && _targetId != null) {
+                            _multiTargets.add(_targetId!);
+                          }
+                        }),
+                      ),
+                      const SizedBox(width: 6),
+                      _ActionChip(
+                        key: const ValueKey('quick-theme-fresh-reset'),
+                        label: 'Clean Cache',
+                        color: const Color(0xFF10B981),
+                        onTap: ctrl.resetElementOverridesKeepTheme,
+                      ),
                     ],
                   ),
                 ),
-                if (_targetId != null || _multiTargets.isNotEmpty) ...[
-                  const SizedBox(height: 5),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        const Text(
-                          'Apply ',
-                          style: TextStyle(color: Colors.white70, fontSize: 10),
-                        ),
-                        for (final m in _modePresets)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 4),
-                            child: _TabChip(
-                              label: m.$2,
-                              active: _applyMode == m.$1,
-                              onTap: () => setState(() => _applyMode = m.$1),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 6),
-                Builder(
-                  builder: (_) {
-                    final filteredThemes = _filteredThemes(
-                      ctrl.allDesignThemes,
-                    );
-                    return Column(
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: ctrl.panelSize != null
+                        ? (ctrl.panelSize!.height - 132.0).clamp(150.0, 900.0)
+                        : ctrl.panelMaximized
+                        ? (MediaQuery.sizeOf(context).height - 200.0).clamp(
+                            180.0,
+                            900.0,
+                          )
+                        : (MediaQuery.sizeOf(context).height - 260.0).clamp(
+                            180.0,
+                            460.0,
+                          ),
+                  ),
+                  child: SingleChildScrollView(
+                    key: const ValueKey('quick-theme-body-scroll'),
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final cat in _themeCategories)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 4),
-                                  child: _TabChip(
-                                    key: ValueKey('quick-theme-cat-$cat'),
-                                    label: cat,
-                                    active: _themeCategory == cat,
-                                    onTap: () =>
-                                        setState(() => _themeCategory = cat),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              _ActionChip(
-                                key: const ValueKey(
-                                  'quick-theme-51-boards-btn',
-                                ),
-                                label: '51 Boards Studio',
-                                color: const Color(0xFF38BDF8),
-                                onTap: () =>
-                                    ctrl.selectRefKit(0, openDrawer: true),
-                              ),
-                              const SizedBox(width: 5),
-                              _ActionChip(
-                                key: const ValueKey(
-                                  'quick-theme-all-cards-fx-btn',
-                                ),
-                                label: 'All Cards FX',
-                                color: const Color(0xFF22C55E),
-                                onTap: () {
-                                  final srcId = _targetId ?? ctrl.selectedId;
-                                  final srcOv =
-                                      (srcId != null &&
-                                          srcId !=
-                                              LayoutDebugController.canvasBgId)
-                                      ? ctrl.overrideFor(srcId)
-                                      : null;
-                                  final matchingBoard = kOwner51VisualBoards
-                                      .cast<OwnerBoard51Entry?>()
-                                      .firstWhere(
-                                        (b) =>
-                                            b!.theme.name == activeTheme.name,
-                                        orElse: () => null,
-                                      );
-                                  ctrl.applyEffectToAllDashboardCards((cur) {
-                                    if (srcOv != null &&
-                                        (srcOv.surfacePatternType > 0 ||
-                                            srcOv.frostBlur > 0.1 ||
-                                            srcOv.bevelIntensity > 0.01 ||
-                                            srcOv.innerShadowBlur > 0.1 ||
-                                            srcOv.outerGlowBlur > 0.1 ||
-                                            srcOv.rainbowEdgeGlow > 0.01 ||
-                                            srcOv.dividerShapeIndex > 0 ||
-                                            srcOv.mosaicTiles ||
-                                            srcOv.cornerFlares)) {
-                                      return cur.applyStyleFrom(srcOv);
-                                    }
-                                    if (matchingBoard != null) {
-                                      return cur.applyStyleFrom(
-                                        matchingBoard.combinedFx,
-                                      );
-                                    }
-                                    return cur.copyWith(
-                                      frostBlur: activeTheme.isGlassSurface
-                                          ? 14.0
-                                          : cur.frostBlur,
-                                      glassDiagonalSheen:
-                                          activeTheme.isGlassSurface
-                                          ? 0.45
-                                          : 0.24,
-                                      borderColorValue: activeTheme.cardBorder,
-                                      borderWidth: 1.4,
-                                      shadowColorValue:
-                                          activeTheme.accentPrimary,
-                                      shadowBlur: 12.0,
-                                    );
-                                  });
-                                },
-                              ),
-                              const SizedBox(width: 5),
-                              _ActionChip(
-                                key: const ValueKey('quick-theme-hover-fx-btn'),
-                                label: 'Hover FX',
-                                color: const Color(0xFFA855F7),
-                                onTap: () {
-                                  final explicit = _resolvedTargets
-                                      .whereType<String>()
-                                      .toList();
-                                  final hoverTargets = explicit.isNotEmpty
-                                      ? explicit
-                                      : <String>[
-                                          if (ctrl.selectedId != null &&
-                                              ctrl.selectedId !=
-                                                  LayoutDebugController
-                                                      .canvasBgId)
-                                            ctrl.selectedId!
-                                          else
-                                            'Attend',
-                                        ];
-                                  for (final tid in hoverTargets) {
-                                    ctrl.updateElement(
-                                      tid,
-                                      ctrl
-                                          .overrideFor(tid)
-                                          .copyWith(
-                                            hoverLift: 6.0,
-                                            pressScale: 0.94,
-                                            pressBgColorValue:
-                                                activeTheme.accentPrimary,
-                                            animType: DebugAnimType.floatY,
-                                            animSpeed: 1.15,
-                                            motionCurveIndex: 2,
-                                            glassDiagonalSheen: 0.35,
-                                            outerGlowBlur: 14.0,
-                                            outerGlowColorValue:
-                                                (activeTheme.accentPrimary &
-                                                    0x00FFFFFF) |
-                                                0x88000000,
-                                          ),
-                                    );
-                                  }
-                                },
-                              ),
-                              const SizedBox(width: 5),
-                              _ActionChip(
-                                key: const ValueKey('quick-theme-clear-fx-btn'),
-                                label: '✕ Clear FX',
-                                color: const Color(0xFFF87171),
-                                onTap: () {
-                                  final explicit = _resolvedTargets
-                                      .whereType<String>()
-                                      .toList();
-                                  final clearTargets = explicit.isNotEmpty
-                                      ? explicit
-                                      : const <String>[
-                                          LayoutDebugController.canvasBgId,
-                                          ..._dashboardTuneTargets,
-                                        ];
-                                  ctrl.clearSpecificEffect(
-                                    clearTargets,
-                                    'allFx',
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          height: 64,
-                          child: ListView.separated(
-                            key: const ValueKey('quick-theme-list'),
+                        if (_trayTab == 1)
+                          _UiUxFeaturesStrip(ctrl: ctrl)
+                        else if (_trayTab == 2)
+                          _ThemeEditorPanel(ctrl: ctrl)
+                        else ...[
+                          SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
-                            itemCount: filteredThemes.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 7),
-                            itemBuilder: (_, idx) {
-                              final t = filteredThemes[idx];
-                              final selected =
-                                  _targetId == null &&
-                                  !_multiMode &&
-                                  activeTheme.name == t.name;
-                              return InkWell(
-                                key: ValueKey('quick-theme-${t.name}'),
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () {
-                                  final targets = _resolvedTargets;
-                                  if (targets.length == 1 &&
-                                      targets.first == null) {
-                                    ctrl.applyDesignTheme(t);
-                                  } else {
-                                    for (final tid in targets) {
-                                      if (tid == null) {
-                                        ctrl.applyDesignTheme(t);
-                                      } else {
-                                        ctrl.applyThemeToTarget(
-                                          tid,
-                                          t,
-                                          mode: _applyMode,
-                                        );
-                                      }
-                                    }
-                                  }
-                                },
-                                child: Container(
-                                  width: 112,
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Color(t.canvasTop),
-                                        Color(
-                                          t.accentPrimary,
-                                        ).withValues(alpha: 0.25),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                    color: const Color(0xFF1E293B),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: selected
-                                          ? const Color(0xFF22C55E)
-                                          : Color(
-                                              t.cardBorder,
-                                            ).withValues(alpha: 0.65),
-                                      width: selected ? 2.0 : 1.0,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          for (final hex in [
-                                            t.canvasTop,
-                                            t.accentPrimary,
-                                            t.accentSecondary,
-                                          ])
-                                            Container(
-                                              width: 10,
-                                              height: 10,
-                                              margin: const EdgeInsets.only(
-                                                right: 3,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: Color(hex),
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                  color: Colors.white70,
-                                                  width: 0.7,
-                                                ),
-                                              ),
-                                            ),
-                                          if (t.referenceAsset != null) ...[
-                                            const SizedBox(width: 4),
-                                            ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(5),
-                                              child: Image.asset(
-                                                t.referenceAsset!,
-                                                width: 22,
-                                                height: 22,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) =>
-                                                    const Icon(
-                                                      Icons
-                                                          .image_not_supported_outlined,
-                                                      size: 13,
-                                                      color: Colors.white54,
-                                                    ),
-                                              ),
-                                            ),
-                                          ],
-                                          const Spacer(),
-                                          if (selected)
-                                            const Icon(
-                                              Icons.check_circle_rounded,
-                                              size: 13,
-                                              color: Color(0xFF22C55E),
-                                            ),
-                                        ],
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4,
-                                          vertical: 1.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xCC0F172A),
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          t.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                            child: Row(
+                              children: [
+                                const Text(
+                                  'Target ',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 10,
                                   ),
                                 ),
+                                for (final item in targetChips)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 4),
+                                    child: _TabChip(
+                                      label: item.$2,
+                                      active: _multiMode
+                                          ? (item.$1 == null
+                                                ? _multiTargets.isEmpty
+                                                : _multiTargets.contains(
+                                                    item.$1,
+                                                  ))
+                                          : _targetId == item.$1,
+                                      onTap: () => setState(() {
+                                        if (_multiMode) {
+                                          if (item.$1 == null) {
+                                            _multiTargets.clear();
+                                          } else if (!_multiTargets.remove(
+                                            item.$1!,
+                                          )) {
+                                            _multiTargets.add(item.$1!);
+                                          }
+                                        } else {
+                                          _targetId = item.$1;
+                                        }
+                                      }),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (_targetId != null ||
+                              _multiTargets.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  const Text(
+                                    'Apply ',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                  for (final m in _modePresets)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 4),
+                                      child: _TabChip(
+                                        label: m.$2,
+                                        active: _applyMode == m.$1,
+                                        onTap: () =>
+                                            setState(() => _applyMode = m.$1),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          Builder(
+                            builder: (_) {
+                              final filteredThemes = _filteredThemes(
+                                ctrl.allDesignThemes,
+                              );
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: [
+                                        for (final cat in _themeCategories)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 4,
+                                            ),
+                                            child: _TabChip(
+                                              key: ValueKey(
+                                                'quick-theme-cat-$cat',
+                                              ),
+                                              label: cat,
+                                              active: _themeCategory == cat,
+                                              onTap: () => setState(
+                                                () => _themeCategory = cat,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: [
+                                        _ActionChip(
+                                          key: const ValueKey(
+                                            'quick-theme-51-boards-btn',
+                                          ),
+                                          label: '51 Boards Studio',
+                                          color: const Color(0xFF38BDF8),
+                                          onTap: () => ctrl.open51BoardsStudio(
+                                            boardIndex:
+                                                ctrl.selectedBoard51Index,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        _ActionChip(
+                                          key: const ValueKey(
+                                            'quick-theme-all-cards-fx-btn',
+                                          ),
+                                          label: 'All Cards FX',
+                                          color: const Color(0xFF22C55E),
+                                          onTap: () {
+                                            final srcId =
+                                                _targetId ?? ctrl.selectedId;
+                                            final srcOv =
+                                                (srcId != null &&
+                                                    srcId !=
+                                                        LayoutDebugController
+                                                            .canvasBgId)
+                                                ? ctrl.overrideFor(srcId)
+                                                : null;
+                                            final matchingBoard =
+                                                kOwner51VisualBoards
+                                                    .cast<OwnerBoard51Entry?>()
+                                                    .firstWhere(
+                                                      (b) =>
+                                                          b!.theme.name ==
+                                                          activeTheme.name,
+                                                      orElse: () => null,
+                                                    );
+                                            ctrl.applyEffectToAllDashboardCards((
+                                              cur,
+                                            ) {
+                                              if (srcOv != null &&
+                                                  (srcOv.surfacePatternType >
+                                                          0 ||
+                                                      srcOv.frostBlur > 0.1 ||
+                                                      srcOv.bevelIntensity >
+                                                          0.01 ||
+                                                      srcOv.innerShadowBlur >
+                                                          0.1 ||
+                                                      srcOv.outerGlowBlur >
+                                                          0.1 ||
+                                                      srcOv.rainbowEdgeGlow >
+                                                          0.01 ||
+                                                      srcOv.dividerShapeIndex >
+                                                          0 ||
+                                                      srcOv.mosaicTiles ||
+                                                      srcOv.cornerFlares)) {
+                                                return cur.applyStyleFrom(
+                                                  srcOv,
+                                                );
+                                              }
+                                              if (matchingBoard != null) {
+                                                return cur.applyStyleFrom(
+                                                  matchingBoard.combinedFx,
+                                                );
+                                              }
+                                              return cur.copyWith(
+                                                frostBlur:
+                                                    activeTheme.isGlassSurface
+                                                    ? 14.0
+                                                    : cur.frostBlur,
+                                                glassDiagonalSheen:
+                                                    activeTheme.isGlassSurface
+                                                    ? 0.45
+                                                    : 0.24,
+                                                borderColorValue:
+                                                    activeTheme.cardBorder,
+                                                borderWidth: 1.4,
+                                                shadowColorValue:
+                                                    activeTheme.accentPrimary,
+                                                shadowBlur: 12.0,
+                                              );
+                                            });
+                                          },
+                                        ),
+                                        const SizedBox(width: 5),
+                                        _ActionChip(
+                                          key: const ValueKey(
+                                            'quick-theme-hover-fx-btn',
+                                          ),
+                                          label: 'Hover FX',
+                                          color: const Color(0xFFA855F7),
+                                          onTap: () {
+                                            final explicit = _resolvedTargets
+                                                .whereType<String>()
+                                                .toList();
+                                            final hoverTargets =
+                                                explicit.isNotEmpty
+                                                ? explicit
+                                                : <String>[
+                                                    if (ctrl.selectedId !=
+                                                            null &&
+                                                        ctrl.selectedId !=
+                                                            LayoutDebugController
+                                                                .canvasBgId)
+                                                      ctrl.selectedId!
+                                                    else
+                                                      'Attend',
+                                                  ];
+                                            for (final tid in hoverTargets) {
+                                              ctrl.updateElement(
+                                                tid,
+                                                ctrl
+                                                    .overrideFor(tid)
+                                                    .copyWith(
+                                                      hoverLift: 6.0,
+                                                      pressScale: 0.94,
+                                                      pressBgColorValue:
+                                                          activeTheme
+                                                              .accentPrimary,
+                                                      animType:
+                                                          DebugAnimType.floatY,
+                                                      animSpeed: 1.15,
+                                                      motionCurveIndex: 2,
+                                                      glassDiagonalSheen: 0.35,
+                                                      outerGlowBlur: 14.0,
+                                                      outerGlowColorValue:
+                                                          (activeTheme
+                                                                  .accentPrimary &
+                                                              0x00FFFFFF) |
+                                                          0x88000000,
+                                                    ),
+                                              );
+                                            }
+                                          },
+                                        ),
+                                        const SizedBox(width: 5),
+                                        _ActionChip(
+                                          key: const ValueKey(
+                                            'quick-theme-clear-fx-btn',
+                                          ),
+                                          label: '✕ Clear FX',
+                                          color: const Color(0xFFF87171),
+                                          onTap: () {
+                                            final explicit = _resolvedTargets
+                                                .whereType<String>()
+                                                .toList();
+                                            final clearTargets =
+                                                explicit.isNotEmpty
+                                                ? explicit
+                                                : const <String>[
+                                                    LayoutDebugController
+                                                        .canvasBgId,
+                                                    ..._dashboardTuneTargets,
+                                                  ];
+                                            ctrl.clearSpecificEffect(
+                                              clearTargets,
+                                              'allFx',
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    height: 64,
+                                    child: ListView.separated(
+                                      key: const ValueKey('quick-theme-list'),
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: filteredThemes.length,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(width: 7),
+                                      itemBuilder: (_, idx) {
+                                        final t = filteredThemes[idx];
+                                        final selected =
+                                            _targetId == null &&
+                                            !_multiMode &&
+                                            activeTheme.name == t.name;
+                                        return InkWell(
+                                          key: ValueKey(
+                                            'quick-theme-${t.name}',
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          onTap: () {
+                                            final matchingBoard =
+                                                kOwner51VisualBoards
+                                                    .cast<OwnerBoard51Entry?>()
+                                                    .firstWhere(
+                                                      (b) =>
+                                                          b!.theme.name ==
+                                                          t.name,
+                                                      orElse: () => null,
+                                                    );
+                                            final targets = _resolvedTargets;
+                                            if (matchingBoard != null) {
+                                              ctrl.selectBoard51(
+                                                matchingBoard.index - 1,
+                                              );
+                                              if (targets.length == 1 &&
+                                                  targets.first == null) {
+                                                ctrl.applyBoard51Action(
+                                                  matchingBoard,
+                                                  scope: 'wholeApp',
+                                                );
+                                              } else {
+                                                final nonNullTargets = targets
+                                                    .whereType<String>()
+                                                    .toList();
+                                                for (final tid in targets) {
+                                                  if (tid == null) {
+                                                    ctrl.applyBoard51Action(
+                                                      matchingBoard,
+                                                      scope: 'wholeApp',
+                                                    );
+                                                  } else {
+                                                    ctrl.applyThemeToTarget(
+                                                      tid,
+                                                      t,
+                                                      mode: _applyMode,
+                                                    );
+                                                  }
+                                                }
+                                                if (nonNullTargets.isNotEmpty) {
+                                                  ctrl.applyBoard51Action(
+                                                    matchingBoard,
+                                                    scope: 'selected',
+                                                    targets: nonNullTargets,
+                                                  );
+                                                }
+                                              }
+                                            } else {
+                                              if (targets.length == 1 &&
+                                                  targets.first == null) {
+                                                ctrl.applyDesignTheme(t);
+                                              } else {
+                                                for (final tid in targets) {
+                                                  if (tid == null) {
+                                                    ctrl.applyDesignTheme(t);
+                                                  } else {
+                                                    ctrl.applyThemeToTarget(
+                                                      tid,
+                                                      t,
+                                                      mode: _applyMode,
+                                                    );
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          },
+                                          child: Container(
+                                            width: 112,
+                                            padding: const EdgeInsets.all(6),
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  Color(t.canvasTop),
+                                                  Color(
+                                                    t.accentPrimary,
+                                                  ).withValues(alpha: 0.25),
+                                                ],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              ),
+                                              color: const Color(0xFF1E293B),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: selected
+                                                    ? const Color(0xFF22C55E)
+                                                    : Color(
+                                                        t.cardBorder,
+                                                      ).withValues(alpha: 0.65),
+                                                width: selected ? 2.0 : 1.0,
+                                              ),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    for (final hex in [
+                                                      t.canvasTop,
+                                                      t.accentPrimary,
+                                                      t.accentSecondary,
+                                                    ])
+                                                      Container(
+                                                        width: 10,
+                                                        height: 10,
+                                                        margin:
+                                                            const EdgeInsets.only(
+                                                              right: 3,
+                                                            ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                              color: Color(hex),
+                                                              shape: BoxShape
+                                                                  .circle,
+                                                              border: Border.all(
+                                                                color: Colors
+                                                                    .white70,
+                                                                width: 0.7,
+                                                              ),
+                                                            ),
+                                                      ),
+                                                    if (t.referenceAsset !=
+                                                        null) ...[
+                                                      const SizedBox(width: 4),
+                                                      ClipRRect(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              5,
+                                                            ),
+                                                        child: Image.asset(
+                                                          t.referenceAsset!,
+                                                          width: 22,
+                                                          height: 22,
+                                                          fit: BoxFit.cover,
+                                                          errorBuilder:
+                                                              (
+                                                                _,
+                                                                __,
+                                                                ___,
+                                                              ) => const Icon(
+                                                                Icons
+                                                                    .image_not_supported_outlined,
+                                                                size: 13,
+                                                                color: Colors
+                                                                    .white54,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                    const Spacer(),
+                                                    if (selected)
+                                                      const Icon(
+                                                        Icons
+                                                            .check_circle_rounded,
+                                                        size: 13,
+                                                        color: Color(
+                                                          0xFF22C55E,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 4,
+                                                        vertical: 1.5,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(
+                                                      0xCC0F172A,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    t.name,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 9.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
                               );
                             },
                           ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 6),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      const Text(
-                        'Font ',
-                        style: TextStyle(color: Colors.white70, fontSize: 10),
-                      ),
-                      for (final choice in kStudioFontChoices)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: _TabChip(
-                            label: choice.$2,
-                            active: currentFont == choice.$1,
-                            onTap: () {
-                              for (final tid in _resolvedTargets) {
-                                ctrl.applyFontToTarget(tid, choice.$1);
+                          const SizedBox(height: 6),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                const Text(
+                                  'Font ',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                                for (final choice in kStudioFontChoices)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 4),
+                                    child: _TabChip(
+                                      label: choice.$2,
+                                      active: currentFont == choice.$1,
+                                      onTap: () {
+                                        for (final tid in _resolvedTargets) {
+                                          ctrl.applyFontToTarget(
+                                            tid,
+                                            choice.$1,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Builder(
+                            builder: (_) {
+                              final matchingActiveBoard = kOwner51VisualBoards
+                                  .cast<OwnerBoard51Entry?>()
+                                  .firstWhere(
+                                    (b) => b!.theme.name == activeTheme.name,
+                                    orElse: () => null,
+                                  );
+                              final showBoardStudio =
+                                  matchingActiveBoard != null ||
+                                  _themeCategory == '51 Boards';
+                              final activeBoard =
+                                  matchingActiveBoard ??
+                                  kOwner51VisualBoards[ctrl.selectedBoard51Index
+                                      .clamp(
+                                        0,
+                                        kOwner51VisualBoards.length - 1,
+                                      )];
+                              if (!showBoardStudio && !_showTuneFx) {
+                                return const SizedBox.shrink();
                               }
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (showBoardStudio) ...[
+                                    const SizedBox(height: 6),
+                                    _buildBoardStudioInlineCard(
+                                      ctrl,
+                                      activeBoard,
+                                    ),
+                                  ],
+                                  const SizedBox(height: 6),
+                                  _buildSyncedFxSliders(ctrl),
+                                  const SizedBox(height: 6),
+                                  _buildGranularClearChips(ctrl),
+                                ],
+                              );
                             },
                           ),
-                        ),
-                    ],
+                        ],
+                      ],
+                    ),
                   ),
                 ),
-                if (_showTuneFx) ...[
-                  const SizedBox(height: 4),
-                  _SliderRow(
-                    label: 'Intensity',
-                    valueText: '${(_tuneIntensity * 100).round()}%',
-                    value: _tuneIntensity,
-                    min: 0.2,
-                    max: 1.0,
-                    onChanged: (v) {
-                      setState(() => _tuneIntensity = v);
-                      ctrl.adjustTargetIntensity(
-                        _resolvedTargets,
-                        bgStrength: v,
-                      );
-                    },
-                  ),
-                  _SliderRow(
-                    label: 'Border',
-                    valueText: '${_tuneBorder.toStringAsFixed(1)}dp',
-                    value: _tuneBorder,
-                    min: 0.0,
-                    max: 4.5,
-                    onChanged: (v) {
-                      setState(() => _tuneBorder = v);
-                      ctrl.adjustTargetIntensity(
-                        _resolvedTargets,
-                        borderWidth: v,
-                      );
-                    },
-                  ),
-                  _SliderRow(
-                    label: 'Radius',
-                    valueText: '${_tuneRadius.round()}dp',
-                    value: _tuneRadius,
-                    min: 4.0,
-                    max: 28.0,
-                    onChanged: (v) {
-                      setState(() => _tuneRadius = v);
-                      ctrl.adjustTargetIntensity(
-                        _resolvedTargets,
-                        borderRadius: v,
-                      );
-                    },
-                  ),
-                  _SliderRow(
-                    label: 'Glow',
-                    valueText: '${_tuneGlow.round()}dp',
-                    value: _tuneGlow,
-                    min: 0.0,
-                    max: 24.0,
-                    onChanged: (v) {
-                      setState(() => _tuneGlow = v);
-                      ctrl.adjustTargetIntensity(
-                        _resolvedTargets,
-                        shadowBlur: v,
-                      );
-                    },
-                  ),
-                  _SliderRow(
-                    label: 'Glass Frost',
-                    valueText: '${_tuneFrost.toStringAsFixed(1)}dp',
-                    value: _tuneFrost,
-                    min: 0.0,
-                    max: 32.0,
-                    onChanged: (v) {
-                      setState(() => _tuneFrost = v);
-                      _updateResolvedSurfaceFx(
-                        (cur) => cur.copyWith(frostBlur: v),
-                      );
-                    },
-                  ),
-                  _SliderRow(
-                    label: 'Pattern W×H',
-                    valueText: '${_tunePatternScale.toStringAsFixed(2)}x',
-                    value: _tunePatternScale,
-                    min: 0.4,
-                    max: 2.5,
-                    onChanged: (v) {
-                      setState(() => _tunePatternScale = v);
-                      _updateResolvedSurfaceFx(
-                        (cur) => cur.copyWith(patternScale: v),
-                        includeCanvasBg: true,
-                      );
-                    },
-                  ),
-                  _SliderRow(
-                    label: 'Inner Shdw',
-                    valueText: '${_tuneInnerShadow.round()}dp',
-                    value: _tuneInnerShadow,
-                    min: 0.0,
-                    max: 36.0,
-                    onChanged: (v) {
-                      setState(() => _tuneInnerShadow = v);
-                      _updateResolvedSurfaceFx(
-                        (cur) => cur.copyWith(innerShadowBlur: v),
-                      );
-                    },
-                  ),
-                  _SliderRow(
-                    label: 'Bevel 3D',
-                    valueText: '${(_tuneBevel * 100).round()}%',
-                    value: _tuneBevel,
-                    min: 0.0,
-                    max: 1.0,
-                    onChanged: (v) {
-                      setState(() => _tuneBevel = v);
-                      _updateResolvedSurfaceFx(
-                        (cur) => cur.copyWith(bevelIntensity: v),
-                      );
-                    },
-                  ),
-                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

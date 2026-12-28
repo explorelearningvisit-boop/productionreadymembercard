@@ -19,6 +19,16 @@ const List<String> kSurfacePattern10Names = <String>[
   'Plush Bezel',
 ];
 
+/// Full catalog of all 14 surface pattern overlay presets plus `'None'`
+/// (indices `0..14`, extending [kSurfacePattern10Names] with `11..14`).
+const List<String> kSurfacePatternAllNames = <String>[
+  ...kSurfacePattern10Names,
+  'Marble Veins',
+  'Crumpled Paper',
+  'Pulse Rings',
+  'Split Stripes',
+];
+
 /// Exact 18 section divider names matching Image #33 (1-based IDs `1..18`,
 /// mapped via `kSectionDivider18Names[dividerIndex - 1]`).
 const List<String> kSectionDivider18Names = <String>[
@@ -59,7 +69,7 @@ double _hash1d01(int i, int salt) {
 }
 
 /// High-craft procedural surface texture & glass overlay painter supporting
-/// 10 distinct surface finishes (`patternType` `1..10`, `0` = none).
+/// 14 distinct surface finishes (`patternType` `1..14`, `0` = none).
 class StudioPatternOverlayPainter extends CustomPainter {
   const StudioPatternOverlayPainter({
     this.patternType = 0,
@@ -71,7 +81,8 @@ class StudioPatternOverlayPainter extends CustomPainter {
     this.borderRadius,
   });
 
-  /// Pattern index `0..10` corresponding to [kSurfacePattern10Names].
+  /// Pattern index `0..14` corresponding to [kSurfacePatternAllNames]
+  /// (`0..10` match [kSurfacePattern10Names]).
   final int patternType;
 
   /// Controls stripe, cell, droplet, or grain spacing & scale (`0.4..2.5`).
@@ -94,13 +105,21 @@ class StudioPatternOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty || size.width <= 0.5 || size.height <= 0.5) return;
+    if (size.isEmpty ||
+        !size.width.isFinite ||
+        !size.height.isFinite ||
+        size.width <= 0.5 ||
+        size.height <= 0.5) {
+      return;
+    }
 
-    final int type = patternType.clamp(0, 10);
-    final double effIntensity = intensity.clamp(0.0, 1.0);
+    final int type = patternType.clamp(0, 14);
+    final double rawInt = intensity.isNaN ? 0.0 : intensity;
+    final double effIntensity = rawInt.clamp(0.0, 1.0);
     if (type == 0 || effIntensity <= 0.001) return;
 
-    final double effScale = patternScale.clamp(0.4, 2.5);
+    final double rawScale = patternScale.isNaN ? 1.0 : patternScale;
+    final double effScale = rawScale.clamp(0.4, 2.5);
     final Color accent = accentColor ?? const Color(0xFF00E5FF);
     final Color topTint = tintTop ?? accent;
     final Color botTint = tintBot ?? accent;
@@ -190,6 +209,50 @@ class StudioPatternOverlayPainter extends CustomPainter {
         _paintFrostGrain(canvas, size, effScale, effIntensity, topTint);
       case 10:
         _paintPlushBezel(
+          canvas,
+          size,
+          bounds,
+          effScale,
+          effIntensity,
+          accent,
+          topTint,
+          botTint,
+        );
+      case 11:
+        _paintMarbleVeins(
+          canvas,
+          size,
+          bounds,
+          effScale,
+          effIntensity,
+          accent,
+          topTint,
+          botTint,
+        );
+      case 12:
+        _paintCrumpledPaper(
+          canvas,
+          size,
+          bounds,
+          effScale,
+          effIntensity,
+          accent,
+          topTint,
+          botTint,
+        );
+      case 13:
+        _paintPulseRings(
+          canvas,
+          size,
+          bounds,
+          effScale,
+          effIntensity,
+          accent,
+          topTint,
+          botTint,
+        );
+      case 14:
+        _paintSplitStripes(
           canvas,
           size,
           bounds,
@@ -1291,6 +1354,703 @@ class StudioPatternOverlayPainter extends CustomPainter {
           ],
         ).createShader(bounds),
     );
+  }
+
+  void _paintMarbleVeins(
+    Canvas canvas,
+    Size size,
+    Rect bounds,
+    double scale,
+    double alpha,
+    Color accent,
+    Color topTint,
+    Color botTint,
+  ) {
+    final double w = size.width;
+    final double h = size.height;
+    final double minDim = math.min(w, h);
+    final Color deepMineral = Color.lerp(
+      const Color(0xFF06080D),
+      botTint,
+      0.24,
+    )!;
+
+    // 1. Soft mineral cloud wash gradient using topTint, accent, and botTint.
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            topTint.withValues(alpha: 0.16 * alpha),
+            accent.withValues(alpha: 0.08 * alpha),
+            botTint.withValues(alpha: 0.18 * alpha),
+            deepMineral.withValues(alpha: 0.20 * alpha),
+          ],
+          stops: const <double>[0.0, 0.34, 0.70, 1.0],
+        ).createShader(bounds),
+    );
+
+    // Layered mineral cloud pockets via radial gradients (no MaskFilter.blur).
+    final List<({Offset center, double radius, Color color, double opacity})>
+    clouds = <({Offset center, double radius, Color color, double opacity})>[
+      (
+        center: Offset(w * 0.22, h * 0.26),
+        radius: bounds.longestSide * 0.52,
+        color: topTint,
+        opacity: 0.20,
+      ),
+      (
+        center: Offset(w * 0.76, h * 0.32),
+        radius: bounds.longestSide * 0.46,
+        color: deepMineral,
+        opacity: 0.22,
+      ),
+      (
+        center: Offset(w * 0.52, h * 0.74),
+        radius: bounds.longestSide * 0.50,
+        color: accent,
+        opacity: 0.16,
+      ),
+      (
+        center: Offset(w * 0.14, h * 0.86),
+        radius: bounds.longestSide * 0.42,
+        color: botTint,
+        opacity: 0.18,
+      ),
+    ];
+    for (final cloud in clouds) {
+      canvas.drawCircle(
+        cloud.center,
+        cloud.radius,
+        Paint()
+          ..shader = ui.Gradient.radial(cloud.center, cloud.radius, <Color>[
+            cloud.color.withValues(alpha: cloud.opacity * alpha),
+            Colors.transparent,
+          ]),
+      );
+    }
+
+    // 2. Sweeping sinusoidal multi-frequency veined fracture curves.
+    final int veinCount = (4.5 / scale.clamp(0.65, 1.6)).round().clamp(3, 7);
+    final Path fissurePath = Path();
+    final Path accentVeinPath = Path();
+    final Path highlightVeinPath = Path();
+    final Path branchVeinPath = Path();
+
+    const int steps = 42;
+    final double ampScale = minDim * (0.11 / scale.clamp(0.65, 1.75));
+    final double freqScale = (1.0 / scale).clamp(0.6, 1.7);
+
+    for (int v = 0; v < veinCount; v++) {
+      final double yStart =
+          (v / veinCount) * 1.15 - 0.08 + (_hash1d01(v, 223) - 0.5) * 0.14;
+      final double yEnd = yStart - 0.32 + (_hash1d01(v, 227) - 0.5) * 0.48;
+      final Offset pStart = Offset(-w * 0.08, h * yStart);
+      final Offset pEnd = Offset(w * 1.08, h * yEnd);
+
+      final double dx = pEnd.dx - pStart.dx;
+      final double dy = pEnd.dy - pStart.dy;
+      final double len = math.sqrt(dx * dx + dy * dy).clamp(1.0, 10000.0);
+      final double nx = -dy / len;
+      final double ny = dx / len;
+
+      final double ph1 = _hash1d01(v, 229) * math.pi * 2.0;
+      final double ph2 = _hash1d01(v, 233) * math.pi * 2.0;
+      final double ph3 = _hash1d01(v, 239) * math.pi * 2.0;
+      final double f1 = (3.4 + 2.2 * _hash1d01(v, 241)) * freqScale;
+      final double f2 = (8.5 + 4.0 * _hash1d01(v, 251)) * freqScale;
+      final double f3 = (17.0 + 6.5 * _hash1d01(v, 257)) * freqScale;
+
+      Offset evalVeinPoint(double t) {
+        final double wave =
+            ampScale * 0.65 * math.sin(t * f1 + ph1) +
+            ampScale * 0.28 * math.sin(t * f2 + ph2) +
+            ampScale * 0.12 * math.cos(t * f3 + ph3);
+        return Offset(
+          pStart.dx + dx * t + nx * wave,
+          pStart.dy + dy * t + ny * wave,
+        );
+      }
+
+      for (int s = 0; s <= steps; s++) {
+        final double t = s / steps;
+        final Offset pt = evalVeinPoint(t);
+        if (s == 0) {
+          fissurePath.moveTo(pt.dx + 0.9, pt.dy + 1.2);
+          accentVeinPath.moveTo(pt.dx, pt.dy);
+          highlightVeinPath.moveTo(pt.dx - 0.65, pt.dy - 0.75);
+        } else {
+          fissurePath.lineTo(pt.dx + 0.9, pt.dy + 1.2);
+          accentVeinPath.lineTo(pt.dx, pt.dy);
+          highlightVeinPath.lineTo(pt.dx - 0.65, pt.dy - 0.75);
+        }
+      }
+
+      // Fork two crisp tributary fractures per primary vein.
+      for (int b = 0; b < 2; b++) {
+        final double tFork = 0.24 + 0.44 * _hash1d01(v * 3 + b, 263);
+        final Offset root = evalVeinPoint(tFork);
+        final double branchAng =
+            math.atan2(dy, dx) +
+            (b.isEven ? 1.0 : -1.0) * (0.42 + 0.35 * _hash1d01(v + b, 269));
+        final double branchLen = minDim * (0.28 + 0.20 * _hash1d01(v, 271));
+        final double bNx = -math.sin(branchAng);
+        final double bNy = math.cos(branchAng);
+        final double bPh = _hash1d01(v * 5 + b, 277) * math.pi * 2.0;
+
+        for (int k = 0; k <= 14; k++) {
+          final double bt = k / 14.0;
+          final double bw =
+              ampScale *
+              0.24 *
+              bt *
+              (math.sin(bt * 7.5 * freqScale + bPh) +
+                  0.45 * math.cos(bt * 15.0 * freqScale));
+          final double bx =
+              root.dx + math.cos(branchAng) * branchLen * bt + bNx * bw;
+          final double by =
+              root.dy + math.sin(branchAng) * branchLen * bt + bNy * bw;
+          if (k == 0) {
+            branchVeinPath.moveTo(bx, by);
+            highlightVeinPath.moveTo(bx - 0.5, by - 0.5);
+          } else {
+            branchVeinPath.lineTo(bx, by);
+            highlightVeinPath.lineTo(bx - 0.5, by - 0.5);
+          }
+        }
+      }
+    }
+
+    // Dark mineral fissure bed.
+    canvas.drawPath(
+      fissurePath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (2.8 * scale).clamp(1.4, 5.2)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = deepMineral.withValues(alpha: 0.44 * alpha),
+    );
+
+    // Soft translucent accent mineral bleed around the fracture.
+    canvas.drawPath(
+      accentVeinPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (4.6 * scale).clamp(2.4, 8.2)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = accent.withValues(alpha: 0.16 * alpha),
+    );
+
+    // Primary bright accent vein + tributary cracks.
+    canvas.drawPath(
+      accentVeinPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (1.65 * scale).clamp(0.9, 3.2)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = Color.lerp(
+          accent,
+          topTint,
+          0.25,
+        )!.withValues(alpha: 0.56 * alpha),
+    );
+    canvas.drawPath(
+      branchVeinPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (1.05 * scale).clamp(0.6, 2.0)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = accent.withValues(alpha: 0.36 * alpha),
+    );
+
+    // Fine crisp pearl quartz highlight vein along the upper fracture lip.
+    canvas.drawPath(
+      highlightVeinPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (0.85 * scale).clamp(0.55, 1.55)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = Color.lerp(
+          Colors.white,
+          topTint,
+          0.22,
+        )!.withValues(alpha: 0.66 * alpha),
+    );
+
+    // 3. Subtle crystalline mineral specks (quartz + mica flecks).
+    final int speckCount = (72 / scale.clamp(0.6, 1.8)).round().clamp(34, 110);
+    final List<Offset> quartzPts = <Offset>[];
+    final List<Offset> micaPts = <Offset>[];
+    for (int i = 0; i < speckCount; i++) {
+      final Offset pt = Offset(_hash1d01(i, 281) * w, _hash1d01(i, 283) * h);
+      if (i % 3 == 0) {
+        micaPts.add(pt);
+      } else {
+        quartzPts.add(pt);
+      }
+    }
+    if (quartzPts.isNotEmpty) {
+      canvas.drawPoints(
+        ui.PointMode.points,
+        quartzPts,
+        Paint()
+          ..strokeWidth = (1.5 * scale).clamp(0.9, 2.8)
+          ..strokeCap = StrokeCap.round
+          ..color = Color.lerp(
+            Colors.white,
+            topTint,
+            0.35,
+          )!.withValues(alpha: 0.34 * alpha),
+      );
+    }
+    if (micaPts.isNotEmpty) {
+      canvas.drawPoints(
+        ui.PointMode.points,
+        micaPts,
+        Paint()
+          ..strokeWidth = (1.8 * scale).clamp(1.0, 3.2)
+          ..strokeCap = StrokeCap.round
+          ..color = deepMineral.withValues(alpha: 0.30 * alpha),
+      );
+    }
+  }
+
+  void _paintCrumpledPaper(
+    Canvas canvas,
+    Size size,
+    Rect bounds,
+    double scale,
+    double alpha,
+    Color accent,
+    Color topTint,
+    Color botTint,
+  ) {
+    final double cellStep = (34.0 * scale).clamp(16.0, 72.0);
+    final int cols = (size.width / cellStep).ceil() + 2;
+    final int rows = (size.height / cellStep).ceil() + 2;
+    final int gw = cols + 1;
+    final int gh = rows + 1;
+
+    final List<Offset> pts = List<Offset>.filled(gw * gh, Offset.zero);
+    final List<double> heights = List<double>.filled(gw * gh, 0.0);
+
+    for (int iy = 0; iy < gh; iy++) {
+      final int gy = iy - 1;
+      for (int ix = 0; ix < gw; ix++) {
+        final int gx = ix - 1;
+        final double jx = (_hash01(gx, gy, 301) - 0.5) * 0.64 * cellStep;
+        final double jy = (_hash01(gx, gy, 307) - 0.5) * 0.64 * cellStep;
+        pts[iy * gw + ix] = Offset(gx * cellStep + jx, gy * cellStep + jy);
+        heights[iy * gw + ix] = (_hash01(gx, gy, 311) - 0.5) * 1.15 * cellStep;
+      }
+    }
+
+    // Normalized top-left directional light vector.
+    const double lx = -0.58;
+    const double ly = -0.58;
+    const double lz = 0.571664;
+
+    double facetLightDot(int i0, int i1, int i2) {
+      final Offset p0 = pts[i0];
+      final Offset p1 = pts[i1];
+      final Offset p2 = pts[i2];
+      final double ax = p1.dx - p0.dx;
+      final double ay = p1.dy - p0.dy;
+      final double az = heights[i1] - heights[i0];
+      final double bx = p2.dx - p0.dx;
+      final double by = p2.dy - p0.dy;
+      final double bz = heights[i2] - heights[i0];
+      double nx = ay * bz - az * by;
+      double ny = az * bx - ax * bz;
+      double nz = ax * by - ay * bx;
+      if (nz < 0.0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
+      final double len = math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (len < 1e-6) return lz;
+      return ((nx * lx + ny * ly + nz * lz) / len).clamp(-1.0, 1.0);
+    }
+
+    final Paint facetPaint = Paint()..style = PaintingStyle.fill;
+    final Path tri = Path();
+    final Path highlightRidges = Path();
+    final Path shadowCreases = Path();
+    final Color darkCreaseTone = Color.lerp(
+      const Color(0xFF06080C),
+      botTint,
+      0.22,
+    )!;
+    final Color midToneBase = Color.lerp(topTint, accent, 0.48)!;
+
+    void drawFacet(int i0, int i1, int i2, double dot) {
+      final Offset p0 = pts[i0];
+      final Offset p1 = pts[i1];
+      final Offset p2 = pts[i2];
+      final double diff = (dot - 0.50).clamp(-0.65, 0.55);
+      if (diff >= 0.0) {
+        final double t = (diff / 0.55).clamp(0.0, 1.0);
+        final Color col = Color.lerp(
+          midToneBase,
+          Colors.white,
+          0.22 + 0.65 * t,
+        )!;
+        facetPaint.color = col.withValues(
+          alpha: ((0.14 + 0.42 * t) * alpha).clamp(0.0, 0.72),
+        );
+      } else {
+        final double t = (-diff / 0.65).clamp(0.0, 1.0);
+        final Color col = Color.lerp(botTint, darkCreaseTone, 0.25 + 0.65 * t)!;
+        facetPaint.color = col.withValues(
+          alpha: ((0.10 + 0.44 * t) * alpha).clamp(0.0, 0.72),
+        );
+      }
+      tri
+        ..reset()
+        ..moveTo(p0.dx, p0.dy)
+        ..lineTo(p1.dx, p1.dy)
+        ..lineTo(p2.dx, p2.dy)
+        ..close();
+      canvas.drawPath(tri, facetPaint);
+    }
+
+    void classifyEdge(int ia, int ib, double avgDot) {
+      final Offset a = pts[ia];
+      final Offset b = pts[ib];
+      final double avgZ = (heights[ia] + heights[ib]) * 0.5;
+      if (avgZ > 0.0 || avgDot > 0.56) {
+        highlightRidges
+          ..moveTo(a.dx, a.dy)
+          ..lineTo(b.dx, b.dy);
+      } else {
+        shadowCreases
+          ..moveTo(a.dx, a.dy)
+          ..lineTo(b.dx, b.dy);
+      }
+    }
+
+    for (int iy = 0; iy < gh - 1; iy++) {
+      for (int ix = 0; ix < gw - 1; ix++) {
+        final int i00 = iy * gw + ix;
+        final int i10 = iy * gw + (ix + 1);
+        final int i11 = (iy + 1) * gw + (ix + 1);
+        final int i01 = (iy + 1) * gw + ix;
+        final bool splitA = _hash01(ix - 1, iy - 1, 313) >= 0.5;
+
+        if (splitA) {
+          final double dotA = facetLightDot(i00, i10, i11);
+          final double dotB = facetLightDot(i00, i11, i01);
+          drawFacet(i00, i10, i11, dotA);
+          drawFacet(i00, i11, i01, dotB);
+          classifyEdge(i00, i11, (dotA + dotB) * 0.5);
+          classifyEdge(i00, i10, dotA);
+          classifyEdge(i00, i01, dotB);
+        } else {
+          final double dotA = facetLightDot(i00, i10, i01);
+          final double dotB = facetLightDot(i10, i11, i01);
+          drawFacet(i00, i10, i01, dotA);
+          drawFacet(i10, i11, i01, dotB);
+          classifyEdge(i10, i01, (dotA + dotB) * 0.5);
+          classifyEdge(i00, i10, dotA);
+          classifyEdge(i00, i01, dotA);
+        }
+      }
+    }
+
+    // Crisp folded shadow creases & sunlit ridge lines.
+    canvas.drawPath(
+      shadowCreases,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (0.9 * scale).clamp(0.6, 1.6)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = darkCreaseTone.withValues(alpha: 0.24 * alpha),
+    );
+    canvas.drawPath(
+      highlightRidges,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (1.15 * scale).clamp(0.75, 2.0)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = Color.lerp(
+          Colors.white,
+          topTint,
+          0.32,
+        )!.withValues(alpha: 0.44 * alpha),
+    );
+  }
+
+  void _paintPulseRings(
+    Canvas canvas,
+    Size size,
+    Rect bounds,
+    double scale,
+    double alpha,
+    Color accent,
+    Color topTint,
+    Color botTint,
+  ) {
+    final double w = size.width;
+    final double h = size.height;
+    final double ringStep = (22.0 * scale).clamp(11.0, 44.0);
+
+    // Soft ambient radial depth wash behind wave rings.
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            topTint.withValues(alpha: 0.14 * alpha),
+            accent.withValues(alpha: 0.08 * alpha),
+            botTint.withValues(alpha: 0.16 * alpha),
+          ],
+        ).createShader(bounds),
+    );
+
+    void drawRingCluster(Offset center, double maxR, int seedSalt) {
+      final int count = (maxR / ringStep).ceil().clamp(3, 14);
+      final double bandW = (ringStep * 0.46).clamp(4.0, 20.0);
+
+      // Luminous spherical center pearl.
+      final double coreR = (ringStep * 0.72).clamp(8.0, 32.0);
+      canvas.drawCircle(
+        center,
+        coreR,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            center + Offset(-coreR * 0.22, -coreR * 0.22),
+            coreR,
+            <Color>[
+              Colors.white.withValues(alpha: 0.36 * alpha),
+              topTint.withValues(alpha: 0.26 * alpha),
+              accent.withValues(alpha: 0.14 * alpha),
+              Colors.transparent,
+            ],
+            const <double>[0.0, 0.34, 0.72, 1.0],
+          ),
+      );
+
+      final Paint bandPaint = Paint()..style = PaintingStyle.stroke;
+      final Paint innerRimPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (1.15 * scale).clamp(0.75, 2.0);
+      final Paint outerRimPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (0.85 * scale).clamp(0.6, 1.5);
+      final Paint arcPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+
+      for (int i = 0; i < count; i++) {
+        final double r = (i + 0.9) * ringStep;
+        final double falloff = (1.0 - (i / (count + 1.0)) * 0.54).clamp(
+          0.25,
+          1.0,
+        );
+        final Rect ringRect = Rect.fromCircle(center: center, radius: r);
+
+        // Soft translucent spherical glass ring gradient band.
+        bandPaint
+          ..strokeWidth = bandW
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              Colors.white.withValues(alpha: 0.18 * alpha * falloff),
+              topTint.withValues(alpha: 0.20 * alpha * falloff),
+              accent.withValues(alpha: 0.12 * alpha * falloff),
+              botTint.withValues(alpha: 0.14 * alpha * falloff),
+              Colors.black.withValues(alpha: 0.12 * alpha * falloff),
+            ],
+            stops: const <double>[0.0, 0.28, 0.56, 0.82, 1.0],
+          ).createShader(ringRect);
+        canvas.drawCircle(center, r, bandPaint);
+
+        // Subtle inner specular rim highlight.
+        final double innerR = (r - bandW * 0.26).clamp(2.0, r);
+        innerRimPaint.shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.48 * alpha * falloff),
+            topTint.withValues(alpha: 0.16 * alpha * falloff),
+            Colors.transparent,
+            accent.withValues(alpha: 0.22 * alpha * falloff),
+          ],
+          stops: const <double>[0.0, 0.35, 0.68, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: innerR));
+        canvas.drawCircle(center, innerR, innerRimPaint);
+
+        // Subtle crisp outer meniscus edge.
+        final double outerR = r + bandW * 0.28;
+        outerRimPaint.color = topTint.withValues(alpha: 0.16 * alpha * falloff);
+        canvas.drawCircle(center, outerR, outerRimPaint);
+
+        // Layered sweeping wave highlight arc.
+        final double startAng =
+            _hash1d01(i, seedSalt) * math.pi * 2.0 - math.pi * 0.35;
+        final double sweepAng =
+            math.pi * (0.34 + 0.32 * _hash1d01(i, seedSalt + 7));
+        arcPaint
+          ..strokeWidth = (1.6 * scale).clamp(1.0, 2.8)
+          ..color = Color.lerp(
+            Colors.white,
+            accent,
+            i.isEven ? 0.25 : 0.65,
+          )!.withValues(alpha: 0.44 * alpha * falloff);
+        canvas.drawArc(
+          Rect.fromCircle(center: center, radius: innerR),
+          startAng,
+          sweepAng,
+          false,
+          arcPaint,
+        );
+      }
+    }
+
+    // Primary wave focal hub + secondary balanced counter-pulse.
+    drawRingCluster(Offset(w * 0.74, h * 0.30), bounds.longestSide * 0.88, 331);
+    drawRingCluster(Offset(w * 0.18, h * 0.84), bounds.longestSide * 0.46, 347);
+  }
+
+  void _paintSplitStripes(
+    Canvas canvas,
+    Size size,
+    Rect bounds,
+    double scale,
+    double alpha,
+    Color accent,
+    Color topTint,
+    Color botTint,
+  ) {
+    // 28-degree architectural diagonal split angle.
+    const double angleRad = -28.0 * math.pi / 180.0;
+    final double stripeW = (38.0 * scale).clamp(18.0, 82.0);
+    final double diag =
+        math.sqrt(size.width * size.width + size.height * size.height) * 0.72 +
+        stripeW;
+    final int halfCount = math.min((diag / stripeW).ceil() + 1, 28);
+
+    final double stepShadowH = (4.8 * scale).clamp(2.2, 8.5);
+    final Color deepShadowTone = Color.lerp(
+      const Color(0xFF05070B),
+      botTint,
+      0.18,
+    )!;
+
+    canvas.save();
+    canvas.translate(bounds.center.dx, bounds.center.dy);
+    canvas.rotate(angleRad);
+
+    final Paint planePaint = Paint()..style = PaintingStyle.fill;
+    final Paint stepShadowPaint = Paint()..style = PaintingStyle.fill;
+    final Paint bevelLinePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (1.6 * scale).clamp(1.0, 3.0)
+      ..color = Colors.black.withValues(alpha: 0.42 * alpha);
+    final Paint seamPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (1.25 * scale).clamp(0.85, 2.2);
+    final Paint accentHairlinePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (0.8 * scale).clamp(0.55, 1.4)
+      ..color = accent.withValues(alpha: 0.24 * alpha);
+
+    for (int idx = -halfCount; idx <= halfCount; idx++) {
+      final double y0 = idx * stripeW;
+      final double y1 = y0 + stripeW;
+      final Rect planeRect = Rect.fromLTRB(-diag, y0, diag, y1);
+      final int tier = idx.abs() % 3;
+
+      // Stepped architectural split plane fill.
+      final List<Color> planeColors = switch (tier) {
+        0 => <Color>[
+          topTint.withValues(alpha: 0.24 * alpha),
+          accent.withValues(alpha: 0.14 * alpha),
+          botTint.withValues(alpha: 0.08 * alpha),
+        ],
+        1 => <Color>[
+          accent.withValues(alpha: 0.16 * alpha),
+          botTint.withValues(alpha: 0.12 * alpha),
+          deepShadowTone.withValues(alpha: 0.22 * alpha),
+        ],
+        _ => <Color>[
+          Colors.white.withValues(alpha: 0.14 * alpha),
+          topTint.withValues(alpha: 0.10 * alpha),
+          deepShadowTone.withValues(alpha: 0.18 * alpha),
+        ],
+      };
+
+      planePaint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: planeColors,
+        stops: const <double>[0.0, 0.52, 1.0],
+      ).createShader(planeRect);
+      canvas.drawRect(planeRect, planePaint);
+
+      // Soft step drop shadow cast onto the top edge of this split plane.
+      final Rect shadowBand = Rect.fromLTRB(-diag, y0, diag, y0 + stepShadowH);
+      stepShadowPaint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
+          Colors.black.withValues(alpha: 0.28 * alpha),
+          Colors.transparent,
+        ],
+      ).createShader(shadowBand);
+      canvas.drawRect(shadowBand, stepShadowPaint);
+
+      // Crisp beveled shadow step line along the lower step edge.
+      canvas.drawLine(
+        Offset(-diag, y0 - 0.5),
+        Offset(diag, y0 - 0.5),
+        bevelLinePaint,
+      );
+
+      // Crisp white highlight seam along the lit architectural catch-edge.
+      seamPaint.shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: <Color>[
+          Colors.white.withValues(alpha: 0.26 * alpha),
+          Colors.white.withValues(alpha: 0.64 * alpha),
+          topTint.withValues(alpha: 0.42 * alpha),
+          Colors.white.withValues(alpha: 0.58 * alpha),
+          Colors.white.withValues(alpha: 0.22 * alpha),
+        ],
+        stops: const <double>[0.0, 0.28, 0.52, 0.78, 1.0],
+      ).createShader(Rect.fromLTRB(-diag, y0, diag, y0 + 2.0));
+      canvas.drawLine(
+        Offset(-diag, y0 + 0.9),
+        Offset(diag, y0 + 0.9),
+        seamPaint,
+      );
+
+      // Subtle inset architectural pinstripe on alternating planes.
+      if (idx.isEven) {
+        final double pinY = y0 + stripeW * 0.24;
+        canvas.drawLine(
+          Offset(-diag, pinY),
+          Offset(diag, pinY),
+          accentHairlinePaint,
+        );
+      }
+    }
+
+    canvas.restore();
   }
 
   @override

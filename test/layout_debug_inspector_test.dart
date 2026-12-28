@@ -7799,4 +7799,170 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b274 Deep 51-Board Inline Studio, Patterns 11..14, Live Recolor, Floating Shapes & User Parity',
+    (tester) async {
+      // 1. Patterns 11..14 & Recolor Presets + full 51-Board visual stories
+      expect(kSurfacePattern10Names, hasLength(11));
+      expect(kSurfacePatternAllNames, hasLength(15));
+      expect(kSurfacePatternAllNames.sublist(11), const [
+        'Marble Veins',
+        'Crumpled Paper',
+        'Pulse Rings',
+        'Split Stripes',
+      ]);
+      expect(kBoardRecolorPresets10, hasLength(10));
+      const allowedMenuStyles = <String>{
+        'capsule',
+        'glowRim',
+        'leftBar',
+        'notch',
+        'floatingDot',
+      };
+      for (final b in kOwner51VisualBoards) {
+        expect(b.visualStory.trim(), isNotEmpty);
+        expect(allowedMenuStyles, contains(b.menuStyle));
+        expect(b.floatingShapes.length, greaterThanOrEqualTo(3));
+        expect(b.subEffects.length, greaterThanOrEqualTo(5));
+      }
+
+      // 2. Controller: Marble Veins (#21), Spawn Shapes, Recolor Purple -> Original, MenuStrip
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+
+      final board21 = kOwner51VisualBoards[20]; // #21 Citrus & Jelly Marble
+      ctrl.applyBoard51Action(board21, scope: 'wholeApp');
+      expect(
+        ctrl.overrideFor(LayoutDebugController.canvasBgId).surfacePatternType,
+        11,
+      );
+      expect(ctrl.selectedBoard51Index, 20);
+      expect(ctrl.menuIndicatorStyle, board21.menuStyle);
+
+      final spawned = ctrl.spawnAllBoardFloatingShapes(board21);
+      expect(spawned.length, greaterThanOrEqualTo(3));
+      expect(ctrl.boardSpawnedShapeIds.length, spawned.length);
+      expect(ctrl.overrideFor(spawned.first.id).surfacePatternType, 11);
+
+      final purple = kBoardRecolorPresets10[1]; // Vibrant Purple
+      ctrl.recolorWithPreset(const <String?>[null], purple);
+      expect(ctrl.shapeById(spawned.first.id)?.fillValue, purple.primaryHex);
+      expect(
+        ctrl.overrideFor(spawned.first.id).outerGlowColorValue,
+        purple.glowHex,
+      );
+
+      ctrl.recolorWithPreset(const <String?>[
+        null,
+      ], BoardRecolorPreset.original);
+      expect(
+        ctrl.shapeById(spawned.first.id)?.fillValue,
+        board21.floatingShapes.first.fillHex,
+      );
+
+      ctrl.clearBoardFloatingShapes();
+      expect(ctrl.boardSpawnedShapeIds, isEmpty);
+
+      final board05 = kOwner51VisualBoards[4]; // #05 Isometric Confetti
+      ctrl.applyBoard51Action(board05, scope: 'menuStrip');
+      expect(ctrl.menuIndicatorStyle, board05.menuStyle);
+
+      // 3. Studio UI: QuickThemeTray inline 51-Board Studio on 360x780 & 320x568 + User Parity
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.toggleQuickThemeTray();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('quick-theme-cat-51 Boards')),
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-theme-cat-51 Boards')));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.byKey(ValueKey('quick-theme-${board05.theme.name}')),
+        120.0,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('quick-theme-list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.tap(
+        find.byKey(ValueKey('quick-theme-${board05.theme.name}')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('quick-board-studio-card')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(board05.visualStory.substring(0, 16)),
+        findsOneWidget,
+      );
+
+      final bodyScrollable = find.descendant(
+        of: find.byKey(const ValueKey('quick-theme-body-scroll')),
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('quick-board-subfx-0')),
+        120.0,
+        scrollable: bodyScrollable,
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-board-subfx-0')));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('quick-board-spawn-all-btn')),
+        120.0,
+        scrollable: bodyScrollable,
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-board-spawn-all-btn')));
+      await tester.pumpAndSettle();
+      expect(ctrl.shapes.length, greaterThanOrEqualTo(4));
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('quick-board-recolor-1')),
+        120.0,
+        scrollable: bodyScrollable,
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-board-recolor-1')));
+      await tester.pumpAndSettle();
+      expect(
+        ctrl.shapeById(ctrl.boardSpawnedShapeIds.first)?.fillValue,
+        purple.primaryHex,
+      );
+      expect(tester.takeException(), isNull);
+
+      // Verify zero overflow on narrow 320x568 viewport
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // User Edition renders spawned FX shape + Marble Veins + Split Stripes cleanly
+      tester.view.physicalSize = const Size(360, 780);
+      ctrl.applyBoard51Action(kOwner51VisualBoards[49], scope: 'canvasBg');
+      await tester.pumpWidget(const BadGymApp(userEdition: true));
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.takeException(), isNull);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

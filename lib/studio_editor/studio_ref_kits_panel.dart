@@ -259,6 +259,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
   // Top segmented studio section (0..4, default 0 keeps 9 Quick Kits intact)
   int _studioSection = 0;
   int _lastKnownRefKitIdx = 0;
+  int _lastKnownInitialSection = 0;
   // Section 1 (51 Boards) active category filter
   String _board51Category = 'All (51)';
   // Section 3 (18 Dividers) state
@@ -284,14 +285,22 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
   void initState() {
     super.initState();
     _lastKnownRefKitIdx = widget.ctrl.selectedRefKitIndex;
+    _lastKnownInitialSection = widget.ctrl.refKitsInitialSection;
+    _studioSection = widget.ctrl.refKitsInitialSection.clamp(0, 4);
   }
 
   @override
   void didUpdateWidget(covariant StudioRefKitsDrawerPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.ctrl.refKitsInitialSection != _lastKnownInitialSection) {
+      _lastKnownInitialSection = widget.ctrl.refKitsInitialSection;
+      _studioSection = _lastKnownInitialSection.clamp(0, 4);
+    }
     if (widget.ctrl.selectedRefKitIndex != _lastKnownRefKitIdx) {
       _lastKnownRefKitIdx = widget.ctrl.selectedRefKitIndex;
-      _studioSection = 0;
+      if (widget.ctrl.refKitsInitialSection == 0) {
+        _studioSection = 0;
+      }
     }
   }
 
@@ -2151,6 +2160,19 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                   ),
                 ],
               ),
+              if (activeBoard.visualStory.trim().isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  activeBoard.visualStory.trim(),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFE2E8F0),
+                    fontSize: 9.0,
+                    height: 1.25,
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
               Wrap(
                 spacing: 5,
@@ -2165,6 +2187,12 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                       scope: 'wholeApp',
                       targets: targets,
                     ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('ref-51-apply-menu-btn'),
+                    label: 'Menu Style (${activeBoard.menuStyle})',
+                    color: const Color(0xFFA855F7),
+                    onTap: () => ctrl.applyMenuPresetStyleForBoard(activeBoard),
                   ),
                   _kitBtn(
                     key: const ValueKey('ref-51-apply-all-fx-btn'),
@@ -2213,6 +2241,156 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                     onTap: () => ctrl.clearSpecificEffect(targets, 'allFx'),
                   ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              _sectionTitle(
+                'Floating Shapes (${activeBoard.floatingShapes.length})',
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  _kitBtn(
+                    key: const ValueKey('ref-51-spawn-all-btn'),
+                    label: '+ Spawn All',
+                    color: const Color(0xFF10B981),
+                    onTap: () => ctrl.spawnAllBoardFloatingShapes(activeBoard),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('ref-51-clear-shapes-btn'),
+                    label: '✕ Clear Shapes',
+                    color: const Color(0xFFEF4444),
+                    onTap: ctrl.clearBoardFloatingShapes,
+                  ),
+                  for (var i = 0; i < activeBoard.floatingShapes.length; i++)
+                    InkWell(
+                      key: ValueKey('ref-51-shape-$i'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => ctrl.spawnBoardFloatingShape(
+                        activeBoard,
+                        activeBoard.floatingShapes[i],
+                        index: i,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xD21E293B),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Color(
+                              activeBoard.floatingShapes[i].fillHex,
+                            ).withValues(alpha: 0.78),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: Color(
+                                  activeBoard.floatingShapes[i].fillHex,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${activeBoard.floatingShapes[i].label} '
+                              '${activeBoard.floatingShapes[i].width.round()}×'
+                              '${activeBoard.floatingShapes[i].height.round()}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 8.8,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _sectionTitle('Live Recolor'),
+              const SizedBox(height: 4),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _kitBtn(
+                        key: const ValueKey('ref-51-recolor-original'),
+                        label: 'Original',
+                        color: const Color(0xFF64748B),
+                        onTap: () => ctrl.recolorWithPreset(
+                          targets,
+                          BoardRecolorPreset.original,
+                        ),
+                      ),
+                    ),
+                    for (var i = 0; i < kBoardRecolorPresets10.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: InkWell(
+                          key: ValueKey('ref-51-recolor-$i'),
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => ctrl.recolorWithPreset(
+                            targets,
+                            kBoardRecolorPresets10[i],
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xD21E293B),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: kBoardRecolorPresets10[i].primaryColor
+                                    .withValues(alpha: 0.72),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        kBoardRecolorPresets10[i].primaryColor,
+                                        kBoardRecolorPresets10[i]
+                                            .secondaryColor,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  kBoardRecolorPresets10[i].label,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8.8,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 5),
               Wrap(
@@ -2386,13 +2564,13 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
         const SizedBox(height: 5),
         _buildRecipeCardWrap(kGraphicEffects10Recipes, 'graphic-fx-recipe'),
         const SizedBox(height: 8),
-        _sectionTitle('10 Surface Patterns (Tap to apply texture)'),
+        _sectionTitle('14 Surface Patterns (Tap to apply texture)'),
         const SizedBox(height: 5),
         Wrap(
           spacing: 5,
           runSpacing: 5,
           children: [
-            for (var i = 0; i < kSurfacePattern10Names.length; i++)
+            for (var i = 0; i < kSurfacePatternAllNames.length; i++)
               InkWell(
                 key: ValueKey('surface-pattern-chip-$i'),
                 borderRadius: BorderRadius.circular(8),
@@ -2451,7 +2629,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
                         const SizedBox(width: 5),
                       ],
                       Text(
-                        kSurfacePattern10Names[i],
+                        kSurfacePatternAllNames[i],
                         style: TextStyle(
                           color: curOv.surfacePatternType == i
                               ? Colors.white

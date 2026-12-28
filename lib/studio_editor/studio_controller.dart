@@ -124,8 +124,10 @@ class LayoutDebugController extends ChangeNotifier {
   bool _shapesPanelOpen = false;
   bool _refKitsPanelOpen = false;
   int _selectedRefKitIndex = 0;
+  int _refKitsInitialSection = 0;
   int _selectedBoard51Index = 0;
   final List<StudioShape> _shapes = [];
+  final List<String> _boardSpawnedShapeIds = <String>[];
   bool _layersPanelOpen = false;
   bool _quickThemeTrayOpen = false;
   String? _selectedId;
@@ -594,8 +596,11 @@ class LayoutDebugController extends ChangeNotifier {
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
   bool get refKitsPanelOpen => _enabled && _refKitsPanelOpen;
   int get selectedRefKitIndex => _selectedRefKitIndex.clamp(0, 8);
+  int get refKitsInitialSection => _refKitsInitialSection;
   int get selectedBoard51Index => _selectedBoard51Index;
   List<StudioShape> get shapes => List.unmodifiable(_shapes);
+  List<String> get boardSpawnedShapeIds =>
+      List.unmodifiable(_boardSpawnedShapeIds);
   String? get selectedId => _enabled ? _selectedId : null;
   String? get selectedLayerId => _selectedLayerId;
   bool get assetsAddAsLayer => _assetsAddAsLayer;
@@ -5467,13 +5472,30 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void selectRefKit(int index, {bool openDrawer = true}) {
+  void selectRefKit(int index, {bool openDrawer = true, int? section}) {
     _selectedRefKitIndex = index.clamp(0, kOwnerRefKits9.length - 1);
+    if (section != null) {
+      _refKitsInitialSection = section.clamp(0, 4);
+    }
     if (openDrawer) {
       _closeOtherDrawers(keepHistory: true);
       _recordDrawerOpen('ref_kits');
       _refKitsPanelOpen = true;
     }
+    notifyListeners();
+  }
+
+  void open51BoardsStudio({int? boardIndex}) {
+    if (boardIndex != null) {
+      _selectedBoard51Index = boardIndex.clamp(
+        0,
+        kOwner51VisualBoards.length - 1,
+      );
+    }
+    _refKitsInitialSection = 1;
+    _closeOtherDrawers(keepHistory: true);
+    _recordDrawerOpen('ref_kits');
+    _refKitsPanelOpen = true;
     notifyListeners();
   }
 
@@ -7110,15 +7132,73 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _applyMenuStyleTokensFromBoard(OwnerBoard51Entry board) {
+    _menuIndicatorStyle = board.menuStyle;
+    _menuPillTop = board.theme.railPillTop;
+    _menuPillBottom = board.theme.railPillBottom;
+    _menuPillBorder = board.theme.cardBorder;
+    _menuActiveText = board.theme.railActiveText;
+  }
+
+  void _applyMenuPresetForBoardInternal(OwnerBoard51Entry board) {
+    final preset = kStudioMenuPresets.firstWhere(
+      (p) => p.indicatorStyle == board.menuStyle,
+      orElse: () => kStudioMenuPresets.first,
+    );
+    _activeMenuPresetId = preset.id;
+    _menuIndicatorStyle = board.menuStyle;
+    _menuPillRadius = preset.pillRadius;
+    _railWidthDelta = (preset.railWidth - 62.0).clamp(-16.0, 26.0);
+    final pillInk = Color(board.accentHex).computeLuminance() > 0.54
+        ? 0xFF0F172A
+        : 0xFFFFFFFF;
+    _menuPillTop = board.accentHex;
+    _menuPillBottom = board.theme.accentSecondary;
+    _menuPillBorder = board.theme.cardBorder;
+    _menuActiveText = pillInk;
+    final railInk = Color(board.theme.railTop).computeLuminance() > 0.54
+        ? 0xFF0F172A
+        : 0xFFFFFFFF;
+    final curRail = overrideFor('Rail');
+    _setOverrideDirect(
+      'Rail',
+      curRail.copyWith(
+        bgColorValue: board.theme.railTop,
+        bgGradientValue: board.theme.railBottom,
+        borderColorValue: board.theme.cardBorder,
+        borderWidth: preset.railBorderWidth,
+        borderRadius: preset.railRadius,
+        frostBlur: math.max(preset.frostSigma, board.combinedFx.frostBlur),
+        textColorValue: railInk,
+        clearTextGradient: true,
+      ),
+    );
+  }
+
+  void applyMenuPresetStyleForBoard(OwnerBoard51Entry board) {
+    _recordUndo();
+    _applyMenuPresetForBoardInternal(board);
+    savePersisted();
+    notifyListeners();
+  }
+
   void applyBoard51Action(
     OwnerBoard51Entry board, {
     required String scope,
     List<String>? targets,
   }) {
+    _selectedBoard51Index = (board.index - 1).clamp(
+      0,
+      kOwner51VisualBoards.length - 1,
+    );
     final fx = board.combinedFx;
     switch (scope) {
       case 'wholeApp':
         applyDesignTheme(board.theme);
+        _selectedBoard51Index = (board.index - 1).clamp(
+          0,
+          kOwner51VisualBoards.length - 1,
+        );
         _setOverrideDirect(
           canvasBgId,
           overrideFor(canvasBgId).copyWith(
@@ -7154,11 +7234,24 @@ class LayoutDebugController extends ChangeNotifier {
           'PayKPI',
           'Body',
           'Progress',
+          'Pay+Promo',
+          'CheckIn',
+          'Freeze',
+          'Rail',
         ];
         for (final id in subtleTargets) {
           _setOverrideDirect(
             id,
             overrideFor(id).copyWith(
+              surfacePatternType: fx.surfacePatternType,
+              patternScale: fx.patternScale,
+              patternIntensity: (fx.patternIntensity * 0.52).clamp(0.22, 0.72),
+              patternAccentColorValue: fx.patternAccentColorValue,
+              clearPatternAccentColor: fx.patternAccentColorValue == null,
+              borderRadius: fx.borderRadius,
+              clearBorderRadius: fx.borderRadius == null,
+              borderWidth: fx.borderWidth,
+              clearBorderWidth: fx.borderWidth == null,
               frostBlur: (fx.frostBlur * 0.65).clamp(0.0, 16.0),
               glassOpacity: fx.glassOpacity,
               glassDiagonalSheen: (fx.glassDiagonalSheen * 0.65).clamp(
@@ -7176,6 +7269,53 @@ class LayoutDebugController extends ChangeNotifier {
               rainbowEdgeGlow: (fx.rainbowEdgeGlow * 0.45).clamp(0.0, 0.55),
             ),
           );
+        }
+        _applyMenuStyleTokensFromBoard(board);
+        savePersisted();
+        notifyListeners();
+      case 'menuStrip':
+        _recordUndo();
+        _applyMenuPresetForBoardInternal(board);
+        final stripInk =
+            Color(fx.bgColorValue ?? board.bgHex).computeLuminance() > 0.54
+            ? 0xFF0F172A
+            : 0xFFFFFFFF;
+        for (final id in const ['CheckIn', 'Freeze', 'Rail']) {
+          final cur = overrideFor(id);
+          final styled = cur.applyStyleFrom(fx);
+          if (id == 'Rail') {
+            _setOverrideDirect(
+              id,
+              styled.copyWith(
+                bgColorValue: cur.bgColorValue,
+                bgGradientValue: cur.bgGradientValue,
+                borderColorValue: cur.borderColorValue ?? fx.borderColorValue,
+                borderWidth: cur.borderWidth ?? fx.borderWidth,
+                borderRadius: cur.borderRadius ?? fx.borderRadius,
+                frostBlur: math.max(cur.frostBlur, fx.frostBlur),
+                textColorValue: cur.textColorValue,
+                clearTextGradient: true,
+              ),
+            );
+          } else {
+            final nextText = fx.textColorValue ?? stripInk;
+            _setOverrideDirect(
+              id,
+              styled.copyWith(
+                textColorValue: nextText,
+                clearTextGradient: true,
+              ),
+            );
+            final childText = textTargetFor(id);
+            if (childText != id) {
+              _setOverrideDirect(
+                childText,
+                overrideFor(
+                  childText,
+                ).copyWith(textColorValue: nextText, clearTextGradient: true),
+              );
+            }
+          }
         }
         savePersisted();
         notifyListeners();
@@ -7259,7 +7399,392 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  List<String> _expandBoardTargets(List<String?> targets) {
+    final out = <String>{};
+    if (targets.isEmpty || targets.contains(null)) {
+      out.add(canvasBgId);
+      out.addAll(_dashboardCardFxTargets);
+      for (final id in _boardSpawnedShapeIds) {
+        if (shapeById(id) != null) out.add(id);
+      }
+    }
+    for (final raw in targets) {
+      if (raw == null) continue;
+      if (raw == 'KPIStats') {
+        out.addAll(const ['Attend', 'Workout', 'PayKPI', 'Body']);
+      } else if (raw == 'TopActionRow') {
+        out.addAll(const ['CheckIn', 'Freeze']);
+      } else {
+        out.add(raw);
+      }
+    }
+    return out.toList();
+  }
+
+  void recolorWithPreset(
+    List<String?> targets,
+    BoardRecolorPreset preset, {
+    bool tintBgFill = true,
+  }) {
+    _recordUndo();
+    final expanded = _expandBoardTargets(targets);
+    if (preset.primaryHex == 0x00000000) {
+      final board =
+          kOwner51VisualBoards[_selectedBoard51Index.clamp(
+            0,
+            kOwner51VisualBoards.length - 1,
+          )];
+      final boardFx = board.combinedFx;
+      for (final tid in expanded) {
+        final cur = overrideFor(tid);
+        if (tid == canvasBgId) {
+          _dashboardBgColor = board.theme.canvasTop;
+          _dashboardBgGradient = board.theme.canvasBottom;
+          _setOverrideDirect(
+            canvasBgId,
+            cur.copyWith(
+              clearPatternAccentColor: true,
+              clearBgColor: true,
+              clearBgGradient: true,
+              dividerColorValue: boardFx.dividerColorValue,
+              clearDividerColor: boardFx.dividerColorValue == null,
+            ),
+          );
+          continue;
+        }
+        if (tid.startsWith('Shape:')) {
+          final spawnIdx = _boardSpawnedShapeIds.indexOf(tid);
+          final spec = (spawnIdx >= 0 && spawnIdx < board.floatingShapes.length)
+              ? board.floatingShapes[spawnIdx]
+              : null;
+          final shapeIdx = _shapes.indexWhere((s) => s.id == tid);
+          if (shapeIdx >= 0 && spec != null) {
+            _shapes[shapeIdx] = _shapes[shapeIdx].copyWith(
+              fillValue: spec.fillHex,
+              fillGradientValue: spec.gradHex,
+              clearGradient: spec.gradHex == null,
+              strokeValue: spec.strokeHex ?? 0xE6FFFFFF,
+              shadowColorValue: spec.glow > 0
+                  ? ((spec.fillHex & 0x00FFFFFF) | 0x88000000)
+                  : 0x66000000,
+            );
+          }
+          _setOverrideDirect(
+            tid,
+            cur.copyWith(
+              clearPatternAccentColor: spec == null,
+              patternAccentColorValue: spec?.gradHex ?? board.accentHex,
+              outerGlowColorValue: spec != null && spec.glow > 0
+                  ? ((spec.fillHex & 0x00FFFFFF) | 0x99000000)
+                  : null,
+              clearOuterGlowColor: spec == null || spec.glow <= 0,
+              dividerColorValue:
+                  spec != null && spec.kind == StudioShapeKind.dividerBand
+                  ? spec.fillHex
+                  : null,
+              clearDividerColor:
+                  spec == null || spec.kind != StudioShapeKind.dividerBand,
+            ),
+          );
+          continue;
+        }
+        _setOverrideDirect(
+          tid,
+          cur.copyWith(
+            clearPatternAccentColor: true,
+            clearBgColor: true,
+            clearBgGradient: true,
+            clearBorderColor: true,
+            clearOuterGlowColor: true,
+            clearInnerShadowColor: true,
+            clearTextColor: true,
+            clearTextGradient: true,
+            bgWash: false,
+            dividerColorValue: boardFx.dividerColorValue,
+            clearDividerColor: boardFx.dividerColorValue == null,
+          ),
+        );
+        final childText = textTargetFor(tid);
+        if (childText != tid) {
+          _setOverrideDirect(
+            childText,
+            overrideFor(
+              childText,
+            ).copyWith(clearTextColor: true, clearTextGradient: true),
+          );
+        }
+      }
+      if (expanded.contains('Rail')) {
+        _applyMenuStyleTokensFromBoard(board);
+      }
+      savePersisted();
+      notifyListeners();
+      return;
+    }
+
+    final contrastInk = Color(preset.primaryHex).computeLuminance() > 0.54
+        ? 0xFF0F172A
+        : 0xFFFFFFFF;
+    final veinLightHex = Color.lerp(
+      Color(preset.primaryHex),
+      Colors.white,
+      0.42,
+    )!.toARGB32();
+    final allowCardBgTint = tintBgFill && !targets.contains(null);
+
+    for (final tid in expanded) {
+      final cur = overrideFor(tid);
+      if (tid == canvasBgId) {
+        final hasCanvasBg = cur.bgColorValue != null;
+        if (tintBgFill && hasCanvasBg) {
+          _dashboardBgColor = preset.secondaryHex;
+          _dashboardBgGradient = preset.primaryHex;
+        }
+        _setOverrideDirect(
+          canvasBgId,
+          cur.copyWith(
+            patternAccentColorValue: preset.primaryHex,
+            dividerColorValue: cur.dividerShapeIndex > 0
+                ? preset.secondaryHex
+                : cur.dividerColorValue,
+            bgColorValue: (tintBgFill && hasCanvasBg)
+                ? preset.secondaryHex
+                : cur.bgColorValue,
+            bgGradientValue: (tintBgFill && hasCanvasBg)
+                ? preset.primaryHex
+                : cur.bgGradientValue,
+          ),
+        );
+        continue;
+      }
+      if (tid.startsWith('Shape:')) {
+        final shapeIdx = _shapes.indexWhere((s) => s.id == tid);
+        if (shapeIdx >= 0) {
+          _shapes[shapeIdx] = _shapes[shapeIdx].copyWith(
+            fillValue: preset.primaryHex,
+            fillGradientValue: preset.secondaryHex,
+            strokeValue: veinLightHex,
+            shadowColorValue: preset.glowHex,
+          );
+        }
+        _setOverrideDirect(
+          tid,
+          cur.copyWith(
+            patternAccentColorValue: veinLightHex,
+            outerGlowColorValue: preset.glowHex,
+            dividerColorValue: preset.secondaryHex,
+          ),
+        );
+        continue;
+      }
+      final shouldTintCardBg =
+          tintBgFill &&
+          (cur.bgColorValue != null ||
+              cur.surfacePatternType > 0 ||
+              allowCardBgTint);
+      _setOverrideDirect(
+        tid,
+        cur.copyWith(
+          patternAccentColorValue: veinLightHex,
+          borderColorValue: veinLightHex,
+          outerGlowColorValue: preset.glowHex,
+          innerShadowColorValue:
+              (preset.secondaryHex & 0x00FFFFFF) | 0x66000000,
+          dividerColorValue: cur.dividerShapeIndex > 0
+              ? preset.secondaryHex
+              : cur.dividerColorValue,
+          bgColorValue: shouldTintCardBg ? preset.primaryHex : cur.bgColorValue,
+          bgGradientValue: shouldTintCardBg
+              ? preset.secondaryHex
+              : cur.bgGradientValue,
+          bgStrength: shouldTintCardBg
+              ? ((cur.bgStrength ?? 0.0) > 0.2 ? cur.bgStrength : 0.92)
+              : cur.bgStrength,
+          bgWash: shouldTintCardBg ? false : cur.bgWash,
+          textColorValue: shouldTintCardBg ? contrastInk : cur.textColorValue,
+          clearTextGradient: shouldTintCardBg,
+        ),
+      );
+      if (shouldTintCardBg) {
+        final childText = textTargetFor(tid);
+        if (childText != tid) {
+          _setOverrideDirect(
+            childText,
+            overrideFor(
+              childText,
+            ).copyWith(textColorValue: contrastInk, clearTextGradient: true),
+          );
+        }
+      }
+    }
+    if (expanded.contains('Rail')) {
+      _menuPillTop = preset.primaryHex;
+      _menuPillBottom = preset.secondaryHex;
+      _menuPillBorder = veinLightHex;
+      _menuActiveText = contrastInk;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  StudioShape _spawnBoardFloatingShapeInternal(
+    OwnerBoard51Entry board,
+    BoardFloatingShapeSpec spec, {
+    int index = 0,
+    bool selectAfter = true,
+  }) {
+    final id = 'Shape:${spec.kind.name}${_nextShapeSeq(spec.kind)}';
+    final double x = ((_viewport.width * (0.12 + (index % 3) * 0.22)))
+        .clamp(8.0, math.max<double>(16.0, _viewport.width - spec.width - 8.0))
+        .toDouble();
+    final double y = ((_viewport.height * (0.18 + (index % 4) * 0.14)))
+        .clamp(
+          54.0,
+          math.max<double>(64.0, _viewport.height - spec.height - 80.0),
+        )
+        .toDouble();
+    final shape = StudioShape(
+      id: id,
+      kind: spec.kind,
+      x: x,
+      y: y,
+      width: spec.width,
+      height: spec.height,
+      fillValue: spec.fillHex,
+      fillGradientValue: spec.gradHex,
+      strokeValue: spec.strokeHex ?? 0xE6FFFFFF,
+      strokeWidth: spec.strokeHex != null ? 1.5 : 0.0,
+      rotationDeg: spec.rotDeg,
+      zLayer: spec.zLayer,
+      glass: spec.glass,
+      cornerRadius: spec.cornerRadius,
+      pointsCount: spec.pointsCount,
+      shadowBlur: spec.glow > 0 ? 12.0 : 0.0,
+      shadowColorValue: spec.glow > 0
+          ? ((spec.fillHex & 0x00FFFFFF) | 0x88000000)
+          : 0x66000000,
+      blurSigma: spec.kind == StudioShapeKind.glowOrb ? 18.0 : 0.0,
+      gradientType: spec.kind == StudioShapeKind.glowOrb ? 1 : 0,
+    );
+    _shapes.add(shape);
+    _boardSpawnedShapeIds.add(id);
+    registerElement(id);
+    if (spec.kind != StudioShapeKind.line) registerElement('$id:Text');
+    _setOverrideDirect(
+      id,
+      overrideFor(id).copyWith(
+        surfacePatternType: spec.patternType,
+        patternAccentColorValue: spec.gradHex ?? board.accentHex,
+        patternIntensity: spec.patternType > 0 ? 0.85 : 0.75,
+        frostBlur: spec.frost,
+        bevelIntensity: spec.bevel,
+        glassDiagonalSheen: spec.glass ? 0.42 : 0.0,
+        outerGlowBlur: spec.glow > 0
+            ? (spec.glow * 24.0).clamp(4.0, 32.0)
+            : 0.0,
+        outerGlowColorValue: spec.glow > 0
+            ? ((spec.fillHex & 0x00FFFFFF) | 0x99000000)
+            : null,
+        clearOuterGlowColor: spec.glow <= 0,
+        dividerShapeIndex: spec.kind == StudioShapeKind.dividerBand
+            ? spec.pointsCount.clamp(1, 18)
+            : 0,
+        dividerColorValue: spec.kind == StudioShapeKind.dividerBand
+            ? spec.fillHex
+            : null,
+        clearDividerColor: spec.kind != StudioShapeKind.dividerBand,
+      ),
+    );
+    if (selectAfter) {
+      _selectedId = id;
+    }
+    return shape;
+  }
+
+  StudioShape spawnBoardFloatingShape(
+    OwnerBoard51Entry board,
+    BoardFloatingShapeSpec spec, {
+    int index = 0,
+    bool selectAfter = true,
+  }) {
+    _recordUndo();
+    final shape = _spawnBoardFloatingShapeInternal(
+      board,
+      spec,
+      index: index,
+      selectAfter: selectAfter,
+    );
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  List<StudioShape> spawnAllBoardFloatingShapes(OwnerBoard51Entry board) {
+    if (board.floatingShapes.isEmpty) return const [];
+    _recordUndo();
+    final created = <StudioShape>[];
+    for (var i = 0; i < board.floatingShapes.length; i++) {
+      created.add(
+        _spawnBoardFloatingShapeInternal(
+          board,
+          board.floatingShapes[i],
+          index: i,
+          selectAfter: i == board.floatingShapes.length - 1,
+        ),
+      );
+    }
+    savePersisted();
+    notifyListeners();
+    return created;
+  }
+
+  void clearBoardFloatingShapes() {
+    if (_boardSpawnedShapeIds.isEmpty) return;
+    _recordUndo();
+    final removeSet = _boardSpawnedShapeIds.toSet();
+    _shapes.removeWhere((s) => removeSet.contains(s.id));
+    for (final id in removeSet) {
+      _overrides.remove(id);
+      _overrides.remove('$id:Text');
+      _multiSelected.remove(id);
+      if (_selectedId == id) {
+        _selectedId = null;
+        _selectedSize = null;
+        _panelExpanded = false;
+      }
+    }
+    _boardSpawnedShapeIds.clear();
+    savePersisted();
+    notifyListeners();
+  }
+
   void clearSpecificEffect(List<String> targets, String effectKind) {
+    if (effectKind == 'shapes') {
+      final explicitShapes = targets
+          .where((t) => t.startsWith('Shape:'))
+          .toList();
+      final toRemove = explicitShapes.isNotEmpty
+          ? explicitShapes
+          : List<String>.from(_boardSpawnedShapeIds);
+      if (toRemove.isEmpty) return;
+      _recordUndo();
+      final removeSet = toRemove.toSet();
+      _shapes.removeWhere((s) => removeSet.contains(s.id));
+      _boardSpawnedShapeIds.removeWhere(removeSet.contains);
+      for (final id in removeSet) {
+        _overrides.remove(id);
+        _overrides.remove('$id:Text');
+        _multiSelected.remove(id);
+        if (_selectedId == id) {
+          _selectedId = null;
+          _selectedSize = null;
+          _panelExpanded = false;
+        }
+      }
+      savePersisted();
+      notifyListeners();
+      return;
+    }
     if (targets.isEmpty) return;
     _recordUndo();
     for (final t in targets) {
@@ -9565,6 +10090,7 @@ class LayoutDebugController extends ChangeNotifier {
     if (index < 0) return;
     _recordUndo();
     _shapes.removeAt(index);
+    _boardSpawnedShapeIds.remove(id);
     _overrides.remove(id);
     _overrides.remove('$id:Text');
     if (_selectedId == id) {
@@ -10059,7 +10585,8 @@ class LayoutDebugController extends ChangeNotifier {
         _dashboardBgOpacity != 1.0 ||
         _overrides.isNotEmpty ||
         _userParents.isNotEmpty ||
-        _shapes.isNotEmpty;
+        _shapes.isNotEmpty ||
+        _boardSpawnedShapeIds.isNotEmpty;
     if (hasChanges) _recordUndo();
     _fontScale = 1.0;
     _borderWidthDelta = 0.0;
@@ -10118,6 +10645,7 @@ class LayoutDebugController extends ChangeNotifier {
     _overrides.clear();
     _userParents.clear();
     _shapes.clear();
+    _boardSpawnedShapeIds.clear();
     _customTokenSets.clear();
     _panelOffset = Offset.zero;
     _panelSize = null;
@@ -10326,6 +10854,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   void _loadShapesFrom(Map<String, dynamic> decoded) {
     _shapes.clear();
+    _boardSpawnedShapeIds.clear();
     final raw = decoded['shapes'] as List<dynamic>?;
     if (raw == null) return;
     for (final item in raw) {
@@ -10335,6 +10864,14 @@ class LayoutDebugController extends ChangeNotifier {
         registerElement(shape.id);
         if (shape.kind != StudioShapeKind.line) {
           registerElement('${shape.id}:Text');
+        }
+      }
+    }
+    final rawSpawned = decoded['boardSpawnedShapeIds'] as List<dynamic>?;
+    if (rawSpawned != null) {
+      for (final item in rawSpawned) {
+        if (item is String && shapeById(item) != null) {
+          _boardSpawnedShapeIds.add(item);
         }
       }
     }
@@ -10545,6 +11082,8 @@ class LayoutDebugController extends ChangeNotifier {
         'parents': Map<String, dynamic>.from(_userParents),
       if (_shapes.isNotEmpty)
         'shapes': [for (final shape in _shapes) shape.toJson()],
+      if (_boardSpawnedShapeIds.isNotEmpty)
+        'boardSpawnedShapeIds': List<String>.from(_boardSpawnedShapeIds),
       if (_pages.isNotEmpty) 'pages': Map<String, dynamic>.from(_pages),
       if (_customTokenSets.isNotEmpty)
         'tokenSets': [for (final set in _customTokenSets) set.toJson()],
