@@ -47,6 +47,17 @@ def last_user_activity_ts() -> float:
             ts = max(ts, float(ACTIVITY_FILE.read_text().strip()))
         except Exception:
             pass
+    for p in (
+        Path.home() / ".antigem-web" / "state" / "state.json",
+        Path.home() / ".gemini" / "antigravity-ide" / "conversations",
+        Path.home() / ".gemini" / "antigravity-cli" / "conversations",
+        Path.home() / ".local" / "share" / "opencode" / "opencode.db-wal",
+    ):
+        if p.exists():
+            try:
+                ts = max(ts, p.stat().st_mtime)
+            except OSError:
+                pass
     pts_dir = Path("/dev/pts")
     if pts_dir.exists():
         try:
