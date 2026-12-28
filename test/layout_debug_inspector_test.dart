@@ -7736,19 +7736,23 @@ void main() {
       ctrl.selectRefKit(0, openDrawer: true);
       await tester.pumpAndSettle();
 
-      // Switch to 51 Boards tab -> scroll horizontal list to board #25 -> Apply Sel
+      // Switch to 51 Boards tab -> filter Neon & 3D Depth -> scroll to board #25 -> Apply Sel
       await tester.tap(find.byKey(const ValueKey('ref-tab-51-boards')));
       await tester.pumpAndSettle();
-      final boardStripScroll = find
-          .ancestor(
-            of: find.byKey(const ValueKey('ref-51-board-1')),
-            matching: find.byType(Scrollable),
-          )
-          .first;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ref-51-cat-Neon & 3D Depth')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('ref-51-cat-Neon & 3D Depth')),
+      );
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('ref-51-board-25')),
-        180.0,
-        scrollable: boardStripScroll,
+        140.0,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('ref-51-boards-list')),
+          matching: find.byType(Scrollable),
+        ),
       );
       await tester.tap(find.byKey(const ValueKey('ref-51-board-25')));
       await tester.pumpAndSettle();

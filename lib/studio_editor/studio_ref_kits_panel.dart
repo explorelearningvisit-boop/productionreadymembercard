@@ -1970,6 +1970,7 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
         SizedBox(
           height: 94,
           child: ListView.separated(
+            key: const ValueKey('ref-51-boards-list'),
             scrollDirection: Axis.horizontal,
             itemCount: boards.length,
             separatorBuilder: (_, _) => const SizedBox(width: 6),
