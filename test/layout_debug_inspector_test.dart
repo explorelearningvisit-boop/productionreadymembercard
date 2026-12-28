@@ -7609,4 +7609,174 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b273 51 Reference Boards, 10 Graphic FX, 10 Surface Patterns, 18 Dividers & Granular Apply/Hover/Delete',
+    (tester) async {
+      // 1. All 51 boards + named luxury palettes + recipes + divider names intact
+      expect(kOwner51VisualBoards, hasLength(51));
+      expect(kOwner51VisualThemes, hasLength(51));
+      expect(kGradientHexLuxury5, hasLength(5));
+      expect(kIceCube10BlueShades, hasLength(10));
+      expect(kChrome10AbstractShades, hasLength(10));
+      expect(kFuturisticBlue10Shades, hasLength(10));
+      expect(kFigmaEffects6Recipes, hasLength(6));
+      expect(kGraphicEffects10Recipes, hasLength(10));
+      expect(kSurfacePattern10Names, hasLength(11));
+      expect(kSectionDivider18Names, hasLength(18));
+      for (var i = 0; i < 51; i++) {
+        final b = kOwner51VisualBoards[i];
+        expect(b.index, i + 1);
+        expect(b.assetPath, startsWith('assets/studio_reference_themes/b51_'));
+        expect(b.subEffects, isNotEmpty);
+        expect(
+          kAllBuiltinDesignThemes.any((t) => t.name == b.theme.name),
+          isTrue,
+        );
+      }
+
+      // 2. ElementOverride new FX fields round-trip JSON, isDefault & applyStyleFrom
+      expect(const ElementOverride().isDefault, isTrue);
+      const fxOv = ElementOverride(
+        surfacePatternType: 3,
+        patternScale: 1.45,
+        patternIntensity: 0.88,
+        patternAccentColorValue: 0xFF22D3EE,
+        innerShadowBlur: 16.0,
+        innerShadowColorValue: 0x660F172A,
+        innerShadowOffsetY: 8.0,
+        outerGlowBlur: 22.0,
+        outerGlowColorValue: 0x8838BDF8,
+        bevelIntensity: 0.72,
+        glassDiagonalSheen: 0.64,
+        rainbowEdgeGlow: 0.85,
+        dividerShapeIndex: 16,
+        dividerEdge: 1,
+        dividerHeight: 28.0,
+        dividerColorValue: 0xFF6366F1,
+      );
+      expect(fxOv.isDefault, isFalse);
+      final roundTrip = ElementOverride.fromJson(fxOv.toJson());
+      expect(roundTrip.surfacePatternType, 3);
+      expect(roundTrip.patternScale, closeTo(1.45, 0.001));
+      expect(roundTrip.patternIntensity, closeTo(0.88, 0.001));
+      expect(roundTrip.patternAccentColorValue, 0xFF22D3EE);
+      expect(roundTrip.innerShadowBlur, closeTo(16.0, 0.01));
+      expect(roundTrip.outerGlowBlur, closeTo(22.0, 0.01));
+      expect(roundTrip.bevelIntensity, closeTo(0.72, 0.01));
+      expect(roundTrip.glassDiagonalSheen, closeTo(0.64, 0.01));
+      expect(roundTrip.rainbowEdgeGlow, closeTo(0.85, 0.01));
+      expect(roundTrip.dividerShapeIndex, 16);
+      expect(roundTrip.dividerEdge, 1);
+      expect(roundTrip.dividerHeight, closeTo(28.0, 0.01));
+      expect(roundTrip.dividerColorValue, 0xFF6366F1);
+
+      final copied = const ElementOverride().applyStyleFrom(fxOv);
+      expect(copied.surfacePatternType, 3);
+      expect(copied.rainbowEdgeGlow, closeTo(0.85, 0.01));
+      expect(copied.dividerShapeIndex, 16);
+
+      // 3. Controller 51-Board scopes (wholeApp, allFxCards, canvasBg, hoverFx) + granular clear
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.selectElement('Attend', openPanel: false);
+
+      final voronoiBoard = kOwner51VisualBoards[13]; // #14 Voronoi
+      expect(voronoiBoard.combinedFx.patternAccentColorValue, 0xFF22D3EE);
+      ctrl.applyBoard51Action(voronoiBoard, scope: 'canvasBg');
+      expect(
+        ctrl.overrideFor(LayoutDebugController.canvasBgId).surfacePatternType,
+        voronoiBoard.combinedFx.surfacePatternType,
+      );
+
+      ctrl.applyBoard51Action(
+        kOwner51VisualBoards[24], // #25 RGB Neon Capsules
+        scope: 'allFxCards',
+      );
+      expect(ctrl.overrideFor('Attend').rainbowEdgeGlow, greaterThan(0.5));
+      expect(ctrl.overrideFor('PayKPI').rainbowEdgeGlow, greaterThan(0.5));
+
+      ctrl.applyBoard51Action(
+        kOwner51VisualBoards[29], // #30 Graphic FX 1.0
+        scope: 'hoverFx',
+        targets: const ['Attend'],
+      );
+      expect(ctrl.overrideFor('Attend').hoverLift, closeTo(6.0, 0.01));
+      expect(ctrl.overrideFor('Attend').animType, DebugAnimType.floatY);
+
+      ctrl.clearSpecificEffect(const ['Attend'], 'hover');
+      expect(ctrl.overrideFor('Attend').hoverLift, 0.0);
+      expect(ctrl.overrideFor('Attend').animType, DebugAnimType.none);
+
+      ctrl.clearSpecificEffect(const ['Attend'], 'allFx');
+      expect(ctrl.overrideFor('Attend').rainbowEdgeGlow, 0.0);
+      expect(ctrl.overrideFor('Attend').surfacePatternType, 0);
+      expect(ctrl.overrideFor('Attend').dividerShapeIndex, 0);
+
+      // Divider shape insertion
+      final divShape = ctrl.addDividerShape(5); // Drops
+      expect(divShape.kind, StudioShapeKind.dividerBand);
+      expect(divShape.pointsCount, 5);
+
+      // 4. Studio UI: Ref Kits 51 Boards, Graphic FX, 18 Dividers, Palettes + User Edition parity
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      ctrl.selectElement('Workout', openPanel: false);
+      ctrl.selectRefKit(0, openDrawer: true);
+      await tester.pumpAndSettle();
+
+      // Switch to 51 Boards tab -> tap board #25 -> Apply Sel -> Hover FX -> Delete FX
+      await tester.tap(find.byKey(const ValueKey('ref-tab-51-boards')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('ref-51-board-25')));
+      await tester.tap(find.byKey(const ValueKey('ref-51-board-25')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ref-51-apply-sel-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ref-51-apply-sel-btn')));
+      await tester.pumpAndSettle();
+      expect(ctrl.overrideFor('Workout').rainbowEdgeGlow, greaterThan(0.5));
+
+      // Switch to 10 FX & Figma tab -> apply Graphic Effect 09 Satin Wave
+      await tester.tap(find.byKey(const ValueKey('ref-tab-graphic-fx')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('graphic-fx-recipe-09')),
+      );
+      await tester.tap(find.byKey(const ValueKey('graphic-fx-recipe-09')));
+      await tester.pumpAndSettle();
+      expect(ctrl.overrideFor('Workout').surfacePatternType, 8);
+
+      // Switch to 18 Dividers tab -> tap Divider #14 Clouds -> + Add Canvas Divider
+      await tester.tap(find.byKey(const ValueKey('ref-tab-dividers-18')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('divider-18-tile-14')),
+      );
+      await tester.tap(find.byKey(const ValueKey('divider-18-tile-14')));
+      await tester.pumpAndSettle();
+      expect(ctrl.overrideFor('Workout').dividerShapeIndex, 14);
+
+      // User Edition renders active pattern/frost/glow/divider + dividerBand cleanly
+      await tester.pumpWidget(const BadGymApp(userEdition: true));
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.takeException(), isNull);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

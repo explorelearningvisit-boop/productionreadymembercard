@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'image_studio_editor.dart';
 import 'pro_ecosystem_engines.dart';
 import 'pro_studio_engines.dart';
+import 'ref_51_catalog.dart';
 import 'reference_ui_decoder.dart';
 import 'shade_catalog.dart';
 import 'studio_image_fx.dart';
@@ -123,6 +124,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _shapesPanelOpen = false;
   bool _refKitsPanelOpen = false;
   int _selectedRefKitIndex = 0;
+  int _selectedBoard51Index = 0;
   final List<StudioShape> _shapes = [];
   bool _layersPanelOpen = false;
   bool _quickThemeTrayOpen = false;
@@ -592,6 +594,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
   bool get refKitsPanelOpen => _enabled && _refKitsPanelOpen;
   int get selectedRefKitIndex => _selectedRefKitIndex.clamp(0, 8);
+  int get selectedBoard51Index => _selectedBoard51Index;
   List<StudioShape> get shapes => List.unmodifiable(_shapes);
   String? get selectedId => _enabled ? _selectedId : null;
   String? get selectedLayerId => _selectedLayerId;
@@ -3321,6 +3324,17 @@ class LayoutDebugController extends ChangeNotifier {
           leafGlassFrame: false,
           frostBlur: 0.0,
           bgWash: false,
+          surfacePatternType: 0,
+          clearPatternAccentColor: true,
+          innerShadowBlur: 0.0,
+          clearInnerShadowColor: true,
+          outerGlowBlur: 0.0,
+          clearOuterGlowColor: true,
+          bevelIntensity: 0.0,
+          glassDiagonalSheen: 0.0,
+          rainbowEdgeGlow: 0.0,
+          dividerShapeIndex: 0,
+          clearDividerColor: true,
           clearBgImageSource: clearMedia,
           clearImageSource: clearMedia,
         ),
@@ -5463,6 +5477,11 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void selectBoard51(int index) {
+    _selectedBoard51Index = index.clamp(0, kOwner51VisualBoards.length - 1);
+    notifyListeners();
+  }
+
   void toggleMotionPanel() {
     _motionPanelOpen = !_motionPanelOpen;
     if (_motionPanelOpen) {
@@ -6984,21 +7003,32 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void applyRefStyleToSelection(
+  static const List<String> _dashboardCardFxTargets = <String>[
+    'CheckIn',
+    'Freeze',
+    'Info',
+    'Attend',
+    'Workout',
+    'PayKPI',
+    'Body',
+    'Pay+Promo',
+    'Progress',
+    'Rail',
+  ];
+
+  void _applyPatchToTargets(
+    List<String> targets,
     ElementOverride Function(ElementOverride cur) patch, {
     bool syncChildText = false,
   }) {
-    _recordUndo();
-    final targets = multiMode && multiSelectedIds.isNotEmpty
-        ? multiSelectedIds.toList()
-        : <String>[selectedId ?? 'Attend'];
     for (final t in targets) {
       final cur = overrideFor(t);
       final next = patch(cur);
       final shape = t.startsWith('Shape:') ? shapeById(t) : null;
       if (shape != null) {
-        updateShape(
-          shape.copyWith(
+        final shapeIdx = _shapes.indexWhere((s) => s.id == shape.id);
+        if (shapeIdx >= 0) {
+          _shapes[shapeIdx] = shape.copyWith(
             fillValue: next.bgColorValue ?? shape.fillValue,
             fillGradientValue: next.bgGradientValue,
             clearGradient: next.bgGradientValue == null,
@@ -7010,8 +7040,8 @@ class LayoutDebugController extends ChangeNotifier {
                 : shape.shadowBlur,
             shadowColorValue: next.shadowColorValue ?? shape.shadowColorValue,
             textColorValue: next.textColorValue,
-          ),
-        );
+          );
+        }
         // Keep only non-box vector metadata on Shape overrides so DebugBoundsTag
         // never draws a rectangular slab behind curved vectors like Water Splash.
         _setOverrideDirect(
@@ -7050,6 +7080,299 @@ class LayoutDebugController extends ChangeNotifier {
           );
         }
       }
+    }
+  }
+
+  void applyRefStyleToSelection(
+    ElementOverride Function(ElementOverride cur) patch, {
+    bool syncChildText = false,
+  }) {
+    _recordUndo();
+    final targets = multiMode && multiSelectedIds.isNotEmpty
+        ? multiSelectedIds.toList()
+        : <String>[selectedId ?? 'Attend'];
+    _applyPatchToTargets(targets, patch, syncChildText: syncChildText);
+    savePersisted();
+    notifyListeners();
+  }
+
+  void applyEffectToAllDashboardCards(
+    ElementOverride Function(ElementOverride cur) patch, {
+    bool syncText = false,
+  }) {
+    _recordUndo();
+    _applyPatchToTargets(
+      _dashboardCardFxTargets,
+      patch,
+      syncChildText: syncText,
+    );
+    savePersisted();
+    notifyListeners();
+  }
+
+  void applyBoard51Action(
+    OwnerBoard51Entry board, {
+    required String scope,
+    List<String>? targets,
+  }) {
+    final fx = board.combinedFx;
+    switch (scope) {
+      case 'wholeApp':
+        applyDesignTheme(board.theme);
+        _setOverrideDirect(
+          canvasBgId,
+          overrideFor(canvasBgId).copyWith(
+            surfacePatternType: fx.surfacePatternType,
+            patternScale: fx.patternScale,
+            patternIntensity: fx.patternIntensity,
+            patternAccentColorValue: fx.patternAccentColorValue,
+            clearPatternAccentColor: fx.patternAccentColorValue == null,
+            mosaicTiles: fx.mosaicTiles,
+            mosaicTileW: fx.mosaicTileW,
+            clearMosaicTileW: fx.mosaicTileW == null,
+            mosaicTileH: fx.mosaicTileH,
+            clearMosaicTileH: fx.mosaicTileH == null,
+            mosaicGap: fx.mosaicGap,
+            mosaicCornerRadius: fx.mosaicCornerRadius,
+            mosaicGlow: fx.mosaicGlow,
+            mosaicPaletteIndex: fx.mosaicPaletteIndex,
+            dividerShapeIndex: fx.dividerShapeIndex,
+            dividerEdge: fx.dividerEdge,
+            dividerHeight: fx.dividerHeight,
+            dividerColorValue: fx.dividerColorValue,
+            clearDividerColor: fx.dividerColorValue == null,
+            frostBlur: fx.frostBlur,
+            glassOpacity: fx.glassOpacity,
+            glassDiagonalSheen: fx.glassDiagonalSheen,
+            specularSheen: fx.specularSheen,
+          ),
+        );
+        const subtleTargets = <String>[
+          'Info',
+          'Attend',
+          'Workout',
+          'PayKPI',
+          'Body',
+          'Progress',
+        ];
+        for (final id in subtleTargets) {
+          _setOverrideDirect(
+            id,
+            overrideFor(id).copyWith(
+              frostBlur: (fx.frostBlur * 0.65).clamp(0.0, 16.0),
+              glassOpacity: fx.glassOpacity,
+              glassDiagonalSheen: (fx.glassDiagonalSheen * 0.65).clamp(
+                0.0,
+                0.65,
+              ),
+              specularSheen: (fx.specularSheen * 0.65).clamp(0.0, 0.70),
+              bevelIntensity: (fx.bevelIntensity * 0.55).clamp(0.0, 0.60),
+              outerGlowBlur: (fx.outerGlowBlur * 0.50).clamp(0.0, 14.0),
+              outerGlowColorValue: fx.outerGlowColorValue,
+              clearOuterGlowColor: fx.outerGlowColorValue == null,
+              innerShadowBlur: (fx.innerShadowBlur * 0.50).clamp(0.0, 10.0),
+              innerShadowColorValue: fx.innerShadowColorValue,
+              clearInnerShadowColor: fx.innerShadowColorValue == null,
+              rainbowEdgeGlow: (fx.rainbowEdgeGlow * 0.45).clamp(0.0, 0.55),
+            ),
+          );
+        }
+        savePersisted();
+        notifyListeners();
+      case 'allFxCards':
+        final baseBg = fx.bgColorValue ?? board.bgHex;
+        final autoTextColor = Color(baseBg).computeLuminance() > 0.54
+            ? 0xFF0F172A
+            : 0xFFFFFFFF;
+        applyEffectToAllDashboardCards((cur) {
+          final next = cur.applyStyleFrom(fx);
+          if (fx.textColorValue != null) return next;
+          if (cur.textColorValue != null) {
+            return next.copyWith(
+              textColorValue: cur.textColorValue,
+              clearTextGradient: true,
+            );
+          }
+          return next.copyWith(
+            textColorValue: autoTextColor,
+            clearTextGradient: true,
+          );
+        }, syncText: true);
+      case 'canvasBg':
+        _recordUndo();
+        _dashboardBgColor = board.theme.canvasTop;
+        _dashboardBgGradient = board.theme.canvasBottom;
+        _setOverrideDirect(
+          canvasBgId,
+          overrideFor(canvasBgId).copyWith(
+            surfacePatternType: fx.surfacePatternType,
+            patternScale: fx.patternScale,
+            patternIntensity: fx.patternIntensity,
+            patternAccentColorValue: fx.patternAccentColorValue,
+            clearPatternAccentColor: fx.patternAccentColorValue == null,
+            mosaicTiles: fx.mosaicTiles,
+            mosaicTileW: fx.mosaicTileW,
+            clearMosaicTileW: fx.mosaicTileW == null,
+            mosaicTileH: fx.mosaicTileH,
+            clearMosaicTileH: fx.mosaicTileH == null,
+            mosaicPaletteIndex: fx.mosaicPaletteIndex,
+            dividerShapeIndex: fx.dividerShapeIndex,
+            dividerEdge: fx.dividerEdge,
+            dividerHeight: fx.dividerHeight,
+            dividerColorValue: fx.dividerColorValue,
+            clearDividerColor: fx.dividerColorValue == null,
+          ),
+        );
+        savePersisted();
+        notifyListeners();
+      case 'hoverFx':
+        _recordUndo();
+        final resolvedTargets = (targets != null && targets.isNotEmpty)
+            ? targets
+            : <String>[selectedId ?? 'Attend'];
+        _applyPatchToTargets(
+          resolvedTargets,
+          (cur) => cur.copyWith(
+            hoverLift: 6.0,
+            pressScale: 0.94,
+            pressBgColorValue: board.accentHex,
+            animType: DebugAnimType.floatY,
+            animSpeed: 1.15,
+            motionCurveIndex: 2,
+            glassDiagonalSheen: 0.35,
+            outerGlowBlur: 14.0,
+            outerGlowColorValue: (board.accentHex & 0x00FFFFFF) | 0x88000000,
+          ),
+        );
+        savePersisted();
+        notifyListeners();
+      case 'selected':
+      default:
+        if (targets != null && targets.isNotEmpty) {
+          _recordUndo();
+          _applyPatchToTargets(targets, (cur) => cur.applyStyleFrom(fx));
+          savePersisted();
+          notifyListeners();
+        } else {
+          applyRefStyleToSelection((cur) => cur.applyStyleFrom(fx));
+        }
+    }
+  }
+
+  void clearSpecificEffect(List<String> targets, String effectKind) {
+    if (targets.isEmpty) return;
+    _recordUndo();
+    for (final t in targets) {
+      final cur = overrideFor(t);
+      final next = switch (effectKind) {
+        'pattern' => cur.copyWith(
+          surfacePatternType: 0,
+          patternScale: 1.0,
+          patternIntensity: 0.75,
+          clearPatternAccentColor: true,
+        ),
+        'glass' => cur.copyWith(
+          frostBlur: 0.0,
+          glassOpacity: 0.14,
+          glassDiagonalSheen: 0.0,
+        ),
+        'glow' => cur.copyWith(
+          shadowBlur: 0.0,
+          clearShadowColor: true,
+          clearSecondaryShadowColor: true,
+          outerGlowBlur: 0.0,
+          clearOuterGlowColor: true,
+          rainbowEdgeGlow: 0.0,
+        ),
+        'innerShadow' => cur.copyWith(
+          innerShadowBlur: 0.0,
+          clearInnerShadowColor: true,
+        ),
+        'bevel' => cur.copyWith(bevelIntensity: 0.0, neumorph: false),
+        'divider' => cur.copyWith(
+          dividerShapeIndex: 0,
+          clearDividerColor: true,
+        ),
+        'mosaic' => cur.copyWith(
+          mosaicTiles: false,
+          clearMosaicTileW: true,
+          clearMosaicTileH: true,
+          mosaicPaletteIndex: 0,
+        ),
+        'flares' => cur.copyWith(cornerFlares: false),
+        'leaf' => cur.copyWith(leafGlassFrame: false),
+        'gradient' => cur.copyWith(
+          clearBgGradient: true,
+          clearBgGradientMid: true,
+        ),
+        'hover' => cur.copyWith(
+          hoverLift: 0.0,
+          pressScale: 1.0,
+          clearPressBgColor: true,
+          animType: DebugAnimType.none,
+          animDelayMs: 0,
+        ),
+        'allFx' => cur.copyWith(
+          surfacePatternType: 0,
+          patternScale: 1.0,
+          patternIntensity: 0.75,
+          clearPatternAccentColor: true,
+          frostBlur: 0.0,
+          glassOpacity: 0.14,
+          glassDiagonalSheen: 0.0,
+          shadowBlur: 0.0,
+          clearShadowColor: true,
+          clearSecondaryShadowColor: true,
+          outerGlowBlur: 0.0,
+          clearOuterGlowColor: true,
+          rainbowEdgeGlow: 0.0,
+          innerShadowBlur: 0.0,
+          clearInnerShadowColor: true,
+          bevelIntensity: 0.0,
+          neumorph: false,
+          dividerShapeIndex: 0,
+          clearDividerColor: true,
+          mosaicTiles: false,
+          clearMosaicTileW: true,
+          clearMosaicTileH: true,
+          mosaicPaletteIndex: 0,
+          cornerFlares: false,
+          leafGlassFrame: false,
+          blur: 0.0,
+          fxPreset: 0,
+          hoverLift: 0.0,
+          pressScale: 1.0,
+          clearPressBgColor: true,
+          animType: DebugAnimType.none,
+        ),
+        _ => cur,
+      };
+      if (t.startsWith('Shape:')) {
+        final idx = _shapes.indexWhere((s) => s.id == t);
+        if (idx >= 0) {
+          final s = _shapes[idx];
+          _shapes[idx] = switch (effectKind) {
+            'glass' => s.copyWith(glass: false),
+            'glow' => s.copyWith(shadowBlur: 0.0),
+            'gradient' => s.copyWith(
+              clearGradient: true,
+              clearMidGradient: true,
+            ),
+            'allFx' => s.copyWith(
+              glass: false,
+              shadowBlur: 0.0,
+              blurSigma: 0.0,
+            ),
+            _ => s,
+          };
+        }
+        _setOverrideDirect(t, next);
+        continue;
+      }
+      if (t == canvasBgId && effectKind == 'gradient') {
+        _dashboardBgGradient = null;
+      }
+      _setOverrideDirect(t, next);
     }
     savePersisted();
     notifyListeners();
@@ -7357,6 +7680,14 @@ class LayoutDebugController extends ChangeNotifier {
         1.2,
         '',
       ),
+      StudioShapeKind.dividerBand => (
+        320.0,
+        44.0,
+        0xFF6366F1,
+        0xFF38BDF8,
+        0.0,
+        '',
+      ),
     };
     final shape = StudioShape(
       id: id,
@@ -7371,7 +7702,9 @@ class LayoutDebugController extends ChangeNotifier {
       cornerRadius: kind == StudioShapeKind.pill ? 99.0 : 12.0,
       blurSigma: kind == StudioShapeKind.glowOrb ? 26.0 : 0.0,
       gradientType: kind == StudioShapeKind.glowOrb ? 1 : 0,
-      pointsCount: kind == StudioShapeKind.starburst
+      pointsCount: kind == StudioShapeKind.dividerBand
+          ? 1
+          : kind == StudioShapeKind.starburst
           ? 16
           : kind == StudioShapeKind.flowerBlob
           ? 12
@@ -7400,6 +7733,36 @@ class LayoutDebugController extends ChangeNotifier {
     registerElement(id);
     if (kind != StudioShapeKind.line) registerElement('$id:Text');
     _shapesPanelOpen = false;
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  StudioShape addDividerShape(
+    int dividerIndex, {
+    int edge = 0,
+    int? colorHex,
+    int? gradHex,
+  }) {
+    final idx = dividerIndex.clamp(1, 18);
+    final fill = colorHex ?? 0xFF6366F1;
+    final grad = gradHex ?? 0xFF38BDF8;
+    final shape = addShape(
+      StudioShapeKind.dividerBand,
+    ).copyWith(pointsCount: idx, fillValue: fill, fillGradientValue: grad);
+    final shapeIndex = _shapes.indexWhere((s) => s.id == shape.id);
+    if (shapeIndex >= 0) {
+      _shapes[shapeIndex] = shape;
+    }
+    _setOverrideDirect(
+      shape.id,
+      overrideFor(shape.id).copyWith(
+        dividerShapeIndex: idx,
+        dividerEdge: edge.clamp(0, 1),
+        dividerColorValue: fill,
+      ),
+    );
+    selectElement(shape.id);
     savePersisted();
     notifyListeners();
     return shape;
@@ -9778,6 +10141,7 @@ class LayoutDebugController extends ChangeNotifier {
     _pendingAssetSrc = null;
     _pendingPlaceholderId = null;
     _selectedId = null;
+    _selectedBoard51Index = 0;
     _studioScrollPreviewPx = 0.0;
     _editMode = true;
     _lastTapPosition = null;

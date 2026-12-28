@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'ref_51_catalog.dart';
 import 'shade_catalog.dart';
 import 'studio_controller.dart';
 import 'studio_models.dart';
+import 'studio_surface_fx_painters.dart';
 
 /// Compact visual layered-thumbnail button placed directly in the main bottom
 /// Studio Toolbar so all 9 visual kits are one tap away at all times.
@@ -235,6 +237,38 @@ class StudioRefKitsDrawerPanel extends StatefulWidget {
 }
 
 class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
+  static const List<(int, String, String)> _sectionTabs =
+      <(int, String, String)>[
+        (0, '9 Quick Kits', 'ref-tab-quick-9'),
+        (1, '51 Boards', 'ref-tab-51-boards'),
+        (2, '10 FX & Figma', 'ref-tab-graphic-fx'),
+        (3, '18 Dividers', 'ref-tab-dividers-18'),
+        (4, 'Palettes (40+)', 'ref-tab-palettes'),
+      ];
+
+  static const List<String> _board51Categories = <String>[
+    'All (51)',
+    'Glass & Liquid',
+    'Patterns & Grid',
+    'FX & Figma',
+    'Palettes & Ribbons',
+    'Dividers & Layout',
+    'Neon & 3D Depth',
+  ];
+
+  // Top segmented studio section (0..4, default 0 keeps 9 Quick Kits intact)
+  int _studioSection = 0;
+  int _lastKnownRefKitIdx = 0;
+  // Section 1 (51 Boards) active category filter
+  String _board51Category = 'All (51)';
+  // Section 3 (18 Dividers) state
+  int _selectedDividerIdx = 1;
+  int _dividerEdge = 0;
+  double _dividerHeight = 28.0;
+  int? _dividerColorHex = 0xFF6366F1;
+  // Section 4 (Palettes 40+) target: 0=BG, 1=Gradient, 2=Border, 3=Glow
+  int _paletteTargetMode = 0;
+
   // Tone target selector for Images 7/8/9: 0=BG, 1=Text, 2=Border, 3=MirrorGlow, 4=GradPair
   int _toneTarget = 0;
   // Image 2 Mosaic mode: true = Attached grid overlay, false = Individual Tile
@@ -245,6 +279,28 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
   bool _lockMosaicSquare = true;
   // Cache latest applied ElementOverride so user can Copy Style with 1 tap
   ElementOverride _lastVarietyStyle = const ElementOverride();
+
+  @override
+  void initState() {
+    super.initState();
+    _lastKnownRefKitIdx = widget.ctrl.selectedRefKitIndex;
+  }
+
+  @override
+  void didUpdateWidget(covariant StudioRefKitsDrawerPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.ctrl.selectedRefKitIndex != _lastKnownRefKitIdx) {
+      _lastKnownRefKitIdx = widget.ctrl.selectedRefKitIndex;
+      _studioSection = 0;
+    }
+  }
+
+  List<String> get _activeTargets {
+    final ctrl = widget.ctrl;
+    return ctrl.multiMode && ctrl.multiSelectedIds.isNotEmpty
+        ? ctrl.multiSelectedIds.toList()
+        : <String>[ctrl.selectedId ?? 'Attend'];
+  }
 
   void _applyAndRemember(
     ElementOverride Function(ElementOverride cur) buildPatch, {
@@ -312,8 +368,6 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
-    final idx = ctrl.selectedRefKitIndex;
-    final kit = kOwnerRefKits9[idx];
     final targetLabel = ctrl.multiMode && ctrl.multiSelectedIds.isNotEmpty
         ? 'Multi (${ctrl.multiSelectedIds.length})'
         : (ctrl.selectedId ?? 'Attend (Default)');
@@ -326,121 +380,20 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StudioRefKitsVisualStrip(ctrl: ctrl),
+          _buildSectionSwitcher(),
           const SizedBox(height: 8),
-          // Active Image Banner + Universal Action Bar (high-contrast dark glass card)
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xD80F172A),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: Color(kit.accentHex).withValues(alpha: 0.78),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: SizedBox(
-                        width: 34,
-                        height: 34,
-                        child: Image.asset(
-                          kit.assetPath,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              ColoredBox(color: Color(kit.accentHex)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            kit.title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            '${kit.subtitle} · Target: $targetLabel',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFCBD5E1),
-                              fontSize: 9.2,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    _kitBtn(
-                      key: const ValueKey('ref-kit-apply-theme-btn'),
-                      label: 'Apply Full Theme',
-                      color: Color(kit.accentHex),
-                      onTap: () {
-                        final theme = kAllBuiltinDesignThemes.firstWhere(
-                          (t) => t.name == kit.themeName,
-                          orElse: () => kAllBuiltinDesignThemes.first,
-                        );
-                        ctrl.applyDesignTheme(theme);
-                      },
-                    ),
-                    _kitBtn(
-                      key: const ValueKey('ref-kit-add-card-btn'),
-                      label: '+ Add Card / Shape',
-                      color: const Color(0xFF10B981),
-                      onTap: () => ctrl.addRefKitStyledCard(
-                        idx,
-                        variantIndex: idx == 2 ? _selectedLeafIdx : 0,
-                      ),
-                    ),
-                    _kitBtn(
-                      key: const ValueKey('ref-kit-copy-style-btn'),
-                      label: 'Copy Style',
-                      color: const Color(0xFF8B5CF6),
-                      onTap: () {
-                        final hasSample = !_lastVarietyStyle.isDefault;
-                        final styleToCopy = hasSample
-                            ? _lastVarietyStyle
-                            : ctrl.overrideFor(ctrl.selectedId ?? 'Attend');
-                        ctrl.copyStyleOverride(styleToCopy);
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Style copied — tap any element & Paste!',
-                              ),
-                              duration: Duration(milliseconds: 1400),
-                            ),
-                          );
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          if (_studioSection == 0)
+            ..._buildSection0QuickKits9(ctrl, targetLabel)
+          else if (_studioSection == 1)
+            _buildSection1Boards51(ctrl, targetLabel)
+          else if (_studioSection == 2)
+            _buildSection2GraphicAndFigmaFx(ctrl, targetLabel)
+          else if (_studioSection == 3)
+            _buildSection3Dividers18(ctrl, targetLabel)
+          else
+            _buildSection4Palettes40Plus(ctrl, targetLabel),
           const SizedBox(height: 8),
-          _buildKitSubStudio(idx),
-          const SizedBox(height: 10),
-          _buildLivingMotionBar(),
+          _buildLiveFxTuner(),
         ],
       ),
     );
@@ -452,6 +405,185 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
       constraints: const BoxConstraints(maxHeight: 380),
       child: SingleChildScrollView(child: inner),
     );
+  }
+
+  Widget _buildSectionSwitcher() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: const Color(0xD80F172A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final tab in _sectionTabs)
+            InkWell(
+              key: ValueKey(tab.$3),
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => setState(() => _studioSection = tab.$1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4.5,
+                ),
+                decoration: BoxDecoration(
+                  color: _studioSection == tab.$1
+                      ? const Color(0xFF0EA5E9).withValues(alpha: 0.36)
+                      : Colors.white.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: _studioSection == tab.$1
+                        ? const Color(0xFF38BDF8)
+                        : Colors.white24,
+                    width: _studioSection == tab.$1 ? 1.2 : 0.8,
+                  ),
+                ),
+                child: Text(
+                  tab.$2,
+                  style: TextStyle(
+                    color: _studioSection == tab.$1
+                        ? Colors.white
+                        : const Color(0xFFCBD5E1),
+                    fontSize: 9.2,
+                    fontWeight: _studioSection == tab.$1
+                        ? FontWeight.w800
+                        : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildSection0QuickKits9(
+    LayoutDebugController ctrl,
+    String targetLabel,
+  ) {
+    final idx = ctrl.selectedRefKitIndex;
+    final kit = kOwnerRefKits9[idx];
+    return <Widget>[
+      StudioRefKitsVisualStrip(ctrl: ctrl),
+      const SizedBox(height: 8),
+      // Active Image Banner + Universal Action Bar (high-contrast dark glass card)
+      Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0xD80F172A),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: Color(kit.accentHex).withValues(alpha: 0.78),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Image.asset(
+                      kit.assetPath,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          ColoredBox(color: Color(kit.accentHex)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        kit.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '${kit.subtitle} · Target: $targetLabel',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFFCBD5E1),
+                          fontSize: 9.2,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _kitBtn(
+                  key: const ValueKey('ref-kit-apply-theme-btn'),
+                  label: 'Apply Full Theme',
+                  color: Color(kit.accentHex),
+                  onTap: () {
+                    final theme = kAllBuiltinDesignThemes.firstWhere(
+                      (t) => t.name == kit.themeName,
+                      orElse: () => kAllBuiltinDesignThemes.first,
+                    );
+                    ctrl.applyDesignTheme(theme);
+                  },
+                ),
+                _kitBtn(
+                  key: const ValueKey('ref-kit-add-card-btn'),
+                  label: '+ Add Card / Shape',
+                  color: const Color(0xFF10B981),
+                  onTap: () => ctrl.addRefKitStyledCard(
+                    idx,
+                    variantIndex: idx == 2 ? _selectedLeafIdx : 0,
+                  ),
+                ),
+                _kitBtn(
+                  key: const ValueKey('ref-kit-copy-style-btn'),
+                  label: 'Copy Style',
+                  color: const Color(0xFF8B5CF6),
+                  onTap: () {
+                    final hasSample = !_lastVarietyStyle.isDefault;
+                    final styleToCopy = hasSample
+                        ? _lastVarietyStyle
+                        : ctrl.overrideFor(ctrl.selectedId ?? 'Attend');
+                    ctrl.copyStyleOverride(styleToCopy);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Style copied — tap any element & Paste!',
+                          ),
+                          duration: Duration(milliseconds: 1400),
+                        ),
+                      );
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      _buildKitSubStudio(idx),
+      const SizedBox(height: 10),
+      _buildLivingMotionBar(),
+    ];
   }
 
   Widget _buildKitSubStudio(int idx) {
@@ -1333,98 +1465,122 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
         _sectionTitle(title),
         const SizedBox(height: 6),
         Container(
+          width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
             color: const Color(0xFFF6F7F9),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (var i = 0; i < palette.length; i++)
-                InkWell(
-                  key: ValueKey('tone-capsule-${palette[i].code}'),
-                  onTap: () => _applyToneColor(
-                    palette[i].hex,
-                    gradPartner:
-                        palette[mathMin(i + 1, palette.length - 1)].hex,
-                    isDarkColor: !palette[i].darkText,
-                  ),
-                  child: Column(
-                    children: [
-                      // Tall rounded vertical capsule with 1.6dp white rim
-                      Container(
-                        width: 34,
-                        height: 84,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Color(palette[i].hex),
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: Colors.white, width: 1.6),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Color(
-                                palette[i].hex,
-                              ).withValues(alpha: 0.4),
-                              blurRadius: 8,
-                              offset: const Offset(2, 4),
-                            ),
-                          ],
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (var i = 0; i < palette.length; i++)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          right: i < palette.length - 1 ? 6 : 0,
                         ),
-                        child: RotatedBox(
-                          quarterTurns: 3,
-                          child: Text(
-                            '#${(palette[i].hex & 0xFFFFFF).toRadixString(16).toUpperCase().padLeft(6, '0')}',
-                            style: TextStyle(
-                              color: palette[i].darkText
-                                  ? const Color(0xFF111111)
-                                  : Colors.white,
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        child: InkWell(
+                          key: ValueKey('tone-capsule-${palette[i].code}'),
+                          onTap: () => _applyToneColor(
+                            palette[i].hex,
+                            gradPartner:
+                                palette[mathMin(i + 1, palette.length - 1)].hex,
+                            isDarkColor: !palette[i].darkText,
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      // Matching circle swatch + soft mirror glow below
-                      Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: Color(palette[i].hex),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Color(
-                                palette[i].hex,
-                              ).withValues(alpha: 0.5),
-                              blurRadius: 8,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Container(
-                        width: 22,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(99),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color(palette[i].hex).withValues(alpha: 0.38),
-                              Color(palette[i].hex).withValues(alpha: 0.0),
+                          child: Column(
+                            children: [
+                              // Tall rounded vertical capsule with 1.6dp white rim
+                              Container(
+                                width: 34,
+                                height: 84,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Color(palette[i].hex),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.6,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Color(
+                                        palette[i].hex,
+                                      ).withValues(alpha: 0.4),
+                                      blurRadius: 8,
+                                      offset: const Offset(2, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: RotatedBox(
+                                  quarterTurns: 3,
+                                  child: Text(
+                                    '#${(palette[i].hex & 0xFFFFFF).toRadixString(16).toUpperCase().padLeft(6, '0')}',
+                                    style: TextStyle(
+                                      color: palette[i].darkText
+                                          ? const Color(0xFF111111)
+                                          : Colors.white,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              // Matching circle swatch + soft mirror glow below
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: Color(palette[i].hex),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Color(
+                                        palette[i].hex,
+                                      ).withValues(alpha: 0.5),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Container(
+                                width: 22,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(99),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color(
+                                        palette[i].hex,
+                                      ).withValues(alpha: 0.38),
+                                      Color(
+                                        palette[i].hex,
+                                      ).withValues(alpha: 0.0),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 6),
@@ -1750,23 +1906,1472 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
     );
   }
 
+  Widget _buildSection1Boards51(
+    LayoutDebugController ctrl,
+    String targetLabel,
+  ) {
+    final boards = _board51Category == 'All (51)'
+        ? kOwner51VisualBoards
+        : kOwner51VisualBoards
+              .where((b) => b.category == _board51Category)
+              .toList();
+    final activeIdx = ctrl.selectedBoard51Index.clamp(
+      0,
+      kOwner51VisualBoards.length - 1,
+    );
+    final activeBoard = kOwner51VisualBoards[activeIdx];
+    final targets = _activeTargets;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final cat in _board51Categories)
+              InkWell(
+                key: ValueKey('ref-51-cat-$cat'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() => _board51Category = cat),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _board51Category == cat
+                        ? const Color(0xFF10B981).withValues(alpha: 0.34)
+                        : const Color(0xC81E293B),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _board51Category == cat
+                          ? const Color(0xFF34D399)
+                          : Colors.white24,
+                    ),
+                  ),
+                  child: Text(
+                    cat,
+                    style: TextStyle(
+                      color: _board51Category == cat
+                          ? Colors.white
+                          : const Color(0xFFCBD5E1),
+                      fontSize: 8.8,
+                      fontWeight: _board51Category == cat
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        SizedBox(
+          height: 94,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: boards.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (_, i) {
+              final b = boards[i];
+              final isSel = activeBoard.index == b.index;
+              final badge = '#${b.index.toString().padLeft(2, '0')}';
+              return InkWell(
+                key: ValueKey('ref-51-board-${b.index}'),
+                borderRadius: BorderRadius.circular(11),
+                onTap: () => ctrl.selectBoard51(b.index - 1),
+                child: Container(
+                  width: 82,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    color: Color(b.bgHex),
+                    border: Border.all(
+                      color: isSel
+                          ? const Color(0xFF38BDF8)
+                          : Colors.white.withValues(alpha: 0.42),
+                      width: isSel ? 2.0 : 1.0,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(
+                          b.accentHex,
+                        ).withValues(alpha: isSel ? 0.50 : 0.20),
+                        blurRadius: isSel ? 9 : 4,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(9.5),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          b.assetPath,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Color(b.bgHex), Color(b.accentHex)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4.5,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: isSel
+                                    ? const Color(0xFF38BDF8)
+                                    : Colors.white30,
+                                width: 0.6,
+                              ),
+                            ),
+                            child: Text(
+                              badge,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 7.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 4,
+                            ),
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0x00000000), Color(0xE0090D16)],
+                              ),
+                            ),
+                            child: Text(
+                              b.shortTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 8.2,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xD80F172A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: Color(activeBoard.accentHex).withValues(alpha: 0.8),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: Image.asset(
+                        activeBoard.assetPath,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Color(activeBoard.bgHex),
+                                Color(activeBoard.accentHex),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          activeBoard.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '${activeBoard.category} · ${activeBoard.subtitle} · Target: $targetLabel',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFCBD5E1),
+                            fontSize: 8.8,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 5,
+                runSpacing: 4,
+                children: [
+                  _kitBtn(
+                    key: const ValueKey('ref-51-apply-theme-btn'),
+                    label: 'Apply Theme',
+                    color: Color(activeBoard.accentHex),
+                    onTap: () => ctrl.applyBoard51Action(
+                      activeBoard,
+                      scope: 'wholeApp',
+                      targets: targets,
+                    ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('ref-51-apply-all-fx-btn'),
+                    label: 'Apply All FX',
+                    color: const Color(0xFF10B981),
+                    onTap: () => ctrl.applyBoard51Action(
+                      activeBoard,
+                      scope: 'allFxCards',
+                      targets: targets,
+                    ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('ref-51-apply-sel-btn'),
+                    label: 'Apply Sel',
+                    color: const Color(0xFF0EA5E9),
+                    onTap: () => ctrl.applyBoard51Action(
+                      activeBoard,
+                      scope: 'selected',
+                      targets: targets,
+                    ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('ref-51-apply-bg-btn'),
+                    label: 'Canvas BG',
+                    color: const Color(0xFF8B5CF6),
+                    onTap: () => ctrl.applyBoard51Action(
+                      activeBoard,
+                      scope: 'canvasBg',
+                      targets: targets,
+                    ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('ref-51-apply-hover-btn'),
+                    label: 'Hover FX',
+                    color: const Color(0xFFF59E0B),
+                    onTap: () => ctrl.applyBoard51Action(
+                      activeBoard,
+                      scope: 'hoverFx',
+                      targets: targets,
+                    ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('ref-51-delete-fx-btn'),
+                    label: '✕ Delete FX',
+                    color: const Color(0xFFEF4444),
+                    onTap: () => ctrl.clearSpecificEffect(targets, 'allFx'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final act in const <(String, String, String)>[
+                    ('✕ Pattern', 'pattern', 'ref-51-clear-pattern-btn'),
+                    ('✕ Glass', 'glass', 'ref-51-clear-glass-btn'),
+                    (
+                      '✕ InnerShdw',
+                      'innerShadow',
+                      'ref-51-clear-inner-shadow-btn',
+                    ),
+                    ('✕ Glow', 'glow', 'ref-51-clear-glow-btn'),
+                    ('✕ Bevel', 'bevel', 'ref-51-clear-bevel-btn'),
+                    ('✕ Divider', 'divider', 'ref-51-clear-divider-btn'),
+                    ('✕ Hover', 'hover', 'ref-51-clear-hover-btn'),
+                  ])
+                    _kitBtn(
+                      key: ValueKey(act.$3),
+                      label: act.$1,
+                      color: const Color(0xFFF97316),
+                      onTap: () => ctrl.clearSpecificEffect(targets, act.$2),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _sectionTitle(
+          'Board #${activeBoard.index.toString().padLeft(2, '0')} Sub-Effects (${activeBoard.subEffects.length}) — Tap to apply',
+        ),
+        const SizedBox(height: 5),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final itemW = ((constraints.maxWidth - 6) / 2).clamp(100.0, 260.0);
+            return Wrap(
+              spacing: 6,
+              runSpacing: 5,
+              children: [
+                for (var i = 0; i < activeBoard.subEffects.length; i++)
+                  InkWell(
+                    key: ValueKey('ref-51-subfx-${activeBoard.index}-$i'),
+                    borderRadius: BorderRadius.circular(9),
+                    onTap: () {
+                      final se = activeBoard.subEffects[i];
+                      _applyAndRemember(se.patch, syncChildText: se.syncText);
+                    },
+                    child: Container(
+                      width: itemW,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xD21E293B),
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: activeBoard.subEffects[i].swatch.withValues(
+                            alpha: 0.72,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: activeBoard.subEffects[i].swatch,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white70,
+                                width: 0.9,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              activeBoard.subEffects[i].label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 8.8,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSection2GraphicAndFigmaFx(
+    LayoutDebugController ctrl,
+    String targetLabel,
+  ) {
+    final targets = _activeTargets;
+    final curOv = ctrl.overrideFor(ctrl.selectedId ?? 'Attend');
+    final clearActions = <(String, String, String)>[
+      ('✕ Pattern', 'pattern', 'fx-clear-pattern-btn'),
+      ('✕ Glass', 'glass', 'fx-clear-glass-btn'),
+      ('✕ InnerShdw', 'innerShadow', 'fx-clear-inner-shadow-btn'),
+      ('✕ Glow', 'glow', 'fx-clear-glow-btn'),
+      ('✕ Bevel', 'bevel', 'fx-clear-bevel-btn'),
+      ('✕ Gradient', 'gradient', 'fx-clear-gradient-btn'),
+      ('✕ Divider', 'divider', 'fx-clear-divider-btn'),
+      ('✕ All FX', 'allFx', 'fx-clear-all-btn'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xD80F172A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Granular Delete / Remove FX · Target: $targetLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9.6,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final act in clearActions)
+                    _kitBtn(
+                      key: ValueKey(act.$3),
+                      label: act.$1,
+                      color: act.$2 == 'allFx'
+                          ? const Color(0xFFEF4444)
+                          : const Color(0xFFF97316),
+                      onTap: () => ctrl.clearSpecificEffect(targets, act.$2),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _sectionTitle('6 Figma Effects Cheat Sheet (Board #28)'),
+        const SizedBox(height: 5),
+        _buildRecipeCardWrap(kFigmaEffects6Recipes, 'figma-fx-recipe'),
+        const SizedBox(height: 8),
+        _sectionTitle('10 Graphic Effects Recipes (Boards #30 & #32)'),
+        const SizedBox(height: 5),
+        _buildRecipeCardWrap(kGraphicEffects10Recipes, 'graphic-fx-recipe'),
+        const SizedBox(height: 8),
+        _sectionTitle('10 Surface Patterns (Tap to apply texture)'),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 5,
+          runSpacing: 5,
+          children: [
+            for (var i = 0; i < kSurfacePattern10Names.length; i++)
+              InkWell(
+                key: ValueKey('surface-pattern-chip-$i'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => _applyAndRemember(
+                  (cur) => cur.copyWith(
+                    surfacePatternType: i,
+                    patternIntensity: i == 0
+                        ? 0.75
+                        : (cur.patternIntensity <= 0.05
+                              ? 0.75
+                              : cur.patternIntensity),
+                    patternScale: cur.patternScale <= 0.1
+                        ? 1.0
+                        : cur.patternScale,
+                    clearPatternAccentColor: i == 0,
+                  ),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: curOv.surfacePatternType == i
+                        ? const Color(0xFF0EA5E9).withValues(alpha: 0.34)
+                        : const Color(0xC81E293B),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: curOv.surfacePatternType == i
+                          ? const Color(0xFF38BDF8)
+                          : Colors.white24,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (i > 0) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: ColoredBox(
+                              color: const Color(0xFF0F172A),
+                              child: CustomPaint(
+                                painter: StudioPatternOverlayPainter(
+                                  patternType: i,
+                                  patternScale: 0.7,
+                                  intensity: 0.9,
+                                  accentColor: const Color(0xFF38BDF8),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(
+                        kSurfacePattern10Names[i],
+                        style: TextStyle(
+                          color: curOv.surfacePatternType == i
+                              ? Colors.white
+                              : const Color(0xFFE2E8F0),
+                          fontSize: 8.8,
+                          fontWeight: curOv.surfacePatternType == i
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecipeCardWrap(
+    List<EffectRecipeSpec> recipes,
+    String keyPrefix,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final itemW = ((constraints.maxWidth - 6) / 2).clamp(100.0, 260.0);
+        return Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final r in recipes)
+              InkWell(
+                key: ValueKey('$keyPrefix-${r.code}'),
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => _applyAndRemember(r.patch),
+                child: Container(
+                  width: itemW,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xD80F172A),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: r.swatch.withValues(alpha: 0.72),
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 13,
+                            height: 13,
+                            decoration: BoxDecoration(
+                              color: r.swatch,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: Colors.white70,
+                                width: 0.8,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              r.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.2,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        r.specSummary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 8.0,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildSection3Dividers18(
+    LayoutDebugController ctrl,
+    String targetLabel,
+  ) {
+    final targets = _activeTargets;
+    final curOv = ctrl.overrideFor(ctrl.selectedId ?? 'Attend');
+    final activeDivIdx = curOv.dividerShapeIndex > 0
+        ? curOv.dividerShapeIndex
+        : _selectedDividerIdx;
+    final effectiveColorHex = curOv.dividerShapeIndex > 0
+        ? curOv.dividerColorValue
+        : _dividerColorHex;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xD80F172A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '18 Shape Dividers (Board #33) · Target: $targetLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9.8,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 5,
+                runSpacing: 4,
+                children: [
+                  _kitBtn(
+                    key: const ValueKey('divider-edge-toggle-btn'),
+                    label: _dividerEdge == 0 ? 'Edge: Bottom' : 'Edge: Top',
+                    color: const Color(0xFF0EA5E9),
+                    onTap: () {
+                      final nextEdge = _dividerEdge == 0 ? 1 : 0;
+                      setState(() => _dividerEdge = nextEdge);
+                      if (curOv.dividerShapeIndex > 0) {
+                        _applyAndRemember(
+                          (cur) => cur.copyWith(dividerEdge: nextEdge),
+                        );
+                      }
+                    },
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('divider-apply-edge-btn'),
+                    label: 'Apply Edge to Card',
+                    color: const Color(0xFF10B981),
+                    onTap: () => _applyAndRemember(
+                      (cur) => cur.copyWith(
+                        dividerShapeIndex: _selectedDividerIdx,
+                        dividerEdge: _dividerEdge,
+                        dividerHeight: _dividerHeight,
+                        dividerColorValue: _dividerColorHex,
+                        clearDividerColor: _dividerColorHex == null,
+                      ),
+                    ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('divider-add-shape-btn'),
+                    label: '+ Add Canvas Divider Shape',
+                    color: const Color(0xFF8B5CF6),
+                    onTap: () => ctrl.addDividerShape(
+                      _selectedDividerIdx,
+                      edge: _dividerEdge,
+                      colorHex: _dividerColorHex,
+                    ),
+                  ),
+                  _kitBtn(
+                    key: const ValueKey('divider-remove-btn'),
+                    label: '✕ Remove Divider',
+                    color: const Color(0xFFEF4444),
+                    onTap: () => ctrl.clearSpecificEffect(targets, 'divider'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Color / Carve Mode',
+                style: TextStyle(
+                  color: Color(0xFFCBD5E1),
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 5,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  InkWell(
+                    key: const ValueKey('divider-carve-mode-btn'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () {
+                      setState(() => _dividerColorHex = null);
+                      if (curOv.dividerShapeIndex > 0) {
+                        _applyAndRemember(
+                          (cur) => cur.copyWith(clearDividerColor: true),
+                        );
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: effectiveColorHex == null
+                            ? const Color(0xFF0EA5E9).withValues(alpha: 0.36)
+                            : Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: effectiveColorHex == null
+                              ? const Color(0xFF38BDF8)
+                              : Colors.white24,
+                          width: effectiveColorHex == null ? 1.3 : 0.9,
+                        ),
+                      ),
+                      child: Text(
+                        'Carve Edge (Clip)',
+                        style: TextStyle(
+                          color: effectiveColorHex == null
+                              ? Colors.white
+                              : const Color(0xFFCBD5E1),
+                          fontSize: 8.6,
+                          fontWeight: effectiveColorHex == null
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final hex in const <int>[
+                    0xFF6366F1,
+                    0xFF0EA5E9,
+                    0xFF10B981,
+                    0xFFF43F5E,
+                    0xFFF59E0B,
+                    0xFFFFFFFF,
+                  ])
+                    InkWell(
+                      key: ValueKey(
+                        'divider-color-${hex.toRadixString(16).toUpperCase()}',
+                      ),
+                      borderRadius: BorderRadius.circular(99),
+                      onTap: () {
+                        setState(() => _dividerColorHex = hex);
+                        if (curOv.dividerShapeIndex > 0) {
+                          _applyAndRemember(
+                            (cur) => cur.copyWith(dividerColorValue: hex),
+                          );
+                        }
+                      },
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Color(hex),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: effectiveColorHex == hex
+                                ? const Color(0xFF38BDF8)
+                                : Colors.white54,
+                            width: effectiveColorHex == hex ? 2.2 : 1.0,
+                          ),
+                          boxShadow: effectiveColorHex == hex
+                              ? [
+                                  BoxShadow(
+                                    color: Color(hex).withValues(alpha: 0.55),
+                                    blurRadius: 6,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              _miniSliderRow(
+                label: 'Height',
+                labelWidth: 52,
+                value: _dividerHeight.clamp(8.0, 56.0),
+                min: 8.0,
+                max: 56.0,
+                unit: 'dp',
+                onChanged: (v) {
+                  setState(() => _dividerHeight = v);
+                  if (curOv.dividerShapeIndex > 0) {
+                    _applyAndRemember((cur) => cur.copyWith(dividerHeight: v));
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _sectionTitle('All 18 Shape Dividers (Tap to apply to card)'),
+        const SizedBox(height: 5),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final itemW = ((constraints.maxWidth - 10) / 3).clamp(72.0, 160.0);
+            return Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              children: [
+                for (var i = 0; i < kShapeDivider18Names.length; i++)
+                  Builder(
+                    builder: (_) {
+                      final divIdx = i + 1;
+                      final isSel = activeDivIdx == divIdx;
+                      return InkWell(
+                        key: ValueKey('divider-18-tile-$divIdx'),
+                        borderRadius: BorderRadius.circular(9),
+                        onTap: () {
+                          setState(() => _selectedDividerIdx = divIdx);
+                          _applyAndRemember(
+                            (cur) => cur.copyWith(
+                              dividerShapeIndex: divIdx,
+                              dividerEdge: _dividerEdge,
+                              dividerHeight: _dividerHeight,
+                              dividerColorValue: _dividerColorHex,
+                              clearDividerColor: _dividerColorHex == null,
+                            ),
+                          );
+                        },
+                        child: Container(
+                          width: itemW,
+                          padding: const EdgeInsets.all(4.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xD80F172A),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: isSel
+                                  ? const Color(0xFF38BDF8)
+                                  : Colors.white24,
+                              width: isSel ? 1.5 : 0.9,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  height: 28,
+                                  child: ColoredBox(
+                                    color: const Color(0xFF090E1A),
+                                    child: CustomPaint(
+                                      painter: StudioSectionDividerPainter(
+                                        dividerIndex: divIdx,
+                                        edge: _dividerEdge,
+                                        bandHeight: 20.0,
+                                        color: isSel
+                                            ? const Color(0xFF38BDF8)
+                                            : const Color(0xFF818CF8),
+                                        secondaryColor: isSel
+                                            ? const Color(0xFF10B981)
+                                            : const Color(0xFF38BDF8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${divIdx.toString().padLeft(2, '0')} ${kShapeDivider18Names[i]}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isSel
+                                      ? Colors.white
+                                      : const Color(0xFFCBD5E1),
+                                  fontSize: 8.0,
+                                  fontWeight: isSel
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  void _applyPaletteSwatch(int hex, {int? gradEndHex}) {
+    final autoTextColor = Color(hex).computeLuminance() > 0.54
+        ? 0xFF0F172A
+        : 0xFFFFFFFF;
+    _applyAndRemember((cur) {
+      switch (_paletteTargetMode) {
+        case 1:
+          final endHex =
+              gradEndHex ??
+              (Color.lerp(
+                Color(hex),
+                const Color(0xFF0F172A),
+                0.35,
+              )!.toARGB32());
+          return cur.copyWith(
+            bgColorValue: hex,
+            bgGradientValue: endHex,
+            clearBgGradientMid: true,
+            bgGradientAngleDeg: 135.0,
+            bgGradientType: 0,
+            bgStrength: 0.94,
+            bgWash: false,
+            textColorValue: autoTextColor,
+            clearTextGradient: true,
+          );
+        case 2:
+          return cur.copyWith(
+            borderColorValue: hex,
+            borderWidth: (cur.borderWidth ?? 0) > 0.5 ? cur.borderWidth : 1.6,
+          );
+        case 3:
+          return cur.copyWith(
+            outerGlowBlur: 20.0,
+            outerGlowColorValue: (hex & 0x00FFFFFF) | 0xBB000000,
+            shadowBlur: 18.0,
+            shadowColorValue: ((gradEndHex ?? hex) & 0x00FFFFFF) | 0x77000000,
+          );
+        default:
+          return cur.copyWith(
+            bgColorValue: hex,
+            bgGradientValue: gradEndHex,
+            clearBgGradient: gradEndHex == null,
+            clearBgGradientMid: true,
+            bgGradientAngleDeg: 135.0,
+            bgGradientType: 0,
+            bgStrength: 0.94,
+            bgWash: false,
+            textColorValue: autoTextColor,
+            clearTextGradient: true,
+          );
+      }
+    }, syncChildText: _paletteTargetMode <= 1);
+  }
+
+  Widget _buildSection4Palettes40Plus(
+    LayoutDebugController ctrl,
+    String targetLabel,
+  ) {
+    const targetModes = <(int, String, String)>[
+      (0, 'Apply: BG', 'palette-target-bg'),
+      (1, 'Gradient', 'palette-target-grad'),
+      (2, 'Border', 'palette-target-border'),
+      (3, 'Glow', 'palette-target-glow'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xD80F172A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '40+ Luxury & Brand Palettes · Target: $targetLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9.8,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final m in targetModes)
+                    InkWell(
+                      key: ValueKey(m.$3),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => setState(() => _paletteTargetMode = m.$1),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _paletteTargetMode == m.$1
+                              ? const Color(0xFF38BDF8).withValues(alpha: 0.34)
+                              : Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _paletteTargetMode == m.$1
+                                ? const Color(0xFF38BDF8)
+                                : Colors.white24,
+                          ),
+                        ),
+                        child: Text(
+                          m.$2,
+                          style: TextStyle(
+                            color: _paletteTargetMode == m.$1
+                                ? Colors.white
+                                : Colors.white70,
+                            fontSize: 8.8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _sectionTitle('5 Luxury Gradient Hex Palettes (Board #27)'),
+        const SizedBox(height: 5),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final itemW = ((constraints.maxWidth - 6) / 2).clamp(100.0, 260.0);
+            return Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var i = 0; i < kGradientHexLuxury5.length; i++)
+                  InkWell(
+                    key: ValueKey('palette-lux-grad-$i'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _applyPaletteSwatch(
+                      kGradientHexLuxury5[i].startHex,
+                      gradEndHex: kGradientHexLuxury5[i].endHex,
+                    ),
+                    child: Container(
+                      width: itemW,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xD80F172A),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 22,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  kGradientHexLuxury5[i].startColor,
+                                  kGradientHexLuxury5[i].endColor,
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: Colors.white54,
+                                width: 0.7,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            kGradientHexLuxury5[i].name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.8,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            '${kGradientHexLuxury5[i].startLabel} → ${kGradientHexLuxury5[i].endLabel}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 7.8,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        _buildNamedShadeGroup(
+          '10 Ice Cube Blue Shades (Board #39)',
+          kIceCube10BlueShades,
+          'palette-ice',
+        ),
+        const SizedBox(height: 8),
+        _buildNamedShadeGroup(
+          '10 Chrome Abstract Shades (Board #41)',
+          kChrome10AbstractShades,
+          'palette-chrome',
+        ),
+        const SizedBox(height: 8),
+        _buildNamedShadeGroup(
+          '10 Futuristic Blue Shades (Board #42)',
+          kFuturisticBlue10Shades,
+          'palette-future',
+        ),
+        const SizedBox(height: 8),
+        for (var bIdx = 0; bIdx < kOrganicBrandPalettes.length; bIdx++) ...[
+          _buildNamedShadeGroup(
+            '${kOrganicBrandPalettes[bIdx].brand} · ${kOrganicBrandPalettes[bIdx].subtitle}',
+            kOrganicBrandPalettes[bIdx].swatches,
+            'palette-organic-$bIdx',
+          ),
+          if (bIdx < kOrganicBrandPalettes.length - 1)
+            const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildNamedShadeGroup(
+    String title,
+    List<NamedHexShade> shades,
+    String keyPrefix,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(title),
+        const SizedBox(height: 5),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final itemW = ((constraints.maxWidth - 6) / 2).clamp(100.0, 260.0);
+            return Wrap(
+              spacing: 6,
+              runSpacing: 5,
+              children: [
+                for (final s in shades)
+                  InkWell(
+                    key: ValueKey('$keyPrefix-${s.index}'),
+                    borderRadius: BorderRadius.circular(9),
+                    onTap: () => _applyPaletteSwatch(s.hexValue),
+                    child: Container(
+                      width: itemW,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xD80F172A),
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: s.color.withValues(alpha: 0.72),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 16,
+                            height: 16,
+                            decoration: BoxDecoration(
+                              color: s.color,
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(
+                                color: Colors.white70,
+                                width: 0.9,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8.6,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  s.hexCode,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF94A3B8),
+                                    fontSize: 7.6,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLiveFxTuner() {
+    final ctrl = widget.ctrl;
+    final targetId = ctrl.selectedId ?? 'Attend';
+    final ov = ctrl.overrideFor(targetId);
+    final effectiveRadius = (ov.borderRadius ?? ov.rTL ?? 16.0).clamp(
+      0.0,
+      48.0,
+    );
+    return Container(
+      key: const ValueKey('live-fx-tuner-card'),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xD80F172A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Live FX Tuner · $targetId',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              _kitBtn(
+                key: const ValueKey('live-fx-tuner-clear-btn'),
+                label: '✕ Reset FX',
+                color: const Color(0xFFEF4444),
+                onTap: () => ctrl.clearSpecificEffect(_activeTargets, 'allFx'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _miniSliderRow(
+            label: 'Intensity',
+            labelWidth: 62,
+            value: ov.patternIntensity.clamp(0.0, 1.0),
+            min: 0.0,
+            max: 1.0,
+            isPct: true,
+            onChanged: (v) =>
+                _applyAndRemember((cur) => cur.copyWith(patternIntensity: v)),
+          ),
+          _miniSliderRow(
+            label: 'Pattern W×H',
+            labelWidth: 62,
+            value: ov.patternScale.clamp(0.4, 2.5),
+            min: 0.4,
+            max: 2.5,
+            formatValue: (v) => '${v.toStringAsFixed(1)}×',
+            onChanged: (v) =>
+                _applyAndRemember((cur) => cur.copyWith(patternScale: v)),
+          ),
+          _miniSliderRow(
+            label: 'Glass Frost',
+            labelWidth: 62,
+            value: ov.frostBlur.clamp(0.0, 32.0),
+            min: 0.0,
+            max: 32.0,
+            unit: 'dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(
+                frostBlur: v,
+                glassOpacity: v > 0.5 ? cur.glassOpacity : 0.14,
+              ),
+            ),
+          ),
+          _miniSliderRow(
+            label: 'Glass Sheen',
+            labelWidth: 62,
+            value: ov.glassDiagonalSheen.clamp(0.0, 1.0),
+            min: 0.0,
+            max: 1.0,
+            isPct: true,
+            onChanged: (v) =>
+                _applyAndRemember((cur) => cur.copyWith(glassDiagonalSheen: v)),
+          ),
+          _miniSliderRow(
+            label: 'Border W',
+            labelWidth: 62,
+            value: (ov.borderWidth ?? 0.0).clamp(0.0, 6.0),
+            min: 0.0,
+            max: 6.0,
+            formatValue: (v) => '${v.toStringAsFixed(1)}dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(
+                borderWidth: v,
+                borderColorValue: cur.borderColorValue ?? 0xCCFFFFFF,
+              ),
+            ),
+          ),
+          _miniSliderRow(
+            label: 'Radius',
+            labelWidth: 62,
+            value: effectiveRadius,
+            min: 0.0,
+            max: 48.0,
+            unit: 'dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(clearCornerRadii: true, borderRadius: v),
+            ),
+          ),
+          _miniSliderRow(
+            label: 'Outer Glow',
+            labelWidth: 62,
+            value: ov.outerGlowBlur.clamp(0.0, 36.0),
+            min: 0.0,
+            max: 36.0,
+            unit: 'dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(
+                outerGlowBlur: v,
+                outerGlowColorValue: cur.outerGlowColorValue ?? 0xAA38BDF8,
+              ),
+            ),
+          ),
+          _miniSliderRow(
+            label: 'Inner Shdw',
+            labelWidth: 62,
+            value: ov.innerShadowBlur.clamp(0.0, 32.0),
+            min: 0.0,
+            max: 32.0,
+            unit: 'dp',
+            onChanged: (v) => _applyAndRemember(
+              (cur) => cur.copyWith(
+                innerShadowBlur: v,
+                innerShadowColorValue: cur.innerShadowColorValue ?? 0x550F172A,
+              ),
+            ),
+          ),
+          _miniSliderRow(
+            label: 'Bevel 3D',
+            labelWidth: 62,
+            value: ov.bevelIntensity.clamp(0.0, 1.0),
+            min: 0.0,
+            max: 1.0,
+            isPct: true,
+            onChanged: (v) =>
+                _applyAndRemember((cur) => cur.copyWith(bevelIntensity: v)),
+          ),
+          _miniSliderRow(
+            label: 'RGB Rim',
+            labelWidth: 62,
+            value: ov.rainbowEdgeGlow.clamp(0.0, 1.0),
+            min: 0.0,
+            max: 1.0,
+            isPct: true,
+            onChanged: (v) =>
+                _applyAndRemember((cur) => cur.copyWith(rainbowEdgeGlow: v)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _miniSliderRow({
     required String label,
     required double value,
     required double min,
     required double max,
+    double labelWidth = 44,
     String unit = '',
     bool isPct = false,
+    String Function(double)? formatValue,
     required ValueChanged<double> onChanged,
   }) {
+    final text = formatValue != null
+        ? formatValue(value)
+        : (isPct ? '${(value * 100).round()}%' : '${value.round()}$unit');
     return SizedBox(
       height: 22,
       child: Row(
         children: [
           SizedBox(
-            width: 44,
+            width: labelWidth,
             child: Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Color(0xFFE2E8F0),
                 fontSize: 8.8,
@@ -1792,9 +3397,9 @@ class _StudioRefKitsDrawerPanelState extends State<StudioRefKitsDrawerPanel> {
             ),
           ),
           SizedBox(
-            width: 34,
+            width: 38,
             child: Text(
-              isPct ? '${(value * 100).round()}%' : '${value.round()}$unit',
+              text,
               textAlign: TextAlign.right,
               style: const TextStyle(
                 color: Color(0xFF7DD3FC),

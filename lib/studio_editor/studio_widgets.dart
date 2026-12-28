@@ -18,6 +18,7 @@ import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_ecosystem_engines.dart';
 import 'pro_studio_engines.dart';
+import 'ref_51_catalog.dart';
 import 'reference_ui_decoder.dart';
 import 'shade_catalog.dart';
 import 'studio_ai_copilot.dart';
@@ -34,6 +35,8 @@ import 'studio_live_fx_renderer.dart';
 import 'studio_menu_presets.dart';
 import 'studio_models.dart';
 import 'studio_pro_ide_workspace.dart';
+import 'studio_runtime_renderer.dart';
+import 'studio_surface_fx_painters.dart';
 import 'studio_svg_lottie_hub.dart'
     show kStudioLottiePresets, kStudioSvgPresets;
 
@@ -398,6 +401,10 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         hasVisibleBgColor ||
         ov.borderColorValue != null ||
         ov.borderWidth != null ||
+        ov.borderTop != null ||
+        ov.borderRight != null ||
+        ov.borderBottom != null ||
+        ov.borderLeft != null ||
         ov.borderRadius != null ||
         hasCornerRadii) {
       final r = ov.borderRadius ?? widget.radius ?? 0.0;
@@ -780,6 +787,21 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ],
       );
     }
+    final fxBaseR = ov.borderRadius ?? widget.radius ?? 14.0;
+    final fxRad = hasCornerRadii
+        ? BorderRadius.only(
+            topLeft: Radius.circular(ov.rTL ?? fxBaseR),
+            topRight: Radius.circular(ov.rTR ?? fxBaseR),
+            bottomRight: Radius.circular(ov.rBR ?? fxBaseR),
+            bottomLeft: Radius.circular(ov.rBL ?? fxBaseR),
+          )
+        : BorderRadius.circular(fxBaseR);
+    out = wrapStudioSurfaceAndGraphicFxLayers(
+      ov: ov,
+      borderRadius: fxRad,
+      includeOuter: false,
+      child: out,
+    );
     if (ov.leafGlassFrame) {
       final baseR = ov.rTL ?? ov.borderRadius ?? widget.radius ?? 24.0;
       out = Container(
@@ -980,6 +1002,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ),
       );
     }
+    out = wrapStudioSurfaceAndGraphicFxLayers(
+      ov: ov,
+      borderRadius: fxRad,
+      includeInner: false,
+      child: out,
+    );
     if (ov.specularSheen > 0.01) {
       final lx = (-ov.tiltYDeg / 35.0).clamp(-1.0, 1.0);
       final ly = (-ov.tiltXDeg / 35.0).clamp(-1.0, 1.0);
@@ -5344,7 +5372,8 @@ class _ShapeLayerItem extends StatelessWidget {
             StudioShapeKind.goldRingBadge ||
             StudioShapeKind.leafBanner ||
             StudioShapeKind.waterSplash ||
-            StudioShapeKind.mosaicTile => buildCustomVector(
+            StudioShapeKind.mosaicTile ||
+            StudioShapeKind.dividerBand => buildCustomVector(
               _PosterVectorShapePainter(shape: shape, shaderSpec: grad),
               withText: shape.kind != StudioShapeKind.rayBurst,
             ),
@@ -5766,6 +5795,13 @@ class _PosterVectorShapePainter extends CustomPainter {
           ),
         );
         return path;
+      case StudioShapeKind.dividerBand:
+        return StudioDividerPathBuilder.buildPath(
+          dividerIndex: shape.pointsCount.clamp(1, 18),
+          size: size,
+          bandHeight: size.height,
+          edge: shape.skewDeg < 0 ? 1 : 0,
+        );
       default:
         path.addRect(Offset.zero & size);
         return path;
@@ -5881,6 +5917,34 @@ class _PosterVectorShapePainter extends CustomPainter {
           ..style = PaintingStyle.fill
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, shape.shadowBlur),
       );
+    }
+    if (shape.kind == StudioShapeKind.dividerBand) {
+      final dividerLayers = StudioDividerPathBuilder.buildLayers(
+        dividerIndex: shape.pointsCount.clamp(1, 18),
+        size: size,
+        bandHeight: size.height,
+        edge: shape.skewDeg < 0 ? 1 : 0,
+      );
+      if (dividerLayers.length > 1) {
+        for (var i = 0; i < dividerLayers.length - 1; i++) {
+          final layer = dividerLayers[i];
+          final layerPaint = Paint()..style = PaintingStyle.fill;
+          if (shaderSpec != null) {
+            layerPaint
+              ..shader = shaderSpec!.createShader(Offset.zero & size)
+              ..colorFilter = ColorFilter.mode(
+                Colors.white.withValues(alpha: layer.opacity.clamp(0.0, 1.0)),
+                BlendMode.modulate,
+              );
+          } else {
+            final baseColor = Color(shape.fillValue);
+            layerPaint.color = baseColor.withValues(
+              alpha: (baseColor.a * layer.opacity).clamp(0.0, 1.0),
+            );
+          }
+          canvas.drawPath(layer.path, layerPaint);
+        }
+      }
     }
     final fillPaint = Paint()..style = PaintingStyle.fill;
     if (shaderSpec != null) {
@@ -6629,6 +6693,11 @@ class _ShapesDrawerPanel extends StatelessWidget {
                         Icons.grid_view_rounded,
                       ),
                       (
+                        StudioShapeKind.dividerBand,
+                        'Divider',
+                        Icons.waves_rounded,
+                      ),
+                      (
                         StudioShapeKind.ellipse,
                         'Circle',
                         Icons.circle_outlined,
@@ -6694,6 +6763,69 @@ class _ShapesDrawerPanel extends StatelessWidget {
                         ),
                       ),
                   ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '18 Shape Dividers (Tap to Insert)',
+                  style: TextStyle(
+                    color: Color(0xFF7DD3FC),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < kSectionDivider18Names.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: InkWell(
+                            key: ValueKey('add-divider-${i + 1}'),
+                            onTap: () => ctrl.addDividerShape(i + 1),
+                            borderRadius: BorderRadius.circular(9),
+                            child: Container(
+                              width: 72,
+                              padding: const EdgeInsets.fromLTRB(5, 4, 5, 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.07),
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(color: Colors.white24),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 58,
+                                    height: 15,
+                                    child: CustomPaint(
+                                      painter: StudioSectionDividerPainter(
+                                        dividerIndex: i + 1,
+                                        bandHeight: 12,
+                                        color: const Color(0xFF38BDF8),
+                                        secondaryColor: const Color(0xFF6366F1),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    kSectionDivider18Names[i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
@@ -14091,6 +14223,293 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ],
               ),
             ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    '10 Patterns ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (
+                    var pIdx = 0;
+                    pIdx < kSurfacePattern10Names.length;
+                    pIdx++
+                  )
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('boxbg-pattern-$pIdx'),
+                        label: kSurfacePattern10Names[pIdx],
+                        active: ov.surfacePatternType == pIdx,
+                        onTap: () {
+                          final next = pIdx > 0 && ov.surfacePatternType == pIdx
+                              ? 0
+                              : pIdx;
+                          for (final t in targets) {
+                            final cur = ctrl.overrideFor(t);
+                            ctrl.updateElement(
+                              t,
+                              cur.copyWith(
+                                surfacePatternType: next,
+                                patternIntensity: cur.patternIntensity > 0.05
+                                    ? cur.patternIntensity
+                                    : 0.75,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    '10 Graphic FX ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final recipe in kGraphicEffects10Recipes)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: InkWell(
+                        key: ValueKey('boxbg-gfx-${recipe.code}'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              recipe.patch(ctrl.overrideFor(t)),
+                            );
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: recipe.swatch.withValues(alpha: 0.65),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: recipe.swatch,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                recipe.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    '18 Dividers ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: const ValueKey('boxbg-divider-0'),
+                      label: 'None',
+                      active: ov.dividerShapeIndex == 0,
+                      onTap: () => ctrl.clearSpecificEffect(targets, 'divider'),
+                    ),
+                  ),
+                  for (
+                    var dIdx = 1;
+                    dIdx <= kSectionDivider18Names.length;
+                    dIdx++
+                  )
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('boxbg-divider-$dIdx'),
+                        label: kSectionDivider18Names[dIdx - 1],
+                        active: ov.dividerShapeIndex == dIdx,
+                        onTap: () {
+                          final next = ov.dividerShapeIndex == dIdx ? 0 : dIdx;
+                          for (final t in targets) {
+                            final cur = ctrl.overrideFor(t);
+                            ctrl.updateElement(
+                              t,
+                              cur.copyWith(
+                                dividerShapeIndex: next,
+                                dividerHeight: cur.dividerHeight > 4.0
+                                    ? cur.dividerHeight
+                                    : 28.0,
+                                dividerColorValue:
+                                    cur.dividerColorValue ??
+                                    cur.bgGradientValue ??
+                                    cur.bgColorValue ??
+                                    0xFF6366F1,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final clr in const [
+                    ('pattern', '✕ Pattern'),
+                    ('glass', '✕ Glass'),
+                    ('glow', '✕ Glow'),
+                    ('bevel', '✕ Bevel'),
+                    ('divider', '✕ Div'),
+                    ('hover', '✕ Hover'),
+                    ('allFx', '✕ All FX'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _ActionChip(
+                        key: ValueKey('boxbg-clear-${clr.$1}'),
+                        label: clr.$2,
+                        color: clr.$1 == 'allFx'
+                            ? const Color(0xFFF87171)
+                            : const Color(0xFF94A3B8),
+                        onTap: () => ctrl.clearSpecificEffect(targets, clr.$1),
+                      ),
+                    ),
+                  _ActionChip(
+                    key: const ValueKey('boxbg-apply-all-cards-btn'),
+                    label: 'Apply All Cards',
+                    color: const Color(0xFF22C55E),
+                    onTap: () => ctrl.applyEffectToAllDashboardCards(
+                      (cur) => cur.applyStyleFrom(ov),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (ov.surfacePatternType > 0) ...[
+              _SliderRow(
+                label: 'PatScale',
+                valueText: '${ov.patternScale.toStringAsFixed(2)}×',
+                value: ov.patternScale.clamp(0.4, 2.5),
+                min: 0.4,
+                max: 2.5,
+                onChanged: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(patternScale: v),
+                    );
+                  }
+                },
+              ),
+              _SliderRow(
+                label: 'PatInt',
+                valueText: '${(ov.patternIntensity * 100).round()}%',
+                value: ov.patternIntensity.clamp(0.0, 1.0),
+                min: 0.0,
+                max: 1.0,
+                onChanged: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(patternIntensity: v),
+                    );
+                  }
+                },
+              ),
+            ],
+            _SliderRow(
+              label: 'FrostBlur',
+              valueText: '${ov.frostBlur.toStringAsFixed(1)}dp',
+              value: ov.frostBlur.clamp(0.0, 24.0),
+              min: 0.0,
+              max: 24.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(frostBlur: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'InnerShdw',
+              valueText: '${ov.innerShadowBlur.round()}dp',
+              value: ov.innerShadowBlur.clamp(0.0, 28.0),
+              min: 0.0,
+              max: 28.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(innerShadowBlur: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'OuterGlow',
+              valueText: '${ov.outerGlowBlur.round()}dp',
+              value: ov.outerGlowBlur.clamp(0.0, 36.0),
+              min: 0.0,
+              max: 36.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(outerGlowBlur: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Bevel 3D',
+              valueText: '${(ov.bevelIntensity * 100).round()}%',
+              value: ov.bevelIntensity.clamp(0.0, 1.0),
+              min: 0.0,
+              max: 1.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(bevelIntensity: v),
+                  );
+                }
+              },
+            ),
             _SliderRow(
               label: 'Blur',
               valueText: '${ov.blur.toStringAsFixed(1)}dp',
@@ -19613,11 +20032,99 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
   final Set<String> _multiTargets = {};
   String _applyMode = 'all';
   int _trayTab = 0; // 0 = Themes, 1 = UI/UX Features, 2 = Edit Theme
+  String _themeCategory = 'All';
   bool _showTuneFx = false;
   double _tuneIntensity = 1.0;
   double _tuneBorder = 1.5;
   double _tuneRadius = 14.0;
   double _tuneGlow = 8.0;
+  double _tuneFrost = 0.0;
+  double _tunePatternScale = 1.0;
+  double _tuneInnerShadow = 0.0;
+  double _tuneBevel = 0.0;
+
+  static const _themeCategories = <String>[
+    'All',
+    '51 Boards',
+    'Ref Kits',
+    'Glass',
+    'Dark',
+    'Light',
+  ];
+
+  static const _dashboardTuneTargets = <String>[
+    'CheckIn',
+    'Freeze',
+    'Info',
+    'Attend',
+    'Workout',
+    'PayKPI',
+    'Body',
+    'Pay+Promo',
+    'Progress',
+    'Rail',
+  ];
+
+  void _updateResolvedSurfaceFx(
+    ElementOverride Function(ElementOverride cur) patch, {
+    bool includeCanvasBg = false,
+  }) {
+    final ctrl = widget.ctrl;
+    final explicit = _resolvedTargets.whereType<String>().toList();
+    final expanded = <String>{};
+    if (explicit.isEmpty) {
+      expanded.addAll(_dashboardTuneTargets);
+      if (includeCanvasBg) expanded.add(LayoutDebugController.canvasBgId);
+    } else {
+      for (final id in explicit) {
+        switch (id) {
+          case 'KPIStats':
+            expanded.addAll(const ['Attend', 'Workout', 'PayKPI', 'Body']);
+          case 'TopActionRow':
+            expanded.addAll(const ['CheckIn', 'Freeze']);
+          default:
+            expanded.add(id);
+        }
+      }
+    }
+    for (final tid in expanded) {
+      ctrl.updateElement(tid, patch(ctrl.overrideFor(tid)));
+    }
+  }
+
+  List<StudioDesignTheme> _filteredThemes(List<StudioDesignTheme> all) {
+    if (_themeCategory == 'All') return all;
+    if (_themeCategory == '51 Boards') {
+      final names = kOwner51VisualThemes.map((e) => e.name).toSet();
+      return all.where((t) => names.contains(t.name)).toList();
+    }
+    if (_themeCategory == 'Ref Kits') {
+      final names = <String>{
+        ...kOwnerRefKits9.map((e) => e.themeName),
+        ...kOwnerReferenceImageThemes.map((e) => e.name),
+      };
+      return all.where((t) => names.contains(t.name)).toList();
+    }
+    if (_themeCategory == 'Glass') {
+      return all.where((t) => t.isGlassSurface).toList();
+    }
+    if (_themeCategory == 'Dark') {
+      return all
+          .where(
+            (t) =>
+                t.isDarkPassCard ||
+                Color(t.canvasTop).computeLuminance() < 0.28,
+          )
+          .toList();
+    }
+    return all
+        .where(
+          (t) =>
+              !t.isDarkPassCard &&
+              Color(t.canvasTop).computeLuminance() >= 0.28,
+        )
+        .toList();
+  }
 
   static const _targetPresets = <(String?, String)>[
     (null, 'Whole App'),
@@ -19941,139 +20448,323 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                   ),
                 ],
                 const SizedBox(height: 6),
-                SizedBox(
-                  height: 56,
-                  child: ListView.separated(
-                    key: const ValueKey('quick-theme-list'),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: ctrl.allDesignThemes.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 7),
-                    itemBuilder: (_, idx) {
-                      final t = ctrl.allDesignThemes[idx];
-                      final selected =
-                          _targetId == null &&
-                          !_multiMode &&
-                          activeTheme.name == t.name;
-                      return InkWell(
-                        key: ValueKey('quick-theme-${t.name}'),
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          final targets = _resolvedTargets;
-                          if (targets.length == 1 && targets.first == null) {
-                            ctrl.applyDesignTheme(t);
-                          } else {
-                            for (final tid in targets) {
-                              if (tid == null) {
-                                ctrl.applyDesignTheme(t);
-                              } else {
-                                ctrl.applyThemeToTarget(
-                                  tid,
-                                  t,
-                                  mode: _applyMode,
-                                );
-                              }
-                            }
-                          }
-                        },
-                        child: Container(
-                          width: 112,
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Color(t.canvasTop),
-                                Color(t.accentPrimary).withValues(alpha: 0.25),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            color: const Color(0xFF1E293B),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: selected
-                                  ? const Color(0xFF22C55E)
-                                  : Color(t.cardBorder).withValues(alpha: 0.65),
-                              width: selected ? 2.0 : 1.0,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Builder(
+                  builder: (_) {
+                    final filteredThemes = _filteredThemes(
+                      ctrl.allDesignThemes,
+                    );
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
                             children: [
-                              Row(
-                                children: [
-                                  for (final hex in [
-                                    t.canvasTop,
-                                    t.accentPrimary,
-                                    t.accentSecondary,
-                                  ])
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      margin: const EdgeInsets.only(right: 3),
-                                      decoration: BoxDecoration(
-                                        color: Color(hex),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white70,
-                                          width: 0.7,
-                                        ),
-                                      ),
-                                    ),
-                                  if (t.referenceAsset != null) ...[
-                                    const SizedBox(width: 4),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(5),
-                                      child: Image.asset(
-                                        t.referenceAsset!,
-                                        width: 25,
-                                        height: 25,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            const Icon(
-                                              Icons
-                                                  .image_not_supported_outlined,
-                                              size: 13,
-                                              color: Colors.white54,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
-                                  const Spacer(),
-                                  if (selected)
-                                    const Icon(
-                                      Icons.check_circle_rounded,
-                                      size: 13,
-                                      color: Color(0xFF22C55E),
-                                    ),
-                                ],
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xCC0F172A),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  t.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
+                              for (final cat in _themeCategories)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: _TabChip(
+                                    key: ValueKey('quick-theme-cat-$cat'),
+                                    label: cat,
+                                    active: _themeCategory == cat,
+                                    onTap: () =>
+                                        setState(() => _themeCategory = cat),
                                   ),
                                 ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _ActionChip(
+                                key: const ValueKey(
+                                  'quick-theme-51-boards-btn',
+                                ),
+                                label: '51 Boards Studio',
+                                color: const Color(0xFF38BDF8),
+                                onTap: () =>
+                                    ctrl.selectRefKit(0, openDrawer: true),
+                              ),
+                              const SizedBox(width: 5),
+                              _ActionChip(
+                                key: const ValueKey(
+                                  'quick-theme-all-cards-fx-btn',
+                                ),
+                                label: 'All Cards FX',
+                                color: const Color(0xFF22C55E),
+                                onTap: () {
+                                  final srcId = _targetId ?? ctrl.selectedId;
+                                  final srcOv =
+                                      (srcId != null &&
+                                          srcId !=
+                                              LayoutDebugController.canvasBgId)
+                                      ? ctrl.overrideFor(srcId)
+                                      : null;
+                                  final matchingBoard = kOwner51VisualBoards
+                                      .cast<OwnerBoard51Entry?>()
+                                      .firstWhere(
+                                        (b) =>
+                                            b!.theme.name == activeTheme.name,
+                                        orElse: () => null,
+                                      );
+                                  ctrl.applyEffectToAllDashboardCards((cur) {
+                                    if (srcOv != null &&
+                                        (srcOv.surfacePatternType > 0 ||
+                                            srcOv.frostBlur > 0.1 ||
+                                            srcOv.bevelIntensity > 0.01 ||
+                                            srcOv.innerShadowBlur > 0.1 ||
+                                            srcOv.outerGlowBlur > 0.1 ||
+                                            srcOv.rainbowEdgeGlow > 0.01 ||
+                                            srcOv.dividerShapeIndex > 0 ||
+                                            srcOv.mosaicTiles ||
+                                            srcOv.cornerFlares)) {
+                                      return cur.applyStyleFrom(srcOv);
+                                    }
+                                    if (matchingBoard != null) {
+                                      return cur.applyStyleFrom(
+                                        matchingBoard.combinedFx,
+                                      );
+                                    }
+                                    return cur.copyWith(
+                                      frostBlur: activeTheme.isGlassSurface
+                                          ? 14.0
+                                          : cur.frostBlur,
+                                      glassDiagonalSheen:
+                                          activeTheme.isGlassSurface
+                                          ? 0.45
+                                          : 0.24,
+                                      borderColorValue: activeTheme.cardBorder,
+                                      borderWidth: 1.4,
+                                      shadowColorValue:
+                                          activeTheme.accentPrimary,
+                                      shadowBlur: 12.0,
+                                    );
+                                  });
+                                },
+                              ),
+                              const SizedBox(width: 5),
+                              _ActionChip(
+                                key: const ValueKey('quick-theme-hover-fx-btn'),
+                                label: 'Hover FX',
+                                color: const Color(0xFFA855F7),
+                                onTap: () {
+                                  final explicit = _resolvedTargets
+                                      .whereType<String>()
+                                      .toList();
+                                  final hoverTargets = explicit.isNotEmpty
+                                      ? explicit
+                                      : <String>[
+                                          if (ctrl.selectedId != null &&
+                                              ctrl.selectedId !=
+                                                  LayoutDebugController
+                                                      .canvasBgId)
+                                            ctrl.selectedId!
+                                          else
+                                            'Attend',
+                                        ];
+                                  for (final tid in hoverTargets) {
+                                    ctrl.updateElement(
+                                      tid,
+                                      ctrl
+                                          .overrideFor(tid)
+                                          .copyWith(
+                                            hoverLift: 6.0,
+                                            pressScale: 0.94,
+                                            pressBgColorValue:
+                                                activeTheme.accentPrimary,
+                                            animType: DebugAnimType.floatY,
+                                            animSpeed: 1.15,
+                                            motionCurveIndex: 2,
+                                            glassDiagonalSheen: 0.35,
+                                            outerGlowBlur: 14.0,
+                                            outerGlowColorValue:
+                                                (activeTheme.accentPrimary &
+                                                    0x00FFFFFF) |
+                                                0x88000000,
+                                          ),
+                                    );
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 5),
+                              _ActionChip(
+                                key: const ValueKey('quick-theme-clear-fx-btn'),
+                                label: '✕ Clear FX',
+                                color: const Color(0xFFF87171),
+                                onTap: () {
+                                  final explicit = _resolvedTargets
+                                      .whereType<String>()
+                                      .toList();
+                                  final clearTargets = explicit.isNotEmpty
+                                      ? explicit
+                                      : const <String>[
+                                          LayoutDebugController.canvasBgId,
+                                          ..._dashboardTuneTargets,
+                                        ];
+                                  ctrl.clearSpecificEffect(
+                                    clearTargets,
+                                    'allFx',
+                                  );
+                                },
                               ),
                             ],
                           ),
                         ),
-                      );
-                    },
-                  ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 64,
+                          child: ListView.separated(
+                            key: const ValueKey('quick-theme-list'),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: filteredThemes.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 7),
+                            itemBuilder: (_, idx) {
+                              final t = filteredThemes[idx];
+                              final selected =
+                                  _targetId == null &&
+                                  !_multiMode &&
+                                  activeTheme.name == t.name;
+                              return InkWell(
+                                key: ValueKey('quick-theme-${t.name}'),
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () {
+                                  final targets = _resolvedTargets;
+                                  if (targets.length == 1 &&
+                                      targets.first == null) {
+                                    ctrl.applyDesignTheme(t);
+                                  } else {
+                                    for (final tid in targets) {
+                                      if (tid == null) {
+                                        ctrl.applyDesignTheme(t);
+                                      } else {
+                                        ctrl.applyThemeToTarget(
+                                          tid,
+                                          t,
+                                          mode: _applyMode,
+                                        );
+                                      }
+                                    }
+                                  }
+                                },
+                                child: Container(
+                                  width: 112,
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Color(t.canvasTop),
+                                        Color(
+                                          t.accentPrimary,
+                                        ).withValues(alpha: 0.25),
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    color: const Color(0xFF1E293B),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: selected
+                                          ? const Color(0xFF22C55E)
+                                          : Color(
+                                              t.cardBorder,
+                                            ).withValues(alpha: 0.65),
+                                      width: selected ? 2.0 : 1.0,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          for (final hex in [
+                                            t.canvasTop,
+                                            t.accentPrimary,
+                                            t.accentSecondary,
+                                          ])
+                                            Container(
+                                              width: 10,
+                                              height: 10,
+                                              margin: const EdgeInsets.only(
+                                                right: 3,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Color(hex),
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: Colors.white70,
+                                                  width: 0.7,
+                                                ),
+                                              ),
+                                            ),
+                                          if (t.referenceAsset != null) ...[
+                                            const SizedBox(width: 4),
+                                            ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
+                                              child: Image.asset(
+                                                t.referenceAsset!,
+                                                width: 22,
+                                                height: 22,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const Icon(
+                                                      Icons
+                                                          .image_not_supported_outlined,
+                                                      size: 13,
+                                                      color: Colors.white54,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
+                                          const Spacer(),
+                                          if (selected)
+                                            const Icon(
+                                              Icons.check_circle_rounded,
+                                              size: 13,
+                                              color: Color(0xFF22C55E),
+                                            ),
+                                        ],
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xCC0F172A),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          t.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 6),
                 SingleChildScrollView(
@@ -20155,6 +20846,59 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                       ctrl.adjustTargetIntensity(
                         _resolvedTargets,
                         shadowBlur: v,
+                      );
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Glass Frost',
+                    valueText: '${_tuneFrost.toStringAsFixed(1)}dp',
+                    value: _tuneFrost,
+                    min: 0.0,
+                    max: 32.0,
+                    onChanged: (v) {
+                      setState(() => _tuneFrost = v);
+                      _updateResolvedSurfaceFx(
+                        (cur) => cur.copyWith(frostBlur: v),
+                      );
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Pattern W×H',
+                    valueText: '${_tunePatternScale.toStringAsFixed(2)}x',
+                    value: _tunePatternScale,
+                    min: 0.4,
+                    max: 2.5,
+                    onChanged: (v) {
+                      setState(() => _tunePatternScale = v);
+                      _updateResolvedSurfaceFx(
+                        (cur) => cur.copyWith(patternScale: v),
+                        includeCanvasBg: true,
+                      );
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Inner Shdw',
+                    valueText: '${_tuneInnerShadow.round()}dp',
+                    value: _tuneInnerShadow,
+                    min: 0.0,
+                    max: 36.0,
+                    onChanged: (v) {
+                      setState(() => _tuneInnerShadow = v);
+                      _updateResolvedSurfaceFx(
+                        (cur) => cur.copyWith(innerShadowBlur: v),
+                      );
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Bevel 3D',
+                    valueText: '${(_tuneBevel * 100).round()}%',
+                    value: _tuneBevel,
+                    min: 0.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      setState(() => _tuneBevel = v);
+                      _updateResolvedSurfaceFx(
+                        (cur) => cur.copyWith(bevelIntensity: v),
                       );
                     },
                   ),
@@ -23254,6 +23998,12 @@ Path buildStudioShapePath(
           Rect.fromLTWH(0, 0, w, h),
           Radius.circular(kind == StudioShapeKind.pill ? h / 2 : 10),
         ),
+      );
+    case StudioShapeKind.dividerBand:
+      return StudioDividerPathBuilder.buildPath(
+        dividerIndex: sides.clamp(1, 18),
+        size: Size(w, h),
+        bandHeight: h,
       );
   }
   return path;
