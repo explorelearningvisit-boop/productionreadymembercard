@@ -60,6 +60,25 @@
   </div>
 
   <div class="card">
+    <div class="row" style="margin-bottom:6px;">
+      <b>Monthly & Daily Codespace Quota</b>
+      <div class="row">
+        <button id="open-antigem-btn" class="primary" onclick="openAntiGemWithKey()">🚀 Open AntiGem Web (Auto-Key)</button>
+        <button onclick="openUbuntuGui()">🖥️ Open GUI :6080</button>
+      </div>
+    </div>
+    <div id="q-month-lbl" class="label">Monthly Quota: —</div>
+    <div style="height:10px;background:#0a0d12;border-radius:99px;overflow:hidden;margin:4px 0 8px;">
+      <div id="q-month-bar" style="height:100%;width:0%;background:#b8e834;"></div>
+    </div>
+    <div id="q-today-lbl" class="label">Today (IST): —</div>
+    <div style="height:8px;background:#0a0d12;border-radius:99px;overflow:hidden;margin:4px 0 6px;">
+      <div id="q-today-bar" style="height:100%;width:0%;background:#38bdf8;"></div>
+    </div>
+    <div id="q-daily-list" class="label"></div>
+  </div>
+
+  <div class="card">
     <div class="row" style="margin-bottom:8px;">
       <b>Offline-Safe Cloud Task Queue</b>
       <span class="label">Runs detached on Codespace even if mobile data turns off</span>
@@ -265,6 +284,31 @@ async function viewLog(id) {
   document.getElementById('log-content').textContent = j.log || '(empty)';
   document.getElementById('log-box').style.display = 'block';
 }
+let latestAntigemUrl = '';
+let latestDesktopRunning = false;
+function buildPortUrl(port, path) {
+  const h = location.hostname;
+  if (h.includes('-8787.app.github.dev')) {
+    return location.protocol + '//' + h.replace('-8787.app.github.dev', '-' + port + '.app.github.dev') + path;
+  }
+  return location.protocol + '//' + h + ':' + port + path;
+}
+function openAntiGemWithKey() {
+  let tok = '';
+  if (latestAntigemUrl && latestAntigemUrl.includes('token=')) {
+    tok = latestAntigemUrl.split('token=')[1].split('&')[0];
+  }
+  const url = buildPortUrl(1270, tok ? ('/?token=' + encodeURIComponent(tok)) : '/');
+  window.open(url, '_blank');
+}
+function openUbuntuGui() {
+  if (!latestDesktopRunning) {
+    fetch('/api/actions/start-desktop', { method: 'POST', headers: headers(), body: '{}' });
+    alert('Starting Ubuntu Desktop on :6080... Wait ~8s then tap Open GUI :6080 again.');
+    return;
+  }
+  window.open(buildPortUrl(6080, '/vnc.html'), '_blank');
+}
 async function refresh() {
   const np = document.getElementById('net-pill');
   np.textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE';
@@ -281,7 +325,27 @@ async function refresh() {
     document.getElementById('m-ram').textContent = d.system.ram_used_gb + ' / ' + d.system.ram_total_gb + ' GB';
     document.getElementById('m-disk').textContent = d.system.disk_free_gb + ' / ' + d.system.disk_total_gb + ' GB';
     document.getElementById('m-idle').textContent = Math.floor(d.idle_seconds/60) + 'm / ' + Math.floor(d.auto_stop_threshold_seconds/60) + 'm';
-    document.getElementById('m-net').textContent = (d.health.tailscale_ip || 'no-ts') + ' · :1270 ' + (d.health.antigem_web_running ? 'ON' : 'OFF');
+    latestAntigemUrl = d.health.antigem_launch_url || '';
+    latestDesktopRunning = !!d.health.desktop_running;
+    document.getElementById('m-net').textContent = (d.health.tailscale_ip || 'no-ts') + ' · :1270 ' + (d.health.antigem_web_running ? 'ON' : 'OFF') + ' · :6080 ' + (latestDesktopRunning ? 'ON' : 'OFF');
+
+    const ql = d.quota_ledger || {};
+    const limitCh = ql.free_quota_core_hours_limit || 120;
+    const usedCh = ql.month_core_hours_est || 0;
+    const remCh = ql.remaining_core_hours ?? Math.max(0, limitCh - usedCh).toFixed(3);
+    const pct = Math.min(100, ql.quota_used_pct ?? ((usedCh / limitCh) * 100));
+    document.getElementById('q-month-lbl').textContent =
+      `Monthly Quota (${ql.month||''}): Used ${usedCh} / ${limitCh} core-hrs (${pct}%) · Pending ${remCh} ch (~${ql.remaining_wall_hours_2core ?? (remCh/2).toFixed(1)}h on 2-core)`;
+    document.getElementById('q-month-bar').style.width = pct + '%';
+    document.getElementById('q-month-bar').style.background = pct > 85 ? '#ef4444' : pct > 65 ? '#f59e0b' : '#b8e834';
+    const tdMin = ql.today_minutes || 0;
+    const tdCh = ql.today_core_hours || 0;
+    const tdPct = Math.min(100, (tdCh / 2.0) * 100);
+    document.getElementById('q-today-lbl').textContent =
+      `Today (${ql.today_date||'IST'}): ${tdMin} min (${tdCh} core-hrs, ${ql.today_sessions_count||0} runs) · Target budget 2.00 ch/day`;
+    document.getElementById('q-today-bar').style.width = tdPct + '%';
+    document.getElementById('q-daily-list').textContent = 'Per-Day: ' +
+      ((ql.daily_breakdown || []).map(x => `${x.date}: ${x.minutes}m (${x.core_hours} ch, ${x.sessions}x)`).join('  |  ') || '—');
 
     document.getElementById('tasks-list').innerHTML = (d.tasks || []).map(t =>
       `<div class="task row"><div><b>${t.id}</b> <span class="pill ${t.status==='COMPLETED'?'ok':t.status==='FAILED'?'bad':'warn'}">${t.status}</span> <span class="label">${t.agent}/${t.kind}</span><div class="label">${t.prompt.slice(0,90)}</div></div><div class="row"><button onclick="viewLog('${t.id}')">Log</button>${(t.status==='RUNNING'||t.status==='QUEUED')?`<button class="danger" onclick="cancelTask('${t.id}')">Cancel</button>`:''}</div></div>`
@@ -307,10 +371,9 @@ async function refresh() {
       `<div class="label">${b.timestamp || ''} · ${b.type || ''} · ${b.status || ''} · ${(b.sha256||'').slice(0,12)}</div>`
     ).join('') || '<div class="label">No builds yet</div>';
 
-    const ql = d.quota_ledger || {};
     document.getElementById('ledger-box').textContent =
-      'Month (' + (ql.month||'') + '): ' + (ql.month_core_hours_est||0) + ' / ' + (ql.free_quota_core_hours_limit||120) +
-      ' core-hrs (' + (ql.month_total_minutes||0) + ' min across ' + (ql.month_sessions_count||0) + ' sessions)';
+      'Month (' + (ql.month||'') + '): Used ' + (ql.month_core_hours_est||0) + ' / ' + (ql.free_quota_core_hours_limit||120) +
+      ' ch · Remaining ' + (ql.remaining_core_hours||0) + ' ch · Today: ' + (ql.today_minutes||0) + 'm (' + (ql.today_core_hours||0) + ' ch)';
     document.getElementById('errors-box').textContent = (d.error_log_tail || []).join('\n') || 'No recent errors ✓';
     document.getElementById('events-log').textContent = (d.events || []).map(e =>
       new Date(e.ts*1000).toISOString() + ' [' + e.category + '] ' + e.message

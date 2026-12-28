@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -28,6 +29,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -57,6 +59,7 @@ class RunnerOverlayService : Service() {
     private lateinit var expandedTitle: TextView
     private lateinit var expandedSub: TextView
     private lateinit var expandedMetricsBox: TextView
+    private lateinit var expandedQuotaBar: ProgressBar
     private lateinit var expandedStepsBox: LinearLayout
     private lateinit var apkActionBtn: TextView
 
@@ -349,6 +352,16 @@ class RunnerOverlayService : Service() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(4) }
+        }
+        expandedQuotaBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = ColorStateList.valueOf(Color.parseColor("#A3E635"))
+            progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(6),
             ).apply { bottomMargin = dp(6) }
         }
 
@@ -402,14 +415,27 @@ class RunnerOverlayService : Service() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(5), 0, 0)
         }
-        webRow.addView(makeChip("VSCode ↗", "#132136", "#7DD3FC") { openExternalUrl(prefs.vscodeWebUrl()) })
-        webRow.addView(makeChip("AntiGem ↗", "#221638", "#D8B4FE") { openExternalUrl(prefs.antigemWebUrl()) })
-        webRow.addView(makeChip("Mon :8787 ↗", "#14261E", "#6EE7B7") { openExternalUrl(prefs.monitorWebUrl()) })
-        webRow.addView(makeChip("Ubuntu ↗", "#281D12", "#FCD34D") { openExternalUrl(prefs.ubuntuDesktopUrl()) })
+        webRow.addView(makeChip("VSCode ↗", "#132136", "#7DD3FC") { openGuardedCloudUrl(prefs.vscodeWebUrl(), "VS Code Web") })
+        webRow.addView(makeChip("AntiGem ↗", "#221638", "#D8B4FE") {
+            if (prefs.antigemKey.isBlank()) {
+                Toast.makeText(this, "AntiGem Key needed: run 'antigem --key' in VS Code terminal or connect :8787", Toast.LENGTH_LONG).show()
+            }
+            openGuardedCloudUrl(prefs.antigemWebUrl(), "AntiGem :1270")
+        })
+        webRow.addView(makeChip("Mon :8787 ↗", "#14261E", "#6EE7B7") { openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8787") })
+        webRow.addView(makeChip("Ubuntu ↗", "#281D12", "#FCD34D") {
+            val ws = RunnerStateBus.latestSnapshot?.workstation
+            if (ws != null && !ws.desktopRunning) {
+                Toast.makeText(this, "Ubuntu GUI :6080 not running — open App & tap 'Start Ubuntu :6080' first", Toast.LENGTH_LONG).show()
+                return@makeChip
+            }
+            openGuardedCloudUrl(prefs.ubuntuDesktopUrl(), "Ubuntu GUI :6080")
+        })
 
         expandedCard.addView(expandedTitle)
         expandedCard.addView(expandedSub)
         expandedCard.addView(expandedMetricsBox)
+        expandedCard.addView(expandedQuotaBar)
         expandedCard.addView(scroll)
         expandedCard.addView(csRow)
         expandedCard.addView(btnRow)
@@ -764,18 +790,20 @@ class RunnerOverlayService : Service() {
             val idleMin = ws.idleSeconds / 60
             val maxIdle = ws.autoStopThresholdSeconds / 60
             val missStr = if (ws.missingTools.isEmpty()) "None" else ws.missingTools.joinToString(", ")
+            expandedQuotaBar.progress = ws.quotaUsedPct.toInt().coerceIn(0, 100)
             String.format(
                 Locale.US,
-                "[%s] Month %s: %.2f / %.0f core-hrs (%.0fm, %d runs)\nRAM: %.2f / %.2f GB · CPU: %d%%\nSpace Free: %.2f / %.2f GB (Used %.2f GB)\nIdle: %dm / %dm · AntiGem :1270 %s\nTools: %d/%d OK · MCP: %d/%d · Skills: %d\nTasks: %d run / %d fail · Missing: %s",
+                "[%s] Today: %.0fm (%.2f ch) · Pending: %.1f / %.0f ch (%.1f%%)\nRAM: %.2f / %.2f GB · CPU: %d%%\nSpace Free: %.2f / %.2f GB (Used %.2f GB)\nIdle: %dm / %dm · AntiGem :1270 %s · GUI :6080 %s\nTools: %d/%d OK · MCP: %d/%d · Skills: %d\nTasks: %d run / %d fail · Missing: %s",
                 ws.sourceLabel,
-                ws.monthLabel.ifBlank { "Now" }, ws.monthCoreHoursEst, ws.quotaLimitCoreHours, ws.monthTotalMinutes, ws.monthSessionsCount,
+                ws.todayMinutes, ws.todayCoreHours, ws.remainingCoreHours, ws.quotaLimitCoreHours, ws.quotaUsedPct,
                 ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
                 ws.diskFreeGb, ws.diskTotalGb, ws.diskUsedGb,
-                idleMin, maxIdle, if (ws.antigemWebUp) "ON" else "OFF",
+                idleMin, maxIdle, if (ws.antigemWebUp) "ON" else "OFF", if (ws.desktopRunning) "ON" else "OFF",
                 ws.toolsInstalled, ws.toolsTotal, ws.mcpReady, ws.mcpTotal, ws.skillsCount,
                 ws.activeTaskCount, ws.failedTaskCount, missStr,
             )
         } else {
+            expandedQuotaBar.progress = 0
             "Telemetry awaits first cloud sync.\nEnter GitHub Token (repo+codespace+gist) and tap Start CS once."
         }
 
@@ -884,6 +912,15 @@ class RunnerOverlayService : Service() {
             setTextColor(Color.parseColor(colorHex))
         })
         expandedStepsBox.addView(row)
+    }
+
+    private fun openGuardedCloudUrl(url: String, label: String) {
+        val cs = RunnerStateBus.latestSnapshot?.codespace
+        if (cs != null && !cs.isActive) {
+            Toast.makeText(this, "$label unavailable (${cs.state}). Tap 'Start CS ▶' first!", Toast.LENGTH_LONG).show()
+            return
+        }
+        openExternalUrl(url)
     }
 
     private fun openExternalUrl(url: String) {

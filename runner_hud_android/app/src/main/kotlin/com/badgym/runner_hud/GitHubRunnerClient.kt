@@ -201,7 +201,11 @@ object GitHubRunnerClient {
                 val (code, body, _) = httpRequest("GET", "$url/api/overview", prefs.monitorToken, timeoutMs = 4500)
                 if (code == 200 && body.isNotBlank()) {
                     prefs.lastTelemetryJson = body
-                    return parseTelemetryJson(body, reachable = true, fromCache = false, sourceLabel = "Direct :8787")
+                    val parsed = parseTelemetryJson(body, reachable = true, fromCache = false, sourceLabel = "Direct :8787")
+                    if (parsed.antigemLaunchUrl.contains("token=")) {
+                        prefs.antigemKey = parsed.antigemLaunchUrl
+                    }
+                    return parsed
                 }
             } catch (_: Throwable) {
             }
@@ -360,6 +364,38 @@ object GitHubRunnerClient {
         if (liveArr != null) {
             for (i in 0 until liveArr.length()) liveOutputLogs.add(liveArr.optString(i))
         }
+        val dailyArr = ledger.optJSONArray("daily_breakdown")
+        val dailyList = ArrayList<DailyQuotaItem>()
+        if (dailyArr != null) {
+            for (i in 0 until dailyArr.length()) {
+                val d = dailyArr.optJSONObject(i) ?: continue
+                dailyList.add(
+                    DailyQuotaItem(
+                        date = d.optString("date", ""),
+                        minutes = d.optDouble("minutes", 0.0),
+                        coreHours = d.optDouble("core_hours", 0.0),
+                        sessions = d.optInt("sessions", 0),
+                    ),
+                )
+            }
+        }
+        val limitCh = ledger.optDouble("free_quota_core_hours_limit", 120.0)
+        val usedCh = ledger.optDouble("month_core_hours_est", 0.0)
+        val remCh = if (ledger.has("remaining_core_hours")) {
+            ledger.optDouble("remaining_core_hours", 120.0)
+        } else {
+            (limitCh - usedCh).coerceAtLeast(0.0)
+        }
+        val remWall2c = if (ledger.has("remaining_wall_hours_2core")) {
+            ledger.optDouble("remaining_wall_hours_2core", remCh / 2.0)
+        } else {
+            remCh / 2.0
+        }
+        val usedPct = if (ledger.has("quota_used_pct")) {
+            ledger.optDouble("quota_used_pct", 0.0)
+        } else {
+            ((usedCh / limitCh) * 100.0).coerceIn(0.0, 100.0)
+        }
 
         return WorkstationTelemetry(
             reachable = reachable,
@@ -379,15 +415,25 @@ object GitHubRunnerClient {
             mcpReady = mcpReady,
             mcpTotal = mcpTotal,
             antigemWebUp = health.optBoolean("antigem_web_running", false),
+            desktopRunning = health.optBoolean("desktop_running", false),
+            antigemLaunchUrl = health.optString("antigem_launch_url", ""),
             tailscaleIp = health.optString("tailscale_ip", ""),
             activeTaskCount = activeTasks,
             failedTaskCount = failedTasks,
             recentTasks = tasksList,
             monthLabel = ledger.optString("month", ""),
-            monthCoreHoursEst = ledger.optDouble("month_core_hours_est", 0.0),
+            monthCoreHoursEst = usedCh,
             monthTotalMinutes = ledger.optDouble("month_total_minutes", 0.0),
             monthSessionsCount = ledger.optInt("month_sessions_count", 0),
-            quotaLimitCoreHours = ledger.optDouble("free_quota_core_hours_limit", 120.0),
+            quotaLimitCoreHours = limitCh,
+            remainingCoreHours = remCh,
+            remainingWallHours2Core = remWall2c,
+            quotaUsedPct = usedPct,
+            todayDate = ledger.optString("today_date", ""),
+            todayMinutes = ledger.optDouble("today_minutes", 0.0),
+            todayCoreHours = ledger.optDouble("today_core_hours", 0.0),
+            todaySessionsCount = ledger.optInt("today_sessions_count", 0),
+            dailyBreakdown = dailyList,
             recentSessions = sessions,
             errorLogs = errLogs,
             skillsCount = skillsCount,

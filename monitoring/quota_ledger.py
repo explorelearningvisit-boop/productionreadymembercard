@@ -7,7 +7,7 @@ import json
 import os
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +24,11 @@ def _month_key(ts: float) -> str:
     return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m")
 
 
+def _ist_date_key(ts: float) -> str:
+    ist = timezone(timedelta(hours=5, minutes=30))
+    return datetime.fromtimestamp(ts, tz=ist).strftime("%Y-%m-%d")
+
+
 def _load() -> dict:
     if LEDGER_PATH.exists():
         try:
@@ -32,10 +37,11 @@ def _load() -> dict:
                 data.setdefault("current_session", None)
                 data.setdefault("sessions", [])
                 data.setdefault("monthly_totals", {})
+                data.setdefault("daily_totals", {})
                 return data
         except Exception:
             pass
-    return {"current_session": None, "sessions": [], "monthly_totals": {}}
+    return {"current_session": None, "sessions": [], "monthly_totals": {}, "daily_totals": {}}
 
 
 def _save(data: dict) -> None:
@@ -124,6 +130,13 @@ def _finalize_unlocked(data: dict, *, end_ts: float, reason: str, error_summary:
     m["total_core_hours"] = round(float(m.get("total_core_hours", 0.0)) + core_hours, 3)
     m["session_count"] = int(m.get("session_count", 0)) + 1
     totals[mk] = m
+    dk = _ist_date_key(end_ts)
+    daily = data.setdefault("daily_totals", {})
+    dy = daily.get(dk, {"total_seconds": 0, "total_core_hours": 0.0, "session_count": 0})
+    dy["total_seconds"] = int(dy.get("total_seconds", 0)) + dur_sec
+    dy["total_core_hours"] = round(float(dy.get("total_core_hours", 0.0)) + core_hours, 3)
+    dy["session_count"] = int(dy.get("session_count", 0)) + 1
+    daily[dk] = dy
     data["current_session"] = None
 
 
@@ -144,14 +157,56 @@ def get_summary() -> dict:
         cur_elapsed = 0
         cur_core_hrs = 0.0
         cores = os.cpu_count() or 2
+        cur_day = _ist_date_key(now)
         if isinstance(cur, dict) and cur.get("started_at"):
             cur_elapsed = max(0, int(now - float(cur["started_at"])))
             cores = int(cur.get("cores") or cores)
             cur_core_hrs = round((cur_elapsed / 3600.0) * cores, 3)
+            cur_day = _ist_date_key(float(cur["started_at"]))
         mk = _month_key(now)
         m = (data.get("monthly_totals") or {}).get(mk, {"total_seconds": 0, "total_core_hours": 0.0, "session_count": 0})
+        quota_limit = 120.0
         live_month_core_hrs = round(float(m.get("total_core_hours", 0.0)) + cur_core_hrs, 3)
         live_month_mins = round((int(m.get("total_seconds", 0)) + cur_elapsed) / 60.0, 1)
+        remaining_ch = round(max(0.0, quota_limit - live_month_core_hrs), 3)
+        quota_pct = round(min(100.0, (live_month_core_hrs / quota_limit) * 100.0), 1)
+
+        daily_raw: dict[str, dict] = {}
+        stored_daily = data.get("daily_totals") or {}
+        if stored_daily:
+            for k, v in stored_daily.items():
+                daily_raw[k] = {
+                    "total_seconds": int(v.get("total_seconds", 0)),
+                    "total_core_hours": float(v.get("total_core_hours", 0.0)),
+                    "session_count": int(v.get("session_count", 0)),
+                }
+        else:
+            for s in (data.get("sessions") or []):
+                ts = float(s.get("ended_at") or s.get("started_at") or now)
+                dk = _ist_date_key(ts)
+                b = daily_raw.setdefault(dk, {"total_seconds": 0, "total_core_hours": 0.0, "session_count": 0})
+                b["total_seconds"] += int(s.get("duration_sec", 0))
+                b["total_core_hours"] += float(s.get("core_hours", 0.0))
+                b["session_count"] += 1
+
+        if cur_elapsed > 0:
+            b = daily_raw.setdefault(cur_day, {"total_seconds": 0, "total_core_hours": 0.0, "session_count": 0})
+            b["total_seconds"] += cur_elapsed
+            b["total_core_hours"] += cur_core_hrs
+            b["session_count"] += 1
+
+        today_ist = _ist_date_key(now)
+        td = daily_raw.get(today_ist, {"total_seconds": 0, "total_core_hours": 0.0, "session_count": 0})
+        daily_breakdown = [
+            {
+                "date": dk,
+                "minutes": round(v["total_seconds"] / 60.0, 1),
+                "core_hours": round(v["total_core_hours"], 3),
+                "sessions": int(v["session_count"]),
+            }
+            for dk, v in sorted(daily_raw.items(), reverse=True)[:7]
+        ]
+
         return {
             "month": mk,
             "current_session": cur,
@@ -159,6 +214,14 @@ def get_summary() -> dict:
             "month_sessions_count": int(m.get("session_count", 0)) + (1 if cur else 0),
             "month_total_minutes": live_month_mins,
             "month_core_hours_est": live_month_core_hrs,
-            "free_quota_core_hours_limit": 120.0,
+            "free_quota_core_hours_limit": quota_limit,
+            "remaining_core_hours": remaining_ch,
+            "remaining_wall_hours_2core": round(remaining_ch / 2.0, 2),
+            "quota_used_pct": quota_pct,
+            "today_date": today_ist,
+            "today_minutes": round(td["total_seconds"] / 60.0, 1),
+            "today_core_hours": round(td["total_core_hours"], 3),
+            "today_sessions_count": int(td["session_count"]),
+            "daily_breakdown": daily_breakdown,
             "recent_sessions": (data.get("sessions") or [])[:10],
         }

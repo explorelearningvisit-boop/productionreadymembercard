@@ -41,7 +41,7 @@ def scrub_text(text: str) -> str:
 
 
 ERROR_WORD_RE = re.compile(r"\b(error|failed|failure|exception|traceback|killed|fatal|timeout)\b", re.I)
-NOISE_LINE_RE = re.compile(r"(CLOUD_FAILSAFE_OK|BrokenPipeError|Broken pipe|http://127\.0\.0\.1)")
+NOISE_LINE_RE = re.compile(r"(CLOUD_FAILSAFE_OK|BrokenPipeError|ConnectionResetError|Broken pipe|http://127\.0\.0\.1)")
 
 
 def collect_error_log_tail(max_lines: int = 20) -> list[str]:
@@ -51,11 +51,15 @@ def collect_error_log_tail(max_lines: int = 20) -> list[str]:
     files = sorted(LOGS_DIR.glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]
     for f in files:
         try:
-            lines = f.read_text(errors="replace").splitlines()[-40:]
-            for line in lines:
+            lines = f.read_text(errors="replace").splitlines()[-50:]
+            for idx, line in enumerate(lines):
                 s = line.strip()
                 if not s or NOISE_LINE_RE.search(s):
                     continue
+                if s.startswith("Exception occurred during processing of request") or s.startswith("Traceback (most recent call last)"):
+                    window = "\n".join(lines[idx : idx + 6])
+                    if "BrokenPipeError" in window or "ConnectionResetError" in window:
+                        continue
                 if ERROR_WORD_RE.search(s):
                     hits.append(f"[{f.name}] {scrub_text(s)[:180]}")
         except OSError:
@@ -172,6 +176,7 @@ def publish_once(state_label: str = "Available") -> dict:
         "auto_stop_threshold_seconds": ov.get("auto_stop_threshold_seconds", 600),
         "health": {
             "antigem_web_running": bool((ov.get("health") or {}).get("antigem_web_running", False)),
+            "desktop_running": bool((ov.get("health") or {}).get("desktop_running", False)),
             "tailscale_ip": (ov.get("health") or {}).get("tailscale_ip", ""),
             "mcp_servers": (ov.get("health") or {}).get("mcp_servers", []),
             "tools_inventory": (ov.get("health") or {}).get("tools_inventory", {}),

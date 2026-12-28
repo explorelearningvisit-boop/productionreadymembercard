@@ -2,10 +2,12 @@ package com.badgym.runner_hud
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -21,6 +23,7 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -44,6 +47,16 @@ class MainActivity : Activity() {
     private lateinit var csStateText: TextView
     private lateinit var csTimerText: TextView
     private lateinit var csMetricsText: TextView
+    private lateinit var monthQuotaLabel: TextView
+    private lateinit var monthQuotaBar: ProgressBar
+    private lateinit var todayQuotaLabel: TextView
+    private lateinit var todayQuotaBar: ProgressBar
+    private lateinit var ramLabel: TextView
+    private lateinit var ramBar: ProgressBar
+    private lateinit var diskLabel: TextView
+    private lateinit var diskBar: ProgressBar
+    private lateinit var dailyBreakdownText: TextView
+    private lateinit var cloudServiceStatusText: TextView
     private lateinit var toolsInventoryText: TextView
     private lateinit var ledgerAndErrorsText: TextView
     private lateinit var liveOutputText: TextView
@@ -55,6 +68,7 @@ class MainActivity : Activity() {
     private lateinit var csNameInput: EditText
     private lateinit var monitorUrlInput: EditText
     private lateinit var monitorTokenInput: EditText
+    private lateinit var antigemKeyInput: EditText
     private var selectedCloudAgent: String = "codex"
     private var autoStopTaskEnabled: Boolean = true
 
@@ -222,10 +236,50 @@ class MainActivity : Activity() {
             setPadding(0, dp(3), 0, dp(4))
         }
         csMetricsText = TextView(this).apply {
-            text = "RAM: — | Disk Space: — | CPU: —"
-            textSize = 12f
+            text = "Source: waiting for telemetry..."
+            textSize = 11.5f
             setTextColor(Color.parseColor("#CBD5E1"))
-            setPadding(0, dp(2), 0, dp(6))
+            setPadding(0, dp(2), 0, dp(4))
+        }
+        monthQuotaLabel = TextView(this).apply {
+            text = "Monthly Free Quota (120 core-hrs): —"
+            textSize = 11.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#E2E8F0"))
+        }
+        monthQuotaBar = makeProgressBar("#A3E635")
+        todayQuotaLabel = TextView(this).apply {
+            text = "Today Usage (IST): —"
+            textSize = 11.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#7DD3FC"))
+        }
+        todayQuotaBar = makeProgressBar("#38BDF8")
+        ramLabel = TextView(this).apply {
+            text = "RAM: —"
+            textSize = 11f
+            setTextColor(Color.parseColor("#CBD5E1"))
+        }
+        ramBar = makeProgressBar("#A78BFA")
+        diskLabel = TextView(this).apply {
+            text = "Cloud Disk: —"
+            textSize = 11f
+            setTextColor(Color.parseColor("#CBD5E1"))
+        }
+        diskBar = makeProgressBar("#FBBF24")
+        dailyBreakdownText = TextView(this).apply {
+            text = "Per-Day Usage History: waiting for sync..."
+            textSize = 11f
+            setTextColor(Color.parseColor("#BAE6FD"))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0D1520"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(6) }
         }
         toolsInventoryText = TextView(this).apply {
             text = "Tools & Dependencies: auto-loads after GitHub Token + first sync"
@@ -296,6 +350,15 @@ class MainActivity : Activity() {
         csCard.addView(quickConnectBox)
         csCard.addView(csTimerText)
         csCard.addView(csMetricsText)
+        csCard.addView(monthQuotaLabel)
+        csCard.addView(monthQuotaBar)
+        csCard.addView(todayQuotaLabel)
+        csCard.addView(todayQuotaBar)
+        csCard.addView(ramLabel)
+        csCard.addView(ramBar)
+        csCard.addView(diskLabel)
+        csCard.addView(diskBar)
+        csCard.addView(dailyBreakdownText)
         csCard.addView(toolsInventoryText)
         csCard.addView(ledgerAndErrorsText)
         csCard.addView(warnRow)
@@ -317,38 +380,57 @@ class MainActivity : Activity() {
         // Card 2B: Direct Browser Redirects, Live Output & Cloud Command Center
         val cmdCard = makeCard()
         cmdCard.addView(TextView(this).apply {
-            text = "Cloud Browser Redirects & Live Console"
+            text = "Cloud Browser Redirects & AntiGem Guide"
             textSize = 14f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
-            setPadding(0, 0, 0, dp(6))
+            setPadding(0, 0, 0, dp(4))
         })
+        cloudServiceStatusText = TextView(this).apply {
+            text = "Status: Checking Codespace, AntiGem :1270 & Ubuntu :6080..."
+            textSize = 11f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(0, 0, 0, dp(6))
+        }
 
         val webGrid1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         webGrid1.addView(makeActionButton("VS Code Web ↗", "#132136", "#7DD3FC") {
-            openUrl(prefs.vscodeWebUrl())
+            openGuardedCloudUrl(prefs.vscodeWebUrl(), "VS Code Web")
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
         })
         webGrid1.addView(makeActionButton("AntiGem :1270 ↗", "#221638", "#D8B4FE") {
-            openUrl(prefs.antigemWebUrl())
+            openSmartAntiGem()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
 
         val webGrid2 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(6), 0, dp(8))
+            setPadding(0, dp(6), 0, dp(6))
         }
         webGrid2.addView(makeActionButton("Monitor :8787 ↗", "#14261E", "#6EE7B7") {
-            openUrl(prefs.monitorWebUrl())
+            openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8787")
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
         })
         webGrid2.addView(makeActionButton("Ubuntu GUI :6080 ↗", "#281D12", "#FCD34D") {
-            openUrl(prefs.ubuntuDesktopUrl())
+            openSmartUbuntuDesktop()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+
+        val helperRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        helperRow.addView(makeMiniLink("Copy: antigem --key") {
+            copyToClipboard("antigem --key", "Copied 'antigem --key' — run in VS Code Web terminal")
+        })
+        helperRow.addView(makeMiniLink("Paste AntiGem Key") {
+            pasteFromClipboardInto(antigemKeyInput, "AntiGem Key")
+            prefs.antigemKey = antigemKeyInput.text.toString()
+            renderSnapshot(RunnerStateBus.latestSnapshot)
         })
 
         liveOutputText = TextView(this).apply {
@@ -367,8 +449,10 @@ class MainActivity : Activity() {
             ).apply { bottomMargin = dp(8) }
         }
 
+        cmdCard.addView(cloudServiceStatusText)
         cmdCard.addView(webGrid1)
         cmdCard.addView(webGrid2)
+        cmdCard.addView(helperRow)
         cmdCard.addView(liveOutputText)
 
         cmdCard.addView(TextView(this).apply {
@@ -540,6 +624,7 @@ class MainActivity : Activity() {
         csNameInput = makeEdit(prefs.codespaceName, "Codespace name", secret = false)
         monitorUrlInput = makeEdit(prefs.monitorUrl, "Workstation Monitor URL (http://100.x.x.x:8787)", secret = false)
         monitorTokenInput = makeEdit(prefs.monitorToken, "Workstation Monitor Token", secret = true)
+        antigemKeyInput = makeEdit(prefs.antigemKey, "AntiGem Web Key or URL (?token=...)", secret = true)
 
         val pasteRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -551,6 +636,9 @@ class MainActivity : Activity() {
         pasteRow.addView(makeMiniLink("Paste Monitor Token") {
             pasteFromClipboardInto(monitorTokenInput, "Monitor Token")
         })
+        pasteRow.addView(makeMiniLink("Paste AntiGem Key") {
+            pasteFromClipboardInto(antigemKeyInput, "AntiGem Key")
+        })
 
         val saveBtn = makeActionButton("Save Config & Sync Now", "#1E293B", "#93C5FD") {
             prefs.repo = repoInput.text.toString()
@@ -558,6 +646,8 @@ class MainActivity : Activity() {
             prefs.codespaceName = csNameInput.text.toString()
             prefs.monitorUrl = monitorUrlInput.text.toString()
             prefs.monitorToken = monitorTokenInput.text.toString()
+            prefs.antigemKey = antigemKeyInput.text.toString()
+            antigemKeyInput.setText(prefs.antigemKey)
             refreshSnapshotOnce()
             if (RunnerStateBus.serviceRunning) {
                 startService(Intent(this, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_REFRESH))
@@ -568,6 +658,7 @@ class MainActivity : Activity() {
         cfgCard.addView(csNameInput)
         cfgCard.addView(monitorUrlInput)
         cfgCard.addView(monitorTokenInput)
+        cfgCard.addView(antigemKeyInput)
         cfgCard.addView(pasteRow)
         cfgCard.addView(saveBtn)
         root.addView(cfgCard)
@@ -853,14 +944,56 @@ class MainActivity : Activity() {
         }
 
         val ws = snap.workstation
+        val keyStatus = if (prefs.antigemKey.isNotBlank()) "Key Saved ✓" else "Key Needed (run antigem --key)"
+        val guiStatus = if (ws?.desktopRunning == true) "GUI :6080 ON ✓" else "GUI :6080 OFF"
+        val csActiveTag = if (cs?.isActive == true) "Codespace Active ✓" else "Codespace ${cs?.state ?: "—"}"
+        cloudServiceStatusText.text = "$csActiveTag · AntiGem: $keyStatus · $guiStatus"
+
         if (ws != null) {
             csMetricsText.text = String.format(
                 Locale.US,
-                "[%s] RAM: %.2f / %.2f GB · CPU: %d%%\nDisk Free: %.2f GB / %.2f GB (Used %.2f GB) · Idle: %dm/%dm",
-                ws.sourceLabel, ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
-                ws.diskFreeGb, ws.diskTotalGb, ws.diskUsedGb,
+                "[%s] CPU: %d%% · Idle: %dm/%dm · %s",
+                ws.sourceLabel, ws.cpuPct,
                 ws.idleSeconds / 60, ws.autoStopThresholdSeconds / 60,
+                if (prefs.directMonitorHost() != null) "Tailscale Direct Ready ✓" else "Codespaces Web Proxy",
             )
+            val mPct = ws.quotaUsedPct.toInt().coerceIn(0, 100)
+            monthQuotaLabel.text = String.format(
+                Locale.US,
+                "Monthly Quota (%s): Used %.2f / %.0f core-hrs (%.1f%%) · Pending %.2f ch (~%.1fh left)",
+                ws.monthLabel.ifBlank { "Month" }, ws.monthCoreHoursEst, ws.quotaLimitCoreHours,
+                ws.quotaUsedPct, ws.remainingCoreHours, ws.remainingWallHours2Core,
+            )
+            setProgressBarState(monthQuotaBar, mPct, if (mPct > 85) "#EF4444" else if (mPct > 65) "#F59E0B" else "#A3E635")
+
+            val todayPct = ((ws.todayCoreHours / 2.0) * 100.0).toInt().coerceIn(0, 100)
+            todayQuotaLabel.text = String.format(
+                Locale.US,
+                "Today (%s): %.1f min (%.3f ch, %d runs) · 2h/day pace budget",
+                ws.todayDate.ifBlank { "IST" }, ws.todayMinutes, ws.todayCoreHours, ws.todaySessionsCount,
+            )
+            setProgressBarState(todayQuotaBar, todayPct, if (todayPct > 90) "#F59E0B" else "#38BDF8")
+
+            val ramPct = if (ws.ramTotalGb > 0) ((ws.ramUsedGb / ws.ramTotalGb) * 100.0).toInt().coerceIn(0, 100) else 0
+            ramLabel.text = String.format(Locale.US, "RAM: %.2f / %.2f GB (%d%%)", ws.ramUsedGb, ws.ramTotalGb, ramPct)
+            setProgressBarState(ramBar, ramPct, if (ramPct > 85) "#EF4444" else "#A78BFA")
+
+            val diskPct = if (ws.diskTotalGb > 0) ((ws.diskUsedGb / ws.diskTotalGb) * 100.0).toInt().coerceIn(0, 100) else 0
+            diskLabel.text = String.format(
+                Locale.US,
+                "Cloud Disk: Used %.2f / %.2f GB (%d%%) · Free %.2f GB",
+                ws.diskUsedGb, ws.diskTotalGb, diskPct, ws.diskFreeGb,
+            )
+            setProgressBarState(diskBar, diskPct, if (diskPct > 85) "#EF4444" else "#FBBF24")
+
+            dailyBreakdownText.text = if (ws.dailyBreakdown.isEmpty()) {
+                "Per-Day Breakdown: no sessions logged yet."
+            } else {
+                "PER-DAY USAGE BREAKDOWN (IST):\n" + ws.dailyBreakdown.joinToString("\n") { d ->
+                    String.format(Locale.US, "• %s : %.1f min (%.3f core-hrs · %d runs)", d.date, d.minutes, d.coreHours, d.sessions)
+                }
+            }
+
             val miss = if (ws.missingTools.isEmpty()) "None" else ws.missingTools.joinToString(", ")
             toolsInventoryText.text =
                 "Installed Tools: ${ws.toolsInstalled}/${ws.toolsTotal} · MCP: ${ws.mcpReady}/${ws.mcpTotal} · Skills: ${ws.skillsCount}\n" +
@@ -881,12 +1014,14 @@ class MainActivity : Activity() {
             val errLines = if (ws.errorLogs.isEmpty()) "None ✓" else ws.errorLogs.takeLast(3).joinToString("\n")
             ledgerAndErrorsText.text = String.format(
                 Locale.US,
-                "LEKHA-JOKHA (%s): %.2f / %.0f core-hrs (%.0fm, %d runs)\n%s\nRECENT BUG / ERROR LOGS:\n%s",
-                ws.monthLabel.ifBlank { "Month" }, ws.monthCoreHoursEst, ws.quotaLimitCoreHours, ws.monthTotalMinutes, ws.monthSessionsCount,
-                sessLines, errLines,
+                "RECENT SESSIONS (%s · %d runs):\n%s\nRECENT BUG / ERROR LOGS:\n%s",
+                ws.monthLabel.ifBlank { "Month" }, ws.monthSessionsCount, sessLines, errLines,
             )
         } else {
             csMetricsText.text = "RAM & Disk: Enter GitHub Token (auto Private Gist) or Tailscale URL"
+            monthQuotaLabel.text = "Monthly Free Quota (120 core-hrs): awaiting sync"
+            todayQuotaLabel.text = "Today Usage (IST): awaiting sync"
+            dailyBreakdownText.text = "Per-Day Usage Breakdown: waiting for first Codespace sync..."
             toolsInventoryText.text = "Tools & Dependencies count appears automatically on next Codespace run."
             liveOutputText.text = "Live Console Output: waiting for first Codespace sync..."
             ledgerAndErrorsText.text = "Quota Ledger & Bug Logs: waiting for first Codespace telemetry sync."
@@ -935,6 +1070,90 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setOnClickListener { openUrl(run.htmlUrl) }
             })
+        }
+    }
+
+    private fun makeProgressBar(colorHex: String): ProgressBar {
+        return ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = ColorStateList.valueOf(Color.parseColor(colorHex))
+            progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(8),
+            ).apply { topMargin = dp(2); bottomMargin = dp(6) }
+        }
+    }
+
+    private fun setProgressBarState(bar: ProgressBar, pct: Int, colorHex: String) {
+        bar.progress = pct.coerceIn(0, 100)
+        bar.progressTintList = ColorStateList.valueOf(Color.parseColor(colorHex))
+    }
+
+    private fun copyToClipboard(value: String, toastMsg: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("badgym", value))
+        Toast.makeText(this, toastMsg, Toast.LENGTH_LONG).show()
+    }
+
+    private fun openGuardedCloudUrl(url: String, label: String): Boolean {
+        val cs = RunnerStateBus.latestSnapshot?.codespace
+        if (cs != null && !cs.isActive) {
+            Toast.makeText(
+                this,
+                "$label बंद है (Codespace ${cs.state}) — पहले 'Start Codespace ▶' दबाएं (~20s).",
+                Toast.LENGTH_LONG,
+            ).show()
+            return false
+        }
+        openUrl(url)
+        return true
+    }
+
+    private fun openSmartAntiGem() {
+        val cs = RunnerStateBus.latestSnapshot?.codespace
+        if (cs != null && !cs.isActive) {
+            Toast.makeText(this, "Codespace ${cs.state} — पहले Start Codespace ▶ दबाएं.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (prefs.antigemKey.isBlank()) {
+            Toast.makeText(
+                this,
+                "AntiGem Key चाहिए: 'VS Code Web ↗' terminal में 'antigem --key' चलाएं, फिर 'Paste AntiGem Key' दबाएं (या Tailscale :8787 जोड़ें).",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+        openUrl(prefs.antigemWebUrl())
+    }
+
+    private fun openSmartUbuntuDesktop() {
+        val cs = RunnerStateBus.latestSnapshot?.codespace
+        if (cs != null && !cs.isActive) {
+            Toast.makeText(this, "Codespace ${cs.state} — पहले Start Codespace ▶ दबाएं.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val ws = RunnerStateBus.latestSnapshot?.workstation
+        if (ws != null && ws.desktopRunning) {
+            openUrl(prefs.ubuntuDesktopUrl())
+            return
+        }
+        if (prefs.monitorUrl.isNotBlank()) {
+            Toast.makeText(this, "Starting Ubuntu GUI :6080 (~5-15s), waiting...", Toast.LENGTH_LONG).show()
+            ioExecutor.execute {
+                GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/start-desktop")
+                Thread.sleep(6_000L)
+                runOnUiThread {
+                    openUrl(prefs.ubuntuDesktopUrl())
+                    refreshSnapshotOnce()
+                }
+            }
+        } else {
+            Toast.makeText(
+                this,
+                "Port :6080 अभी बंद है। 'VS Code Web ↗' टर्मिनल में 'bash scripts/start-ubuntu-desktop.sh' चलाएं या नीचे Tailscale :8787 URL डालें.",
+                Toast.LENGTH_LONG,
+            ).show()
         }
     }
 

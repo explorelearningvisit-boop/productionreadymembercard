@@ -62,6 +62,8 @@ data class WorkstationTelemetry(
     val mcpReady: Int,
     val mcpTotal: Int,
     val antigemWebUp: Boolean,
+    val desktopRunning: Boolean = false,
+    val antigemLaunchUrl: String = "",
     val tailscaleIp: String,
     val activeTaskCount: Int,
     val failedTaskCount: Int,
@@ -71,12 +73,27 @@ data class WorkstationTelemetry(
     val monthTotalMinutes: Double = 0.0,
     val monthSessionsCount: Int = 0,
     val quotaLimitCoreHours: Double = 120.0,
+    val remainingCoreHours: Double = 120.0,
+    val remainingWallHours2Core: Double = 60.0,
+    val quotaUsedPct: Double = 0.0,
+    val todayDate: String = "",
+    val todayMinutes: Double = 0.0,
+    val todayCoreHours: Double = 0.0,
+    val todaySessionsCount: Int = 0,
+    val dailyBreakdown: List<DailyQuotaItem> = emptyList(),
     val recentSessions: List<SessionHistoryItem> = emptyList(),
     val errorLogs: List<String> = emptyList(),
     val skillsCount: Int = 0,
     val liveOutputLogs: List<String> = emptyList(),
     val sourceLabel: String = "Monitor",
     val errorText: String? = null,
+)
+
+data class DailyQuotaItem(
+    val date: String,
+    val minutes: Double,
+    val coreHours: Double,
+    val sessions: Int,
 )
 
 data class SessionHistoryItem(
@@ -219,6 +236,33 @@ class HudPrefs(context: Context) {
         get() = prefs.getBoolean("bg_alerts_enabled", true)
         set(value) = prefs.edit().putBoolean("bg_alerts_enabled", value).apply()
 
+    /** Saved AntiGem ?token=... key (accepts either raw token or full http://...?token=... URL). */
+    var antigemKey: String
+        get() = prefs.getString("antigem_key", "").orEmpty()
+        set(value) {
+            val cleaned = extractToken(value)
+            prefs.edit().putString("antigem_key", cleaned).apply()
+        }
+
+    fun extractToken(raw: String): String {
+        val s = raw.trim()
+        val idx = s.indexOf("token=")
+        val tok = if (idx >= 0) s.substring(idx + 6).substringBefore('&').substringBefore('#') else s
+        return tok.trim()
+    }
+
+    /** Returns direct LAN/Tailscale host if user configured http://100.x.x.x:8787 (bypasses mobile Chrome port-forward errors). */
+    fun directMonitorHost(): String? {
+        val u = monitorUrl.trim()
+        if (u.isBlank() || u.contains("github.dev")) return null
+        return try {
+            val host = java.net.URI(u).host
+            if (!host.isNullOrBlank()) host else null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     fun releaseApkUrl(branch: String?): String {
         val tag = if (branch == "user-member-app") "latest-user" else "latest-qa"
         return "https://github.com/$repo/releases/tag/$tag"
@@ -230,11 +274,22 @@ class HudPrefs(context: Context) {
 
     fun vscodeWebUrl(): String = "https://$codespaceName.github.dev/"
 
-    fun antigemWebUrl(): String = "https://$codespaceName-1270.app.github.dev/"
+    fun antigemWebUrl(): String {
+        val host = directMonitorHost()
+        val base = if (host != null) "http://$host:1270/" else "https://$codespaceName-1270.app.github.dev/"
+        return if (antigemKey.isNotBlank()) "${base}?token=$antigemKey" else base
+    }
 
-    fun monitorWebUrl(): String = "https://$codespaceName-8787.app.github.dev/"
+    fun monitorWebUrl(): String {
+        val host = directMonitorHost()
+        val base = if (host != null) "http://$host:8787/" else "https://$codespaceName-8787.app.github.dev/"
+        return if (monitorToken.isNotBlank()) "${base}?token=$monitorToken" else base
+    }
 
-    fun ubuntuDesktopUrl(): String = "https://$codespaceName-6080.app.github.dev/vnc.html"
+    fun ubuntuDesktopUrl(): String {
+        val host = directMonitorHost()
+        return if (host != null) "http://$host:6080/vnc.html" else "https://$codespaceName-6080.app.github.dev/vnc.html"
+    }
 
     companion object {
         const val DEFAULT_REPO = "explorelearningvisit-boop/productionreadymembercard"

@@ -395,6 +395,15 @@ def _tools_inventory() -> dict:
     return data
 
 
+def _is_tcp_port_open(port: int) -> bool:
+    import socket
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
 def _provider_mcp_health() -> dict:
     providers = {
         "antigem_web": bool(shutil.which("antigem")),
@@ -438,6 +447,8 @@ def _provider_mcp_health() -> dict:
         "antigem_web_running": antigem_up,
         "antigem_web_port": 1270,
         "antigem_local_url_hint": bool(antigem_url),
+        "antigem_launch_url": antigem_url,
+        "desktop_running": _is_tcp_port_open(6080),
         "mcp_servers": mcp_servers,
         "tools_inventory": _tools_inventory(),
         "skills_inventory": _skills_inventory(),
