@@ -1,0 +1,60 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_MCP_TOKEN}"
+      },
+      "description": "Repository PRs, issues, workflow runs and file inspection (least-privilege token recommended, no org/admin scope)."
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/workspaces/productionreadymembercard"
+      ],
+      "description": "Strictly scoped read/write filesystem access confined to the active project workspace."
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"],
+      "description": "Headless Chromium browser automation, screenshots, and web UI inspection inside the Codespace."
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@latest"],
+      "description": "Verified up-to-date library and framework documentation resolver."
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "description": "Structured step-by-step architectural reasoning and debugging helper."
+    },
+    "sqlite": {
+      "command": "python3",
+      "args": [
+        "-m",
+        "mcp_server_sqlite",
+        "--db-path",
+        "/workspaces/productionreadymembercard/.workstation/workstation.db"
+      ],
+      "description": "Scoped SQLite read/query tool over local workstation state DB (optional Python package)."
+    },
+    "postgres": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "${WORKSTATION_POSTGRES_URL}"
+      ],
+      "description": "Read-only PostgreSQL schema & query inspector (requires WORKSTATION_POSTGRES_URL env var)."
+    },
+    "badgym-workstation": {
+      "command": "python3",
+      "args": ["/workspaces/productionreadymembercard/mcp/badgym_project_mcp.py"],
+      "description": "Custom non-destructive MCP server exposing workstation health, active task queue, APK build artifacts, and Git state."
+    }
+  }
+}

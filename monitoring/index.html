@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BAD GYM · Cloud AI Workstation</title>
+<style>
+  :root {
+    --bg: #0f1319; --card: #171d26; --border: #283242;
+    --ink: #eef2f7; --muted: #94a3b8; --lime: #b8e834;
+    --cyan: #38bdf8; --red: #ef4444; --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); padding: 12px; }
+  .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+  .metric { background: #10151d; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .metric b { display: block; font-size: 15px; margin-top: 3px; }
+  .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #222b38; color: var(--ink); }
+  .ok { background: rgba(184,232,52,.18); color: var(--lime); }
+  .warn { background: rgba(245,158,11,.2); color: var(--amber); }
+  .bad { background: rgba(239,68,68,.2); color: #fca5a5; }
+  input, select, textarea, button {
+    font: inherit; border-radius: 9px; border: 1px solid var(--border);
+    background: #10151d; color: var(--ink); padding: 8px 10px;
+  }
+  button { cursor: pointer; font-weight: 700; background: #222b38; }
+  button.primary { background: var(--lime); color: #0f1319; border-color: var(--lime); }
+  button.danger { background: rgba(239,68,68,.22); color: #fca5a5; border-color: rgba(239,68,68,.5); }
+  pre { background: #0a0d12; border: 1px solid var(--border); border-radius: 10px; padding: 10px; overflow-x: auto; font-size: 11.5px; max-height: 240px; white-space: pre-wrap; }
+  .task { border-bottom: 1px solid var(--border); padding: 8px 0; }
+  .task:last-child { border-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card row">
+    <div>
+      <div style="font-weight:800;font-size:17px;">BAD GYM · Cloud AI Workstation</div>
+      <div id="subline" class="label">Connecting...</div>
+    </div>
+    <div class="row">
+      <span id="net-pill" class="pill ok">ONLINE</span>
+      <span id="pending-pill" class="pill warn" style="display:none;">0 Offline Pending</span>
+      <input id="tok-input" type="password" placeholder="Access Token" style="width:130px;" />
+      <button onclick="saveToken()">Auth</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="metric"><span class="label">Codespace / Cores</span><b id="m-cs">—</b></div>
+    <div class="metric"><span class="label">CPU Load</span><b id="m-cpu">—</b></div>
+    <div class="metric"><span class="label">RAM Usage</span><b id="m-ram">—</b></div>
+    <div class="metric"><span class="label">Disk Free</span><b id="m-disk">—</b></div>
+    <div class="metric"><span class="label">Idle Auto-Stop</span><b id="m-idle">—</b></div>
+    <div class="metric"><span class="label">Tailscale / AntiGem</span><b id="m-net">—</b></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:8px;">
+      <b>Offline-Safe Cloud Task Queue</b>
+      <span class="label">Runs detached on Codespace even if mobile data turns off</span>
+    </div>
+    <div class="row">
+      <select id="t-agent">
+        <option value="codex">Codex CLI</option>
+        <option value="opencode">OpenCode (OpenRouter)</option>
+        <option value="claude">Claude Code</option>
+        <option value="agy">Antigravity (agy)</option>
+        <option value="shell">Shell Command</option>
+      </select>
+      <select id="t-kind">
+        <option value="agent">AI Agent Task</option>
+        <option value="shell">Shell Task</option>
+      </select>
+    </div>
+    <textarea id="t-prompt" rows="2" style="width:100%;margin-top:8px;" placeholder="Task prompt or shell command..."></textarea>
+    <div class="row" style="margin-top:8px;">
+      <button class="primary" onclick="submitTask()">Queue Cloud Task</button>
+      <div class="row">
+        <button onclick="triggerBuild('flutter-apk')">Build Flutter APK</button>
+        <button onclick="triggerBuild('apk-debug')">Build APK</button>
+        <button onclick="triggerBuild('aab')">Build AAB</button>
+        <button onclick="triggerBuild('test-android')">Test Android</button>
+        <button onclick="restartAntiGem()">Restart AntiGem Web</button>
+        <button class="danger" onclick="stopCodespace()">Safe Stop Codespace</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <b>Active & Recent Tasks</b>
+    <div id="tasks-list"></div>
+    <div id="log-box" style="display:none;margin-top:10px;">
+      <div class="row"><b id="log-title">Task Log</b><button onclick="document.getElementById('log-box').style.display='none'">Close</button></div>
+      <pre id="log-content"></pre>
+    </div>
+  </div>
+
+  <div class="card grid">
+    <div>
+      <b>AI Agents & Providers</b>
+      <div id="providers-list" style="margin-top:6px;"></div>
+    </div>
+    <div>
+      <b>MCP Servers</b>
+      <div id="mcp-list" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <div class="card grid">
+    <div>
+      <b>Git & Recent Builds</b>
+      <div id="git-box" class="label" style="margin-top:6px;"></div>
+      <div id="builds-list" style="margin-top:8px;"></div>
+    </div>
+    <div>
+      <b>System Events</b>
+      <pre id="events-log"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const LS_TOK = 'badgym_ws_token';
+const LS_OFFLINE_Q = 'badgym_offline_pending_tasks';
+const qsTok = new URLSearchParams(location.search).get('token');
+if (qsTok) {
+  localStorage.setItem(LS_TOK, qsTok);
+  history.replaceState({}, '', location.pathname);
+}
+document.getElementById('tok-input').value = localStorage.getItem(LS_TOK) || '';
+
+function saveToken() {
+  localStorage.setItem(LS_TOK, document.getElementById('tok-input').value.trim());
+  refresh();
+}
+function headers() {
+  const t = localStorage.getItem(LS_TOK) || '';
+  return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t };
+}
+function updatePendingBadge() {
+  const q = JSON.parse(localStorage.getItem(LS_OFFLINE_Q) || '[]');
+  const el = document.getElementById('pending-pill');
+  el.style.display = q.length ? 'inline-block' : 'none';
+  el.textContent = q.length + ' Offline Pending';
+}
+async function flushOfflineQueue() {
+  if (!navigator.onLine) return;
+  const q = JSON.parse(localStorage.getItem(LS_OFFLINE_Q) || '[]');
+  if (!q.length) return;
+  const rem = [];
+  for (const item of q) {
+    try {
+      const r = await fetch('/api/tasks', { method: 'POST', headers: headers(), body: JSON.stringify(item) });
+      if (!r.ok) rem.push(item);
+    } catch { rem.push(item); }
+  }
+  localStorage.setItem(LS_OFFLINE_Q, JSON.stringify(rem));
+  updatePendingBadge();
+}
+async function submitTask() {
+  const payload = {
+    agent: document.getElementById('t-agent').value,
+    kind: document.getElementById('t-kind').value,
+    prompt: document.getElementById('t-prompt').value.trim(),
+  };
+  if (!payload.prompt) return;
+  try {
+    const r = await fetch('/api/tasks', { method: 'POST', headers: headers(), body: JSON.stringify(payload) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    document.getElementById('t-prompt').value = '';
+    refresh();
+  } catch {
+    const q = JSON.parse(localStorage.getItem(LS_OFFLINE_Q) || '[]');
+    q.push(payload);
+    localStorage.setItem(LS_OFFLINE_Q, JSON.stringify(q));
+    updatePendingBadge();
+    alert('Offline or unreachable: task saved to phone local queue and will auto-sync on reconnect.');
+  }
+}
+async function triggerBuild(target) {
+  await fetch('/api/actions/build', { method: 'POST', headers: headers(), body: JSON.stringify({ target }) });
+  refresh();
+}
+async function restartAntiGem() {
+  if (!confirm('Restart AntiGem Web UI on port 1270?')) return;
+  await fetch('/api/actions/restart-antigem', { method: 'POST', headers: headers(), body: '{}' });
+  refresh();
+}
+async function stopCodespace() {
+  if (!confirm('Checkpoint work and stop GitHub Codespace now?')) return;
+  const r = await fetch('/api/actions/stop-codespace', { method: 'POST', headers: headers(), body: JSON.stringify({ confirm: true }) });
+  const j = await r.json();
+  if (r.status === 409) alert('Blocked: ' + j.active_tasks + ' active tasks running.');
+  else alert(JSON.stringify(j));
+}
+async function cancelTask(id) {
+  await fetch('/api/tasks/' + id + '/cancel', { method: 'POST', headers: headers(), body: '{}' });
+  refresh();
+}
+async function viewLog(id) {
+  const r = await fetch('/api/tasks/' + id + '/logs', { headers: headers() });
+  const j = await r.json();
+  document.getElementById('log-title').textContent = 'Log: ' + id;
+  document.getElementById('log-content').textContent = j.log || '(empty)';
+  document.getElementById('log-box').style.display = 'block';
+}
+async function refresh() {
+  const np = document.getElementById('net-pill');
+  np.textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE';
+  np.className = 'pill ' + (navigator.onLine ? 'ok' : 'bad');
+  updatePendingBadge();
+  await flushOfflineQueue();
+  try {
+    const r = await fetch('/api/overview', { headers: headers() });
+    if (r.status === 401) { document.getElementById('subline').textContent = 'Unauthorized: enter access token'; return; }
+    const d = await r.json();
+    document.getElementById('subline').textContent = 'Branch: ' + d.git.branch + ' @ ' + d.git.head + ' (' + d.git.dirty_count + ' dirty)';
+    document.getElementById('m-cs').textContent = d.system.codespace_name + ' (' + d.system.cores + 'c)';
+    document.getElementById('m-cpu').textContent = d.system.cpu_pct_est + '% (' + d.system.cpu_load_1m + ')';
+    document.getElementById('m-ram').textContent = d.system.ram_used_gb + ' / ' + d.system.ram_total_gb + ' GB';
+    document.getElementById('m-disk').textContent = d.system.disk_free_gb + ' / ' + d.system.disk_total_gb + ' GB';
+    document.getElementById('m-idle').textContent = Math.floor(d.idle_seconds/60) + 'm / ' + Math.floor(d.auto_stop_threshold_seconds/60) + 'm';
+    document.getElementById('m-net').textContent = (d.health.tailscale_ip || 'no-ts') + ' · :1270 ' + (d.health.antigem_web_running ? 'ON' : 'OFF');
+
+    document.getElementById('tasks-list').innerHTML = (d.tasks || []).map(t =>
+      `<div class="task row"><div><b>${t.id}</b> <span class="pill ${t.status==='COMPLETED'?'ok':t.status==='FAILED'?'bad':'warn'}">${t.status}</span> <span class="label">${t.agent}/${t.kind}</span><div class="label">${t.prompt.slice(0,90)}</div></div><div class="row"><button onclick="viewLog('${t.id}')">Log</button>${(t.status==='RUNNING'||t.status==='QUEUED')?`<button class="danger" onclick="cancelTask('${t.id}')">Cancel</button>`:''}</div></div>`
+    ).join('') || '<div class="label">No tasks yet</div>';
+
+    document.getElementById('providers-list').innerHTML = Object.entries(d.health.providers || {}).map(([k,v]) =>
+      `<span class="pill ${v?'ok':'bad'}" style="display:inline-block;margin:2px;">${k}: ${v?'✓':'✗'}</span>`
+    ).join('');
+
+    document.getElementById('mcp-list').innerHTML = (d.health.mcp_servers || []).map(m =>
+      `<span class="pill ${m.ready?'ok':'warn'}" style="display:inline-block;margin:2px;">${m.name}: ${m.ready?'✓':'check'}</span>`
+    ).join('');
+
+    document.getElementById('git-box').textContent = 'Commits: ' + (d.git.recent_commits || []).slice(0,2).join(' | ');
+    document.getElementById('builds-list').innerHTML = (d.builds || []).map(b =>
+      `<div class="label">${b.timestamp || ''} · ${b.type || ''} · ${b.status || ''} · ${(b.sha256||'').slice(0,12)}</div>`
+    ).join('') || '<div class="label">No builds yet</div>';
+
+    document.getElementById('events-log').textContent = (d.events || []).map(e =>
+      new Date(e.ts*1000).toISOString() + ' [' + e.category + '] ' + e.message
+    ).join('\n');
+  } catch (err) {
+    document.getElementById('subline').textContent = 'Waiting for workstation API...';
+  }
+}
+window.addEventListener('online', refresh);
+window.addEventListener('offline', refresh);
+refresh();
+setInterval(refresh, 8000);
+</script>
+</body>
+</html>

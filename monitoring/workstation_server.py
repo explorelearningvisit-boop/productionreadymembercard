@@ -1,0 +1,665 @@
+#!/usr/bin/env python3
+"""
+Universal Cloud AI Workstation Server (Port 8787)
+Provides:
+  - Token-authenticated Live Monitoring Dashboard UI + REST/SSE API
+  - Persistent SQLite Task Queue with detached worker execution (survives phone offline)
+  - Sanitized CPU/RAM/Disk, Git, MCP, CI, Provider, and APK build telemetry
+  - Manual controls with confirmation guards
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import mimetypes
+import os
+import re
+import secrets
+import shutil
+import signal
+import sqlite3
+import subprocess
+import threading
+import time
+import urllib.parse
+from http import cookies
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE_DIR = ROOT / ".workstation"
+LOGS_DIR = STATE_DIR / "logs"
+BUILDS_DIR = STATE_DIR / "builds"
+CHECKPOINTS_DIR = STATE_DIR / "checkpoints"
+DB_PATH = STATE_DIR / "workstation.db"
+ACTIVITY_FILE = STATE_DIR / "last_activity.ts"
+TOKEN_FILE = Path.home() / ".config" / "badgym-workstation" / "token"
+HTML_PATH = Path(__file__).resolve().parent / "index.html"
+
+SECRET_PATTERNS = [
+    re.compile(r"gh[opusr]_[A-Za-z0-9_]{12,}"),
+    re.compile(r"github_pat_[A-Za-z0-9_]{16,}"),
+    re.compile(r"sk-[A-Za-z0-9\-_]{16,}"),
+    re.compile(r"tskey-[A-Za-z0-9\-_]{12,}"),
+    re.compile(r"(?i)(authorization:\s*bearer\s+|token=)[^\s&\"']+"),
+]
+
+_DB_LOCK = threading.Lock()
+_CI_CACHE: dict[str, object] = {"ts": 0.0, "runs": []}
+
+
+def scrub_secrets(text: str) -> str:
+    out = text
+    for pat in SECRET_PATTERNS:
+        out = pat.sub("[REDACTED]", out)
+    return out
+
+
+def ensure_token() -> str:
+    env_tok = os.environ.get("WORKSTATION_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    if TOKEN_FILE.exists():
+        tok = TOKEN_FILE.read_text().strip()
+        if tok:
+            return tok
+    tok = secrets.token_urlsafe(24)
+    TOKEN_FILE.write_text(tok + "\n")
+    os.chmod(TOKEN_FILE, 0o600)
+    return tok
+
+
+def touch_activity() -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    ACTIVITY_FILE.write_text(str(time.time()))
+
+
+def init_db() -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    BUILDS_DIR.mkdir(parents=True, exist_ok=True)
+    CHECKPOINTS_DIR.mkdir(parents=True, exist_ok=True)
+    with _DB_LOCK:
+        conn = sqlite3.connect(str(DB_PATH))
+        try:
+            conn.executescript(
+                """
+                PRAGMA journal_mode=WAL;
+                CREATE TABLE IF NOT EXISTS tasks (
+                    id TEXT PRIMARY KEY,
+                    agent TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    prompt TEXT NOT NULL,
+                    cmd TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    pid INTEGER,
+                    pgid INTEGER,
+                    created_at REAL NOT NULL,
+                    started_at REAL,
+                    finished_at REAL,
+                    exit_code INTEGER,
+                    log_path TEXT NOT NULL,
+                    output_artifact TEXT
+                );
+                CREATE TABLE IF NOT EXISTS events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ts REAL NOT NULL,
+                    category TEXT NOT NULL,
+                    level TEXT NOT NULL,
+                    message TEXT NOT NULL
+                );
+                """
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def log_event(category: str, message: str, level: str = "info") -> None:
+    safe_msg = scrub_secrets(message)[:800]
+    with _DB_LOCK:
+        conn = sqlite3.connect(str(DB_PATH))
+        try:
+            conn.execute(
+                "INSERT INTO events (ts, category, level, message) VALUES (?, ?, ?, ?)",
+                (time.time(), category, level, safe_msg),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def _resolve_command(agent: str, kind: str, prompt: str) -> list[str]:
+    if kind == "shell":
+        return ["bash", "-lc", prompt]
+    if kind == "build":
+        mapping = {
+            "apk-debug": "bash scripts/build-apk.sh --mode debug",
+            "apk-release": "bash scripts/build-apk.sh --mode release",
+            "flutter-apk": "bash scripts/build-flutter.sh",
+            "aab": "bash scripts/build-aab.sh",
+            "test-android": "bash scripts/test-android.sh",
+        }
+        script_cmd = mapping.get(prompt.strip(), "bash scripts/build-apk.sh --mode debug")
+        return ["bash", "-lc", script_cmd]
+
+    # AI agent execution routed to installed Cloud CLI
+    q_prompt = prompt.replace("'", "'\"'\"'")
+    if agent == "codex":
+        return ["bash", "-lc", f"codex exec '{q_prompt}'"]
+    if agent == "claude":
+        return ["bash", "-lc", f"claude -p '{q_prompt}'"]
+    if agent == "opencode":
+        return ["bash", "-lc", f"opencode run '{q_prompt}'"]
+    if agent in ("agy", "antigravity"):
+        return ["bash", "-lc", f"agy '{q_prompt}'"]
+    return ["bash", "-lc", prompt]
+
+
+def _task_supervisor(task_id: str, cmd_args: list[str], log_path: Path) -> None:
+    started = time.time()
+    env = os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
+    extra_paths = [
+        "/opt/workstation-venv/bin",
+        "/opt/flutter/bin",
+        "/opt/android-sdk/cmdline-tools/latest/bin",
+        "/opt/android-sdk/platform-tools",
+        "/opt/gradle/bin",
+        "/opt/kotlin/bin",
+        str(Path.home() / ".npm-global" / "bin"),
+        str(Path.home() / ".local" / "bin"),
+    ]
+    env["PATH"] = ":".join(extra_paths) + ":" + env.get("PATH", "")
+
+    with open(log_path, "ab", buffering=0) as log_fh:
+        header = f"[{time.strftime('%Y-%m-%d %H:%M:%S %Z')}] Starting task {task_id}\n".encode()
+        log_fh.write(header)
+        proc = subprocess.Popen(
+            cmd_args,
+            cwd=str(ROOT),
+            env=env,
+            stdout=log_fh,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        pgid = proc.pid
+        with _DB_LOCK:
+            conn = sqlite3.connect(str(DB_PATH))
+            try:
+                conn.execute(
+                    "UPDATE tasks SET status=?, started_at=?, pid=?, pgid=? WHERE id=?",
+                    ("RUNNING", started, proc.pid, pgid, task_id),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+        rc = proc.wait()
+        finished = time.time()
+        with _DB_LOCK:
+            conn = sqlite3.connect(str(DB_PATH))
+            try:
+                cur_row = conn.execute("SELECT status FROM tasks WHERE id=?", (task_id,)).fetchone()
+                final_status = "CANCELLED" if (cur_row and cur_row[0] == "CANCELLED") else ("COMPLETED" if rc == 0 else "FAILED")
+                conn.execute(
+                    "UPDATE tasks SET status=?, finished_at=?, exit_code=? WHERE id=?",
+                    (final_status, finished, rc, task_id),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        footer = f"\n[{time.strftime('%Y-%m-%d %H:%M:%S %Z')}] Finished task {task_id} exit={rc}\n".encode()
+        log_fh.write(footer)
+    log_event("task", f"Task {task_id} finished (exit={rc})", "info" if rc == 0 else "error")
+
+
+def submit_task(agent: str, kind: str, prompt: str) -> dict:
+    task_id = f"tsk-{int(time.time())}-{secrets.token_hex(3)}"
+    cmd_args = _resolve_command(agent, kind, prompt)
+    cmd_display = scrub_secrets(" ".join(cmd_args))
+    log_path = LOGS_DIR / f"{task_id}.log"
+    now = time.time()
+    with _DB_LOCK:
+        conn = sqlite3.connect(str(DB_PATH))
+        try:
+            conn.execute(
+                """INSERT INTO tasks
+                   (id, agent, kind, prompt, cmd, status, created_at, log_path)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (task_id, agent, kind, scrub_secrets(prompt), cmd_display, "QUEUED", now, str(log_path)),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    log_event("task", f"Submitted {task_id} ({agent}/{kind})")
+    t = threading.Thread(target=_task_supervisor, args=(task_id, cmd_args, log_path), daemon=False)
+    t.start()
+    return {"id": task_id, "agent": agent, "kind": kind, "status": "QUEUED", "created_at": now}
+
+
+def _read_cpu_ram() -> dict:
+    cores = os.cpu_count() or 1
+    load1, load5, _ = (0.0, 0.0, 0.0)
+    try:
+        load1, load5, _ = os.getloadavg()
+    except OSError:
+        pass
+    mem_total_kb = 0
+    mem_avail_kb = 0
+    meminfo = Path("/proc/meminfo")
+    if meminfo.exists():
+        for line in meminfo.read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                mem_total_kb = int(line.split()[1])
+            elif line.startswith("MemAvailable:"):
+                mem_avail_kb = int(line.split()[1])
+    mem_used_gb = round(max(0, mem_total_kb - mem_avail_kb) / (1024 * 1024), 2)
+    mem_total_gb = round(mem_total_kb / (1024 * 1024), 2)
+    du = shutil.disk_usage(str(ROOT))
+    return {
+        "codespace_name": os.environ.get("CODESPACE_NAME", os.uname().nodename),
+        "cores": cores,
+        "cpu_load_1m": round(load1, 2),
+        "cpu_load_5m": round(load5, 2),
+        "cpu_pct_est": min(100, round((load1 / max(1, cores)) * 100)),
+        "ram_used_gb": mem_used_gb,
+        "ram_total_gb": mem_total_gb,
+        "disk_free_gb": round(du.free / (1024**3), 2),
+        "disk_used_gb": round(du.used / (1024**3), 2),
+        "disk_total_gb": round(du.total / (1024**3), 2),
+    }
+
+
+def _git_info() -> dict:
+    def _run(args: list[str]) -> str:
+        res = subprocess.run(["git", *args], cwd=ROOT, text=True, capture_output=True)
+        return res.stdout.strip() if res.returncode == 0 else ""
+
+    branch = _run(["rev-parse", "--abbrev-ref", "HEAD"])
+    head = _run(["rev-parse", "--short", "HEAD"])
+    status_lines = [l for l in _run(["status", "--porcelain"]).splitlines() if l.strip()]
+    recent = _run(["log", "-n", "5", "--oneline"]).splitlines()
+    return {"branch": branch, "head": head, "dirty_count": len(status_lines), "dirty_files": status_lines[:15], "recent_commits": recent}
+
+
+def _provider_mcp_health() -> dict:
+    providers = {
+        "antigem_web": bool(shutil.which("antigem")),
+        "antigravity_agy": bool(shutil.which("agy")),
+        "codex_cli": bool(shutil.which("codex")),
+        "opencode_cli": bool(shutil.which("opencode")),
+        "claude_cli": bool(shutil.which("claude")),
+        "gemini_cli": bool(shutil.which("gemini")),
+        "openrouter_key_set": bool(os.environ.get("OPENROUTER_API_KEY")),
+        "openai_key_set": bool(os.environ.get("OPENAI_API_KEY")),
+        "anthropic_key_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
+        "tailscale_bin": bool(shutil.which("tailscale")),
+    }
+    ts_ip = ""
+    if providers["tailscale_bin"]:
+        res = subprocess.run(["tailscale", "ip", "-4"], text=True, capture_output=True)
+        if res.returncode == 0:
+            ts_ip = res.stdout.strip().splitlines()[0] if res.stdout.strip() else ""
+    antigem_up = False
+    antigem_url = ""
+    if providers["antigem_web"]:
+        res = subprocess.run(["antigem", "--key"], text=True, capture_output=True)
+        if res.returncode == 0 and "1270" in res.stdout:
+            antigem_up = True
+            antigem_url = res.stdout.strip().splitlines()[-1]
+
+    mcp_cfg_path = ROOT / "mcp" / "mcp-servers.json"
+    mcp_servers: list[dict] = []
+    if mcp_cfg_path.exists():
+        cfg = json.loads(mcp_cfg_path.read_text()).get("mcpServers", {})
+        for name, spec in cfg.items():
+            cmd = spec.get("command", "")
+            ok = bool(shutil.which(cmd))
+            if name == "badgym-workstation":
+                ok = (ROOT / "mcp" / "badgym_project_mcp.py").exists()
+            mcp_servers.append({"name": name, "command": cmd, "ready": ok})
+
+    return {
+        "providers": providers,
+        "tailscale_ip": ts_ip,
+        "antigem_web_running": antigem_up,
+        "antigem_web_port": 1270,
+        "antigem_local_url_hint": bool(antigem_url),
+        "mcp_servers": mcp_servers,
+    }
+
+
+def _recent_ci_runs() -> list[dict]:
+    now = time.time()
+    if now - float(_CI_CACHE["ts"]) < 45 and _CI_CACHE["runs"]:
+        return list(_CI_CACHE["runs"])  # type: ignore[arg-type]
+    if not shutil.which("gh"):
+        return []
+    res = subprocess.run(
+        ["gh", "run", "list", "--limit", "6", "--json", "databaseId,displayTitle,headBranch,status,conclusion,createdAt"],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    if res.returncode == 0 and res.stdout.strip():
+        try:
+            runs = json.loads(res.stdout)
+            _CI_CACHE["ts"] = now
+            _CI_CACHE["runs"] = runs
+            return runs
+        except Exception:
+            pass
+    return []
+
+
+def _list_tasks(limit: int = 30) -> list[dict]:
+    with _DB_LOCK:
+        conn = sqlite3.connect(str(DB_PATH))
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute(
+                "SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+
+def _list_events(limit: int = 40) -> list[dict]:
+    with _DB_LOCK:
+        conn = sqlite3.connect(str(DB_PATH))
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute(
+                "SELECT * FROM events ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+
+def _list_builds(limit: int = 15) -> list[dict]:
+    if not BUILDS_DIR.exists():
+        return []
+    items = []
+    for p in sorted(BUILDS_DIR.glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True)[:limit]:
+        try:
+            items.append(json.loads(p.read_text()))
+        except Exception:
+            pass
+    return items
+
+
+class WorkstationHandler(BaseHTTPRequestHandler):
+    server_version = "BadGymWorkstation/1.0"
+
+    def log_message(self, fmt: str, *args) -> None:  # quiet stdout
+        return
+
+    def _send_json(self, code: int, payload: dict, extra_headers: dict[str, str] | None = None) -> None:
+        raw = json.dumps(payload).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _check_auth(self) -> tuple[bool, str | None]:
+        expected = self.server.auth_token  # type: ignore[attr-defined]
+        auth = self.headers.get("Authorization", "")
+        if auth.startswith("Bearer ") and secrets.compare_digest(auth[7:].strip(), expected):
+            return True, None
+        parsed = urllib.parse.urlparse(self.path)
+        qs = urllib.parse.parse_qs(parsed.query)
+        q_tok = (qs.get("token") or [""])[0].strip()
+        if q_tok and secrets.compare_digest(q_tok, expected):
+            return True, q_tok
+        cookie_hdr = self.headers.get("Cookie", "")
+        if cookie_hdr:
+            c = cookies.SimpleCookie()
+            c.load(cookie_hdr)
+            if "workstation_token" in c and secrets.compare_digest(c["workstation_token"].value, expected):
+                return True, None
+        return False, None
+
+    def _read_json_body(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        if length <= 0 or length > 262144:
+            return {}
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except Exception:
+            return {}
+
+    def do_GET(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+
+        if path == "/healthz":
+            self._send_json(200, {"ok": True})
+            return
+
+        if path in ("/", "/dashboard"):
+            ok, set_tok = self._check_auth()
+            html = HTML_PATH.read_bytes() if HTML_PATH.exists() else b"<h1>Dashboard UI missing</h1>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            if ok and set_tok:
+                self.send_header(
+                    "Set-Cookie",
+                    f"workstation_token={set_tok}; HttpOnly; Path=/; SameSite=Lax",
+                )
+            self.end_headers()
+            self.wfile.write(html)
+            return
+
+        ok, _ = self._check_auth()
+        if not ok:
+            self._send_json(401, {"error": "Unauthorized. Supply Bearer token or ?token=..."})
+            return
+        touch_activity()
+
+        if path == "/api/overview":
+            idle_age = 0
+            if ACTIVITY_FILE.exists():
+                try:
+                    idle_age = max(0, int(time.time() - float(ACTIVITY_FILE.read_text().strip())))
+                except Exception:
+                    pass
+            self._send_json(
+                200,
+                {
+                    "system": _read_cpu_ram(),
+                    "git": _git_info(),
+                    "health": _provider_mcp_health(),
+                    "tasks": _list_tasks(25),
+                    "builds": _list_builds(12),
+                    "events": _list_events(30),
+                    "ci_runs": _recent_ci_runs(),
+                    "idle_seconds": idle_age,
+                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "900")),
+                },
+            )
+            return
+
+        if path.startswith("/api/tasks/") and path.endswith("/logs"):
+            task_id = path.split("/")[3]
+            if not re.fullmatch(r"tsk-[0-9]+-[a-f0-9]+", task_id):
+                self._send_json(400, {"error": "Invalid task ID"})
+                return
+            log_file = LOGS_DIR / f"{task_id}.log"
+            text = scrub_secrets(log_file.read_text(errors="replace")) if log_file.exists() else ""
+            self._send_json(200, {"id": task_id, "log": text[-32000:]})
+            return
+
+        if path == "/api/artifacts/download":
+            qs = urllib.parse.parse_qs(parsed.query)
+            fname = os.path.basename((qs.get("file") or [""])[0])
+            if not fname:
+                self._send_json(400, {"error": "Missing file parameter"})
+                return
+            candidates = [
+                BUILDS_DIR / fname,
+                ROOT / "build" / "app" / "outputs" / "flutter-apk" / fname,
+                ROOT / "build" / "app" / "outputs" / "bundle" / "release" / fname,
+            ]
+            target = next((p for p in candidates if p.is_file()), None)
+            if target is None:
+                self._send_json(404, {"error": "Artifact not found"})
+                return
+            ctype, _ = mimetypes.guess_type(str(target))
+            data = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype or "application/octet-stream")
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
+        if path == "/api/events/stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            try:
+                for _ in range(20):
+                    payload = json.dumps({"tasks": _list_tasks(10), "events": _list_events(12), "system": _read_cpu_ram()})
+                    self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+                    time.sleep(3)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
+    def do_POST(self) -> None:
+        ok, _ = self._check_auth()
+        if not ok:
+            self._send_json(401, {"error": "Unauthorized"})
+            return
+        touch_activity()
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        body = self._read_json_body()
+
+        if path == "/api/tasks":
+            agent = str(body.get("agent", "shell")).strip()
+            kind = str(body.get("kind", "agent")).strip()
+            prompt = str(body.get("prompt", "")).strip()
+            if not prompt:
+                self._send_json(400, {"error": "Missing prompt/command"})
+                return
+            task = submit_task(agent, kind, prompt)
+            self._send_json(201, task)
+            return
+
+        if path.startswith("/api/tasks/") and path.endswith("/cancel"):
+            task_id = path.split("/")[3]
+            with _DB_LOCK:
+                conn = sqlite3.connect(str(DB_PATH))
+                try:
+                    row = conn.execute("SELECT pgid, pid FROM tasks WHERE id=?", (task_id,)).fetchone()
+                    if not row:
+                        self._send_json(404, {"error": "Task not found"})
+                        return
+                    conn.execute("UPDATE tasks SET status=?, finished_at=? WHERE id=?", ("CANCELLED", time.time(), task_id))
+                    conn.commit()
+                finally:
+                    conn.close()
+            pgid = row[0] or row[1]
+            if pgid:
+                try:
+                    os.killpg(int(pgid), signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+            log_event("task", f"Cancelled task {task_id}", "warn")
+            self._send_json(200, {"cancelled": task_id})
+            return
+
+        if path == "/api/actions/build":
+            target = str(body.get("target", "flutter-apk")).strip()
+            task = submit_task("build", "build", target)
+            self._send_json(202, task)
+            return
+
+        if path == "/api/actions/restart-antigem":
+            log_event("service", "Restarting AntiGem Web UI on port 1270")
+            subprocess.Popen(
+                ["bash", "-lc", "antigem --stop || true; antigem --no-open --host 0.0.0.0"],
+                cwd=str(ROOT),
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            self._send_json(202, {"restarting": True})
+            return
+
+        if path == "/api/actions/git-push":
+            if not body.get("confirm"):
+                self._send_json(400, {"error": "Confirmation required: {confirm: true}"})
+                return
+            msg = str(body.get("message", "chore(workstation): checkpoint from Cloud Dashboard")).strip()
+            task = submit_task("shell", "shell", f"git status -s && git push origin HEAD && echo 'Pushed ({msg})'")
+            self._send_json(202, task)
+            return
+
+        if path == "/api/actions/stop-codespace":
+            if not body.get("confirm"):
+                self._send_json(400, {"error": "Confirmation required: {confirm: true}"})
+                return
+            tasks = _list_tasks(50)
+            active = [t for t in tasks if t["status"] in ("QUEUED", "RUNNING")]
+            if active and not body.get("force"):
+                self._send_json(409, {"error": "Active tasks running", "active_tasks": len(active)})
+                return
+            cs_name = os.environ.get("CODESPACE_NAME", "")
+            log_event("codespace", f"Manual checkpoint & stop requested for {cs_name or 'host'}", "warn")
+            if cs_name and shutil.which("gh"):
+                subprocess.Popen(["bash", "-lc", f"sleep 1 && gh codespace stop -c '{cs_name}'"], start_new_session=True)
+                self._send_json(202, {"stopping": cs_name})
+            else:
+                self._send_json(200, {"note": "Not inside Codespace or gh missing; checkpoint saved only"})
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8787)
+    args = parser.parse_args()
+
+    init_db()
+    touch_activity()
+    tok = ensure_token()
+    log_event("system", f"Workstation server started on {args.host}:{args.port}")
+
+    srv = ThreadingHTTPServer((args.host, args.port), WorkstationHandler)
+    srv.auth_token = tok  # type: ignore[attr-defined]
+    token_hash = hashlib.sha256(tok.encode()).hexdigest()[:10]
+    print(f"[workstation] Listening on http://{args.host}:{args.port} (token sha256={token_hash}...; file={TOKEN_FILE})")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

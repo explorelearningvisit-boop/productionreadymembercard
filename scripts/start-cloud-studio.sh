@@ -1,50 +1,112 @@
 #!/usr/bin/env bash
-# Launch Tailscale + AntiGem Web/Desktop (port 1270) + BAD GYM Studio AI Bridge (port 8765)
-# inside a strict 2-core GitHub Codespace (60 hrs/month free quota).
+# Unified launcher for the BAD GYM Universal Cloud AI Development Workstation.
+# Starts SSHD (Tailscale Connect-to-PC), Tailscale mesh, AntiGem Web (1270),
+# Studio Bridge (8765), Monitoring Dashboard & Queue (8787), and 15-min Auto-Stop Guard.
+# Usage: bash scripts/start-cloud-studio.sh [--daemon]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-export PATH="${FLUTTER_HOME:-/opt/flutter}/bin:${ANDROID_SDK_ROOT:-/opt/android-sdk}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT:-/opt/android-sdk}/platform-tools:$HOME/.npm-global/bin:$HOME/.local/bin:$PATH"
+DAEMON_MODE="0"
+if [ "${1:-}" = "--daemon" ]; then
+  DAEMON_MODE="1"
+fi
+
+export PATH="/opt/workstation-venv/bin:${FLUTTER_HOME:-/opt/flutter}/bin:${ANDROID_SDK_ROOT:-/opt/android-sdk}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT:-/opt/android-sdk}/platform-tools:/opt/gradle/bin:/opt/kotlin/bin:$HOME/.npm-global/bin:$HOME/.local/bin:$PATH"
+if [ -z "${JAVA_HOME:-}" ] && [ -d /usr/lib/jvm/java-17-openjdk-amd64 ]; then
+  export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+fi
+
+mkdir -p "$ROOT/.workstation/logs" "$ROOT/.workstation/builds" "$ROOT/.workstation/checkpoints" "$HOME/.config/badgym-workstation"
 
 CORES="$(nproc 2>/dev/null || echo 2)"
-echo "[cloud-studio] Machine CPU cores: ${CORES}"
+echo "[cloud-studio] Machine CPU cores: ${CORES} (target: 2-core basicLinux32gb)"
 if [ "${CORES}" -gt 2 ]; then
-  echo "[cloud-studio] WARNING: Codespace is running on ${CORES} cores! Switch to 2-core (8GB RAM) on https://github.com/codespaces to keep 60h/month budget."
+  echo "[cloud-studio] WARNING: Running on ${CORES} cores; prefer 2-core basicLinux32gb to maximize monthly quota."
 fi
-echo "[cloud-studio] QUOTA REMINDER: Stop this Codespace immediately on https://github.com/codespaces as soon as your burst finishes!"
 
+# 1. Start OpenSSH Server for private Tailscale / AntiGem Server Mode connectivity
+if [ -x /usr/sbin/sshd ]; then
+  if ! pgrep -x sshd >/dev/null 2>&1; then
+    echo "[cloud-studio] Starting OpenSSH daemon (:22)..."
+    sudo mkdir -p /var/run/sshd
+    sudo ssh-keygen -A >/dev/null 2>&1 || true
+    sudo /usr/sbin/sshd || true
+  fi
+fi
+
+# 2. Tailscale private mesh (uses Codespaces/repo secret TS_AUTH_KEY or TAILSCALE_AUTHKEY)
 TS_KEY="${TS_AUTH_KEY:-${TAILSCALE_AUTHKEY:-}}"
+TS_IP=""
 if command -v tailscale >/dev/null 2>&1; then
   if [ -n "$TS_KEY" ]; then
-    echo "[cloud-studio] Joining Tailscale tailnet using auth key secret..."
-    sudo tailscale up --accept-routes --auth-key="$TS_KEY" || tailscale up --accept-routes --auth-key="$TS_KEY" || true
-  else
-    echo "[cloud-studio] Tailscale ready. Run 'tailscale up' (or set TS_AUTH_KEY) to connect your phone."
+    echo "[cloud-studio] Connecting Tailscale mesh..."
+    sudo tailscale up --accept-routes --auth-key="$TS_KEY" >/dev/null 2>&1 || tailscale up --accept-routes --auth-key="$TS_KEY" >/dev/null 2>&1 || true
   fi
-  tailscale ip -4 2>/dev/null | awk '{print "[cloud-studio] Tailscale IPv4: " $1}' || true
+  TS_IP="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
+  if [ -n "$TS_IP" ]; then
+    echo "[cloud-studio] Tailscale IPv4: ${TS_IP}"
+  else
+    echo "[cloud-studio] Tailscale installed (not yet joined tailnet)."
+  fi
 else
   echo "[cloud-studio] Tailscale CLI not found."
 fi
 
+# 3. AntiGem Web UI (:1270) + Connect-to-PC protocol ports (1244/1245/1250)
 if command -v antigem >/dev/null 2>&1; then
-  echo "[cloud-studio] Starting AntiGem Desktop/Web UI (port 1270, --host 0.0.0.0)..."
-  antigem --no-open --host 0.0.0.0 || true
-  echo "[cloud-studio] AntiGem Web URL ('antigem --key' anytime):"
-  antigem --key 2>/dev/null || true
+  echo "[cloud-studio] Ensuring AntiGem Web UI on 0.0.0.0:1270..."
+  antigem --no-open --host 0.0.0.0 >/dev/null 2>&1 || true
+  echo "[cloud-studio] AntiGem auth URL stored locally via 'antigem --key' (not printed in shared logs)."
 else
   echo "[cloud-studio] AntiGem CLI missing. Run: bash scripts/install-ai-tools.sh"
 fi
 
-echo "[cloud-studio] Starting BAD GYM Studio Bridge on 0.0.0.0:8765..."
-bash tool/start_bridge.sh --bg || true
+# 4. Studio Live Bridge (:8765)
+if [ -f "$ROOT/tool/start_bridge.sh" ]; then
+  echo "[cloud-studio] Starting BAD GYM Studio Bridge (:8765)..."
+  bash "$ROOT/tool/start_bridge.sh" --bg >/dev/null 2>&1 || true
+fi
 
-echo "[cloud-studio] Tool readiness:"
-for tool in flutter dart adb gh antigem agy claude codex opencode gemini tailscale python3 uv pnpm; do
-  if command -v "$tool" >/dev/null 2>&1; then
-    echo "  - $tool: $(command -v "$tool")"
-  else
-    echo "  - $tool: missing"
-  fi
-done
+# 5. Cloud Workstation Monitoring & Persistent Task Queue Server (:8787)
+PY_BIN="python3"
+[ -x /opt/workstation-venv/bin/python3 ] && PY_BIN="/opt/workstation-venv/bin/python3"
+
+if pgrep -f "monitoring/workstation_server.py" >/dev/null 2>&1; then
+  echo "[cloud-studio] Workstation Monitoring Server already running on :8787."
+else
+  echo "[cloud-studio] Starting Workstation Monitoring Server (:8787)..."
+  nohup "$PY_BIN" "$ROOT/monitoring/workstation_server.py" --host 0.0.0.0 --port 8787 \
+    > "$ROOT/.workstation/logs/workstation_server.log" 2>&1 &
+  sleep 1
+fi
+
+# 6. Idle Auto-Stop Guard (15-min idle + active-job check + git checkpoint)
+if pgrep -f "monitoring/auto_stop_guard.py" >/dev/null 2>&1; then
+  echo "[cloud-studio] Auto-Stop Guard already active."
+else
+  echo "[cloud-studio] Starting 15-min Auto-Stop Guard daemon..."
+  nohup "$PY_BIN" "$ROOT/monitoring/auto_stop_guard.py" --daemon \
+    > "$ROOT/.workstation/logs/auto_stop_guard.log" 2>&1 &
+fi
+
+# Print clean redacted summary
+echo ""
+echo "=================================================================="
+echo " BAD GYM Cloud AI Workstation Active (daemon=${DAEMON_MODE})"
+echo "------------------------------------------------------------------"
+if [ -n "${CODESPACE_NAME:-}" ]; then
+  DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
+  echo "  Codespace:           ${CODESPACE_NAME}"
+  echo "  AntiGem Web (1270):  https://${CODESPACE_NAME}-1270.${DOMAIN}/"
+  echo "  Monitor UI  (8787):  https://${CODESPACE_NAME}-8787.${DOMAIN}/"
+fi
+if [ -n "$TS_IP" ]; then
+  echo "  Tailscale SSH:       ssh $(whoami)@${TS_IP}"
+  echo "  Tailscale AntiGem:   http://${TS_IP}:1270/"
+  echo "  Tailscale Monitor:   http://${TS_IP}:8787/"
+fi
+echo "  Monitor Auth Token:  ~/.config/badgym-workstation/token (or \$WORKSTATION_TOKEN)"
+echo "  AntiGem Auth URL:    run 'antigem --key' inside SSH"
+echo "=================================================================="

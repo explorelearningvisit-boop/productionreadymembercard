@@ -13,3 +13,16 @@ android/**/GeneratedPluginRegistrant.java
 *.iml
 .idea/
 .DS_Store
+
+# Cloud AI Workstation runtime state, queues, build logs & secrets (never commit)
+.workstation/
+monitoring/runtime/
+.env
+.env.*
+*.apk
+*.aab
+*.jks
+*.keystore
+!android/app/debug.keystore
+__pycache__/
+*.py[cod]
