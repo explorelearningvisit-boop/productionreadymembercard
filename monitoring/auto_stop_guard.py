@@ -144,7 +144,8 @@ def evaluate_once(*, dry_run: bool = False, threshold_override: int | None = Non
         if AUTO_STOP_ARMED_FILE.exists():
             AUTO_STOP_ARMED_FILE.unlink(missing_ok=True)
         if cs_name and shutil.which("gh"):
-            subprocess.run(["gh", "codespace", "stop", "-c", cs_name], check=False)
+            gh_env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_TOKEN", "GH_TOKEN")}
+            subprocess.run(["gh", "codespace", "stop", "-c", cs_name], env=gh_env, check=False)
             decision["stopped"] = True
     return decision
 

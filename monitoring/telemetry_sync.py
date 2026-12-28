@@ -90,12 +90,17 @@ def _fetch_local_overview() -> dict:
     }
 
 
+def _gh_env() -> dict[str, str]:
+    # Prefer stored ~/.config/gh/hosts.yml (with codespace+gist scopes) over Codespace default GITHUB_TOKEN
+    return {k: v for k, v in os.environ.items() if k not in ("GITHUB_TOKEN", "GH_TOKEN")}
+
+
 def _find_or_create_gist_id(payload_path: Path) -> str:
     if GIST_ID_FILE.exists():
         gid = GIST_ID_FILE.read_text().strip()
         if gid:
             return gid
-    res = subprocess.run(["gh", "api", "/gists?per_page=30"], text=True, capture_output=True)
+    res = subprocess.run(["gh", "api", "/gists?per_page=30"], env=_gh_env(), text=True, capture_output=True)
     if res.returncode == 0 and res.stdout.strip():
         try:
             for g in json.loads(res.stdout):
@@ -110,6 +115,7 @@ def _find_or_create_gist_id(payload_path: Path) -> str:
 
     cr = subprocess.run(
         ["gh", "gist", "create", str(payload_path), "--desc", "BAD GYM Cloud Workstation Telemetry (Redacted)"],
+        env=_gh_env(),
         text=True,
         capture_output=True,
     )
@@ -162,7 +168,7 @@ def publish_once(state_label: str = "Available") -> dict:
         gid = _find_or_create_gist_id(tmp_file)
         if gid:
             gist_id = gid
-            ed = subprocess.run(["gh", "gist", "edit", gid, str(tmp_file)], text=True, capture_output=True)
+            ed = subprocess.run(["gh", "gist", "edit", gid, str(tmp_file)], env=_gh_env(), text=True, capture_output=True)
             synced = ed.returncode == 0
     return {"synced": synced, "gist_id": gist_id, "errors_count": len(errors), "month_core_hours": ledger.get("month_core_hours_est")}
 

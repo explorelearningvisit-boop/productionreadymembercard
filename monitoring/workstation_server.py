@@ -244,7 +244,8 @@ def _task_supervisor(task_id: str, cmd_args: list[str], log_path: Path) -> None:
             cs_name = os.environ.get("CODESPACE_NAME", "")
             if cs_name and shutil.which("gh"):
                 log_event("codespace", f"Failsafe-1 stopping {cs_name} after {task_id}", "warn")
-                subprocess.Popen(["bash", "-lc", f"sleep 2 && gh codespace stop -c '{cs_name}'"], start_new_session=True)
+                gh_env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_TOKEN", "GH_TOKEN")}
+                subprocess.Popen(["bash", "-lc", f"sleep 2 && gh codespace stop -c '{cs_name}'"], env=gh_env, start_new_session=True)
         except Exception as exc:
             log_event("codespace", f"Failsafe-1 error (Guard-2 armed): {exc}", "error")
     else:

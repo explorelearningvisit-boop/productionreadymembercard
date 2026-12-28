@@ -37,4 +37,9 @@ if [ -f "$HOME/.config/opencode/opencode.json" ]; then
   echo "  [OK] Phone OpenCode config synced to ~/.config/opencode/phone-opencode.reference.json"
 fi
 
+if command -v gh >/dev/null 2>&1 && gh auth token >/dev/null 2>&1; then
+  gh auth token | gh codespace ssh -c "$CS_NAME" -- 'env -u GITHUB_TOKEN -u GH_TOKEN gh auth login --with-token >/dev/null 2>&1 && env -u GITHUB_TOKEN -u GH_TOKEN gh auth status 2>&1 | head -n 4'
+  echo "  [OK] Synced gh CLI auth (with codespace + gist scopes) over encrypted SSH"
+fi
+
 echo "[sync-sessions] Encrypted session sync complete."
