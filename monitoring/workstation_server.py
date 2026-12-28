@@ -583,6 +583,8 @@ class WorkstationHandler(BaseHTTPRequestHandler):
         touch_activity()
 
         if path == "/api/overview":
+            qs = urllib.parse.parse_qs(parsed.query)
+            fast_mode = qs.get("fast", [""])[0] == "1"
             idle_age = 0
             if ACTIVITY_FILE.exists():
                 try:
@@ -593,12 +595,12 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                 200,
                 {
                     "system": _read_cpu_ram(),
-                    "git": _git_info(),
+                    "git": {} if fast_mode else _git_info(),
                     "health": _provider_mcp_health(),
                     "tasks": _list_tasks(25),
-                    "builds": _list_builds(12),
-                    "events": _list_events(30),
-                    "ci_runs": _recent_ci_runs(),
+                    "builds": [] if fast_mode else _list_builds(12),
+                    "events": [] if fast_mode else _list_events(30),
+                    "ci_runs": [] if fast_mode else _recent_ci_runs(),
                     "idle_seconds": idle_age,
                     "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
                     "quota_ledger": quota_ledger.get_summary(),

@@ -84,10 +84,10 @@ def _fetch_local_overview() -> dict:
     if tok:
         try:
             req = urllib.request.Request(
-                "http://127.0.0.1:8787/api/overview",
+                "http://127.0.0.1:8787/api/overview?fast=1",
                 headers={"Authorization": f"Bearer {tok}"},
             )
-            with urllib.request.urlopen(req, timeout=3) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception:
             pass
@@ -188,22 +188,37 @@ def publish_once(state_label: str = "Available") -> dict:
 
     synced = False
     gist_id = ""
+    sync_error = ""
     if shutil.which("gh"):
         gid = _find_or_create_gist_id(tmp_file)
         if gid:
             gist_id = gid
             patch_body = json.dumps({"files": {GIST_FILENAME: {"content": clean_json}}})
             ed = subprocess.run(
-                ["gh", "api", "-X", "PATCH", f"/gists/{gid}", "--input", "-"],
+                ["gh", "api", "-X", "PATCH", "--silent", f"/gists/{gid}", "--input", "-"],
                 input=patch_body,
                 env=_gh_env(),
                 text=True,
                 capture_output=True,
             )
             synced = ed.returncode == 0
-            if not synced and "404" in (ed.stderr or ""):
-                GIST_ID_FILE.unlink(missing_ok=True)
-    return {"synced": synced, "gist_id": gist_id, "errors_count": len(errors), "month_core_hours": ledger.get("month_core_hours_est")}
+            if not synced:
+                sync_error = scrub_text((ed.stderr or ed.stdout or f"rc={ed.returncode}").strip())[:200]
+                if "404" in sync_error:
+                    GIST_ID_FILE.unlink(missing_ok=True)
+        else:
+            sync_error = "no_gist_id"
+    else:
+        sync_error = "gh_missing"
+    out = {
+        "synced": synced,
+        "gist_id": gist_id,
+        "errors_count": len(errors),
+        "month_core_hours": ledger.get("month_core_hours_est"),
+    }
+    if sync_error:
+        out["sync_error"] = sync_error
+    return out
 
 
 def main() -> int:

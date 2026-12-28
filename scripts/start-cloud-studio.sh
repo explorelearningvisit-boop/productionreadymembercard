@@ -9,9 +9,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 DAEMON_MODE="0"
-if [ "${1:-}" = "--daemon" ]; then
-  DAEMON_MODE="1"
-fi
+RESTART_MODE="0"
+for arg in "$@"; do
+  case "$arg" in
+    --daemon) DAEMON_MODE="1" ;;
+    --restart) RESTART_MODE="1"; DAEMON_MODE="1" ;;
+  esac
+done
 
 export PATH="/opt/workstation-venv/bin:${FLUTTER_HOME:-/opt/flutter}/bin:${ANDROID_SDK_ROOT:-/opt/android-sdk}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT:-/opt/android-sdk}/platform-tools:/opt/gradle/bin:/opt/kotlin/bin:$HOME/.npm-global/bin:$HOME/.local/bin:$PATH"
 if [ -z "${JAVA_HOME:-}" ] && [ -d /usr/lib/jvm/java-17-openjdk-amd64 ]; then
@@ -75,6 +79,12 @@ fi
 # 5. Cloud Workstation Monitoring & Persistent Task Queue Server (:8787)
 PY_BIN="python3"
 [ -x /opt/workstation-venv/bin/python3 ] && PY_BIN="/opt/workstation-venv/bin/python3"
+
+if [ "$RESTART_MODE" = "1" ]; then
+  pkill -f "monitoring/workstation_server.py" >/dev/null 2>&1 || true
+  pkill -f "monitoring/auto_stop_guard.py" >/dev/null 2>&1 || true
+  sleep 1
+fi
 
 if pgrep -f "monitoring/workstation_server.py" >/dev/null 2>&1; then
   echo "[cloud-studio] Workstation Monitoring Server already running on :8787."
