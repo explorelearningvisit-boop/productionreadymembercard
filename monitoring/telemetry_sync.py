@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -190,24 +191,36 @@ def publish_once(state_label: str = "Available") -> dict:
     gist_id = ""
     sync_error = ""
     if shutil.which("gh"):
-        gid = _find_or_create_gist_id(tmp_file)
-        if gid:
-            gist_id = gid
-            patch_body = json.dumps({"files": {GIST_FILENAME: {"content": clean_json}}})
-            ed = subprocess.run(
-                ["gh", "api", "-X", "PATCH", "--silent", f"/gists/{gid}", "--input", "-"],
-                input=patch_body,
-                env=_gh_env(),
-                text=True,
-                capture_output=True,
-            )
-            synced = ed.returncode == 0
-            if not synced:
-                sync_error = scrub_text((ed.stderr or ed.stdout or f"rc={ed.returncode}").strip())[:200]
-                if "404" in sync_error:
-                    GIST_ID_FILE.unlink(missing_ok=True)
-        else:
-            sync_error = "no_gist_id"
+        lock_path = STATE_DIR / ".gist_sync.lock"
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        with lock_path.open("w") as lf:
+            fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+            gid = _find_or_create_gist_id(tmp_file)
+            if gid:
+                gist_id = gid
+                patch_body = json.dumps({"files": {GIST_FILENAME: {"content": clean_json}}})
+                for attempt in range(2):
+                    ed = subprocess.run(
+                        ["gh", "api", "-X", "PATCH", "--silent", f"/gists/{gid}", "--input", "-"],
+                        input=patch_body,
+                        env=_gh_env(),
+                        text=True,
+                        capture_output=True,
+                    )
+                    synced = ed.returncode == 0
+                    if synced:
+                        sync_error = ""
+                        break
+                    sync_error = scrub_text((ed.stderr or ed.stdout or f"rc={ed.returncode}").strip())[:200]
+                    if "404" in sync_error:
+                        GIST_ID_FILE.unlink(missing_ok=True)
+                        break
+                    if "409" in sync_error and attempt == 0:
+                        time.sleep(0.8)
+                        continue
+                    break
+            else:
+                sync_error = "no_gist_id"
     else:
         sync_error = "gh_missing"
     out = {

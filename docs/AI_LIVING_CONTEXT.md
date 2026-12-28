@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-28 23:57:37 IST
+- Last work-log update: 2026-12-29 00:17:25 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: handoff — HUD v1.4.0 (solid expanded drawer, 60s AlarmManager alerts, 5m stop reminders) & full Ubuntu/Skills/Tools ecosystem synced (37/37 tools, 96 skills)
+- Latest event: CI — Upgraded BAD GYM Cloud & Runner HUD to v1.5.0 (versionCode=7) and cloud workstation telemetry/backend
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
