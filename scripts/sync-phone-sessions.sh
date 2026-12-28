@@ -94,12 +94,14 @@ done
 [ -d "$AG_SRC/brain" ] && AG_ITEMS+=("brain")
 
 if [ "${#AG_ITEMS[@]}" -gt 0 ]; then
-  tar -C "$AG_SRC" \
+  (tar -C "$AG_SRC" \
+    --ignore-failed-read \
+    --warning=no-file-changed \
     --exclude='brain/*/.user_uploaded/*' \
     --exclude='brain/tempmediaStorage' \
     --exclude='brain/*/.system_generated/logs' \
     --exclude='brain/*/scratch' \
-    -czf - "${AG_ITEMS[@]}" | gh codespace ssh -c "$CS_NAME" -- '
+    -czf - "${AG_ITEMS[@]}" || [ $? -eq 1 ]) | gh codespace ssh -c "$CS_NAME" -- '
       mkdir -p ~/.gemini/antigravity-ide ~/.gemini/antigravity-cli
       tar -C ~/.gemini/antigravity-ide -xzf -
       ln -sfn ~/.gemini/antigravity-ide/conversations ~/.gemini/antigravity-cli/conversations
