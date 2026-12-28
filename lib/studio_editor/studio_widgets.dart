@@ -20580,14 +20580,18 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          '${activeBoard.floatingShapes[i].label} '
-                          '${activeBoard.floatingShapes[i].width.round()}×'
-                          '${activeBoard.floatingShapes[i].height.round()}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8.8,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            '${activeBoard.floatingShapes[i].label} '
+                            '${activeBoard.floatingShapes[i].width.round()}×'
+                            '${activeBoard.floatingShapes[i].height.round()}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.8,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
