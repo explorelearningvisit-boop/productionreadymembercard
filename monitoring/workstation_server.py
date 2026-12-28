@@ -603,6 +603,7 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
                     "quota_ledger": quota_ledger.get_summary(),
                     "error_log_tail": telemetry_sync.collect_error_log_tail(15),
+                    "live_output_tail": telemetry_sync.collect_live_output_tail(14),
                 },
             )
             return
@@ -774,6 +775,11 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                 "shell",
                 "rm -rf build/app/outputs .workstation/builds/*.apk .workstation/builds/*.apk.sha256 ~/.gradle/caches/build-cache-* ~/.npm/_cacache 2>/dev/null || true; df -h /",
             )
+            self._send_json(202, task)
+            return
+
+        if path == "/api/actions/start-desktop":
+            task = submit_task("shell", "shell", "bash scripts/start-ubuntu-desktop.sh")
             self._send_json(202, task)
             return
 

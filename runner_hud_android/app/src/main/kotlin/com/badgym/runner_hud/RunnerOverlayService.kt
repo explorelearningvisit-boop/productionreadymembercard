@@ -397,12 +397,23 @@ class RunnerOverlayService : Service() {
             stopSelf()
         })
 
+        val webRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5), 0, 0)
+        }
+        webRow.addView(makeChip("VSCode ↗", "#132136", "#7DD3FC") { openExternalUrl(prefs.vscodeWebUrl()) })
+        webRow.addView(makeChip("AntiGem ↗", "#221638", "#D8B4FE") { openExternalUrl(prefs.antigemWebUrl()) })
+        webRow.addView(makeChip("Mon :8787 ↗", "#14261E", "#6EE7B7") { openExternalUrl(prefs.monitorWebUrl()) })
+        webRow.addView(makeChip("Ubuntu ↗", "#281D12", "#FCD34D") { openExternalUrl(prefs.ubuntuDesktopUrl()) })
+
         expandedCard.addView(expandedTitle)
         expandedCard.addView(expandedSub)
         expandedCard.addView(expandedMetricsBox)
         expandedCard.addView(scroll)
         expandedCard.addView(csRow)
         expandedCard.addView(btnRow)
+        expandedCard.addView(webRow)
 
         rootContainer.addView(compactPill)
         rootContainer.addView(expandedCard)
@@ -755,13 +766,13 @@ class RunnerOverlayService : Service() {
             val missStr = if (ws.missingTools.isEmpty()) "None" else ws.missingTools.joinToString(", ")
             String.format(
                 Locale.US,
-                "[%s] Month %s: %.2f / %.0f core-hrs (%.0fm, %d runs)\nRAM: %.2f / %.2f GB · CPU: %d%%\nSpace Free: %.2f / %.2f GB (Used %.2f GB)\nIdle: %dm / %dm · AntiGem :1270 %s\nTools: %d/%d OK · MCP: %d/%d · Tasks: %d run / %d fail\nMissing tools: %s",
+                "[%s] Month %s: %.2f / %.0f core-hrs (%.0fm, %d runs)\nRAM: %.2f / %.2f GB · CPU: %d%%\nSpace Free: %.2f / %.2f GB (Used %.2f GB)\nIdle: %dm / %dm · AntiGem :1270 %s\nTools: %d/%d OK · MCP: %d/%d · Skills: %d\nTasks: %d run / %d fail · Missing: %s",
                 ws.sourceLabel,
                 ws.monthLabel.ifBlank { "Now" }, ws.monthCoreHoursEst, ws.quotaLimitCoreHours, ws.monthTotalMinutes, ws.monthSessionsCount,
                 ws.ramUsedGb, ws.ramTotalGb, ws.cpuPct,
                 ws.diskFreeGb, ws.diskTotalGb, ws.diskUsedGb,
                 idleMin, maxIdle, if (ws.antigemWebUp) "ON" else "OFF",
-                ws.toolsInstalled, ws.toolsTotal, ws.mcpReady, ws.mcpTotal,
+                ws.toolsInstalled, ws.toolsTotal, ws.mcpReady, ws.mcpTotal, ws.skillsCount,
                 ws.activeTaskCount, ws.failedTaskCount, missStr,
             )
         } else {
@@ -799,6 +810,19 @@ class RunnerOverlayService : Service() {
                     else -> "●" to "#38BDF8"
                 }
                 addStepRow(ic, "[${t.agent}] ${t.prompt}", t.status, col)
+            }
+        }
+
+        if (ws != null && ws.liveOutputLogs.isNotEmpty()) {
+            expandedStepsBox.addView(TextView(this).apply {
+                text = "LIVE CONSOLE OUTPUT"
+                textSize = 9.5f
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor("#7DD3FC"))
+                setPadding(0, dp(4), 0, dp(2))
+            })
+            for (ln in ws.liveOutputLogs.takeLast(5)) {
+                addStepRow("›", ln, "out", "#E2E8F0")
             }
         }
 

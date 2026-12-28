@@ -46,6 +46,8 @@ class MainActivity : Activity() {
     private lateinit var csMetricsText: TextView
     private lateinit var toolsInventoryText: TextView
     private lateinit var ledgerAndErrorsText: TextView
+    private lateinit var liveOutputText: TextView
+    private lateinit var cloudPromptInput: EditText
     private lateinit var liveSummaryText: TextView
     private lateinit var runsContainer: LinearLayout
     private lateinit var repoInput: EditText
@@ -53,6 +55,8 @@ class MainActivity : Activity() {
     private lateinit var csNameInput: EditText
     private lateinit var monitorUrlInput: EditText
     private lateinit var monitorTokenInput: EditText
+    private var selectedCloudAgent: String = "codex"
+    private var autoStopTaskEnabled: Boolean = true
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -310,6 +314,184 @@ class MainActivity : Activity() {
         csCard.addView(csBtnRow)
         root.addView(csCard)
 
+        // Card 2B: Direct Browser Redirects, Live Output & Cloud Command Center
+        val cmdCard = makeCard()
+        cmdCard.addView(TextView(this).apply {
+            text = "Cloud Browser Redirects & Live Console"
+            textSize = 14f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(0, 0, 0, dp(6))
+        })
+
+        val webGrid1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        webGrid1.addView(makeActionButton("VS Code Web ↗", "#132136", "#7DD3FC") {
+            openUrl(prefs.vscodeWebUrl())
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+        })
+        webGrid1.addView(makeActionButton("AntiGem :1270 ↗", "#221638", "#D8B4FE") {
+            openUrl(prefs.antigemWebUrl())
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+
+        val webGrid2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, dp(8))
+        }
+        webGrid2.addView(makeActionButton("Monitor :8787 ↗", "#14261E", "#6EE7B7") {
+            openUrl(prefs.monitorWebUrl())
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+        })
+        webGrid2.addView(makeActionButton("Ubuntu GUI :6080 ↗", "#281D12", "#FCD34D") {
+            openUrl(prefs.ubuntuDesktopUrl())
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+
+        liveOutputText = TextView(this).apply {
+            text = "Live Console Output: waiting for cloud telemetry..."
+            textSize = 10.5f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0A0F17"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(8) }
+        }
+
+        cmdCard.addView(webGrid1)
+        cmdCard.addView(webGrid2)
+        cmdCard.addView(liveOutputText)
+
+        cmdCard.addView(TextView(this).apply {
+            text = "Remote Actions (GitHub CI & Cloud Disk/GUI)"
+            textSize = 12f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, dp(2), 0, dp(4))
+        })
+
+        val ciRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        ciRow.addView(makeActionButton("Studio APK (CI)", "#1F3315", "#A3E635") {
+            runAsyncAction("Triggering Studio APK build on GitHub Actions...") {
+                GitHubRunnerClient.dispatchWorkflow(prefs, "android-build.yml", "grok/purple-neon-member-dashboard")
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+        })
+        ciRow.addView(makeActionButton("User APK (CI)", "#172554", "#93C5FD") {
+            runAsyncAction("Triggering User APK build on GitHub Actions...") {
+                GitHubRunnerClient.dispatchWorkflow(
+                    prefs,
+                    "cloud-workstation-build.yml",
+                    "grok/purple-neon-member-dashboard",
+                    """{"flavor":"user","build_type":"apk-release","skip_tests":false}""",
+                )
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+        })
+        ciRow.addView(makeActionButton("AAB (Cloud)", "#2E1065", "#DDD6FE") {
+            runAsyncAction("Triggering Release AAB build on GitHub Actions...") {
+                GitHubRunnerClient.dispatchWorkflow(
+                    prefs,
+                    "cloud-workstation-build.yml",
+                    "grok/purple-neon-member-dashboard",
+                    """{"flavor":"studio","build_type":"aab-release","skip_tests":false}""",
+                )
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+
+        val directRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, dp(8))
+        }
+        directRow.addView(makeActionButton("Clean Cloud Disk", "#33220D", "#FDE68A") {
+            runAsyncAction("Cleaning stale cloud disk caches...") {
+                GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/clean-disk")
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+        })
+        directRow.addView(makeActionButton("Start Ubuntu :6080", "#1E293B", "#38BDF8") {
+            runAsyncAction("Starting cloud desktop (:6080)...") {
+                GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/start-desktop")
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+
+        val agentRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(4))
+        }
+        for (ag in listOf("codex", "opencode", "claude", "agy", "shell")) {
+            val active = selectedCloudAgent == ag
+            agentRow.addView(TextView(this).apply {
+                text = ag
+                textSize = 10.5f
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor(if (active) "#0B1106" else "#CBD5E1"))
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (active) "#A3E635" else "#1E293B"))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = dp(6) }
+                setOnClickListener {
+                    selectedCloudAgent = ag
+                    recreate()
+                }
+            })
+        }
+        agentRow.addView(TextView(this).apply {
+            text = if (autoStopTaskEnabled) "Auto-Stop: ON" else "Auto-Stop: OFF"
+            textSize = 10.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor(if (autoStopTaskEnabled) "#4ADE80" else "#FBBF24"))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0F172A"))
+                cornerRadius = dp(8).toFloat()
+            }
+            setOnClickListener {
+                autoStopTaskEnabled = !autoStopTaskEnabled
+                recreate()
+            }
+        })
+
+        cloudPromptInput = makeEdit("", "Send prompt/cmd to Cloud ($selectedCloudAgent via :8787)...", secret = false)
+        val sendTaskBtn = makeActionButton("Send Command to Cloud ($selectedCloudAgent) ▶", "#065F46", "#ECFDF5") {
+            val promptVal = cloudPromptInput.text.toString()
+            runAsyncAction("Dispatching $selectedCloudAgent command to Cloud...") {
+                val res = GitHubRunnerClient.sendCloudTask(prefs, selectedCloudAgent, promptVal, autoStopTaskEnabled)
+                if (res.first) {
+                    runOnUiThread { cloudPromptInput.setText("") }
+                }
+                res
+            }
+        }
+
+        cmdCard.addView(ciRow)
+        cmdCard.addView(directRow)
+        cmdCard.addView(agentRow)
+        cmdCard.addView(cloudPromptInput)
+        cmdCard.addView(sendTaskBtn)
+        root.addView(cmdCard)
+
         // Card 3: Config + 1-Tap Clipboard Paste helpers
         val cfgCard = makeCard()
         cfgCard.addView(TextView(this).apply {
@@ -527,6 +709,17 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun runAsyncAction(toastStart: String, work: () -> Pair<Boolean, String>) {
+        Toast.makeText(this, toastStart, Toast.LENGTH_SHORT).show()
+        ioExecutor.execute {
+            val (ok, msg) = work()
+            runOnUiThread {
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                if (ok) refreshSnapshotOnce()
+            }
+        }
+    }
+
     private fun makeCard(): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -670,8 +863,13 @@ class MainActivity : Activity() {
             )
             val miss = if (ws.missingTools.isEmpty()) "None" else ws.missingTools.joinToString(", ")
             toolsInventoryText.text =
-                "Installed Tools: ${ws.toolsInstalled}/${ws.toolsTotal} · MCP: ${ws.mcpReady}/${ws.mcpTotal}\n" +
+                "Installed Tools: ${ws.toolsInstalled}/${ws.toolsTotal} · MCP: ${ws.mcpReady}/${ws.mcpTotal} · Skills: ${ws.skillsCount}\n" +
                 "Ready: ${ws.readyTools.joinToString(", ")}\nMissing: $miss"
+            liveOutputText.text = if (ws.liveOutputLogs.isEmpty()) {
+                "Live Console Output: idle (no active task output tail yet)"
+            } else {
+                "LIVE CONSOLE OUTPUT (${ws.sourceLabel}):\n" + ws.liveOutputLogs.takeLast(10).joinToString("\n")
+            }
 
             val sessLines = if (ws.recentSessions.isEmpty()) {
                 "No past sessions logged yet."
@@ -690,6 +888,7 @@ class MainActivity : Activity() {
         } else {
             csMetricsText.text = "RAM & Disk: Enter GitHub Token (auto Private Gist) or Tailscale URL"
             toolsInventoryText.text = "Tools & Dependencies count appears automatically on next Codespace run."
+            liveOutputText.text = "Live Console Output: waiting for first Codespace sync..."
             ledgerAndErrorsText.text = "Quota Ledger & Bug Logs: waiting for first Codespace telemetry sync."
         }
 

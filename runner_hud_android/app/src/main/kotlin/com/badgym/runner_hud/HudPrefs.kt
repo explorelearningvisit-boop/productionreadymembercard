@@ -73,6 +73,8 @@ data class WorkstationTelemetry(
     val quotaLimitCoreHours: Double = 120.0,
     val recentSessions: List<SessionHistoryItem> = emptyList(),
     val errorLogs: List<String> = emptyList(),
+    val skillsCount: Int = 0,
+    val liveOutputLogs: List<String> = emptyList(),
     val sourceLabel: String = "Monitor",
     val errorText: String? = null,
 )
@@ -225,6 +227,14 @@ class HudPrefs(context: Context) {
     fun actionsUrl(): String = "https://github.com/$repo/actions"
 
     fun billingUrl(): String = "https://github.com/settings/billing"
+
+    fun vscodeWebUrl(): String = "https://$codespaceName.github.dev/"
+
+    fun antigemWebUrl(): String = "https://$codespaceName-1270.app.github.dev/"
+
+    fun monitorWebUrl(): String = "https://$codespaceName-8787.app.github.dev/"
+
+    fun ubuntuDesktopUrl(): String = "https://$codespaceName-6080.app.github.dev/vnc.html"
 
     companion object {
         const val DEFAULT_REPO = "explorelearningvisit-boop/productionreadymembercard"

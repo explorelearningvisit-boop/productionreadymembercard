@@ -49,11 +49,19 @@ fi
 mkdir -p "$ROOT/.workstation/builds"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 
-# Check available disk space (require at least 1500 MB)
+# Memory tuning for 2-core 8 GB RAM containers to prevent Gradle/Kotlin OOM kills
+TOTAL_RAM_MB="$(awk '/MemTotal:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 8000)"
+if [ "${TOTAL_RAM_MB:-8000}" -lt 10000 ]; then
+  export _JAVA_OPTIONS="-Xmx1536m -XX:MaxMetaspaceSize=512m ${JAVA_OPTS:-}"
+  export GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false ${GRADLE_OPTS:-}"
+fi
+
+# Check available disk space (require at least 2000 MB) and keep builds dir lean
+ls -1t "$ROOT/.workstation/builds/"*.apk 2>/dev/null | tail -n +2 | xargs -r rm -f || true
 AVAIL_MB="$(df -Pm "$ROOT" | awk 'NR==2 {print $4}')"
-if [ "${AVAIL_MB:-0}" -lt 1500 ]; then
-  echo "[build-apk] WARNING: Low disk space (${AVAIL_MB} MB available). Cleaning Gradle caches..."
-  flutter clean || true
+if [ "${AVAIL_MB:-0}" -lt 2000 ]; then
+  echo "[build-apk] WARNING: Low disk space (${AVAIL_MB} MB available). Pruning old caches..."
+  rm -rf "$ROOT/build/app/outputs" "$HOME/.gradle/caches/build-cache-"* 2>/dev/null || true
 fi
 
 BUILD_KIND="unknown"

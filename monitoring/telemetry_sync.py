@@ -62,6 +62,20 @@ def collect_error_log_tail(max_lines: int = 20) -> list[str]:
     return hits[-max_lines:]
 
 
+def collect_live_output_tail(max_lines: int = 14) -> list[str]:
+    if not LOGS_DIR.exists():
+        return []
+    task_logs = sorted(LOGS_DIR.glob("tsk-*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not task_logs:
+        return []
+    newest = task_logs[0]
+    try:
+        lines = [scrub_text(l.rstrip())[:180] for l in newest.read_text(errors="replace").splitlines() if l.strip()]
+        return [f"[{newest.name}] {l}" for l in lines[-max_lines:]]
+    except OSError:
+        return []
+
+
 def _fetch_local_overview() -> dict:
     tok_file = Path.home() / ".config" / "badgym-workstation" / "token"
     tok = os.environ.get("WORKSTATION_TOKEN", "").strip()
@@ -137,6 +151,7 @@ def publish_once(state_label: str = "Available") -> dict:
     ov = _fetch_local_overview()
     ledger = quota_ledger.get_summary()
     errors = collect_error_log_tail()
+    live_tail = ov.get("live_output_tail") or collect_live_output_tail()
     tasks_sanitized = [
         {
             "id": t.get("id", ""),
@@ -159,14 +174,17 @@ def publish_once(state_label: str = "Available") -> dict:
             "tailscale_ip": (ov.get("health") or {}).get("tailscale_ip", ""),
             "mcp_servers": (ov.get("health") or {}).get("mcp_servers", []),
             "tools_inventory": (ov.get("health") or {}).get("tools_inventory", {}),
+            "skills_inventory": (ov.get("health") or {}).get("skills_inventory", {}),
         },
         "tasks": tasks_sanitized,
         "quota_ledger": ledger,
         "error_log_tail": errors,
+        "live_output_tail": live_tail,
     }
     tmp_file = STATE_DIR / GIST_FILENAME
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    tmp_file.write_text(scrub_text(json.dumps(payload, indent=2)), encoding="utf-8")
+    clean_json = scrub_text(json.dumps(payload, indent=2))
+    tmp_file.write_text(clean_json, encoding="utf-8")
 
     synced = False
     gist_id = ""
@@ -174,8 +192,17 @@ def publish_once(state_label: str = "Available") -> dict:
         gid = _find_or_create_gist_id(tmp_file)
         if gid:
             gist_id = gid
-            ed = subprocess.run(["gh", "gist", "edit", gid, str(tmp_file)], env=_gh_env(), text=True, capture_output=True)
+            patch_body = json.dumps({"files": {GIST_FILENAME: {"content": clean_json}}})
+            ed = subprocess.run(
+                ["gh", "api", "-X", "PATCH", f"/gists/{gid}", "--input", "-"],
+                input=patch_body,
+                env=_gh_env(),
+                text=True,
+                capture_output=True,
+            )
             synced = ed.returncode == 0
+            if not synced and "404" in (ed.stderr or ""):
+                GIST_ID_FILE.unlink(missing_ok=True)
     return {"synced": synced, "gist_id": gist_id, "errors_count": len(errors), "month_core_hours": ledger.get("month_core_hours_est")}
 
 

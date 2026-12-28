@@ -91,6 +91,7 @@
         <button onclick="triggerBuild('aab')">Build AAB</button>
         <button onclick="triggerBuild('test-android')">Test Android</button>
         <button onclick="cleanDisk()">🧹 Clean Disk</button>
+        <button onclick="startDesktop()">🖥️ Ubuntu GUI (:6080)</button>
         <button onclick="restartAntiGem()">Restart AntiGem Web</button>
         <button class="danger" onclick="stopCodespace()">Safe Stop Codespace</button>
       </div>
@@ -236,6 +237,11 @@ async function cleanDisk() {
   await fetch('/api/actions/clean-disk', { method: 'POST', headers: headers(), body: '{}' });
   refresh();
 }
+async function startDesktop() {
+  await fetch('/api/actions/start-desktop', { method: 'POST', headers: headers(), body: '{}' });
+  alert('Starting Ubuntu Desktop (noVNC) on port 6080. Check task log & open forwarded port 6080.');
+  refresh();
+}
 async function restartAntiGem() {
   if (!confirm('Restart AntiGem Web UI on port 1270?')) return;
   await fetch('/api/actions/restart-antigem', { method: 'POST', headers: headers(), body: '{}' });
@@ -293,6 +299,7 @@ async function refresh() {
     document.getElementById('tools-summary').textContent =
       'Tools: ' + (ti.installed_count ?? 0) + '/' + (ti.total_count ?? 0) +
       ' · Skills: ' + (si.count ?? 0) +
+      ((si.skills && si.skills.length) ? (' (' + si.skills.slice(0, 12).join(', ') + '...)') : '') +
       ((ti.missing && ti.missing.length) ? (' · Missing: ' + ti.missing.join(', ')) : ' · All ready');
 
     document.getElementById('git-box').textContent = 'Commits: ' + (d.git.recent_commits || []).slice(0,2).join(' | ');

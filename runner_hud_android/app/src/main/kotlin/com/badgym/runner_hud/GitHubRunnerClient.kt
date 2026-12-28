@@ -353,6 +353,13 @@ object GitHubRunnerClient {
         if (errArr != null) {
             for (i in 0 until errArr.length()) errLogs.add(errArr.optString(i))
         }
+        val skillsInv = health.optJSONObject("skills_inventory") ?: JSONObject()
+        val skillsCount = skillsInv.optInt("count", 0)
+        val liveArr = obj.optJSONArray("live_output_tail")
+        val liveOutputLogs = ArrayList<String>()
+        if (liveArr != null) {
+            for (i in 0 until liveArr.length()) liveOutputLogs.add(liveArr.optString(i))
+        }
 
         return WorkstationTelemetry(
             reachable = reachable,
@@ -383,9 +390,91 @@ object GitHubRunnerClient {
             quotaLimitCoreHours = ledger.optDouble("free_quota_core_hours_limit", 120.0),
             recentSessions = sessions,
             errorLogs = errLogs,
+            skillsCount = skillsCount,
+            liveOutputLogs = liveOutputLogs,
             sourceLabel = sourceLabel,
             errorText = err,
         )
+    }
+
+    fun dispatchWorkflow(
+        prefs: HudPrefs,
+        workflowFile: String,
+        refBranch: String,
+        inputsJson: String = "{}",
+    ): Pair<Boolean, String> {
+        if (prefs.githubToken.isBlank()) {
+            return false to "GitHub Token required to trigger workflows"
+        }
+        return try {
+            val payload = JSONObject().apply {
+                put("ref", refBranch)
+                put("inputs", JSONObject(inputsJson))
+            }.toString()
+            val url = "https://api.github.com/repos/${prefs.repo}/actions/workflows/$workflowFile/dispatches"
+            val (code, body, _) = httpRequest("POST", url, prefs.githubToken, payload)
+            if (code in 200..299) {
+                true to "Triggered $workflowFile ($refBranch) ✓"
+            } else {
+                val msg = try {
+                    JSONObject(body).optString("message", body.take(120))
+                } catch (_: Throwable) {
+                    body.take(120)
+                }
+                false to "CI dispatch HTTP $code: $msg"
+            }
+        } catch (t: Throwable) {
+            false to "CI dispatch error: ${t.localizedMessage}"
+        }
+    }
+
+    fun postMonitorAction(
+        prefs: HudPrefs,
+        apiPath: String,
+        jsonBody: String = "{}",
+    ): Pair<Boolean, String> {
+        val base = prefs.monitorUrl.trim().trimEnd('/')
+        if (base.isBlank()) {
+            return false to "Set Monitor URL (http://100.x.x.x:8787) below for direct cloud actions"
+        }
+        return try {
+            val (code, body, _) = httpRequest("POST", "$base$apiPath", prefs.monitorToken, jsonBody, timeoutMs = 8000)
+            if (code in 200..299) {
+                val note = try {
+                    val j = JSONObject(body)
+                    when {
+                        j.has("freed_summary") -> "Disk cleaned: ${j.optString("freed_summary")}"
+                        j.has("status") -> "Cloud action OK (${j.optString("status")})"
+                        else -> "Cloud action sent ✓"
+                    }
+                } catch (_: Throwable) {
+                    "Cloud action sent ✓"
+                }
+                true to note
+            } else {
+                false to "Monitor HTTP $code: ${body.take(100)}"
+            }
+        } catch (t: Throwable) {
+            false to "Monitor unreachable: ${t.localizedMessage}"
+        }
+    }
+
+    fun sendCloudTask(
+        prefs: HudPrefs,
+        agent: String,
+        prompt: String,
+        autoStop: Boolean,
+    ): Pair<Boolean, String> {
+        val clean = prompt.trim()
+        if (clean.isBlank()) {
+            return false to "Enter a prompt or shell command first"
+        }
+        val body = JSONObject().apply {
+            put("agent", agent)
+            put("prompt", clean)
+            put("auto_stop", autoStop)
+        }.toString()
+        return postMonitorAction(prefs, "/api/tasks", body)
     }
 
     fun requestDeviceCode(): Map<String, String> {
