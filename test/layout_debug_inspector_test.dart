@@ -7891,12 +7891,16 @@ void main() {
 
       await tester.scrollUntilVisible(
         find.byKey(ValueKey('quick-theme-${board05.theme.name}')),
-        120.0,
+        90.0,
         scrollable: find.descendant(
           of: find.byKey(const ValueKey('quick-theme-list')),
           matching: find.byType(Scrollable),
         ),
       );
+      await tester.ensureVisible(
+        find.byKey(ValueKey('quick-theme-${board05.theme.name}')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(ValueKey('quick-theme-${board05.theme.name}')),
       );
@@ -7911,35 +7915,25 @@ void main() {
         findsOneWidget,
       );
 
-      final bodyScrollable = find.descendant(
-        of: find.byKey(const ValueKey('quick-theme-body-scroll')),
-        matching: find.byWidgetPredicate(
-          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-        ),
-      );
-
-      await tester.scrollUntilVisible(
+      await tester.ensureVisible(
         find.byKey(const ValueKey('quick-board-subfx-0')),
-        120.0,
-        scrollable: bodyScrollable,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('quick-board-subfx-0')));
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
+      await tester.ensureVisible(
         find.byKey(const ValueKey('quick-board-spawn-all-btn')),
-        120.0,
-        scrollable: bodyScrollable,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('quick-board-spawn-all-btn')));
       await tester.pumpAndSettle();
       expect(ctrl.shapes.length, greaterThanOrEqualTo(4));
 
-      await tester.scrollUntilVisible(
+      await tester.ensureVisible(
         find.byKey(const ValueKey('quick-board-recolor-1')),
-        120.0,
-        scrollable: bodyScrollable,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('quick-board-recolor-1')));
       await tester.pumpAndSettle();
       expect(
