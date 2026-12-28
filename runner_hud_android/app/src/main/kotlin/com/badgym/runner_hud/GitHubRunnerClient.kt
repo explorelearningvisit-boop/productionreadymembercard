@@ -336,7 +336,7 @@ object GitHubRunnerClient {
         }
     }
 
-    private fun parseIso(raw: String?): Long {
+    fun parseIso(raw: String?): Long {
         if (raw.isNullOrBlank() || raw == "null") return 0L
         return try {
             Instant.parse(raw).toEpochMilli()

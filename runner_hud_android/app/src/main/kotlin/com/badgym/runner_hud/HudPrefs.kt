@@ -169,6 +169,31 @@ class HudPrefs(context: Context) {
         get() = prefs.getInt("hud_y", 110)
         set(value) = prefs.edit().putInt("hud_y", value).apply()
 
+    var lastCsState: String
+        get() = prefs.getString("last_cs_state", "").orEmpty()
+        set(value) = prefs.edit().putString("last_cs_state", value).apply()
+
+    var csActiveSinceMs: Long
+        get() = prefs.getLong("cs_active_since_ms", 0L)
+        set(value) = prefs.edit().putLong("cs_active_since_ms", value).apply()
+
+    var csStoppedSinceMs: Long
+        get() = prefs.getLong("cs_stopped_since_ms", 0L)
+        set(value) = prefs.edit().putLong("cs_stopped_since_ms", value).apply()
+
+    var quotaAlertWarnedForSessionMs: Long
+        get() = prefs.getLong("quota_alert_warned_session", 0L)
+        set(value) = prefs.edit().putLong("quota_alert_warned_session", value).apply()
+
+    var verifyStopUntilMs: Long
+        get() = prefs.getLong("verify_stop_until_ms", 0L)
+        set(value) = prefs.edit().putLong("verify_stop_until_ms", value).apply()
+
+    /** Alert threshold in minutes before prompting user to Stop active Codespace (default 15m). */
+    var runtimeWarnMinutes: Int
+        get() = prefs.getInt("runtime_warn_minutes", 15).coerceIn(5, 120)
+        set(value) = prefs.edit().putInt("runtime_warn_minutes", value.coerceIn(5, 120)).apply()
+
     fun releaseApkUrl(branch: String?): String {
         val tag = if (branch == "user-member-app") "latest-user" else "latest-qa"
         return "https://github.com/$repo/releases/tag/$tag"

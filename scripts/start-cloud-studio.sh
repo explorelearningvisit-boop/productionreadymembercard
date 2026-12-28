@@ -18,7 +18,10 @@ if [ -z "${JAVA_HOME:-}" ] && [ -d /usr/lib/jvm/java-17-openjdk-amd64 ]; then
   export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
 fi
 
-mkdir -p "$ROOT/.workstation/logs" "$ROOT/.workstation/builds" "$ROOT/.workstation/checkpoints" "$HOME/.config/badgym-workstation"
+mkdir -p "$ROOT/.workstation/logs" "$ROOT/.workstation/builds" "$ROOT/.workstation/checkpoints" "$HOME/.config/badgym-workstation" "$HOME/.antigem"
+if [ ! -f "$HOME/.antigem/projects.json" ] || ! grep -q "productionreadymembercard" "$HOME/.antigem/projects.json" 2>/dev/null; then
+  printf '[{"name": "productionreadymembercard", "path": "%s"}]\n' "$ROOT" > "$HOME/.antigem/projects.json"
+fi
 
 CORES="$(nproc 2>/dev/null || echo 2)"
 echo "[cloud-studio] Machine CPU cores: ${CORES} (target: 2-core basicLinux32gb)"

@@ -8,6 +8,8 @@ echo "[sync-sessions] Packing phone AI session files for encrypted SSH transfer 
 
 FILES=()
 [ -f "$HOME/.codex/auth.json" ] && FILES+=(".codex/auth.json")
+[ -f "$HOME/.codex/state_5.sqlite" ] && FILES+=(".codex/state_5.sqlite")
+[ -f "$HOME/.codex/session_index.jsonl" ] && FILES+=(".codex/session_index.jsonl")
 [ -f "$HOME/.gemini/jetski-standalone-oauth-token" ] && FILES+=(".gemini/jetski-standalone-oauth-token")
 if [ -d "$HOME/.gemini/antigem-accounts" ]; then
   while IFS= read -r rel; do

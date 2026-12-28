@@ -2,6 +2,8 @@ package com.badgym.runner_hud
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -10,6 +12,8 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
 import android.util.TypedValue
@@ -26,8 +30,9 @@ import java.util.concurrent.Executors
 
 /**
  * Companion controller UI for BAD GYM Cloud & Runner HUD.
- * Controls Display-Over-Other-Apps floating HUD, GitHub Codespace Start/Stop,
- * live/cached RAM/Disk/CPU & installed tools inventory, and CI runs.
+ * Manages Display-Over-Other-Apps HUD, Notification Drawer controls,
+ * live Codespace uptime/stopped timers, Stop re-verification, RAM/Disk/Tools,
+ * and GitHub Actions workflow steps.
  */
 class MainActivity : Activity() {
     private lateinit var prefs: HudPrefs
@@ -35,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var toggleHudBtn: Button
     private lateinit var fadeLabel: TextView
     private lateinit var csStateText: TextView
+    private lateinit var csTimerText: TextView
     private lateinit var csMetricsText: TextView
     private lateinit var toolsInventoryText: TextView
     private lateinit var liveSummaryText: TextView
@@ -46,8 +52,15 @@ class MainActivity : Activity() {
     private lateinit var monitorTokenInput: EditText
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val uiHandler = Handler(Looper.getMainLooper())
     private val busListener: (RunnerSnapshot?) -> Unit = { snap ->
         runOnUiThread { renderSnapshot(snap) }
+    }
+    private val timerTicker = object : Runnable {
+        override fun run() {
+            renderLiveTimerOnly()
+            uiHandler.postDelayed(this, 1_000L)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +69,7 @@ class MainActivity : Activity() {
         buildUi()
         RunnerStateBus.addListener(busListener)
         refreshSnapshotOnce()
+        uiHandler.post(timerTicker)
     }
 
     override fun onResume() {
@@ -64,6 +78,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        uiHandler.removeCallbacks(timerTicker)
         RunnerStateBus.removeListener(busListener)
         ioExecutor.shutdownNow()
         super.onDestroy()
@@ -88,7 +103,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
         }
         val subtitle = TextView(this).apply {
-            text = "Floating overlay over all apps: Codespace ON/OFF, RAM, Space, Active Work & Tools"
+            text = "Overlay + Notification Drawer controls: Live Codespace Timer, RAM, Space & Tools"
             textSize = 12f
             setTextColor(Color.parseColor("#94A3B8"))
             setPadding(0, dp(4), 0, dp(14))
@@ -103,13 +118,13 @@ class MainActivity : Activity() {
             setTypeface(Typeface.DEFAULT_BOLD)
             setPadding(0, 0, 0, dp(8))
         }
-        val permBtn = makeActionButton("1. Allow Display Over Other Apps", "#1E293B", "#E2E8F0") {
+        val permBtn = makeActionButton("1. Allow Display Over Other Apps + Alerts", "#1E293B", "#E2E8F0") {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }
             requestNotificationPermIfNeeded()
         }
-        toggleHudBtn = makeActionButton("2. Start Floating HUD", "#A3E635", "#0B1106") {
+        toggleHudBtn = makeActionButton("2. Start Floating HUD & Drawer Bar", "#A3E635", "#0B1106") {
             toggleOverlayService()
         }
 
@@ -143,10 +158,10 @@ class MainActivity : Activity() {
         ctrlCard.addView(fadeBar)
         root.addView(ctrlCard)
 
-        // Card 2: Codespace ON/OFF + RAM / Space / Tools & Dependencies
+        // Card 2: Codespace ON/OFF + Live Timer + Alert Threshold + RAM/Disk/Tools
         val csCard = makeCard()
         csCard.addView(TextView(this).apply {
-            text = "Cloud Workstation (Codespace + Memory + Tools)"
+            text = "Cloud Workstation (Live Timer + Memory + Tools)"
             textSize = 14f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
@@ -158,11 +173,18 @@ class MainActivity : Activity() {
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor("#38BDF8"))
         }
+        csTimerText = TextView(this).apply {
+            text = "Timer: —"
+            textSize = 12.5f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.parseColor("#A3E635"))
+            setPadding(0, dp(3), 0, dp(4))
+        }
         csMetricsText = TextView(this).apply {
             text = "RAM: — | Disk Space: — | CPU: —"
             textSize = 12f
             setTextColor(Color.parseColor("#CBD5E1"))
-            setPadding(0, dp(4), 0, dp(6))
+            setPadding(0, dp(2), 0, dp(6))
         }
         toolsInventoryText = TextView(this).apply {
             text = "Tools & Dependencies: connect Monitor (:8787) to read live list"
@@ -170,24 +192,60 @@ class MainActivity : Activity() {
             setTextColor(Color.parseColor("#94A3B8"))
             setPadding(0, 0, 0, dp(8))
         }
+
+        val warnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        warnRow.addView(TextView(this).apply {
+            text = "Stop Reminder: "
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#94A3B8"))
+            gravity = Gravity.CENTER_VERTICAL
+        })
+        for (mins in listOf(10, 15, 25, 45)) {
+            val selected = prefs.runtimeWarnMinutes == mins
+            warnRow.addView(TextView(this).apply {
+                text = "${mins}m"
+                textSize = 11f
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor(if (selected) "#0B1106" else "#E2E8F0"))
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (selected) "#38BDF8" else "#1E293B"))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = dp(6) }
+                setOnClickListener {
+                    prefs.runtimeWarnMinutes = mins
+                    recreate()
+                }
+            })
+        }
+
         val csBtnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        csBtnRow.addView(makeActionButton("Start Codespace", "#166534", "#DCFCE7") {
+        csBtnRow.addView(makeActionButton("Start Codespace ▶", "#166534", "#DCFCE7") {
             controlCodespace("start")
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
         })
-        csBtnRow.addView(makeActionButton("Stop Codespace", "#7F1D1D", "#FEE2E2") {
+        csBtnRow.addView(makeActionButton("Stop & Verify ■", "#7F1D1D", "#FEE2E2") {
             controlCodespace("stop")
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         csCard.addView(csStateText)
+        csCard.addView(csTimerText)
         csCard.addView(csMetricsText)
         csCard.addView(toolsInventoryText)
+        csCard.addView(warnRow)
         csCard.addView(csBtnRow)
         root.addView(csCard)
 
-        // Card 3: Config (Repo, GitHub Token, Codespace, Monitor URL + Token)
+        // Card 3: Config + 1-Tap Clipboard Paste helpers
         val cfgCard = makeCard()
         cfgCard.addView(TextView(this).apply {
             text = "Branch Filter, GitHub & Monitor Connection"
@@ -233,8 +291,19 @@ class MainActivity : Activity() {
         repoInput = makeEdit(prefs.repo, "owner/repo", secret = false)
         tokenInput = makeEdit(prefs.githubToken, "GitHub Token (repo + codespace scopes)", secret = true)
         csNameInput = makeEdit(prefs.codespaceName, "Codespace name", secret = false)
-        monitorUrlInput = makeEdit(prefs.monitorUrl, "Workstation Monitor URL (e.g. http://100.x.x.x:8787)", secret = false)
-        monitorTokenInput = makeEdit(prefs.monitorToken, "Workstation Monitor Token (~/.config/badgym-workstation/token)", secret = true)
+        monitorUrlInput = makeEdit(prefs.monitorUrl, "Workstation Monitor URL (http://100.x.x.x:8787)", secret = false)
+        monitorTokenInput = makeEdit(prefs.monitorToken, "Workstation Monitor Token", secret = true)
+
+        val pasteRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        pasteRow.addView(makeMiniLink("Paste GH Token") {
+            pasteFromClipboardInto(tokenInput, "GitHub Token")
+        })
+        pasteRow.addView(makeMiniLink("Paste Monitor Token") {
+            pasteFromClipboardInto(monitorTokenInput, "Monitor Token")
+        })
 
         val saveBtn = makeActionButton("Save Config & Sync Now", "#1E293B", "#93C5FD") {
             prefs.repo = repoInput.text.toString()
@@ -252,6 +321,7 @@ class MainActivity : Activity() {
         cfgCard.addView(csNameInput)
         cfgCard.addView(monitorUrlInput)
         cfgCard.addView(monitorTokenInput)
+        cfgCard.addView(pasteRow)
         cfgCard.addView(saveBtn)
         root.addView(cfgCard)
 
@@ -283,6 +353,17 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
+    private fun pasteFromClipboardInto(target: EditText, label: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val txt = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+        if (txt.isEmpty()) {
+            Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+            return
+        }
+        target.setText(txt)
+        Toast.makeText(this, "Pasted $label", Toast.LENGTH_SHORT).show()
+    }
+
     private fun makeEdit(value: String, hintText: String, secret: Boolean): EditText {
         return EditText(this).apply {
             setText(value)
@@ -297,12 +378,21 @@ class MainActivity : Activity() {
     }
 
     private fun controlCodespace(action: String) {
+        if (action == "stop") {
+            prefs.verifyStopUntilMs = System.currentTimeMillis() + 90_000L
+        }
         Toast.makeText(this, "Sending Codespace $action request...", Toast.LENGTH_SHORT).show()
         ioExecutor.execute {
             val (ok, msg) = GitHubRunnerClient.controlCodespace(prefs, action)
             runOnUiThread {
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-                if (ok) refreshSnapshotOnce()
+                if (ok) {
+                    if (RunnerStateBus.serviceRunning) {
+                        startService(Intent(this, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_REFRESH))
+                    } else {
+                        refreshSnapshotOnce()
+                    }
+                }
             }
         }
     }
@@ -373,7 +463,7 @@ class MainActivity : Activity() {
         val canDraw = Settings.canDrawOverlays(this)
         permBadge.text = if (canDraw) "Overlay Permission: Granted ✓" else "Overlay Permission: Needed (tap step 1)"
         permBadge.setTextColor(Color.parseColor(if (canDraw) "#4ADE80" else "#FBBF24"))
-        toggleHudBtn.text = if (RunnerStateBus.serviceRunning) "Stop Floating HUD" else "2. Start Floating HUD"
+        toggleHudBtn.text = if (RunnerStateBus.serviceRunning) "Stop Floating HUD" else "2. Start Floating HUD & Drawer Bar"
     }
 
     private fun toggleOverlayService() {
@@ -403,6 +493,23 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun renderLiveTimerOnly() {
+        val snap = RunnerStateBus.latestSnapshot ?: return
+        val cs = snap.codespace ?: return
+        val now = System.currentTimeMillis()
+        csTimerText.text = when {
+            cs.isActive && prefs.csActiveSinceMs > 0L ->
+                "Running Live Since: ${GitHubRunnerClient.formatDuration(now - prefs.csActiveSinceMs)} (reminder @ ${prefs.runtimeWarnMinutes}m)"
+            cs.state.equals("ShuttingDown", ignoreCase = true) ->
+                "Stopping: Re-verifying Shutdown every 3s..."
+            cs.state.equals("Shutdown", ignoreCase = true) && prefs.csStoppedSinceMs > 0L ->
+                "Stopped & Re-Verified Shutdown ✓ (${GitHubRunnerClient.formatDuration(now - prefs.csStoppedSinceMs)} ago)"
+            cs.isTransitioning ->
+                "Transitioning (${cs.state})..."
+            else -> "State: ${cs.state}"
+        }
+    }
+
     private fun renderSnapshot(snap: RunnerSnapshot?) {
         updatePermissionAndButtonState()
         if (snap == null) return
@@ -418,6 +525,7 @@ class MainActivity : Activity() {
             csStateText.setTextColor(Color.parseColor(csColor))
             csStateText.text = "Codespace (${cs.name}): ${cs.state} · ${cs.machineDisplay}" +
                 (if (cs.errorText != null) "\n⚠ ${cs.errorText}" else "")
+            renderLiveTimerOnly()
         }
 
         val ws = snap.workstation
@@ -435,7 +543,7 @@ class MainActivity : Activity() {
                 "Installed Tools: ${ws.toolsInstalled}/${ws.toolsTotal} · MCP: ${ws.mcpReady}/${ws.mcpTotal}\n" +
                 "Ready: ${ws.readyTools.joinToString(", ")}\nMissing: $miss"
         } else {
-            csMetricsText.text = "RAM & Disk: Enter Workstation Monitor URL (:8787) + Token below"
+            csMetricsText.text = "RAM & Disk: Enter Tailscale Monitor URL (:8787) + Token below"
             toolsInventoryText.text = "Tools & Dependencies count appears automatically once Monitor (:8787) connects."
         }
 

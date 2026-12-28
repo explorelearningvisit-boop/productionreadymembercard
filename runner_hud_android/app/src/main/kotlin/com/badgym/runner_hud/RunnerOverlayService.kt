@@ -35,9 +35,9 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * Translucent faded floating HUD ("Display over other apps") showing live
- * Codespace ON/OFF state, RAM/Disk/CPU telemetry, installed tools/dependencies
- * count, active cloud tasks, and GitHub Actions runner steps over every screen.
+ * Translucent faded floating HUD ("Display over other apps") + Notification Drawer
+ * controller showing live Codespace ON/OFF uptime, Stop re-verification, runtime
+ * quota warning alerts, RAM/Disk/CPU telemetry, installed tools, and CI steps.
  */
 class RunnerOverlayService : Service() {
     private lateinit var prefs: HudPrefs
@@ -78,13 +78,15 @@ class RunnerOverlayService : Service() {
             val now = System.currentTimeMillis()
             val running = snap?.latestRun?.status?.let { it != "completed" } ?: false
             val csTransition = snap?.codespace?.isTransitioning ?: false
+            val verifyingStop = prefs.verifyStopUntilMs > now
             val csActive = snap?.codespace?.isActive ?: false
             val hasToken = prefs.githubToken.isNotBlank()
             val pollEveryMs = when {
-                (running || csTransition) && hasToken -> 4_000L
-                csActive && hasToken -> 10_000L
+                (verifyingStop || csTransition) && hasToken -> 3_000L
+                running && hasToken -> 4_000L
+                csActive && hasToken -> 8_000L
                 running -> 15_000L
-                hasToken -> 20_000L
+                hasToken -> 15_000L
                 else -> 45_000L
             }
             if (!isFetching && (snap == null || now - lastPollElapsedMs >= pollEveryMs)) {
@@ -100,8 +102,8 @@ class RunnerOverlayService : Service() {
         super.onCreate()
         prefs = HudPrefs(this)
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        createChannel()
-        startForegroundCompat("Syncing Cloud & Runner...")
+        createChannels()
+        startForegroundCompat("Syncing Cloud & Runner...", "Checking Codespace...", csActive = false)
         buildOverlayView()
         RunnerStateBus.serviceRunning = true
         RunnerStateBus.addListener(stateListener)
@@ -117,6 +119,13 @@ class RunnerOverlayService : Service() {
             }
             ACTION_REFRESH -> triggerPoll()
             ACTION_UPDATE_FADE -> applyTranslucentStyle(RunnerStateBus.latestSnapshot)
+            ACTION_START_CS -> sendCodespaceCmd("start")
+            ACTION_STOP_CS -> sendCodespaceCmd("stop")
+            ACTION_KEEP_CS_ON -> {
+                prefs.quotaAlertWarnedForSessionMs = System.currentTimeMillis()
+                getSystemService(NotificationManager::class.java).cancel(ALERT_NOTIF_ID)
+                Toast.makeText(this, "Codespace alert snoozed for this session", Toast.LENGTH_SHORT).show()
+            }
         }
         return START_STICKY
     }
@@ -137,28 +146,42 @@ class RunnerOverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun startForegroundCompat(text: String) {
+    private fun servicePendingIntent(action: String, reqCode: Int): PendingIntent {
+        return PendingIntent.getService(
+            this,
+            reqCode,
+            Intent(this, RunnerOverlayService::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun buildOngoingNotification(title: String, bodyText: String, csActive: Boolean): Notification {
         val openIntent = PendingIntent.getActivity(
             this,
             0,
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val stopIntent = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, RunnerOverlayService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
         val builder = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("BAD GYM Cloud HUD")
-            .setContentText(text)
+            .setContentTitle(title)
+            .setContentText(bodyText)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentIntent(openIntent)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Hide HUD", stopIntent).build())
+            .setOnlyAlertOnce(true)
 
-        val notif = builder.build()
+        if (csActive) {
+            builder.addAction(Notification.Action.Builder(null, "Stop CS ■", servicePendingIntent(ACTION_STOP_CS, 11)).build())
+        } else {
+            builder.addAction(Notification.Action.Builder(null, "Start CS ▶", servicePendingIntent(ACTION_START_CS, 10)).build())
+        }
+        builder.addAction(Notification.Action.Builder(null, "↻ Sync", servicePendingIntent(ACTION_REFRESH, 12)).build())
+        builder.addAction(Notification.Action.Builder(null, "Hide HUD", servicePendingIntent(ACTION_STOP, 13)).build())
+        return builder.build()
+    }
+
+    private fun startForegroundCompat(title: String, text: String, csActive: Boolean) {
+        val notif = buildOngoingNotification(title, text, csActive)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -166,17 +189,48 @@ class RunnerOverlayService : Service() {
         }
     }
 
-    private fun createChannel() {
+    private fun createChannels() {
         val nm = getSystemService(NotificationManager::class.java)
-        val ch = NotificationChannel(
+        val ongoing = NotificationChannel(
             CHANNEL_ID,
-            "Cloud & Runner Overlay HUD",
+            "Cloud & Runner Live Drawer",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Keeps the floating Codespace & GitHub Actions monitor pill alive over other apps."
+            description = "Persistent status bar timer & Start/Stop Codespace drawer controls."
             setShowBadge(false)
         }
-        nm.createNotificationChannel(ch)
+        val alerts = NotificationChannel(
+            ALERT_CHANNEL_ID,
+            "Codespace Start/Stop & Quota Alerts",
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "Real-time notifications when Codespace starts, runs long, or finishes Shutdown."
+            enableVibration(true)
+        }
+        nm.createNotificationChannel(ongoing)
+        nm.createNotificationChannel(alerts)
+    }
+
+    private fun postAlertNotification(title: String, text: String, includeStopPrompt: Boolean = false) {
+        val nm = getSystemService(NotificationManager::class.java)
+        val openIntent = PendingIntent.getActivity(
+            this,
+            20,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = Notification.Builder(this, ALERT_CHANNEL_ID)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+            .setContentIntent(openIntent)
+            .setAutoCancel(true)
+        if (includeStopPrompt) {
+            builder.addAction(Notification.Action.Builder(null, "Stop & Verify ■", servicePendingIntent(ACTION_STOP_CS, 21)).build())
+            builder.addAction(Notification.Action.Builder(null, "Keep ON", servicePendingIntent(ACTION_KEEP_CS_ON, 22)).build())
+        }
+        nm.notify(ALERT_NOTIF_ID, builder.build())
     }
 
     private fun dp(v: Int): Int =
@@ -187,11 +241,11 @@ class RunnerOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
         }
 
-        // 1. Compact translucent faded pill (2-line HUD: CS state + Work + RAM/Disk/Tools)
+        // 1. Compact translucent faded pill (2-line HUD: CS state + Work + RAM/Disk/Tools + Timer)
         compactPill = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(6), dp(10), dp(6))
-            layoutParams = LinearLayout.LayoutParams(dp(236), LinearLayout.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(dp(242), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
 
         compactTopRow = LinearLayout(this).apply {
@@ -249,7 +303,7 @@ class RunnerOverlayService : Service() {
         compactTopRow.addView(pillTimer)
 
         pillSubMetrics = TextView(this).apply {
-            text = "2c · 8GB · Tap for RAM/Disk/Tools"
+            text = "2c · 8GB · Tap for Start/Stop, RAM & Tools"
             textSize = 9.5f
             setTextColor(Color.parseColor("#94A3B8"))
             maxLines = 1
@@ -265,7 +319,7 @@ class RunnerOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(dp(278), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(282), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(6)
             }
         }
@@ -303,7 +357,7 @@ class RunnerOverlayService : Service() {
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(165),
+                dp(160),
             )
             addView(expandedStepsBox)
         }
@@ -314,11 +368,10 @@ class RunnerOverlayService : Service() {
             setPadding(0, dp(6), 0, 0)
         }
         csRow.addView(makeChip("Start CS ▶", "#173317", "#86EFAC") { sendCodespaceCmd("start") })
-        csRow.addView(makeChip("Stop CS ■", "#3D181C", "#FCA5A5") { sendCodespaceCmd("stop") })
+        csRow.addView(makeChip("Stop & Verify ■", "#3D181C", "#FCA5A5") { sendCodespaceCmd("stop") })
         csRow.addView(makeChip("Billing", "#1E2530", "#FDE68A") { openExternalUrl(prefs.billingUrl()) })
         csRow.addView(makeChip("App ↗", "#1E2530", "#93C5FD") {
-            val act = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(act)
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         })
 
         val btnRow = LinearLayout(this).apply {
@@ -371,6 +424,9 @@ class RunnerOverlayService : Service() {
     }
 
     private fun sendCodespaceCmd(action: String) {
+        if (action == "stop") {
+            prefs.verifyStopUntilMs = System.currentTimeMillis() + 90_000L
+        }
         ioExecutor.execute {
             val (ok, msg) = GitHubRunnerClient.controlCodespace(prefs, action)
             mainHandler.post {
@@ -448,6 +504,65 @@ class RunnerOverlayService : Service() {
         }
     }
 
+    private fun trackCodespaceLifecycle(cs: CodespaceStatus?) {
+        if (cs == null || cs.errorText != null) return
+        val now = System.currentTimeMillis()
+        val prev = prefs.lastCsState
+        val cur = cs.state
+
+        if (cur.equals("Available", ignoreCase = true)) {
+            if (!prev.equals("Available", ignoreCase = true)) {
+                prefs.csActiveSinceMs = now
+                prefs.quotaAlertWarnedForSessionMs = 0L
+                prefs.verifyStopUntilMs = 0L
+                if (prev.isNotBlank()) {
+                    postAlertNotification(
+                        "🟢 Codespace Started",
+                        "${cs.name} अब ON (Available) है। लाइव टाइमर चल रहा है — काम खत्म होते ही बंद करें।",
+                        includeStopPrompt = true,
+                    )
+                }
+            } else {
+                if (prefs.csActiveSinceMs == 0L) prefs.csActiveSinceMs = now
+                val warnAfterMs = prefs.runtimeWarnMinutes * 60_000L
+                val activeDur = now - prefs.csActiveSinceMs
+                if (activeDur >= warnAfterMs && prefs.quotaAlertWarnedForSessionMs == 0L) {
+                    prefs.quotaAlertWarnedForSessionMs = now
+                    val elapsedStr = GitHubRunnerClient.formatDuration(activeDur)
+                    postAlertNotification(
+                        "⏱ Codespace $elapsedStr से ON है!",
+                        "${cs.name} लगातार $elapsedStr से चल रहा है। Quota बचाने के लिए बंद करना है?",
+                        includeStopPrompt = true,
+                    )
+                }
+            }
+        } else if (cur.equals("Shutdown", ignoreCase = true)) {
+            val wasVerifyStop = prefs.verifyStopUntilMs > 0L
+            prefs.verifyStopUntilMs = 0L
+            if (!prev.equals("Shutdown", ignoreCase = true)) {
+                prefs.csStoppedSinceMs = now
+                prefs.quotaAlertWarnedForSessionMs = 0L
+                if (prev.isNotBlank() || wasVerifyStop) {
+                    val ranMs = if (prefs.csActiveSinceMs > 0L) (now - prefs.csActiveSinceMs).coerceAtLeast(0L) else 0L
+                    val ranNote = if (ranMs > 0L) " (Session: ${GitHubRunnerClient.formatDuration(ranMs)})" else ""
+                    postAlertNotification(
+                        "⚫ Codespace Stopped & Re-Verified ✓",
+                        "${cs.name} पूरी तरह Shutdown कन्फ़र्म हो गया है$ranNote। अब कोई कोटा खर्च नहीं हो रहा।",
+                        includeStopPrompt = false,
+                    )
+                }
+                prefs.csActiveSinceMs = 0L
+            } else if (prefs.csStoppedSinceMs == 0L) {
+                prefs.csStoppedSinceMs = GitHubRunnerClient.parseIso(cs.lastUsedIso).let { if (it > 0L) it else now }
+            }
+        } else if (cs.isTransitioning) {
+            if (cur.equals("ShuttingDown", ignoreCase = true) && prefs.verifyStopUntilMs == 0L) {
+                prefs.verifyStopUntilMs = now + 90_000L
+            }
+        }
+        prefs.lastCsState = cur
+    }
+
     private fun triggerPoll() {
         if (isFetching) return
         isFetching = true
@@ -455,6 +570,7 @@ class RunnerOverlayService : Service() {
         ioExecutor.execute {
             try {
                 val snap = GitHubRunnerClient.fetchLatest(prefs)
+                trackCodespaceLifecycle(snap.codespace)
                 RunnerStateBus.publish(snap)
             } catch (t: Throwable) {
                 val fallback = RunnerStateBus.latestSnapshot?.copy(
@@ -477,6 +593,7 @@ class RunnerOverlayService : Service() {
         val cs = snap?.codespace
         val strokeHex = when {
             cs?.isActive == true -> "#38BDF8"
+            cs?.isTransitioning == true -> "#FACC15"
             snap?.errorText != null -> "#F59E0B"
             run == null -> "#475569"
             run.status != "completed" -> "#A3E635"
@@ -498,12 +615,29 @@ class RunnerOverlayService : Service() {
         rootContainer.alpha = (alphaPct / 100f).coerceIn(0.25f, 0.98f)
     }
 
-    private fun renderTimersOnly(snap: RunnerSnapshot?) {
-        val run = snap?.latestRun ?: return
+    private fun computeTimerDisplay(snap: RunnerSnapshot?): String {
         val now = System.currentTimeMillis()
-        val endMs = if (run.status == "completed" && run.completedMs > 0L) run.completedMs else now
-        if (run.startedMs > 0L) {
-            pillTimer.text = GitHubRunnerClient.formatDuration(endMs - run.startedMs)
+        val run = snap?.latestRun
+        val cs = snap?.codespace
+        return when {
+            cs?.isActive == true && prefs.csActiveSinceMs > 0L ->
+                GitHubRunnerClient.formatDuration(now - prefs.csActiveSinceMs)
+            run != null && run.status != "completed" && run.startedMs > 0L ->
+                GitHubRunnerClient.formatDuration(now - run.startedMs)
+            cs?.state.equals("Shutdown", ignoreCase = true) && prefs.csStoppedSinceMs > 0L ->
+                "OFF " + GitHubRunnerClient.formatDuration(now - prefs.csStoppedSinceMs)
+            run != null && run.startedMs > 0L -> {
+                val endMs = if (run.status == "completed" && run.completedMs > 0L) run.completedMs else now
+                GitHubRunnerClient.formatDuration(endMs - run.startedMs)
+            }
+            else -> "--:--"
+        }
+    }
+
+    private fun renderTimersOnly(snap: RunnerSnapshot?) {
+        pillTimer.text = computeTimerDisplay(snap)
+        if (snap?.codespace?.isActive == true && prefs.csActiveSinceMs > 0L) {
+            pillTimer.setTextColor(Color.parseColor("#38BDF8"))
         }
     }
 
@@ -514,11 +648,11 @@ class RunnerOverlayService : Service() {
         val ws = snap?.workstation
         val now = System.currentTimeMillis()
 
-        // Update CS ON/OFF badge inside compact pill
         val (csShort, csBg, csFg) = when {
             cs == null -> Triple("CS?", "#1E293B", "#94A3B8")
             cs.isActive -> Triple("CS:ON", "#14532D", "#86EFAC")
-            cs.isTransitioning -> Triple("CS:...", "#422006", "#FDE047")
+            cs.state.equals("ShuttingDown", ignoreCase = true) -> Triple("VERIFY", "#422006", "#FDE047")
+            cs.isTransitioning -> Triple("CS:BOOT", "#422006", "#FDE047")
             cs.state.equals("Shutdown", ignoreCase = true) -> Triple("CS:OFF", "#1E293B", "#94A3B8")
             else -> Triple(cs.state.take(6), "#312E81", "#C7D2FE")
         }
@@ -529,7 +663,6 @@ class RunnerOverlayService : Service() {
             cornerRadius = dp(6).toFloat()
         }
 
-        // Subtitle metrics inside compact pill
         pillSubMetrics.text = if (ws != null) {
             val tag = if (ws.reachable) "LIVE" else "LAST"
             String.format(
@@ -538,74 +671,76 @@ class RunnerOverlayService : Service() {
                 tag, ws.ramUsedGb, ws.ramTotalGb, ws.diskFreeGb, ws.toolsInstalled, ws.toolsTotal,
             )
         } else {
-            cs?.machineDisplay ?: "Add Monitor URL (:8787) for RAM/Disk"
+            cs?.machineDisplay ?: "Add GitHub + Monitor Token for live RAM/Tools"
         }
 
-        if (run == null) {
+        val timerStr = computeTimerDisplay(snap)
+        pillTimer.text = timerStr
+
+        if (cs?.isTransitioning == true) {
+            spinnerRing.visibility = View.VISIBLE
+            spinnerRing.isActive = true
+            pillStatusDot.visibility = View.GONE
+            pillLabel.text = if (cs.state.equals("ShuttingDown", ignoreCase = true)) "Verifying Stop..." else "Codespace Starting..."
+            pillTimer.setTextColor(Color.parseColor("#FDE047"))
+        } else if (ws != null && ws.activeTaskCount > 0) {
+            spinnerRing.visibility = View.VISIBLE
+            spinnerRing.isActive = true
+            pillStatusDot.visibility = View.GONE
+            pillLabel.text = "Work: ${ws.activeTaskCount} active"
+            pillTimer.setTextColor(Color.parseColor("#38BDF8"))
+        } else if (run == null) {
             spinnerRing.visibility = View.VISIBLE
             spinnerRing.isActive = isFetching
             pillStatusDot.visibility = View.GONE
             pillLabel.text = snap?.errorText ?: "Connecting GitHub..."
-            pillTimer.text = "--:--"
+        } else if (run.status != "completed") {
+            val branchTag = if (run.branch == "user-member-app") "user" else "studio"
+            spinnerRing.visibility = View.VISIBLE
+            spinnerRing.isActive = true
+            pillStatusDot.visibility = View.GONE
+            pillLabel.text = "$branchTag: ${snap.activeStep?.name ?: run.status}"
+            pillTimer.setTextColor(Color.parseColor("#A3E635"))
+        } else if (cs?.isActive == true) {
+            spinnerRing.visibility = View.GONE
+            pillStatusDot.visibility = View.VISIBLE
+            pillStatusDot.text = "●"
+            pillStatusDot.setTextColor(Color.parseColor("#38BDF8"))
+            pillLabel.text = "Codespace Active"
+            pillTimer.setTextColor(Color.parseColor("#38BDF8"))
+        } else if (run.conclusion == "success") {
+            val branchTag = if (run.branch == "user-member-app") "user" else "studio"
+            spinnerRing.visibility = View.GONE
+            pillStatusDot.visibility = View.VISIBLE
+            pillStatusDot.text = "✓"
+            pillStatusDot.setTextColor(Color.parseColor("#22C55E"))
+            pillLabel.text = "CI Pass · $branchTag #${run.runNumber}"
+            pillTimer.setTextColor(Color.parseColor("#94A3B8"))
         } else {
-            val branchTag = when (run.branch) {
-                "user-member-app" -> "user"
-                "grok/purple-neon-member-dashboard" -> "studio"
-                else -> run.branch.take(7)
-            }
-            val endMs = if (run.status == "completed" && run.completedMs > 0L) run.completedMs else now
-            val elapsedStr = if (run.startedMs > 0L) GitHubRunnerClient.formatDuration(endMs - run.startedMs) else "--:--"
-            pillTimer.text = elapsedStr
-
-            if (run.status != "completed") {
-                spinnerRing.visibility = View.VISIBLE
-                spinnerRing.isActive = true
-                pillStatusDot.visibility = View.GONE
-                val active = snap.activeStep
-                val stepText = active?.name ?: run.status.replace('_', ' ')
-                pillLabel.text = "$branchTag: $stepText"
-                pillTimer.setTextColor(Color.parseColor("#A3E635"))
-            } else if (ws != null && ws.activeTaskCount > 0) {
-                spinnerRing.visibility = View.VISIBLE
-                spinnerRing.isActive = true
-                pillStatusDot.visibility = View.GONE
-                pillLabel.text = "Work: ${ws.activeTaskCount} running"
-                pillTimer.setTextColor(Color.parseColor("#38BDF8"))
-            } else if (run.conclusion == "success") {
-                spinnerRing.visibility = View.GONE
-                pillStatusDot.visibility = View.VISIBLE
-                pillStatusDot.text = "✓"
-                pillStatusDot.setTextColor(Color.parseColor("#22C55E"))
-                pillLabel.text = "CI Pass · $branchTag #${run.runNumber}"
-                pillTimer.setTextColor(Color.parseColor("#4ADE80"))
-            } else {
-                spinnerRing.visibility = View.GONE
-                pillStatusDot.visibility = View.VISIBLE
-                pillStatusDot.text = "✗"
-                pillStatusDot.setTextColor(Color.parseColor("#EF4444"))
-                val failedStep = snap.steps.firstOrNull { it.conclusion == "failure" }?.name
-                pillLabel.text = if (failedStep != null) "Fail: $failedStep" else "Fail · $branchTag"
-                pillTimer.setTextColor(Color.parseColor("#FDA4AF"))
-            }
+            spinnerRing.visibility = View.GONE
+            pillStatusDot.visibility = View.VISIBLE
+            pillStatusDot.text = "✗"
+            pillStatusDot.setTextColor(Color.parseColor("#EF4444"))
+            pillLabel.text = snap.steps.firstOrNull { it.conclusion == "failure" }?.name?.let { "Fail: $it" } ?: "CI Fail"
+            pillTimer.setTextColor(Color.parseColor("#FDA4AF"))
         }
 
-        val nm = getSystemService(NotificationManager::class.java)
-        val notif = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("BAD GYM Cloud HUD ($csShort)")
-            .setContentText("${pillLabel.text} | ${pillSubMetrics.text}")
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setOngoing(true)
-            .build()
-        nm.notify(NOTIF_ID, notif)
+        // Update persistent notification drawer with Start/Stop actions + live runtime timer
+        val notifTitle = when {
+            cs?.isActive == true -> "🟢 Codespace ON · $timerStr"
+            cs?.state.equals("ShuttingDown", ignoreCase = true) -> "⏳ Verifying Codespace Stop..."
+            cs?.isTransitioning == true -> "🟡 Codespace Booting..."
+            cs?.state.equals("Shutdown", ignoreCase = true) -> "⚫ Codespace Shutdown ✓ ($timerStr)"
+            else -> "BAD GYM Cloud HUD ($csShort)"
+        }
+        val notifBody = "${pillLabel.text} | ${pillSubMetrics.text}"
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIF_ID, buildOngoingNotification(notifTitle, notifBody, cs?.isActive == true))
 
         if (!expanded) return
 
         val csLine = if (cs != null) "${cs.name.take(18)} · ${cs.state} (${cs.machineDisplay})" else "Codespace: —"
-        expandedTitle.text = if (run != null) {
-            "CS ${cs?.state ?: "?"} · CI #${run.runNumber}"
-        } else {
-            "CS ${cs?.state ?: "?"}"
-        }
+        expandedTitle.text = notifTitle
         expandedSub.text = buildString {
             append(csLine)
             if (cs?.errorText != null) append("\n⚠ ").append(cs.errorText)
@@ -628,13 +763,12 @@ class RunnerOverlayService : Service() {
                 ws.activeTaskCount, ws.failedTaskCount, missStr,
             )
         } else {
-            "Monitor :8787 not linked yet.\nOpen app -> enter Monitor URL (Tailscale :8787) + Token to view live RAM, Disk Space & Tools count."
+            "Monitor :8787 not linked yet.\nUse Tailscale IP (http://100.x.x.x:8787) + Monitor Token in App Config for live RAM, Disk Space & Tools."
         }
 
         apkActionBtn.visibility = if (run != null && run.status == "completed" && run.conclusion == "success") View.VISIBLE else View.GONE
 
         expandedStepsBox.removeAllViews()
-        // Show recent Cloud Tasks first if any
         if (ws != null && ws.recentTasks.isNotEmpty()) {
             expandedStepsBox.addView(TextView(this).apply {
                 text = "CLOUD WORK QUEUE"
@@ -653,7 +787,6 @@ class RunnerOverlayService : Service() {
             }
         }
 
-        // CI Steps
         if (snap != null && snap.steps.isNotEmpty()) {
             expandedStepsBox.addView(TextView(this).apply {
                 text = "GITHUB ACTIONS STEPS"
@@ -756,9 +889,14 @@ class RunnerOverlayService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "badgym_runner_hud_channel"
+        private const val ALERT_CHANNEL_ID = "badgym_codespace_alerts_channel"
         private const val NOTIF_ID = 4109
+        private const val ALERT_NOTIF_ID = 4110
         const val ACTION_STOP = "com.badgym.runner_hud.ACTION_STOP"
         const val ACTION_REFRESH = "com.badgym.runner_hud.ACTION_REFRESH"
         const val ACTION_UPDATE_FADE = "com.badgym.runner_hud.ACTION_UPDATE_FADE"
+        const val ACTION_START_CS = "com.badgym.runner_hud.ACTION_START_CS"
+        const val ACTION_STOP_CS = "com.badgym.runner_hud.ACTION_STOP_CS"
+        const val ACTION_KEEP_CS_ON = "com.badgym.runner_hud.ACTION_KEEP_CS_ON"
     }
 }
