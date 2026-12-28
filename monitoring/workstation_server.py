@@ -493,6 +493,10 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/tasks":
+            self._send_json(200, {"tasks": _list_tasks(50)})
+            return
+
         if path.startswith("/api/tasks/") and path.endswith("/logs"):
             task_id = path.split("/")[3]
             if not re.fullmatch(r"tsk-[0-9]+-[a-f0-9]+", task_id):

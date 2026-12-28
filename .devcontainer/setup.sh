@@ -88,7 +88,7 @@ npm install --global --no-fund --no-audit \
 
 if command -v npx >/dev/null 2>&1; then
   npx --yes playwright install chromium || true
-  sudo "$(command -v npx)" playwright install-deps chromium 2>/dev/null || true
+  sudo env "PATH=$PATH" "$HOME/.npm-global/bin/playwright" install-deps chromium 2>/dev/null || true
 fi
 
 echo "==> [Phase 4/5] Configuring AI Agents, OpenRouter & MCP Servers"
