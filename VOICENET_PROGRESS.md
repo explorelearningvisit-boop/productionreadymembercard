@@ -35,9 +35,11 @@ Codespace/Java environment.
 - Python: `6` unittest cases passed on 2026-12-29.
 - Modem CLI: deterministic `hello VoiceNet` loopback decoded successfully.
 - Python bytecode compile: passed for modem and gateway.
-- Android: not built locally; `./gradlew` reported that no `JAVA_HOME` or
-  `java` executable is available in this Termux workspace. GitHub Actions is
-  the next Android build gate.
+- Android local build: unavailable; `./gradlew` reported that no `JAVA_HOME`
+  or `java` executable is available in this Termux workspace.
+- GitHub Actions run `52560898393` passed on commit `ea792f8`: Python tests,
+  Android unit tests, debug/release APK builds, SHA-256 verification and
+  artifact upload. Artifact: `voicenet-bridge-apks-7` (not expired).
 
 ## Known limitations
 
