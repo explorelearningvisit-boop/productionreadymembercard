@@ -1,0 +1,171 @@
+package com.voicenet.bridge
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.graphics.drawable.GradientDrawable
+
+class MainActivity : Activity() {
+    private val queue = PacketQueue()
+    private lateinit var internetValue: TextView
+    private lateinit var queueValue: TextView
+    private lateinit var activityValue: TextView
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(buildScreen())
+        refreshNetworkStatus()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        registerNetworkCallback()
+    }
+
+    override fun onStop() {
+        networkCallback?.let { (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) }
+        networkCallback = null
+        super.onStop()
+    }
+
+    private fun buildScreen(): View {
+        val scroll = ScrollView(this).apply { setBackgroundColor(Color.rgb(244, 247, 244)) }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(28))
+        }
+        scroll.addView(content)
+
+        content.addView(label("VoiceNet Bridge", 28f, Color.rgb(24, 49, 46), true))
+        content.addView(label("Experimental voice-bearer internet tunnel", 14f, Color.rgb(91, 112, 107), false))
+        content.addView(space(18))
+
+        content.addView(card("RESEARCH BOUNDARY", "This app cannot access ordinary cellular call audio. The current transport is controlled PCM/audio only; no carrier interception or general IP tunnel is enabled.", Color.rgb(255, 242, 219)))
+        content.addView(space(12))
+
+        val status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        status.addView(statusCard("Internet connectivity", "Checking…").also { internetValue = it.second }.first)
+        status.addView(statusCard("Gateway", "Not configured").also { activityValue = it.second }.first)
+        status.addView(statusCard("Voice transport", "Controlled audio experiment only").first)
+        content.addView(status)
+        content.addView(space(12))
+
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        stats.addView(stat("UPLOAD", "0 B").first, weightParams())
+        stats.addView(stat("DOWNLOAD", "0 B").first, weightParams())
+        stats.addView(stat("QUEUE", "0").also { queueValue = it.second }.first, weightParams())
+        content.addView(stats)
+        content.addView(space(12))
+
+        content.addView(label("MESSAGE CONSOLE", 12f, Color.rgb(91, 112, 107), true))
+        val message = EditText(this).apply {
+            hint = "Type a small control message"
+            minLines = 2
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(Color.WHITE, 14)
+        }
+        content.addView(message, LinearLayout.LayoutParams(-1, dp(80)).apply { topMargin = dp(7) })
+        val enqueue = Button(this).apply {
+            text = "Queue priority 1 packet"
+            setOnClickListener {
+                val text = message.text.toString().trim()
+                if (text.isNotEmpty()) {
+                    queue.offer(BridgePacket(text, priority = 1))
+                    message.text.clear()
+                    queueValue.text = queue.size().toString()
+                    activityValue.text = "Queued locally · gateway not configured"
+                }
+            }
+        }
+        content.addView(enqueue, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
+        content.addView(space(12))
+
+        content.addView(card("DIAGNOSTICS", "Packet loss: —\nLatency: —\nAdaptive rate: pending measurement\nVPN routing: scaffold only", Color.rgb(231, 243, 240)))
+        content.addView(space(12))
+        content.addView(label("PHASE 1 / 2", 11f, Color.rgb(91, 112, 107), true))
+        content.addView(label("Repository architecture and a deterministic FSK loopback modem are available in the project source. Speaker/microphone and two-device measurements are the next gate.", 14f, Color.rgb(56, 75, 71), false))
+        return scroll
+    }
+
+    private fun statusCard(title: String, value: String): Pair<View, TextView> {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = rounded(Color.WHITE, 16)
+        }
+        box.addView(label(title, 12f, Color.rgb(91, 112, 107), true))
+        val valueView = label(value, 16f, Color.rgb(24, 49, 46), false)
+        box.addView(valueView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
+        return box.also { root -> root.layoutParams = params } to valueView
+    }
+
+    private fun stat(title: String, value: String): Pair<View, TextView> {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            background = rounded(Color.rgb(255, 251, 246), 14)
+        }
+        box.addView(label(title, 10f, Color.rgb(91, 112, 107), true))
+        val valueView = label(value, 17f, Color.rgb(24, 49, 46), true)
+        box.addView(valueView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        return box to valueView
+    }
+
+    private fun card(title: String, body: String, color: Int): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(15), dp(13), dp(15), dp(13))
+        background = rounded(color, 16)
+        addView(label(title, 11f, Color.rgb(70, 94, 88), true))
+        addView(label(body, 14f, Color.rgb(45, 63, 59), false).apply { setLineSpacing(0f, 1.15f) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+    }
+
+    private fun label(text: String, size: Float, color: Int, bold: Boolean): TextView = TextView(this).apply {
+        this.text = text
+        textSize = size
+        setTextColor(color)
+        typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+
+    private fun space(height: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(height)) }
+    private fun weightParams() = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun registerNetworkCallback() {
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = runOnUiThread { refreshNetworkStatus() }
+            override fun onLost(network: Network) = runOnUiThread { refreshNetworkStatus() }
+        }
+        manager.registerDefaultNetworkCallback(callback)
+        networkCallback = callback
+    }
+
+    private fun refreshNetworkStatus() {
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
+        val connected = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        if (::internetValue.isInitialized) internetValue.text = if (connected) "Online · Android network available" else "Offline · waiting for network"
+    }
+}
