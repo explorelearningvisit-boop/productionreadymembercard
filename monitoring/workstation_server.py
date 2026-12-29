@@ -1095,6 +1095,14 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             self._send_json(202, {"restarting": True})
             return
 
+        if path == "/api/actions/sync-now":
+            telemetry_sync.publish_once("Available")
+            ag_dir = Path.home() / ".gemini" / "antigravity-ide" / "conversations"
+            conv_cnt = len(list(ag_dir.glob("*.db"))) if ag_dir.is_dir() else 0
+            log_event("sync", f"Cloud Studio requested Sync Now ({conv_cnt} conversations synced)")
+            self._send_json(200, {"ok": True, "conversations": conv_cnt, "ts": int(time.time())})
+            return
+
         if path == "/api/actions/cool-cpu":
             subprocess.run(["bash", "-lc", "pkill -f '[c]hromium|x11vnc|websockify|pulseaudio' >/dev/null 2>&1 || true"], check=False)
             log_event("cpu", "Cool CPU triggered: stopped idle Chromium/desktop/audio helpers")

@@ -521,17 +521,21 @@
       };
       rec.start();
     };
+    parent.style.display = 'flex';
     parent.style.flexWrap = 'nowrap';
     parent.style.alignItems = 'center';
     parent.style.gap = '4px';
+    parent.style.width = 'auto';
+    parent.style.maxWidth = 'none';
+    parent.style.flexShrink = '0';
     if (parent.parentElement) {
       parent.parentElement.style.flexWrap = 'nowrap';
       parent.parentElement.style.alignItems = 'center';
       parent.parentElement.style.gap = '4px';
       for (const ch of parent.parentElement.children) {
-        if ((ch.textContent || '').length > 6 && ch !== parent) {
+        if ((ch.textContent || '').length > 4 && ch !== parent) {
           ch.style.minWidth = '0';
-          ch.style.maxWidth = '38vw';
+          ch.style.maxWidth = '30vw';
           ch.style.overflow = 'hidden';
           ch.style.flexShrink = '1';
         }

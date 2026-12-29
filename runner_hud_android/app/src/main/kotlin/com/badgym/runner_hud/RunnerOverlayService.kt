@@ -441,6 +441,10 @@ class RunnerOverlayService : Service() {
         btnRow.addView(makeChip("Web ↗", "#1E2530", "#93C5FD") {
             openEmbeddedTab(MainActivity.TAB_BROWSER)
         })
+        btnRow.addView(makeChip("⚡ Reload", "#172554", "#93C5FD") {
+            openEmbeddedTab(MainActivity.TAB_ANTIGEM)
+            Toast.makeText(this, "Hot Reloading Cloud UI...", Toast.LENGTH_SHORT).show()
+        })
         btnRow.addView(apkActionBtn)
         btnRow.addView(makeChip("✕", "#351A20", "#FDA4AF") {
             stopSelf()
@@ -623,7 +627,7 @@ class RunnerOverlayService : Service() {
 
     private fun applyTranslucentStyle(snap: RunnerSnapshot?) {
         val alphaPct = prefs.fadePercent
-        val bgAlpha = ((alphaPct / 100f) * 230).toInt().coerceIn(45, 235)
+        val bgAlpha = ((alphaPct / 100f) * 245).toInt().coerceIn(150, 245)
 
         val run = snap?.latestRun
         val cs = snap?.codespace

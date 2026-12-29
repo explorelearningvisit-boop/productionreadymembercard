@@ -20,6 +20,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -46,6 +47,7 @@ class CloudWorkspaceHost(
     private val prefs: HudPrefs,
     private val onLaunchFileChooser: (ValueCallback<Array<Uri>>, Intent) -> Unit,
     private val onRequestAudioPerm: () -> Unit,
+    private val onBridgeAction: (String, String) -> Unit = { _, _ -> },
 ) {
     private val panes = LinkedHashMap<String, PaneViews>()
     private var currentTab: String = MainActivity.TAB_HUD
@@ -220,6 +222,7 @@ class CloudWorkspaceHost(
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             setBackgroundColor(Color.parseColor("#111217"))
         }
+        webView.addJavascriptInterface(StudioJsBridge(), "CloudStudioBridge")
         configureWebView(key, webView, progressBar, urlBar)
 
         topBar.visibility = View.GONE
@@ -486,6 +489,29 @@ class CloudWorkspaceHost(
                 if (us.isNotBlank()) {
                     view?.evaluateJavascript(us, null)
                 }
+                if (paneKey == MainActivity.TAB_ANTIGEM) {
+                    view?.evaluateJavascript(
+                        """
+                        (function(){
+                          if(window.__bgSwUpd4) return;
+                          window.__bgSwUpd4 = 1;
+                          if('caches' in window){
+                            caches.keys().then(function(ks){
+                              var old = ks.filter(function(k){ return k.indexOf('badgym-agweb')===0 && k.indexOf('-v4')<0; });
+                              if(old.length){
+                                Promise.all(old.map(function(k){ return caches.delete(k); })).then(function(){
+                                  navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(function(rs){
+                                    Promise.all(rs.map(function(r){ return r.unregister(); })).then(function(){ location.reload(); });
+                                  });
+                                });
+                              }
+                            });
+                          }
+                        })();
+                        """.trimIndent(),
+                        null,
+                    )
+                }
             }
         }
 
@@ -616,6 +642,39 @@ class CloudWorkspaceHost(
             }
         }
         panes.clear()
+    }
+
+    fun hotReloadAll() {
+        activity.runOnUiThread {
+            for (pv in panes.values) {
+                if (pv.loadedOnce) {
+                    pv.webView.reload()
+                }
+            }
+            Toast.makeText(activity, "Hot Reloaded Cloud UIs ⚡", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    inner class StudioJsBridge {
+        @JavascriptInterface
+        fun openTab(tab: String) {
+            activity.runOnUiThread { onBridgeAction("open_tab", tab) }
+        }
+
+        @JavascriptInterface
+        fun toggleFloatingHud() {
+            activity.runOnUiThread { onBridgeAction("toggle_hud", "") }
+        }
+
+        @JavascriptInterface
+        fun setThemePreset(themeId: String) {
+            activity.runOnUiThread { onBridgeAction("set_theme", themeId) }
+        }
+
+        @JavascriptInterface
+        fun hotReload() {
+            hotReloadAll()
+        }
     }
 
     private fun makeTopChip(label: String, bgHex: String, fgHex: String, onClick: () -> Unit): TextView {

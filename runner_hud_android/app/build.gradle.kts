@@ -10,8 +10,8 @@ android {
         applicationId = "com.badgym.runner_hud"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.3.1"
+        versionCode = 19
+        versionName = "3.0.0"
     }
 
     testOptions {

@@ -367,6 +367,24 @@ class MainActivity : Activity() {
         ctrlCard.addView(toggleHudBtn)
         ctrlCard.addView(fadeLabel)
         ctrlCard.addView(fadeBar)
+        val quickStudioRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        quickStudioRow.addView(makeActionButton("⚡ Hot Reload UI", "#1E293B", "#A3E635") {
+            workspaceHost.hotReloadAll()
+            refreshSnapshotOnce()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+        })
+        quickStudioRow.addView(makeActionButton("↻ Sync Cloud Chats", "#172554", "#93C5FD") {
+            runAsyncAction("Syncing Phone ↔ Codespace telemetry & chats...") {
+                GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/sync-now")
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        ctrlCard.addView(quickStudioRow)
         root.addView(ctrlOuter)
 
         // Card 1B: Theme, Light/Dark Colors & Resizable UI Studio
@@ -1184,6 +1202,16 @@ class MainActivity : Activity() {
             onRequestAudioPerm = {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 203)
+                }
+            },
+            onBridgeAction = { action, arg ->
+                when (action) {
+                    "open_tab" -> selectWorkspaceTab(arg.ifBlank { TAB_HUD })
+                    "toggle_hud" -> toggleOverlayService()
+                    "set_theme" -> {
+                        if (arg.isNotBlank()) prefs.themeId = arg
+                        recreate()
+                    }
                 }
             },
         )

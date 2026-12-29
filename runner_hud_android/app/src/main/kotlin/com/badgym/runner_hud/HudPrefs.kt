@@ -266,7 +266,7 @@ class HudPrefs(context: Context) {
         set(value) = prefs.edit().putInt("hud_x", value).apply()
 
     var hudY: Int
-        get() = prefs.getInt("hud_y", 110)
+        get() = prefs.getInt("hud_y", 260)
         set(value) = prefs.edit().putInt("hud_y", value).apply()
 
     var lastCsState: String
