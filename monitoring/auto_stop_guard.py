@@ -179,7 +179,7 @@ def main() -> int:
         res = evaluate_once(dry_run=args.dry_run, threshold_override=args.threshold_seconds)
         if res.get("should_stop"):
             break
-        time.sleep(30)
+        time.sleep(15)
     return 0
 
 

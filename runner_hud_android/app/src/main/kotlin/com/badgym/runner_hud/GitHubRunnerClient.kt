@@ -16,16 +16,29 @@ object GitHubRunnerClient {
         val desktop: Boolean = false,
         val chromium: Boolean = false,
         val codespaceName: String = "",
+        val csStartedEpochMs: Long = 0L,
+        val lastStoppedEpochMs: Long = 0L,
+        val cpuPct: Int = 0,
+        val ramUsedGb: Double = 0.0,
+        val ramTotalGb: Double = 7.8,
+        val diskFreeGb: Double = 0.0,
+        val diskUsedGb: Double = 0.0,
+        val diskTotalGb: Double = 32.0,
+        val idleSeconds: Int = 0,
     )
 
     fun fetchServerHealthPulse(prefs: HudPrefs): ServerPulse {
         val base = prefs.monitorHealthBaseUrl().trimEnd('/')
         if (base.isBlank()) return ServerPulse()
         return try {
-            val (code, body, _) = httpRequest("GET", "$base/healthz", "", timeoutMs = 3200)
+            val (code, body, _) = httpRequest("GET", "$base/healthz", "", timeoutMs = 2500)
             if (code == 200 && body.isNotBlank()) {
                 val obj = JSONObject(body)
                 if (obj.optBoolean("ok", false)) {
+                    val startedMs = obj.optLong("cs_started_epoch_ms", 0L)
+                    val stoppedMs = obj.optLong("last_stopped_epoch_ms", 0L)
+                    if (startedMs > 0L) prefs.csActiveSinceMs = startedMs
+                    if (stoppedMs > 0L && prefs.csStoppedSinceMs == 0L) prefs.csStoppedSinceMs = stoppedMs
                     ServerPulse(
                         reachable = true,
                         antigemWeb = obj.optBoolean("antigem_web", false),
@@ -33,6 +46,15 @@ object GitHubRunnerClient {
                         desktop = obj.optBoolean("desktop", false),
                         chromium = obj.optBoolean("chromium", false),
                         codespaceName = obj.optString("codespace_name", ""),
+                        csStartedEpochMs = startedMs,
+                        lastStoppedEpochMs = stoppedMs,
+                        cpuPct = obj.optInt("cpu_pct_est", 0),
+                        ramUsedGb = obj.optDouble("ram_used_gb", 0.0),
+                        ramTotalGb = obj.optDouble("ram_total_gb", 7.8),
+                        diskFreeGb = obj.optDouble("disk_free_gb", 0.0),
+                        diskUsedGb = obj.optDouble("disk_used_gb", 0.0),
+                        diskTotalGb = obj.optDouble("disk_total_gb", 32.0),
+                        idleSeconds = obj.optInt("idle_seconds", 0),
                     )
                 } else {
                     ServerPulse()
@@ -43,6 +65,87 @@ object GitHubRunnerClient {
         } catch (_: Throwable) {
             ServerPulse()
         }
+    }
+
+    /** 1-second real-time Cloud pulse (/api/live -> fallback /healthz) synced across all phones. */
+    fun fetchLiveSyncTick(prefs: HudPrefs): RunnerSnapshot? {
+        val base = prefs.monitorHealthBaseUrl().trimEnd('/')
+        if (base.isBlank()) return null
+        val prevSnap = RunnerStateBus.latestSnapshot
+        val prevWs = prevSnap?.workstation
+        if (prefs.monitorToken.isNotBlank()) {
+            try {
+                val (code, body, _) = httpRequest("GET", "$base/api/live", prefs.monitorToken, timeoutMs = 2500)
+                if (code == 200 && body.isNotBlank()) {
+                    val obj = JSONObject(body)
+                    val startedMs = obj.optLong("cs_started_epoch_ms", 0L)
+                    val stoppedMs = obj.optLong("last_stopped_epoch_ms", 0L)
+                    if (startedMs > 0L) prefs.csActiveSinceMs = startedMs
+                    if (stoppedMs > 0L) prefs.csStoppedSinceMs = stoppedMs
+                    val parsed = parseTelemetryJson(body, reachable = true, fromCache = false, sourceLabel = "Live 1s :8443")
+                    val mergedWs = parsed.copy(
+                        toolsInstalled = if (parsed.toolsInstalled > 0) parsed.toolsInstalled else (prevWs?.toolsInstalled ?: 0),
+                        toolsTotal = if (parsed.toolsTotal > 0) parsed.toolsTotal else (prevWs?.toolsTotal ?: 0),
+                        readyTools = if (parsed.readyTools.isNotEmpty()) parsed.readyTools else (prevWs?.readyTools ?: emptyList()),
+                        missingTools = if (parsed.readyTools.isNotEmpty()) parsed.missingTools else (prevWs?.missingTools ?: emptyList()),
+                        mcpReady = if (parsed.mcpTotal > 0) parsed.mcpReady else (prevWs?.mcpReady ?: 0),
+                        mcpTotal = if (parsed.mcpTotal > 0) parsed.mcpTotal else (prevWs?.mcpTotal ?: 0),
+                        skillsCount = if (parsed.skillsCount > 0) parsed.skillsCount else (prevWs?.skillsCount ?: 0),
+                        antigemLaunchUrl = parsed.antigemLaunchUrl.ifBlank { prevWs?.antigemLaunchUrl ?: "" },
+                        tailscaleIp = parsed.tailscaleIp.ifBlank { prevWs?.tailscaleIp ?: "" },
+                    )
+                    val curCs = prevSnap?.codespace?.copy(state = "Available", errorText = null)
+                        ?: CodespaceStatus(prefs.codespaceName, "Available", "2 cores · 8 GB RAM", "basicLinux32gb", "", 15)
+                    return RunnerSnapshot(
+                        latestRun = prevSnap?.latestRun,
+                        recentRuns = prevSnap?.recentRuns ?: emptyList(),
+                        steps = prevSnap?.steps ?: emptyList(),
+                        errorText = null,
+                        rateRemaining = prevSnap?.rateRemaining ?: -1,
+                        fetchedAtMs = System.currentTimeMillis(),
+                        codespace = curCs,
+                        workstation = mergedWs,
+                    )
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        val pulse = fetchServerHealthPulse(prefs)
+        if (!pulse.reachable) return null
+        val ws = (prevWs ?: WorkstationTelemetry(
+            reachable = true, fromCache = false, cpuPct = pulse.cpuPct, ramUsedGb = pulse.ramUsedGb,
+            ramTotalGb = pulse.ramTotalGb, diskFreeGb = pulse.diskFreeGb, diskUsedGb = pulse.diskUsedGb,
+            diskTotalGb = pulse.diskTotalGb, idleSeconds = pulse.idleSeconds, autoStopThresholdSeconds = 600,
+            toolsInstalled = 0, toolsTotal = 0, readyTools = emptyList(), missingTools = emptyList(),
+            mcpReady = 0, mcpTotal = 0, antigemWebUp = pulse.antigemWeb, tailscaleIp = "", activeTaskCount = 0, failedTaskCount = 0, recentTasks = emptyList(),
+        )).copy(
+            reachable = true,
+            fromCache = false,
+            cpuPct = pulse.cpuPct,
+            ramUsedGb = pulse.ramUsedGb,
+            ramTotalGb = pulse.ramTotalGb,
+            diskFreeGb = pulse.diskFreeGb,
+            diskUsedGb = pulse.diskUsedGb,
+            diskTotalGb = pulse.diskTotalGb,
+            idleSeconds = pulse.idleSeconds,
+            antigemWebUp = pulse.antigemWeb,
+            antigemBridgeRunning = pulse.antigemBridge,
+            desktopRunning = pulse.desktop,
+            chromiumRunning = pulse.chromium,
+            sourceLabel = "Live 1s /healthz",
+        )
+        val curCs = prevSnap?.codespace?.copy(state = "Available", errorText = null)
+            ?: CodespaceStatus(prefs.codespaceName, "Available", "2 cores · 8 GB RAM", "basicLinux32gb", "", 15)
+        return RunnerSnapshot(
+            latestRun = prevSnap?.latestRun,
+            recentRuns = prevSnap?.recentRuns ?: emptyList(),
+            steps = prevSnap?.steps ?: emptyList(),
+            errorText = null,
+            rateRemaining = prevSnap?.rateRemaining ?: -1,
+            fetchedAtMs = System.currentTimeMillis(),
+            codespace = curCs,
+            workstation = ws,
+        )
     }
 
     fun fetchLightPulse(prefs: HudPrefs): RunnerSnapshot {
@@ -293,7 +396,7 @@ object GitHubRunnerClient {
         val url = prefs.monitorUrl
         if (url.isNotBlank() && (pulse.reachable || codespace == null || codespace.isActive || codespace.errorText != null)) {
             try {
-                val (code, body, _) = httpRequest("GET", "$url/api/overview", prefs.monitorToken, timeoutMs = 4500)
+                val (code, body, _) = httpRequest("GET", "$url/api/overview?fast=1", prefs.monitorToken, timeoutMs = 4500)
                 if (code == 200 && body.isNotBlank()) {
                     prefs.lastTelemetryJson = body
                     val parsed = parseTelemetryJson(body, reachable = true, fromCache = false, sourceLabel = "Direct :8443", pulse = pulse)

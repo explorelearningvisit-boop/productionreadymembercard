@@ -66,10 +66,13 @@ class RunnerOverlayService : Service() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val liveExecutor = Executors.newSingleThreadExecutor()
 
     private var expanded = false
     private var lastPollElapsedMs = 0L
     private var isFetching = false
+    private var isLiveFetching = false
+    private var liveTickCount = 0
 
     private val stateListener: (RunnerSnapshot?) -> Unit = { snap ->
         mainHandler.post { renderUi(snap) }
@@ -88,13 +91,17 @@ class RunnerOverlayService : Service() {
             val pollEveryMs = when {
                 (verifyingStop || csTransition) && hasToken -> 3_000L
                 running && hasToken -> 4_000L
-                csActive && hasToken -> 8_000L
-                running -> 15_000L
-                hasToken -> 15_000L
-                else -> 45_000L
+                csActive && hasToken -> 6_000L
+                running -> 10_000L
+                hasToken -> 4_000L
+                else -> 20_000L
             }
             if (!isFetching && (snap == null || now - lastPollElapsedMs >= pollEveryMs)) {
                 triggerPoll()
+            }
+            liveTickCount++
+            if (csActive && !isLiveFetching && liveTickCount % 2 == 0) {
+                triggerLiveTick()
             }
             spinnerRing.stepFrame()
             renderTimersOnly(snap)
@@ -140,6 +147,7 @@ class RunnerOverlayService : Service() {
         RunnerStateBus.removeListener(stateListener)
         mainHandler.removeCallbacksAndMessages(null)
         ioExecutor.shutdownNow()
+        liveExecutor.shutdownNow()
         try {
             if (::rootContainer.isInitialized) {
                 windowManager.removeView(rootContainer)
@@ -590,6 +598,23 @@ class RunnerOverlayService : Service() {
                 RunnerStateBus.publish(fallback)
             } finally {
                 isFetching = false
+            }
+        }
+    }
+
+    private fun triggerLiveTick() {
+        if (isLiveFetching) return
+        isLiveFetching = true
+        liveExecutor.execute {
+            try {
+                val liveSnap = GitHubRunnerClient.fetchLiveSyncTick(prefs)
+                if (liveSnap != null) {
+                    ServerLifecycleTracker.evaluateAndNotify(this, prefs, liveSnap)
+                    RunnerStateBus.publish(liveSnap)
+                }
+            } catch (_: Throwable) {
+            } finally {
+                isLiveFetching = false
             }
         }
     }

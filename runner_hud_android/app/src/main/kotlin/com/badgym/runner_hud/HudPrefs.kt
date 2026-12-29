@@ -345,7 +345,21 @@ class HudPrefs(context: Context) {
         if (antigemKey.isNotBlank()) params.add("ag=${android.net.Uri.encode(antigemKey)}")
         if (monitorToken.isNotBlank()) params.add("mon=${android.net.Uri.encode(monitorToken)}")
         if (includeGhToken && githubToken.isNotBlank()) params.add("gh=${android.net.Uri.encode(githubToken)}")
+        params.add("auto=1")
         return "${PORTAL_BASE_URL}#${params.joinToString("&")}"
+    }
+
+    fun hudSetupDeepLink(): String {
+        val params = mutableListOf(
+            "url=${android.net.Uri.encode(funnelUrl)}",
+            "mon_url=${android.net.Uri.encode(monitorUrl)}",
+            "repo=${android.net.Uri.encode(repo)}",
+            "cs=${android.net.Uri.encode(codespaceName)}",
+        )
+        if (antigemKey.isNotBlank()) params.add("ag=${android.net.Uri.encode(antigemKey)}")
+        if (monitorToken.isNotBlank()) params.add("mon=${android.net.Uri.encode(monitorToken)}")
+        if (githubToken.isNotBlank()) params.add("gh=${android.net.Uri.encode(githubToken)}")
+        return "badgymhud://setup?${params.joinToString("&")}"
     }
 
     companion object {

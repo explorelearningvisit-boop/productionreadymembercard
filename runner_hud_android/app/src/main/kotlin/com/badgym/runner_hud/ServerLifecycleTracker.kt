@@ -149,14 +149,15 @@ object ServerLifecycleTracker {
                 withStopAction = false,
                 withOpenAntiGem = true,
             )
-        } else if (prevAntiGem == "true" && curAntiGem == "false" && cs?.isActive == true) {
-            prefs.appendTimelineEvent("🔄 AntiGem Server Offline / Restarting")
+        } else if (prevAntiGem == "true" && (curAntiGem == "false" || !ws.antigemBridgeRunning) && cs?.isActive == true) {
+            val downPart = if (curAntiGem == "false") "AntiGem Web (:1270)" else "AntiGem Bridge (:1274)"
+            prefs.appendTimelineEvent("🔴 $downPart Crash / Restarting")
             sendAlert(
                 context = context,
                 prefs = prefs,
                 notifId = ALERT_ID_SERVER,
-                title = "🔴 AntiGem Server Offline / Restarting",
-                msg = "Codespace ON है लेकिन AntiGem Web (:1270) बंद या रीस्टार्ट हो रहा है।",
+                title = "🔴 Server Crash / Offline!",
+                msg = "Codespace ON है लेकिन $downPart क्रैश/बंद हुआ है या रीस्टार्ट हो रहा है।",
                 withStopAction = false,
                 withOpenAntiGem = false,
             )

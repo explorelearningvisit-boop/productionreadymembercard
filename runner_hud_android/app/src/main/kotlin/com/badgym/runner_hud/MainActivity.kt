@@ -32,6 +32,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Companion controller UI for BAD GYM Cloud & Runner HUD.
@@ -78,6 +79,8 @@ class MainActivity : Activity() {
     private var autoStopTaskEnabled: Boolean = true
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val liveExecutor = Executors.newSingleThreadExecutor()
+    private val liveBusy = AtomicBoolean(false)
     private val uiHandler = Handler(Looper.getMainLooper())
     private val busListener: (RunnerSnapshot?) -> Unit = { snap ->
         runOnUiThread { renderSnapshot(snap) }
@@ -87,8 +90,14 @@ class MainActivity : Activity() {
         override fun run() {
             renderLiveTimerOnly()
             pollCounter++
-            // Auto-refresh live Codespace/RAM/Space every 6s while dashboard is open
-            if (pollCounter % 6 == 0 && !RunnerStateBus.serviceRunning && prefs.githubToken.isNotBlank()) {
+            val snap = RunnerStateBus.latestSnapshot
+            val csActive = snap?.codespace?.isActive ?: false
+            // 1-second live telemetry + rolling logs while Codespace is active
+            if (csActive) {
+                refreshLiveTickOnce()
+            }
+            // Cross-device state sync every 4s (Xiaomi <-> Oppo detect Start/Stop within ~4s)
+            if (pollCounter % 4 == 0 && !RunnerStateBus.serviceRunning && prefs.githubToken.isNotBlank()) {
                 refreshSnapshotOnce()
             }
             uiHandler.postDelayed(this, 1_000L)
@@ -98,10 +107,22 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = HudPrefs(this)
+        handleSetupDeepLink(intent)
         buildUi()
         RunnerStateBus.addListener(busListener)
         refreshSnapshotOnce()
         uiHandler.post(timerTicker)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (handleSetupDeepLink(intent)) {
+            refreshSnapshotOnce()
+            if (RunnerStateBus.serviceRunning) {
+                startService(Intent(this, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_REFRESH))
+            }
+        }
     }
 
     override fun onResume() {
@@ -116,7 +137,37 @@ class MainActivity : Activity() {
         uiHandler.removeCallbacks(timerTicker)
         RunnerStateBus.removeListener(busListener)
         ioExecutor.shutdownNow()
+        liveExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private fun handleSetupDeepLink(intent: Intent?): Boolean {
+        val data = intent?.data ?: return false
+        if (!data.scheme.equals("badgymhud", ignoreCase = true)) return false
+        var changed = false
+        data.getQueryParameter("repo")?.takeIf { it.isNotBlank() }?.let { prefs.repo = it; changed = true }
+        data.getQueryParameter("cs")?.takeIf { it.isNotBlank() }?.let { prefs.codespaceName = it; changed = true }
+        data.getQueryParameter("url")?.takeIf { it.isNotBlank() }?.let { prefs.funnelUrl = it; changed = true }
+        data.getQueryParameter("mon_url")?.takeIf { it.isNotBlank() }?.let { prefs.monitorUrl = it; changed = true }
+        data.getQueryParameter("gh")?.takeIf { it.isNotBlank() }?.let { prefs.githubToken = it; changed = true }
+        data.getQueryParameter("mon")?.takeIf { it.isNotBlank() }?.let { prefs.monitorToken = it; changed = true }
+        data.getQueryParameter("ag")?.takeIf { it.isNotBlank() }?.let { prefs.antigemKey = it; changed = true }
+        if (changed) {
+            prefs.bgAlertsEnabled = true
+            HudAlarmReceiver.scheduleNext(this)
+            if (::tokenInput.isInitialized) {
+                repoInput.setText(prefs.repo)
+                csNameInput.setText(prefs.codespaceName)
+                funnelUrlInput.setText(prefs.funnelUrl)
+                monitorUrlInput.setText(prefs.monitorUrl)
+                tokenInput.setText(prefs.githubToken)
+                monitorTokenInput.setText(prefs.monitorToken)
+                antigemKeyInput.setText(prefs.antigemKey)
+                updatePermissionAndButtonState()
+            }
+            Toast.makeText(this, "HUD Auto-Configured ✓ Syncing Live every 1s!", Toast.LENGTH_LONG).show()
+        }
+        return changed
     }
 
     private fun dp(v: Int): Int =
@@ -1039,6 +1090,22 @@ class MainActivity : Activity() {
                 RunnerStateBus.publish(snap)
             } catch (t: Throwable) {
                 runOnUiThread { liveSummaryText.text = "Sync error: ${t.localizedMessage}" }
+            }
+        }
+    }
+
+    private fun refreshLiveTickOnce() {
+        if (!liveBusy.compareAndSet(false, true)) return
+        liveExecutor.execute {
+            try {
+                val live = GitHubRunnerClient.fetchLiveSyncTick(prefs)
+                if (live != null) {
+                    ServerLifecycleTracker.evaluateAndNotify(this, prefs, live)
+                    RunnerStateBus.publish(live)
+                }
+            } catch (_: Throwable) {
+            } finally {
+                liveBusy.set(false)
             }
         }
     }

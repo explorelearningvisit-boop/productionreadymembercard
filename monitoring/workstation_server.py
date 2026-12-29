@@ -576,15 +576,37 @@ class WorkstationHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/healthz":
+            sys_stats = _read_cpu_ram()
+            ledger = quota_ledger.get_summary()
+            cur_s = ledger.get("current_session") or {}
+            rec_s = ledger.get("recent_sessions") or []
+            ag_up = _is_tcp_port_open(1270)
+            br_up = _is_tcp_port_open(1274)
+            idle_age = 0
+            if ACTIVITY_FILE.exists():
+                try:
+                    idle_age = max(0, int(time.time() - float(ACTIVITY_FILE.read_text().strip())))
+                except Exception:
+                    pass
             self._send_json(
                 200,
                 {
                     "ok": True,
                     "codespace_name": os.environ.get("CODESPACE_NAME", os.uname().nodename),
-                    "antigem_web": _is_tcp_port_open(1270),
-                    "antigem_bridge": _is_tcp_port_open(1274),
+                    "antigem_web": ag_up,
+                    "antigem_bridge": br_up,
                     "desktop": _is_tcp_port_open(6080),
                     "chromium": _is_tcp_port_open(9222),
+                    "server_crash": not (ag_up and br_up),
+                    "cs_started_epoch_ms": int(float(cur_s["started_at"]) * 1000) if cur_s.get("started_at") else 0,
+                    "last_stopped_epoch_ms": int(float(rec_s[0]["ended_at"]) * 1000) if rec_s and rec_s[0].get("ended_at") else 0,
+                    "cpu_pct_est": sys_stats.get("cpu_pct_est", 0),
+                    "ram_used_gb": sys_stats.get("ram_used_gb", 0.0),
+                    "ram_total_gb": sys_stats.get("ram_total_gb", 7.8),
+                    "disk_free_gb": sys_stats.get("disk_free_gb", 0.0),
+                    "disk_used_gb": sys_stats.get("disk_used_gb", 0.0),
+                    "disk_total_gb": sys_stats.get("disk_total_gb", 32.0),
+                    "idle_seconds": idle_age,
                     "ts": int(time.time()),
                 },
             )
@@ -610,6 +632,41 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             self._send_json(401, {"error": "Unauthorized. Supply Bearer token or ?token=..."})
             return
         touch_activity()
+
+        if path == "/api/live":
+            idle_age = 0
+            if ACTIVITY_FILE.exists():
+                try:
+                    idle_age = max(0, int(time.time() - float(ACTIVITY_FILE.read_text().strip())))
+                except Exception:
+                    pass
+            ledger = quota_ledger.get_summary()
+            cur_s = ledger.get("current_session") or {}
+            rec_s = ledger.get("recent_sessions") or []
+            ag_up = _is_tcp_port_open(1270)
+            br_up = _is_tcp_port_open(1274)
+            self._send_json(
+                200,
+                {
+                    "ts": int(time.time()),
+                    "cs_started_epoch_ms": int(float(cur_s["started_at"]) * 1000) if cur_s.get("started_at") else 0,
+                    "last_stopped_epoch_ms": int(float(rec_s[0]["ended_at"]) * 1000) if rec_s and rec_s[0].get("ended_at") else 0,
+                    "system": _read_cpu_ram(),
+                    "idle_seconds": idle_age,
+                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
+                    "health": {
+                        "antigem_web_running": ag_up,
+                        "antigem_bridge_running": br_up,
+                        "chromium_cdp_running": _is_tcp_port_open(9222),
+                        "desktop_running": _is_tcp_port_open(6080),
+                    },
+                    "tasks": _list_tasks(8),
+                    "quota_ledger": ledger,
+                    "error_log_tail": telemetry_sync.collect_error_log_tail(15),
+                    "live_output_tail": telemetry_sync.collect_live_output_tail(16),
+                },
+            )
+            return
 
         if path == "/api/overview":
             qs = urllib.parse.parse_qs(parsed.query)

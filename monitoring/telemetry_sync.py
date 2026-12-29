@@ -45,13 +45,20 @@ NOISE_LINE_RE = re.compile(r"(CLOUD_FAILSAFE_OK|BrokenPipeError|ConnectionResetE
 
 
 def collect_error_log_tail(max_lines: int = 20) -> list[str]:
-    if not LOGS_DIR.exists():
+    candidates: list[Path] = []
+    if LOGS_DIR.exists():
+        candidates.extend(sorted(LOGS_DIR.glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True)[:5])
+    ag_state = Path.home() / ".antigem-web" / "state"
+    for name in ("server.log", "bridge.log"):
+        p = ag_state / name
+        if p.exists():
+            candidates.append(p)
+    if not candidates:
         return []
     hits: list[str] = []
-    files = sorted(LOGS_DIR.glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]
-    for f in files:
+    for f in candidates:
         try:
-            lines = f.read_text(errors="replace").splitlines()[-50:]
+            lines = f.read_text(errors="replace").splitlines()[-45:]
             for idx, line in enumerate(lines):
                 s = line.strip()
                 if not s or NOISE_LINE_RE.search(s):
@@ -67,18 +74,34 @@ def collect_error_log_tail(max_lines: int = 20) -> list[str]:
     return hits[-max_lines:]
 
 
-def collect_live_output_tail(max_lines: int = 14) -> list[str]:
-    if not LOGS_DIR.exists():
+def collect_live_output_tail(max_lines: int = 16) -> list[str]:
+    sources: list[Path] = []
+    if LOGS_DIR.exists():
+        task_logs = sorted(LOGS_DIR.glob("tsk-*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if task_logs:
+            sources.append(task_logs[0])
+        for name in ("workstation_server.log", "auto_stop_guard.log"):
+            p = LOGS_DIR / name
+            if p.exists():
+                sources.append(p)
+    ag_state = Path.home() / ".antigem-web" / "state"
+    for name in ("server.log", "bridge.log"):
+        p = ag_state / name
+        if p.exists():
+            sources.append(p)
+    if not sources:
         return []
-    task_logs = sorted(LOGS_DIR.glob("tsk-*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if not task_logs:
-        return []
-    newest = task_logs[0]
-    try:
-        lines = [scrub_text(l.rstrip())[:180] for l in newest.read_text(errors="replace").splitlines() if l.strip()]
-        return [f"[{newest.name}] {l}" for l in lines[-max_lines:]]
-    except OSError:
-        return []
+    sources = sorted(sources, key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True)[:4]
+    out: list[str] = []
+    per_file = max(3, max_lines // max(1, len(sources)))
+    for src in sources:
+        try:
+            lines = [scrub_text(l.rstrip())[:180] for l in src.read_text(errors="replace").splitlines()[-30:] if l.strip()]
+            for l in lines[-per_file:]:
+                out.append(f"[{src.name}] {l}")
+        except OSError:
+            pass
+    return out[-max_lines:]
 
 
 def _fetch_local_overview() -> dict:
@@ -166,9 +189,15 @@ def publish_once(state_label: str = "Available") -> dict:
         }
         for t in (ov.get("tasks") or [])[:8]
     ]
+    cur_sess = ledger.get("current_session") or {}
+    recent_s = ledger.get("recent_sessions") or []
+    cs_started_ms = int(float(cur_sess["started_at"]) * 1000) if cur_sess.get("started_at") else 0
+    last_stopped_ms = int(float(recent_s[0]["ended_at"]) * 1000) if recent_s and recent_s[0].get("ended_at") else 0
     payload = {
         "schema": "badgym.workstation_telemetry/v1",
         "updated_ts": time.time(),
+        "cs_started_epoch_ms": cs_started_ms,
+        "last_stopped_epoch_ms": last_stopped_ms,
         "codespace_name": (ov.get("system") or {}).get("codespace_name", ""),
         "codespace_state": state_label,
         "system": ov.get("system") or {},

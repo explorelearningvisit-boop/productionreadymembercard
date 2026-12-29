@@ -120,6 +120,7 @@
         <button id="cancelAutoBtn" class="btn-dark" type="button" style="display:none;">⏸ Stay on Portal (Stop / Setup)</button>
         <button id="openMonitorBtn" class="btn-sky" type="button">📊 Open Monitor (:8443)</button>
         <button id="stopBtn" class="btn-danger" type="button">■ Stop Codespace (Save Quota)</button>
+        <button id="setupHudAppBtn" class="btn-sky" type="button">📲 Auto-Login HUD App (1-Tap)</button>
         <a class="btn btn-dark" href="https://github.com/explorelearningvisit-boop/productionreadymembercard/releases/download/latest-hud/app-release.apk" target="_blank" rel="noopener">📱 Download Cloud HUD APK (Oppo / Android)</a>
       </div>
       <div id="logBox" class="log">Ready. First time on a new phone/Oppo? Paste Setup Link or GitHub Token below once (stored locally in this browser only).</div>
@@ -301,6 +302,22 @@
 
       $('wakeOpenBtn').onclick = wakeAndOpen;
       $('openMonitorBtn').onclick = () => { location.href = getMonitorUrl(); };
+      $('setupHudAppBtn').onclick = () => {
+        const base = ($('funnelInput').value.trim() || DEFAULT_FUNNEL).replace(/\/+$/, '');
+        const p = new URLSearchParams({
+          url: base,
+          mon_url: `${base}:8443`,
+          cs: CS_NAME,
+        });
+        const ag = $('agKeyInput').value.trim();
+        const mon = $('monTokInput').value.trim();
+        const gh = $('ghTokInput').value.trim();
+        if (ag) p.set('ag', ag);
+        if (mon) p.set('mon', mon);
+        if (gh) p.set('gh', gh);
+        log('Opening BAD GYM Runner HUD App with 1-Tap Auto-Login...');
+        location.href = `badgymhud://setup?${p.toString()}`;
+      };
       $('stopBtn').onclick = async () => {
         autoAborted = true;
         const gh = $('ghTokInput').value.trim();
