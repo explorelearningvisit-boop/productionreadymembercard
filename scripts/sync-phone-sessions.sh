@@ -44,8 +44,23 @@ gh codespace ssh -c "$CS_NAME" -- '
 echo "[sync-sessions] 2/5 Streaming SQLite DBs (Codex + OpenCode/OpenRouter + Antigravity summaries & conversations) + Auth..."
 mkdir -p "$STAGE/.codex" "$STAGE/.local/share/opencode" "$STAGE/.gemini/antigravity-ide/conversations" "$STAGE/.antigem"
 backup_sqlite "$HOME/.local/share/opencode/opencode.db" "$STAGE/.local/share/opencode/opencode.db"
-if [ -f "$STAGE/.local/share/opencode/opencode.db" ] && command -v sqlite3 >/dev/null 2>&1; then
-  sqlite3 "$STAGE/.local/share/opencode/opencode.db" "VACUUM;" 2>/dev/null || true
+if [ -f "$STAGE/.local/share/opencode/opencode.db" ] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$STAGE/.local/share/opencode/opencode.db" <<'PY'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+try:
+    # Preserve all 20+ session headers/messages while stripping >128KB giant tool/image blobs from staged sync copy
+    con.execute("""
+        UPDATE session_part
+        SET data = json('{"type":"text","text":"[large payload trimmed for fast cloud sync]"}')
+        WHERE length(cast(data as text)) > 131072
+    """)
+    con.commit()
+    con.execute("VACUUM")
+except Exception:
+    pass
+con.close()
+PY
 fi
 backup_sqlite "$HOME/.gemini/antigravity-cli/conversation_summaries.db" "$STAGE/.gemini/antigravity-ide/conversation_summaries.db"
 if [ -d "$HOME/.gemini/antigravity-cli/conversations" ]; then
