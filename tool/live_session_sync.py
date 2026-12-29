@@ -88,13 +88,15 @@ def sync_once(base_url: str, token: str) -> dict:
     pushed = []
     pulled = []
 
-    # 1. Push newer local DBs (<48MB) to Codespace
+    now = time.time()
+    # 1. Push newer local DBs (<48MB) to Codespace (missing remotely, or active in last 30m & newer)
     for rel, path in locals_map.items():
         lst = path.stat()
         if lst.st_size > MAX_BYTES:
             continue
         rm = remote_files.get(rel)
-        if rm is None or lst.st_mtime > float(rm.get("mtime", 0)) + 2.5:
+        is_recent = (now - lst.st_mtime) < 1800
+        if rm is None or (is_recent and lst.st_mtime > float(rm.get("mtime", 0)) + 3.0 and lst.st_size != int(rm.get("size", -1))):
             gz = backup_and_gzip(path)
             b64 = base64.b64encode(gz).decode("ascii")
             pst, _ = http_req(
@@ -107,13 +109,16 @@ def sync_once(base_url: str, token: str) -> dict:
             if pst == 200:
                 pushed.append(rel)
 
-    # 2. Pull newer remote DBs (<48MB) from Codespace to Phone
+    # 2. Pull newer remote DBs (<48MB) from Codespace to Phone (missing locally, or active in last 30m & newer)
     for rel, rm in remote_files.items():
         if int(rm.get("size", 0)) > MAX_BYTES:
             continue
         lpath = AG_CLI / rel
         lmtime = lpath.stat().st_mtime if lpath.is_file() else 0.0
-        if float(rm.get("mtime", 0)) > lmtime + 2.5:
+        lsize = lpath.stat().st_size if lpath.is_file() else -1
+        rm_mtime = float(rm.get("mtime", 0))
+        is_recent = (now - rm_mtime) < 1800
+        if (not lpath.is_file()) or (is_recent and rm_mtime > lmtime + 3.0 and int(rm.get("size", -1)) != lsize):
             q = urllib.parse.urlencode({"rel": rel})
             gst, gz = http_req(f"{base_url.rstrip('/')}/api/sync/pull-db?{q}", token, timeout=30)
             if gst == 200 and gz:
