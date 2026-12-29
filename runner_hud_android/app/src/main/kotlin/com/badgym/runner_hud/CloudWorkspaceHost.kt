@@ -12,6 +12,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -43,9 +45,13 @@ class CloudWorkspaceHost(
 ) {
     private val panes = LinkedHashMap<String, PaneViews>()
     private var currentTab: String = MainActivity.TAB_HUD
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val bridgeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var bridgeRunning = false
 
     data class PaneViews(
         val root: LinearLayout,
+        val topBar: LinearLayout,
         val webView: WebView,
         val progress: ProgressBar,
         val titleLabel: TextView,
@@ -57,6 +63,10 @@ class CloudWorkspaceHost(
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), activity.resources.displayMetrics).toInt()
 
     fun attachPanes(container: FrameLayout) {
+        try {
+            WebView.setWebContentsDebuggingEnabled(true)
+        } catch (_: Throwable) {
+        }
         registerPane(
             key = MainActivity.TAB_ANTIGEM,
             label = "AntiGem Cloud Studio (:443)",
@@ -154,12 +164,145 @@ class CloudWorkspaceHost(
         }
         configureWebView(webView, progressBar)
 
+        topBar.visibility = View.GONE
         root.addView(topBar)
         root.addView(progressBar)
         root.addView(webView)
         container.addView(root)
 
-        panes[key] = PaneViews(root, webView, progressBar, titleTv, urlSupplier)
+        panes[key] = PaneViews(root, topBar, webView, progressBar, titleTv, urlSupplier)
+    }
+
+    fun setChromeVisible(visible: Boolean) {
+        for (pv in panes.values) {
+            pv.topBar.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+    }
+
+    fun startRemoteBridge() {
+        if (bridgeRunning) return
+        bridgeRunning = true
+        bridgeExecutor.execute {
+            while (bridgeRunning) {
+                try {
+                    val activeTab = currentTab
+                    val base = prefs.monitorHealthBaseUrl().trimEnd('/')
+                    val tok = prefs.monitorToken.trim()
+                    if (activeTab != MainActivity.TAB_HUD && base.isNotBlank() && tok.isNotBlank()) {
+                        val conn = (java.net.URL("$base/api/webview/next-cmd").openConnection() as java.net.HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 2500
+                            readTimeout = 2500
+                            setRequestProperty("Authorization", "Bearer $tok")
+                        }
+                        val code = conn.responseCode
+                        val body = if (code == 200) conn.inputStream.bufferedReader().use { it.readText() } else ""
+                        conn.disconnect()
+                        if (body.isNotBlank()) {
+                            val cmd = org.json.JSONObject(body).optJSONObject("cmd")
+                            if (cmd != null) {
+                                handleRemoteCmd(base, tok, cmd)
+                            }
+                        }
+                    }
+                } catch (_: Throwable) {
+                }
+                try {
+                    Thread.sleep(1500L)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }
+    }
+
+    private fun postRemoteResult(base: String, tok: String, id: String, ok: Boolean, result: String?, error: String?) {
+        bridgeExecutor.execute {
+            try {
+                val payload = org.json.JSONObject().apply {
+                    put("id", id)
+                    put("ok", ok)
+                    if (result != null) put("result", result)
+                    if (error != null) put("error", error)
+                }.toString()
+                val conn = (java.net.URL("$base/api/webview/result").openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    connectTimeout = 3000
+                    readTimeout = 3000
+                    setRequestProperty("Authorization", "Bearer $tok")
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                conn.responseCode
+                conn.disconnect()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    private fun handleRemoteCmd(base: String, tok: String, cmd: org.json.JSONObject) {
+        val id = cmd.optString("id")
+        val action = cmd.optString("action")
+        mainHandler.post {
+            val targetKey = cmd.optString("tab").takeIf { panes.containsKey(it) } ?: currentTab
+            val pv = panes[targetKey] ?: panes[MainActivity.TAB_ANTIGEM]
+            if (pv == null) {
+                postRemoteResult(base, tok, id, false, null, "No WebView active")
+                return@post
+            }
+            when (action) {
+                "open_url" -> {
+                    val u = cmd.optString("url")
+                    openUrlInTab(targetKey, u)
+                    postRemoteResult(base, tok, id, true, "Loaded $u", null)
+                }
+                "eval_js" -> {
+                    val js = cmd.optString("script")
+                    pv.webView.evaluateJavascript(js) { res ->
+                        postRemoteResult(base, tok, id, true, res ?: "null", null)
+                    }
+                }
+                "dom_snapshot" -> {
+                    val snapJs = """
+                        (function(){
+                          var btns = [].slice.call(document.querySelectorAll('button,a,[role=button]')).slice(0,25).map(function(e){
+                            return (e.innerText||'').trim().slice(0,40);
+                          }).filter(Boolean);
+                          return JSON.stringify({url:location.href,title:document.title,buttons:btns,text:(document.body&&document.body.innerText||'').slice(0,1500)});
+                        })()
+                    """.trimIndent()
+                    pv.webView.evaluateJavascript(snapJs) { res ->
+                        postRemoteResult(base, tok, id, true, res ?: "{}", null)
+                    }
+                }
+                "click_selector" -> {
+                    val sel = cmd.optString("selector").replace("'", "\\'")
+                    val clickJs = """
+                        (function(){
+                          var el = document.querySelector('$sel');
+                          if(!el) return JSON.stringify({clicked:false,reason:'not_found'});
+                          var r = el.getBoundingClientRect();
+                          var dot = document.getElementById('__bg_mcp_cursor') || (function(){
+                            var d = document.createElement('div');
+                            d.id = '__bg_mcp_cursor';
+                            d.style.cssText = 'position:fixed;width:18px;height:18px;border-radius:50%;background:#A3E635;border:2px solid #0B1106;box-shadow:0 0 12px #A3E635;z-index:2147483647;pointer-events:none;transition:all 0.25s ease;';
+                            document.body.appendChild(d);
+                            return d;
+                          })();
+                          dot.style.left = (r.left + r.width/2 - 9) + 'px';
+                          dot.style.top = (r.top + r.height/2 - 9) + 'px';
+                          setTimeout(function(){ el.click(); }, 180);
+                          return JSON.stringify({clicked:true,text:(el.innerText||'').trim().slice(0,50)});
+                        })()
+                    """.trimIndent()
+                    pv.webView.evaluateJavascript(clickJs) { res ->
+                        postRemoteResult(base, tok, id, true, res ?: "{}", null)
+                    }
+                }
+                else -> postRemoteResult(base, tok, id, false, null, "Unknown action $action")
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -318,6 +461,7 @@ class CloudWorkspaceHost(
     }
 
     fun destroyAll() {
+        bridgeRunning = false
         for (pv in panes.values) {
             try {
                 pv.webView.stopLoading()

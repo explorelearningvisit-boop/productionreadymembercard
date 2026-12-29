@@ -87,6 +87,9 @@ class MainActivity : Activity() {
     private lateinit var antigemKeyInput: EditText
     private lateinit var hudScrollView: ScrollView
     private lateinit var workspaceHost: CloudWorkspaceHost
+    private lateinit var navBarView: LinearLayout
+    private lateinit var fullTogglePill: TextView
+    private var webChromeExpanded = false
     private val navTabViews = LinkedHashMap<String, TextView>()
     private var activeTab: String = TAB_HUD
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
@@ -992,8 +995,32 @@ class MainActivity : Activity() {
             },
         )
         workspaceHost.attachPanes(workspaceStack)
+        workspaceHost.startRemoteBridge()
 
-        val navBar = LinearLayout(this).apply {
+        fullTogglePill = TextView(this).apply {
+            text = "⚡"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#A3E635"))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#B30B0F17"))
+                setStroke(dp(1), Color.parseColor("#66A3E635"))
+                cornerRadius = dp(16).toFloat()
+            }
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(dp(32), dp(32), Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(8)
+                marginEnd = dp(8)
+            }
+            setOnClickListener {
+                webChromeExpanded = !webChromeExpanded
+                navBarView.visibility = if (webChromeExpanded) View.VISIBLE else View.GONE
+                workspaceHost.setChromeVisible(webChromeExpanded)
+            }
+        }
+        workspaceStack.addView(fullTogglePill)
+
+        navBarView = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Color.parseColor("#0B0F17"))
             setPadding(dp(6), dp(6), dp(6), dp(8))
@@ -1018,21 +1045,30 @@ class MainActivity : Activity() {
                 setOnClickListener { selectWorkspaceTab(tabKey) }
             }
             navTabViews[tabKey] = tv
-            navBar.addView(tv)
+            navBarView.addView(tv)
         }
 
         masterRoot.addView(workspaceStack)
-        masterRoot.addView(navBar)
+        masterRoot.addView(navBarView)
         setContentView(masterRoot)
         selectWorkspaceTab(TAB_HUD)
     }
 
     private fun selectWorkspaceTab(tab: String, forceReload: Boolean = false) {
         activeTab = tab
+        val isHud = tab == TAB_HUD
+        webChromeExpanded = false
         if (::hudScrollView.isInitialized) {
-            hudScrollView.visibility = if (tab == TAB_HUD) View.VISIBLE else View.GONE
+            hudScrollView.visibility = if (isHud) View.VISIBLE else View.GONE
+        }
+        if (::navBarView.isInitialized) {
+            navBarView.visibility = if (isHud) View.VISIBLE else View.GONE
+        }
+        if (::fullTogglePill.isInitialized) {
+            fullTogglePill.visibility = if (isHud) View.GONE else View.VISIBLE
         }
         if (::workspaceHost.isInitialized) {
+            workspaceHost.setChromeVisible(false)
             workspaceHost.showTab(tab, forceReload = forceReload)
         }
         for ((k, tv) in navTabViews) {
@@ -1603,6 +1639,14 @@ class MainActivity : Activity() {
             if (::hudScrollView.isInitialized) {
                 hudScrollView.visibility = View.GONE
             }
+            webChromeExpanded = false
+            if (::navBarView.isInitialized) {
+                navBarView.visibility = View.GONE
+            }
+            if (::fullTogglePill.isInitialized) {
+                fullTogglePill.visibility = View.VISIBLE
+            }
+            workspaceHost.setChromeVisible(false)
             workspaceHost.openUrlInTab(targetTab, url)
             for ((k, tv) in navTabViews) {
                 val sel = k == targetTab

@@ -55,6 +55,10 @@ _DB_LOCK = threading.Lock()
 _CI_CACHE: dict[str, object] = {"ts": 0.0, "runs": []}
 _AUTO_STOP_TASKS: set[str] = set()
 AUTO_STOP_ARMED_FILE = STATE_DIR / "auto_stop_armed"
+_WV_LOCK = threading.Lock()
+_WV_QUEUE: list[dict] = []
+_WV_RESULTS: dict[str, dict] = {}
+_WV_EVENTS: dict[str, threading.Event] = {}
 
 
 def scrub_secrets(text: str) -> str:
@@ -954,6 +958,12 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             self.wfile.write(gz)
             return
 
+        if path == "/api/webview/next-cmd":
+            with _WV_LOCK:
+                cmd = _WV_QUEUE.pop(0) if _WV_QUEUE else None
+            self._send_json(200, {"cmd": cmd})
+            return
+
         if path == "/api/events/stream":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -1118,6 +1128,52 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": str(exc)})
                 return
             self._send_json(200, {"ok": True, "rel": rel, "bytes": len(raw_db)})
+            return
+
+        if path == "/api/webview/cmd":
+            cid = secrets.token_hex(8)
+            ev = threading.Event()
+            cmd_obj = {
+                "id": cid,
+                "action": str(body.get("action", "eval_js")),
+                "tab": str(body.get("tab", "")),
+                "url": str(body.get("url", "")),
+                "script": str(body.get("script", "")),
+                "selector": str(body.get("selector", "")),
+            }
+            with _WV_LOCK:
+                if len(_WV_QUEUE) > 20:
+                    _WV_QUEUE.pop(0)
+                _WV_QUEUE.append(cmd_obj)
+                _WV_EVENTS[cid] = ev
+            wait_s = min(15.0, max(1.0, float(body.get("timeout", 10.0))))
+            if ev.wait(timeout=wait_s):
+                with _WV_LOCK:
+                    res = _WV_RESULTS.pop(cid, {"ok": False, "error": "Missing result"})
+                    _WV_EVENTS.pop(cid, None)
+                self._send_json(200, res)
+            else:
+                with _WV_LOCK:
+                    _WV_EVENTS.pop(cid, None)
+                self._send_json(504, {"ok": False, "id": cid, "error": "Cloud Studio WebView did not respond in time (is AntiGem/Browser tab open?)"})
+            return
+
+        if path == "/api/webview/result":
+            cid = str(body.get("id", "")).strip()
+            if not cid:
+                self._send_json(400, {"error": "Missing id"})
+                return
+            with _WV_LOCK:
+                _WV_RESULTS[cid] = {
+                    "ok": bool(body.get("ok", True)),
+                    "id": cid,
+                    "result": body.get("result"),
+                    "error": body.get("error"),
+                }
+                ev = _WV_EVENTS.get(cid)
+            if ev is not None:
+                ev.set()
+            self._send_json(200, {"ok": True})
             return
 
         if path == "/api/actions/stop-codespace":

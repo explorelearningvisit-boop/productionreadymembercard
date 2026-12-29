@@ -38,6 +38,41 @@ def _tool_list() -> list[dict]:
                 "properties": {"limit": {"type": "integer", "default": 10}},
             },
         },
+        {
+            "name": "studio_webview_open_url",
+            "description": "Open a URL inside BAD GYM Cloud Studio's in-app WebView on the phone (tab: 'browser' or 'antigem').",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "url": {"type": "string"},
+                    "tab": {"type": "string", "default": "browser"},
+                },
+                "required": ["url"],
+            },
+        },
+        {
+            "name": "studio_webview_eval_js",
+            "description": "Execute JavaScript inside BAD GYM Cloud Studio's active WebView and return the DOM/JS result.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"script": {"type": "string"}},
+                "required": ["script"],
+            },
+        },
+        {
+            "name": "studio_webview_dom_snapshot",
+            "description": "Capture current URL, title, interactive buttons/inputs, and visible text from BAD GYM Cloud Studio's WebView.",
+            "inputSchema": {"type": "object", "properties": {}, "required": []},
+        },
+        {
+            "name": "studio_webview_click",
+            "description": "Move visual cursor to a CSS selector in BAD GYM Cloud Studio's WebView and click it.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"selector": {"type": "string"}},
+                "required": ["selector"],
+            },
+        },
     ]
 
 
@@ -116,6 +151,25 @@ def _list_apk_builds(limit: int = 10) -> dict:
     return {"builds": out}
 
 
+def _webview_cmd(payload: dict) -> dict:
+    import urllib.request
+    tok_file = Path.home() / ".config" / "badgym-workstation" / "token"
+    tok = os.environ.get("WORKSTATION_TOKEN", "").strip()
+    if not tok and tok_file.exists():
+        tok = tok_file.read_text(encoding="utf-8").strip()
+    req = urllib.request.Request(
+        "http://127.0.0.1:8787/api/webview/cmd",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=16) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
 def handle(msg: dict) -> dict | None:
     req_id = msg.get("id")
     method = msg.get("method", "")
@@ -144,6 +198,14 @@ def handle(msg: dict) -> dict | None:
             data = _task_queue_status(int(args.get("limit", 15)))
         elif name == "list_apk_builds":
             data = _list_apk_builds(int(args.get("limit", 10)))
+        elif name == "studio_webview_open_url":
+            data = _webview_cmd({"action": "open_url", "url": str(args.get("url", "")), "tab": str(args.get("tab", "browser"))})
+        elif name == "studio_webview_eval_js":
+            data = _webview_cmd({"action": "eval_js", "script": str(args.get("script", ""))})
+        elif name == "studio_webview_dom_snapshot":
+            data = _webview_cmd({"action": "dom_snapshot"})
+        elif name == "studio_webview_click":
+            data = _webview_cmd({"action": "click_selector", "selector": str(args.get("selector", ""))})
         else:
             return {
                 "jsonrpc": "2.0",
