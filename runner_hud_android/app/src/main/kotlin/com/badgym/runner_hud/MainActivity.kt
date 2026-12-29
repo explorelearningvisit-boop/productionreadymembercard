@@ -1192,18 +1192,17 @@ class MainActivity : Activity() {
 
         fullTogglePill = TextView(this).apply {
             text = "⚡"
-            textSize = 13f
+            textSize = 11f
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#A3E635"))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#B30B0F17"))
-                setStroke(dp(1), Color.parseColor("#66A3E635"))
-                cornerRadius = dp(16).toFloat()
+                setColor(Color.parseColor("#990B0F17"))
+                setStroke(dp(1), Color.parseColor("#55A3E635"))
+                cornerRadius = dp(12).toFloat()
             }
             visibility = View.GONE
-            layoutParams = FrameLayout.LayoutParams(dp(32), dp(32), Gravity.TOP or Gravity.END).apply {
-                topMargin = dp(8)
-                marginEnd = dp(8)
+            layoutParams = FrameLayout.LayoutParams(dp(24), dp(46), Gravity.CENTER_VERTICAL or Gravity.END).apply {
+                marginEnd = dp(2)
             }
             setOnClickListener {
                 webChromeExpanded = !webChromeExpanded
