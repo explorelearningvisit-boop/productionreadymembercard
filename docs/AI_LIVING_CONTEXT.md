@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-29 12:41:05 IST
+- Last work-log update: 2026-12-29 13:14:31 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — Fixed CS:OFF infinite loader with IndexedDB offline chat fallback, deployed 24/7 Universal Portal on GitHub Pages, and released Oppo-responsive HUD v1.7.1 (versionCode 10)
+- Latest event: CI — Built and verified HUD v1.8.0 (versionCode 11) with 1s /api/live multi-phone sync, server crash detection, and 1-tap Oppo pairing
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
