@@ -73,6 +73,11 @@ def _tool_list() -> list[dict]:
                 "required": ["selector"],
             },
         },
+        {
+            "name": "studio_webview_extract_styles",
+            "description": "Extract CSS animations, keyframes, transitions, fonts, colors, spacing & DOM text of the current website inside Cloud Studio Browser for UI/UX study & cloning.",
+            "inputSchema": {"type": "object", "properties": {}, "required": []},
+        },
     ]
 
 
@@ -206,6 +211,8 @@ def handle(msg: dict) -> dict | None:
             data = _webview_cmd({"action": "dom_snapshot"})
         elif name == "studio_webview_click":
             data = _webview_cmd({"action": "click_selector", "selector": str(args.get("selector", ""))})
+        elif name == "studio_webview_extract_styles":
+            data = _webview_cmd({"action": "extract_styles"})
         else:
             return {
                 "jsonrpc": "2.0",

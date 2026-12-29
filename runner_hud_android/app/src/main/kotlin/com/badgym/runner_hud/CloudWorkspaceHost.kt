@@ -82,7 +82,8 @@ class CloudWorkspaceHost(
             label = "Power Browser & Cloud Chrome",
             container = container,
             urlSupplier = {
-                prefs.browserLastUrl.takeIf { it.startsWith("http") } ?: prefs.ubuntuDesktopUrl()
+                prefs.browserLastUrl.takeIf { it.startsWith("http") && !it.contains(":10000") }
+                    ?: "https://www.google.com/"
             },
         )
         registerPane(
@@ -387,6 +388,43 @@ class CloudWorkspaceHost(
                         })()
                     """.trimIndent()
                     pv.webView.evaluateJavascript(clickJs) { res ->
+                        postRemoteResult(base, tok, id, true, res ?: "{}", null)
+                    }
+                }
+                "extract_styles" -> {
+                    val styleJs = """
+                        (function(){
+                          var kfs = [];
+                          for (var s = 0; s < document.styleSheets.length; s++) {
+                            try {
+                              var rules = document.styleSheets[s].cssRules || [];
+                              for (var r = 0; r < rules.length; r++) {
+                                if (rules[r].type === 7 && kfs.length < 25) kfs.push(rules[r].cssText.slice(0, 300));
+                              }
+                            } catch(e) {}
+                          }
+                          var csRoot = getComputedStyle(document.documentElement);
+                          var csBody = getComputedStyle(document.body || document.documentElement);
+                          var animated = [].slice.call(document.querySelectorAll('*')).filter(function(el){
+                            var cs = getComputedStyle(el);
+                            return (cs.animationName && cs.animationName !== 'none') || (cs.transitionDuration && cs.transitionDuration !== '0s');
+                          }).slice(0, 20).map(function(el){
+                            var cs = getComputedStyle(el);
+                            return {tag:el.tagName, cls:String(el.className||'').slice(0,40), anim:cs.animationName, trans:cs.transitionDuration};
+                          });
+                          return JSON.stringify({
+                            url: location.href,
+                            title: document.title,
+                            fontFamily: csBody.fontFamily,
+                            bgColor: csBody.backgroundColor,
+                            textColor: csBody.color,
+                            keyframes: kfs,
+                            animatedNodes: animated,
+                            bodyText: (document.body && document.body.innerText || '').slice(0, 1200)
+                          });
+                        })()
+                    """.trimIndent()
+                    pv.webView.evaluateJavascript(styleJs) { res ->
                         postRemoteResult(base, tok, id, true, res ?: "{}", null)
                     }
                 }

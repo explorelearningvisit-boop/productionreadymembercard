@@ -25,6 +25,18 @@ object GitHubRunnerClient {
         val diskUsedGb: Double = 0.0,
         val diskTotalGb: Double = 32.0,
         val idleSeconds: Int = 0,
+        val antigemStartedEpochMs: Long = 0L,
+        val activeAgents: List<String> = emptyList(),
+        val cpuTop: String = "",
+        val todayMinutes: Double = 0.0,
+        val last24hMinutes: Double = 0.0,
+        val last48hMinutes: Double = 0.0,
+        val twoDayMinutes: Double = 0.0,
+        val monthCoreHoursEst: Double = 0.0,
+        val quotaLimitCoreHours: Double = 120.0,
+        val remainingDaysAt2h: Double = 30.0,
+        val processBars: List<ProcessBarItem> = emptyList(),
+        val serviceLogs: List<String> = emptyList(),
     )
 
     fun fetchServerHealthPulse(prefs: HudPrefs): ServerPulse {
@@ -39,6 +51,21 @@ object GitHubRunnerClient {
                     val stoppedMs = obj.optLong("last_stopped_epoch_ms", 0L)
                     if (startedMs > 0L) prefs.csActiveSinceMs = startedMs
                     if (stoppedMs > 0L && prefs.csStoppedSinceMs == 0L) prefs.csStoppedSinceMs = stoppedMs
+                    val agents = ArrayList<String>()
+                    obj.optJSONArray("active_agents")?.let { arr ->
+                        for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotBlank() }?.let { agents.add(it) }
+                    }
+                    val pBars = ArrayList<ProcessBarItem>()
+                    obj.optJSONArray("process_bars")?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            val pb = arr.optJSONObject(i) ?: continue
+                            pBars.add(ProcessBarItem(pb.optInt("pid", 0), pb.optString("name", ""), pb.optDouble("cpu_pct", 0.0), pb.optDouble("mem_mb", 0.0)))
+                        }
+                    }
+                    val svcLogs = ArrayList<String>()
+                    obj.optJSONArray("service_logs")?.let { arr ->
+                        for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotBlank() }?.let { svcLogs.add(it) }
+                    }
                     ServerPulse(
                         reachable = true,
                         antigemWeb = obj.optBoolean("antigem_web", false),
@@ -55,6 +82,18 @@ object GitHubRunnerClient {
                         diskUsedGb = obj.optDouble("disk_used_gb", 0.0),
                         diskTotalGb = obj.optDouble("disk_total_gb", 32.0),
                         idleSeconds = obj.optInt("idle_seconds", 0),
+                        antigemStartedEpochMs = obj.optLong("antigem_started_epoch_ms", 0L),
+                        activeAgents = agents,
+                        cpuTop = obj.optString("cpu_top", ""),
+                        todayMinutes = obj.optDouble("today_minutes", 0.0),
+                        last24hMinutes = obj.optDouble("last_24h_minutes", 0.0),
+                        last48hMinutes = obj.optDouble("last_48h_minutes", 0.0),
+                        twoDayMinutes = obj.optDouble("two_day_minutes", 0.0),
+                        monthCoreHoursEst = obj.optDouble("month_core_hours_est", 0.0),
+                        quotaLimitCoreHours = obj.optDouble("quota_limit_core_hours", 120.0),
+                        remainingDaysAt2h = obj.optDouble("remaining_days_at_2h", 30.0),
+                        processBars = pBars,
+                        serviceLogs = svcLogs,
                     )
                 } else {
                     ServerPulse()
@@ -130,6 +169,18 @@ object GitHubRunnerClient {
             idleSeconds = pulse.idleSeconds,
             antigemWebUp = pulse.antigemWeb,
             antigemBridgeRunning = pulse.antigemBridge,
+            antigemStartedEpochMs = pulse.antigemStartedEpochMs,
+            activeAgents = pulse.activeAgents,
+            cpuTop = pulse.cpuTop,
+            todayMinutes = if (pulse.todayMinutes > 0) pulse.todayMinutes else (prevWs?.todayMinutes ?: 0.0),
+            last24hMinutes = if (pulse.last24hMinutes > 0) pulse.last24hMinutes else (prevWs?.last24hMinutes ?: 0.0),
+            last48hMinutes = if (pulse.last48hMinutes > 0) pulse.last48hMinutes else (prevWs?.last48hMinutes ?: 0.0),
+            twoDayMinutes = if (pulse.twoDayMinutes > 0) pulse.twoDayMinutes else (prevWs?.twoDayMinutes ?: 0.0),
+            monthCoreHoursEst = if (pulse.monthCoreHoursEst > 0) pulse.monthCoreHoursEst else (prevWs?.monthCoreHoursEst ?: 0.0),
+            quotaLimitCoreHours = pulse.quotaLimitCoreHours,
+            remainingDaysAt2h = pulse.remainingDaysAt2h,
+            processBars = if (pulse.processBars.isNotEmpty()) pulse.processBars else (prevWs?.processBars ?: emptyList()),
+            serviceLogs = if (pulse.serviceLogs.isNotEmpty()) pulse.serviceLogs else (prevWs?.serviceLogs ?: emptyList()),
             desktopRunning = pulse.desktop,
             chromiumRunning = pulse.chromium,
             sourceLabel = "Live 1s /healthz",
@@ -642,6 +693,17 @@ object GitHubRunnerClient {
             }
         }
         val cpuTopStr = obj.optString("cpu_top", "")
+        val pBars = ArrayList<ProcessBarItem>()
+        obj.optJSONArray("process_bars")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val pb = arr.optJSONObject(i) ?: continue
+                pBars.add(ProcessBarItem(pb.optInt("pid", 0), pb.optString("name", ""), pb.optDouble("cpu_pct", 0.0), pb.optDouble("mem_mb", 0.0)))
+            }
+        }
+        val svcLogs = ArrayList<String>()
+        obj.optJSONArray("service_logs")?.let { arr ->
+            for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotBlank() }?.let { svcLogs.add(it) }
+        }
 
         return WorkstationTelemetry(
             reachable = reachable,
@@ -684,6 +746,12 @@ object GitHubRunnerClient {
             todayMinutes = ledger.optDouble("today_minutes", 0.0),
             todayCoreHours = ledger.optDouble("today_core_hours", 0.0),
             todaySessionsCount = ledger.optInt("today_sessions_count", 0),
+            last24hMinutes = ledger.optDouble("last_24h_minutes", 0.0),
+            last48hMinutes = ledger.optDouble("last_48h_minutes", 0.0),
+            twoDayMinutes = ledger.optDouble("two_day_minutes", 0.0),
+            remainingDaysAt2h = ledger.optDouble("remaining_days_at_2h", 30.0),
+            processBars = pBars,
+            serviceLogs = svcLogs,
             dailyBreakdown = dailyList,
             recentSessions = sessions,
             errorLogs = errLogs,
