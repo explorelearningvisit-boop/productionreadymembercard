@@ -10,6 +10,8 @@ Updated: 2026-12-29
 - Created isolated branch `feature/voicenet-bridge`.
 - Added repository/ecosystem documentation without overwriting existing docs.
 - Implemented the first Python framed FSK modem and deterministic tests.
+- Defined and wired the first `VNLP-1` binary wire profile: AFSK-600,
+  packet type, priority, sequence/ACK fields and CRC-16.
 - Implemented a token-authenticated SQLite gateway prototype and tests.
 - Added the independent Kotlin Android project shell with dashboard, queue,
   network status and experimental VPN service scaffold.
@@ -23,6 +25,7 @@ Codespace/Java environment.
 ## Pending
 
 - Real speaker/microphone capture and two-device measurements.
+- VNLP token scheduling, bounded retransmission and measured FEC.
 - ACK/retransmission/FEC and adaptive rate.
 - Android audio integration.
 - Gateway delivery acknowledgements and monitoring dashboard.

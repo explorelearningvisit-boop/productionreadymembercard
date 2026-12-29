@@ -19,9 +19,16 @@ from pathlib import Path
 
 MAGIC = b"VN"
 VERSION = 1
+PACKET_DATA = 1
+PACKET_ACK = 2
+PACKET_NACK = 3
+PACKET_HELLO = 4
+PACKET_BYE = 5
+FLAG_ACK_REQUIRED = 0x01
+FLAG_FEC_PRESENT = 0x02
 PREAMBLE = b"\x55" * 8
 START = 0xD3
-HEADER_FORMAT = ">2sBBHH"
+HEADER_FORMAT = ">2sBBBBHHH"
 HEADER_SIZE = struct.calcsize(HEADER_FORMAT)
 MAX_PAYLOAD = 4096
 
@@ -48,6 +55,9 @@ class DecodedPacket:
     payload: bytes
     sequence: int
     flags: int
+    packet_type: int
+    priority: int
+    ack_sequence: int
     samples_consumed: int
 
 
@@ -60,10 +70,29 @@ def crc16_ccitt(data: bytes, initial: int = 0xFFFF) -> int:
     return crc
 
 
-def build_frame(payload: bytes, sequence: int = 0, flags: int = 0) -> bytes:
+def build_frame(
+    payload: bytes,
+    sequence: int = 0,
+    flags: int = 0,
+    packet_type: int = PACKET_DATA,
+    priority: int = 1,
+    ack_sequence: int = 0,
+) -> bytes:
     if len(payload) > MAX_PAYLOAD:
         raise ValueError(f"payload exceeds {MAX_PAYLOAD} bytes")
-    header = struct.pack(HEADER_FORMAT, MAGIC, VERSION, flags & 0xFF, sequence & 0xFFFF, len(payload))
+    if priority not in (1, 2, 3, 4):
+        raise ValueError("priority must be between 1 and 4")
+    header = struct.pack(
+        HEADER_FORMAT,
+        MAGIC,
+        VERSION,
+        packet_type & 0xFF,
+        flags & 0xFF,
+        priority,
+        sequence & 0xFFFF,
+        ack_sequence & 0xFFFF,
+        len(payload),
+    )
     body = header + payload
     return PREAMBLE + bytes((START,)) + body + struct.pack(">H", crc16_ccitt(body))
 
@@ -72,9 +101,24 @@ def _bits_lsb_first(data: bytes) -> list[int]:
     return [(byte >> bit) & 1 for byte in data for bit in range(8)]
 
 
-def encode_fsk(payload: bytes, sequence: int = 0, flags: int = 0, config: ModemConfig | None = None) -> list[int]:
+def encode_fsk(
+    payload: bytes,
+    sequence: int = 0,
+    flags: int = 0,
+    packet_type: int = PACKET_DATA,
+    priority: int = 1,
+    ack_sequence: int = 0,
+    config: ModemConfig | None = None,
+) -> list[int]:
     cfg = config or ModemConfig()
-    frame = build_frame(payload, sequence=sequence, flags=flags)
+    frame = build_frame(
+        payload,
+        sequence=sequence,
+        flags=flags,
+        packet_type=packet_type,
+        priority=priority,
+        ack_sequence=ack_sequence,
+    )
     out: list[int] = []
     phase = 0.0
     for bit in _bits_lsb_first(frame):
@@ -129,8 +173,8 @@ def decode_samples(samples: list[int], config: ModemConfig | None = None) -> Dec
         if len(received) < frame_start + HEADER_SIZE + 2:
             continue
         header = received[frame_start : frame_start + HEADER_SIZE]
-        magic, version, flags, sequence, length = struct.unpack(HEADER_FORMAT, header)
-        if magic != MAGIC or version != VERSION or length > MAX_PAYLOAD:
+        magic, version, packet_type, flags, priority, sequence, ack_sequence, length = struct.unpack(HEADER_FORMAT, header)
+        if magic != MAGIC or version != VERSION or priority not in (1, 2, 3, 4) or length > MAX_PAYLOAD:
             continue
         end = frame_start + HEADER_SIZE + length + 2
         if len(received) < end:
@@ -143,6 +187,9 @@ def decode_samples(samples: list[int], config: ModemConfig | None = None) -> Dec
             payload=received[frame_start + HEADER_SIZE : frame_start + HEADER_SIZE + length],
             sequence=sequence,
             flags=flags,
+            packet_type=packet_type,
+            priority=priority,
+            ack_sequence=ack_sequence,
             samples_consumed=end * 8 * cfg.samples_per_bit + offset,
         )
     raise FrameError("frame synchronization failed")
