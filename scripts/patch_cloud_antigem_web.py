@@ -95,6 +95,30 @@ def patch_web_server() -> None:
         shutil.copy2(WEB_SERVER, orig)
     src = orig.read_text(encoding="utf-8")
 
+    # 0. Fix cross-site redirect cookie loss on mobile Chrome/Oppo (SameSite=Strict -> SameSite=Lax)
+    #    and add an interactive key input form to keyPage instead of a dead-end message.
+    src = src.replace(
+        '"set-cookie": `${cookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`,',
+        '"set-cookie": `${cookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${(req.headers["x-forwarded-proto"] === "https" || String(req.headers.host || "").endsWith(".ts.net")) ? "; Secure" : ""}`,',
+    )
+    old_keypage = """var keyPage = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AntiGem</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#111217;color:#e6e8ee;display:grid;place-items:center;height:100vh;margin:0}
+main{max-width:460px;padding:24px}code{background:#22252d;padding:2px 6px;border-radius:6px}</style></head>
+<body><main><h2>AntiGem needs its key</h2><p>Open the link that <code>antigem</code> printed in the terminal (it ends with <code>?token=\\u2026</code>).
+The key keeps other websites from reaching your agents.</p><p>Lost it? Run <code>antigem --key</code>.</p></main></body></html>`;"""
+    new_keypage = """var keyPage = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AntiGem</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#111217;color:#e6e8ee;display:grid;place-items:center;height:100vh;margin:0}
+main{max-width:440px;width:90%;padding:24px;background:#171a23;border:1px solid #262b38;border-radius:16px}
+code{background:#22252d;padding:2px 6px;border-radius:6px}
+form{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+input{flex:1;min-width:180px;padding:10px 12px;border-radius:10px;border:1px solid #303748;background:#0e1017;color:#fff;font-size:14px}
+button{padding:10px 16px;border-radius:10px;border:0;background:#a3e635;color:#0b1106;font-weight:700;cursor:pointer;font-size:14px}</style></head>
+<body><main><h2>AntiGem needs its key</h2><p>Paste your AntiGem key below, or open the link with <code>?token=\\u2026</code>.</p>
+<form method="GET" action="/"><input name="token" type="password" placeholder="Paste key here..." required><button type="submit">Open AntiGem</button></form>
+<p style="margin-top:14px;font-size:13px;color:#94a3b8">Lost it? Run <code>antigem --key</code> or open your 1-Tap Universal Link.</p></main></body></html>`;"""
+    if old_keypage in src:
+        src = src.replace(old_keypage, new_keypage, 1)
+
     # 1. Enable WebSocket compression (perMessageDeflate)
     src = src.replace(
         "var wss = new import_websocket_server.default({ noServer: true, maxPayload: 256 * 1024 * 1024, perMessageDeflate: false });",
