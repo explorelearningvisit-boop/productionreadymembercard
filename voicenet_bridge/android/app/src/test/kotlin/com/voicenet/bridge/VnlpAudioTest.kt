@@ -20,7 +20,8 @@ class VnlpAudioTest {
     @Test
     fun corruptAudio_isRejectedByCrc() {
         val audio = VnlpAudio.encode("integrity".toByteArray(), sequence = 1)
-        audio[audio.size / 2] = (audio[audio.size / 2].toInt() xor 0x7FFF).toShort()
+        val corruptionStart = (8 + 1 + 12) * 8 * VnlpAudio.SAMPLES_PER_BIT
+        for (index in corruptionStart until corruptionStart + (VnlpAudio.SAMPLES_PER_BIT * 8)) audio[index] = 0
         assertEquals(null, VnlpAudio.decode(audio))
     }
 }
