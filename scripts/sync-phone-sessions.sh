@@ -4,6 +4,7 @@
 set -euo pipefail
 
 CS_NAME="${BADGYM_CODESPACE_NAME:-glowing-funicular-6v4j7vvwgxq6fx54p}"
+export GZIP="-1"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/badgym-sync.XXXXXX")"
 trap 'rm -rf "$STAGE"' EXIT
 
@@ -43,6 +44,9 @@ gh codespace ssh -c "$CS_NAME" -- '
 echo "[sync-sessions] 2/5 Streaming SQLite DBs (Codex + OpenCode/OpenRouter + Antigravity summaries & conversations) + Auth..."
 mkdir -p "$STAGE/.codex" "$STAGE/.local/share/opencode" "$STAGE/.gemini/antigravity-ide/conversations" "$STAGE/.antigem"
 backup_sqlite "$HOME/.local/share/opencode/opencode.db" "$STAGE/.local/share/opencode/opencode.db"
+if [ -f "$STAGE/.local/share/opencode/opencode.db" ] && command -v sqlite3 >/dev/null 2>&1; then
+  sqlite3 "$STAGE/.local/share/opencode/opencode.db" "VACUUM;" 2>/dev/null || true
+fi
 backup_sqlite "$HOME/.gemini/antigravity-cli/conversation_summaries.db" "$STAGE/.gemini/antigravity-ide/conversation_summaries.db"
 if [ -d "$HOME/.gemini/antigravity-cli/conversations" ]; then
   for cdb in "$HOME/.gemini/antigravity-cli/conversations"/*.db; do
