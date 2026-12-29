@@ -117,6 +117,7 @@
       <p class="sub">Works on Oppo, Xiaomi, Tablet &amp; Laptop. Auto-wakes Codespace if sleeping and opens AntiGem / Monitor directly in your screen layout.</p>
       <div class="btns">
         <button id="wakeOpenBtn" class="btn-primary" type="button">🚀 Wake &amp; Open AntiGem</button>
+        <button id="cancelAutoBtn" class="btn-dark" type="button" style="display:none;">⏸ Stay on Portal (Stop / Setup)</button>
         <button id="openMonitorBtn" class="btn-sky" type="button">📊 Open Monitor (:8443)</button>
         <button id="stopBtn" class="btn-danger" type="button">■ Stop Codespace (Save Quota)</button>
         <a class="btn btn-dark" href="https://github.com/explorelearningvisit-boop/productionreadymembercard/releases/download/latest-hud/app-release.apk" target="_blank" rel="noopener">📱 Download Cloud HUD APK (Oppo / Android)</a>
@@ -165,6 +166,7 @@
       const saveCfg = (c) => localStorage.setItem(KEY_STORE, JSON.stringify(c));
 
       // Parse URL #hash pairing parameters client-side only, then clear URL bar
+      let autoRedirect = false;
       if (location.hash && location.hash.length > 1) {
         const p = new URLSearchParams(location.hash.slice(1));
         const cur = loadCfg();
@@ -172,11 +174,16 @@
         if (p.get('ag')) cur.agKey = p.get('ag');
         if (p.get('mon')) cur.monTok = p.get('mon');
         if (p.get('gh')) cur.ghTok = p.get('gh');
+        if (p.get('auto') === '1' || cur.agKey) {
+          cur.auto = '1';
+          autoRedirect = true;
+        }
         saveCfg(cur);
         history.replaceState(null, '', location.pathname + location.search);
       }
 
       const cfg = loadCfg();
+      if (cfg.auto === '1' && cfg.ghTok && cfg.agKey) autoRedirect = true;
       $('funnelInput').value = cfg.funnel || DEFAULT_FUNNEL;
       $('agKeyInput').value = cfg.agKey || '';
       $('monTokInput').value = cfg.monTok || '';
@@ -275,18 +282,27 @@
         if (ag) p.set('ag', ag);
         if (mon) p.set('mon', mon);
         if (gh) p.set('gh', gh);
+        p.set('auto', '1');
         const shareUrl = `${location.origin}${location.pathname}#${p.toString()}`;
         try {
           await navigator.clipboard.writeText(shareUrl);
-          log('Universal Pairing Link copied! Paste on Oppo, Tablet, or Laptop to auto-setup.');
+          log('Universal Auto-Open Link copied! Open once on Oppo, Tablet, or Laptop.');
         } catch {
           log(`Copy link: ${shareUrl}`);
         }
       };
 
+      let autoAborted = false;
+      $('cancelAutoBtn').onclick = () => {
+        autoAborted = true;
+        $('cancelAutoBtn').style.display = 'none';
+        log('Auto-open paused — you can Stop Codespace, open Monitor, or tap Wake & Open.');
+      };
+
       $('wakeOpenBtn').onclick = wakeAndOpen;
       $('openMonitorBtn').onclick = () => { location.href = getMonitorUrl(); };
       $('stopBtn').onclick = async () => {
+        autoAborted = true;
         const gh = $('ghTokInput').value.trim();
         if (!gh) { log('GitHub Token required to stop Codespace.'); return; }
         setStatus('ShuttingDown', 'Stopping Codespace...');
@@ -298,7 +314,13 @@
         setTimeout(checkCodespace, 4000);
       };
 
-      checkCodespace();
+      if (autoRedirect) {
+        $('cancelAutoBtn').style.display = 'inline-flex';
+        log('Configured ✓ Checking Cloud Workstation & opening AntiGem in 2s (tap Stay on Portal to cancel)...');
+        setTimeout(() => { if (!autoAborted) wakeAndOpen(); }, 2000);
+      } else {
+        checkCodespace();
+      }
     })();
   </script>
 </body>
