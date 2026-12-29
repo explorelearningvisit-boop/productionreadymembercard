@@ -120,9 +120,56 @@ def init_db() -> None:
                 );
                 """
             )
+            conn.execute(
+                "UPDATE tasks SET status='QUEUED', pid=NULL, pgid=NULL WHERE status='RUNNING'"
+            )
             conn.commit()
         finally:
             conn.close()
+
+
+def _detect_antigem_and_agents() -> dict[str, object]:
+    """Return AntiGem web-server uptime (ms) + active agent names + top CPU process."""
+    ag_started_ms = 0
+    active_agents: list[str] = []
+    cpu_top = ""
+    try:
+        res = subprocess.run(
+            ["ps", "-eo", "etimes,%cpu,comm,args", "--sort=-%cpu"],
+            text=True,
+            capture_output=True,
+            timeout=3,
+        )
+        if res.returncode == 0:
+            now = time.time()
+            seen: set[str] = set()
+            for idx, line in enumerate(res.stdout.splitlines()[1:]):
+                parts = line.strip().split(None, 3)
+                if len(parts) < 4:
+                    continue
+                etimes_s, cpu_s, comm, args = parts
+                if idx == 0 and float(cpu_s) >= 2.0:
+                    cpu_top = f"{comm} {cpu_s}%"
+                if "web-server.js" in args and ag_started_ms == 0:
+                    ag_started_ms = int((now - float(etimes_s)) * 1000)
+                if "--version" in args or "auto_stop_guard" in args or "workstation_server" in args:
+                    continue
+                for label, pat in (
+                    ("Gemini/AGY", "/agy "),
+                    ("OpenCode", "opencode "),
+                    ("Codex", "codex "),
+                    ("Claude", "claude "),
+                ):
+                    if pat in args and label not in seen:
+                        seen.add(label)
+                        active_agents.append(label)
+    except Exception:
+        pass
+    return {
+        "antigem_started_epoch_ms": ag_started_ms,
+        "active_agents": active_agents,
+        "cpu_top": cpu_top,
+    }
 
 
 def log_event(category: str, message: str, level: str = "info") -> None:
@@ -134,9 +181,56 @@ def log_event(category: str, message: str, level: str = "info") -> None:
                 "INSERT INTO events (ts, category, level, message) VALUES (?, ?, ?, ?)",
                 (time.time(), category, level, safe_msg),
             )
+            conn.execute(
+                "UPDATE tasks SET status='QUEUED', pid=NULL, pgid=NULL WHERE status='RUNNING'"
+            )
             conn.commit()
         finally:
             conn.close()
+
+
+def _detect_antigem_and_agents() -> dict[str, object]:
+    """Return AntiGem web-server uptime (ms) + active agent names + top CPU process."""
+    ag_started_ms = 0
+    active_agents: list[str] = []
+    cpu_top = ""
+    try:
+        res = subprocess.run(
+            ["ps", "-eo", "etimes,%cpu,comm,args", "--sort=-%cpu"],
+            text=True,
+            capture_output=True,
+            timeout=3,
+        )
+        if res.returncode == 0:
+            now = time.time()
+            seen: set[str] = set()
+            for idx, line in enumerate(res.stdout.splitlines()[1:]):
+                parts = line.strip().split(None, 3)
+                if len(parts) < 4:
+                    continue
+                etimes_s, cpu_s, comm, args = parts
+                if idx == 0 and float(cpu_s) >= 2.0:
+                    cpu_top = f"{comm} {cpu_s}%"
+                if "web-server.js" in args and ag_started_ms == 0:
+                    ag_started_ms = int((now - float(etimes_s)) * 1000)
+                if "--version" in args or "auto_stop_guard" in args or "workstation_server" in args:
+                    continue
+                for label, pat in (
+                    ("Gemini/AGY", "/agy "),
+                    ("OpenCode", "opencode "),
+                    ("Codex", "codex "),
+                    ("Claude", "claude "),
+                ):
+                    if pat in args and label not in seen:
+                        seen.add(label)
+                        active_agents.append(label)
+    except Exception:
+        pass
+    return {
+        "antigem_started_epoch_ms": ag_started_ms,
+        "active_agents": active_agents,
+        "cpu_top": cpu_top,
+    }
 
 
 def _resolve_command(agent: str, kind: str, prompt: str) -> list[str]:
@@ -273,9 +367,56 @@ def submit_task(agent: str, kind: str, prompt: str, auto_stop: bool = False) -> 
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                 (task_id, agent, kind, scrub_secrets(prompt), cmd_display, "QUEUED", now, str(log_path)),
             )
+            conn.execute(
+                "UPDATE tasks SET status='QUEUED', pid=NULL, pgid=NULL WHERE status='RUNNING'"
+            )
             conn.commit()
         finally:
             conn.close()
+
+
+def _detect_antigem_and_agents() -> dict[str, object]:
+    """Return AntiGem web-server uptime (ms) + active agent names + top CPU process."""
+    ag_started_ms = 0
+    active_agents: list[str] = []
+    cpu_top = ""
+    try:
+        res = subprocess.run(
+            ["ps", "-eo", "etimes,%cpu,comm,args", "--sort=-%cpu"],
+            text=True,
+            capture_output=True,
+            timeout=3,
+        )
+        if res.returncode == 0:
+            now = time.time()
+            seen: set[str] = set()
+            for idx, line in enumerate(res.stdout.splitlines()[1:]):
+                parts = line.strip().split(None, 3)
+                if len(parts) < 4:
+                    continue
+                etimes_s, cpu_s, comm, args = parts
+                if idx == 0 and float(cpu_s) >= 2.0:
+                    cpu_top = f"{comm} {cpu_s}%"
+                if "web-server.js" in args and ag_started_ms == 0:
+                    ag_started_ms = int((now - float(etimes_s)) * 1000)
+                if "--version" in args or "auto_stop_guard" in args or "workstation_server" in args:
+                    continue
+                for label, pat in (
+                    ("Gemini/AGY", "/agy "),
+                    ("OpenCode", "opencode "),
+                    ("Codex", "codex "),
+                    ("Claude", "claude "),
+                ):
+                    if pat in args and label not in seen:
+                        seen.add(label)
+                        active_agents.append(label)
+    except Exception:
+        pass
+    return {
+        "antigem_started_epoch_ms": ag_started_ms,
+        "active_agents": active_agents,
+        "cpu_top": cpu_top,
+    }
     log_event("task", f"Submitted {task_id} ({agent}/{kind}, auto_stop={auto_stop})")
     t = threading.Thread(target=_task_supervisor, args=(task_id, cmd_args, log_path), daemon=False)
     t.start()
@@ -645,12 +786,16 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             rec_s = ledger.get("recent_sessions") or []
             ag_up = _is_tcp_port_open(1270)
             br_up = _is_tcp_port_open(1274)
+            ag_info = _detect_antigem_and_agents()
             self._send_json(
                 200,
                 {
                     "ts": int(time.time()),
                     "cs_started_epoch_ms": int(float(cur_s["started_at"]) * 1000) if cur_s.get("started_at") else 0,
                     "last_stopped_epoch_ms": int(float(rec_s[0]["ended_at"]) * 1000) if rec_s and rec_s[0].get("ended_at") else 0,
+                    "antigem_started_epoch_ms": ag_info["antigem_started_epoch_ms"],
+                    "active_agents": ag_info["active_agents"],
+                    "cpu_top": ag_info["cpu_top"],
                     "system": _read_cpu_ram(),
                     "idle_seconds": idle_age,
                     "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),

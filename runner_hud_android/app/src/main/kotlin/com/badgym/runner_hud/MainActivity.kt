@@ -63,6 +63,13 @@ class MainActivity : Activity() {
     private lateinit var ramBar: ProgressBar
     private lateinit var diskLabel: TextView
     private lateinit var diskBar: ProgressBar
+    private lateinit var antigemStatusLabel: TextView
+    private lateinit var antigemBar: ProgressBar
+    private lateinit var cpuLabel: TextView
+    private lateinit var cpuBar: ProgressBar
+    private lateinit var runnerProgressLabel: TextView
+    private lateinit var runnerProgressBar: ProgressBar
+    private lateinit var runnerStepsBox: LinearLayout
     private lateinit var dailyBreakdownText: TextView
     private lateinit var cloudServiceStatusText: TextView
     private lateinit var toolsInventoryText: TextView
@@ -411,6 +418,19 @@ class MainActivity : Activity() {
             setTextColor(Color.parseColor("#CBD5E1"))
         }
         diskBar = makeProgressBar("#FBBF24")
+        antigemStatusLabel = TextView(this).apply {
+            text = "AntiGem & Active Agent: —"
+            textSize = 11.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#C4B5FD"))
+        }
+        antigemBar = makeProgressBar("#A855F7")
+        cpuLabel = TextView(this).apply {
+            text = "Cloud CPU Load: —"
+            textSize = 11f
+            setTextColor(Color.parseColor("#CBD5E1"))
+        }
+        cpuBar = makeProgressBar("#38BDF8")
         dailyBreakdownText = TextView(this).apply {
             text = "Per-Day Usage History: waiting for sync..."
             textSize = 11f
@@ -503,6 +523,10 @@ class MainActivity : Activity() {
         csCard.addView(ramBar)
         csCard.addView(diskLabel)
         csCard.addView(diskBar)
+        csCard.addView(antigemStatusLabel)
+        csCard.addView(antigemBar)
+        csCard.addView(cpuLabel)
+        csCard.addView(cpuBar)
         csCard.addView(dailyBreakdownText)
         csCard.addView(toolsInventoryText)
         csCard.addView(ledgerAndErrorsText)
@@ -901,6 +925,17 @@ class MainActivity : Activity() {
             setTextColor(Color.parseColor("#E2E8F0"))
             setPadding(0, 0, 0, dp(8))
         }
+        runnerProgressLabel = TextView(this).apply {
+            text = "Runner Step Progress: —"
+            textSize = 11.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#A3E635"))
+        }
+        runnerProgressBar = makeProgressBar("#A3E635")
+        runnerStepsBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(2), 0, dp(6))
+        }
         runsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val linksScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val linksRow = LinearLayout(this).apply {
@@ -914,6 +949,9 @@ class MainActivity : Activity() {
         linksScroll.addView(linksRow)
 
         runsCard.addView(liveSummaryText)
+        runsCard.addView(runnerProgressLabel)
+        runsCard.addView(runnerProgressBar)
+        runsCard.addView(runnerStepsBox)
         runsCard.addView(runsContainer)
         runsCard.addView(linksScroll)
         root.addView(runsCard)
@@ -965,7 +1003,7 @@ class MainActivity : Activity() {
             TAB_ANTIGEM to "🤖 AntiGem",
             TAB_BROWSER to "🌐 Browser",
             TAB_MONITOR to "📊 Monitor",
-            TAB_HUD to "⚡ HUD",
+            TAB_HUD to "⚡ Studio",
         )
         for ((tabKey, tabTitle) in tabDefs) {
             val tv = TextView(this).apply {
@@ -1335,6 +1373,22 @@ class MainActivity : Activity() {
             )
             setProgressBarState(diskBar, diskPct, if (diskPct > 85) "#EF4444" else "#FBBF24")
 
+            val agUpDur = if (ws.antigemWebUp && ws.antigemStartedEpochMs > 0L) {
+                GitHubRunnerClient.formatDuration(System.currentTimeMillis() - ws.antigemStartedEpochMs)
+            } else {
+                "—"
+            }
+            val agAgents = if (ws.activeAgents.isEmpty()) "Idle (Ready)" else ws.activeAgents.joinToString(", ")
+            antigemStatusLabel.text = "AntiGem: ${if (ws.antigemWebUp) "LIVE ($agUpDur)" else "OFF"} · Agent: $agAgents"
+            setProgressBarState(
+                antigemBar,
+                if (ws.activeAgents.isNotEmpty()) 100 else if (ws.antigemWebUp) 45 else 0,
+                if (ws.activeAgents.isNotEmpty()) "#22C55E" else "#A855F7",
+            )
+            val cpuTopNote = if (ws.cpuTop.isNotBlank()) " · Top: ${ws.cpuTop}" else ""
+            cpuLabel.text = "Cloud CPU: ${ws.cpuPct}%$cpuTopNote"
+            setProgressBarState(cpuBar, ws.cpuPct, if (ws.cpuPct > 85) "#EF4444" else if (ws.cpuPct > 60) "#F59E0B" else "#38BDF8")
+
             dailyBreakdownText.text = if (ws.dailyBreakdown.isEmpty()) {
                 "Per-Day Breakdown: no sessions logged yet."
             } else {
@@ -1381,7 +1435,54 @@ class MainActivity : Activity() {
             snap.errorText ?: "No workflow runs found"
         } else {
             val active = snap.activeStep?.name ?: latest.conclusion.ifBlank { latest.status }
-            "Latest CI: #${latest.runNumber} (${latest.branch}) — $active"
+            val runDur = if (latest.startedMs > 0L) {
+                val endMs = if (latest.status == "completed" && latest.completedMs > latest.startedMs) latest.completedMs else System.currentTimeMillis()
+                " · ${GitHubRunnerClient.formatDuration(endMs - latest.startedMs)}"
+            } else ""
+            "GitHub Runner: #${latest.runNumber} (${latest.branch})$runDur — $active"
+        }
+        val totalSteps = snap.steps.size
+        val doneSteps = snap.completedStepsCount
+        val stepPct = if (totalSteps > 0) ((doneSteps * 100) / totalSteps).coerceIn(0, 100) else 0
+        runnerProgressLabel.text = if (totalSteps > 0) {
+            "Runner Steps: $doneSteps / $totalSteps ($stepPct%)"
+        } else {
+            "Runner Steps: ${latest?.status ?: "idle"}"
+        }
+        setProgressBarState(
+            runnerProgressBar,
+            stepPct,
+            when {
+                latest?.conclusion == "failure" -> "#EF4444"
+                latest?.status == "completed" -> "#22C55E"
+                else -> "#A3E635"
+            },
+        )
+        runnerStepsBox.removeAllViews()
+        for (st in snap.steps.take(12)) {
+            val sIcon = when {
+                st.status == "in_progress" -> "⟳"
+                st.conclusion == "success" -> "✓"
+                st.conclusion == "failure" -> "✕"
+                st.status == "completed" -> "•"
+                else -> "○"
+            }
+            val sCol = when {
+                st.status == "in_progress" -> "#38BDF8"
+                st.conclusion == "success" -> "#4ADE80"
+                st.conclusion == "failure" -> "#F87171"
+                else -> "#94A3B8"
+            }
+            val sDur = if (st.startedMs > 0L) {
+                val end = if (st.completedMs > st.startedMs) st.completedMs else System.currentTimeMillis()
+                " (${GitHubRunnerClient.formatDuration(end - st.startedMs)})"
+            } else ""
+            runnerStepsBox.addView(TextView(this).apply {
+                text = "  $sIcon ${st.number}. ${st.name}$sDur"
+                textSize = 11f
+                setTextColor(Color.parseColor(sCol))
+                setPadding(0, dp(1), 0, dp(1))
+            })
         }
 
         runsContainer.removeAllViews()

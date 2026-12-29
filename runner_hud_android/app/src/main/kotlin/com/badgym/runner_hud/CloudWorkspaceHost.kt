@@ -126,18 +126,20 @@ class CloudWorkspaceHost(
                 Toast.makeText(activity, "Cache cleared & reloading...", Toast.LENGTH_SHORT).show()
             }
         }
-        val extBtn = makeTopChip("Chrome ↗", "#221638", "#D8B4FE") {
-            val u = panes[key]?.webView?.url?.takeIf { it.startsWith("http") } ?: urlSupplier()
-            try {
-                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
-            } catch (_: Throwable) {
-            }
+        val ghBtn = makeTopChip("GitHub", "#1F2937", "#E2E8F0") {
+            panes[key]?.let { it.webView.loadUrl("https://github.com/codespaces") }
+        }
+        val agBtn = makeTopChip("AntiGem", "#1E1B4B", "#C4B5FD") {
+            panes[key]?.let { it.webView.loadUrl(prefs.antigemWebUrl()) }
         }
         topBar.addView(backBtn)
         topBar.addView(titleTv)
         topBar.addView(reloadBtn)
         topBar.addView(cacheBtn)
-        topBar.addView(extBtn)
+        if (key == MainActivity.TAB_BROWSER) {
+            topBar.addView(ghBtn)
+            topBar.addView(agBtn)
+        }
 
         val progressBar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100

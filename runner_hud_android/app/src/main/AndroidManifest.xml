@@ -16,7 +16,7 @@
         android:allowBackup="true"
         android:usesCleartextTraffic="true"
         android:icon="@drawable/ic_hud_launcher"
-        android:label="BAD GYM Runner HUD"
+        android:label="BAD GYM Cloud Studio"
         android:roundIcon="@drawable/ic_hud_launcher"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">

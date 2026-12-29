@@ -710,15 +710,28 @@ class RunnerOverlayService : Service() {
 
         pillSubMetrics.text = if (ws != null) {
             val tag = if (ws.reachable) "LIVE" else "LAST"
-            val brTag = if (ws.chromiumRunning || ws.desktopRunning) "BR:ON" else "BR:OFF"
-            if (ws.ramTotalGb > 0.0 && ws.toolsTotal > 0) {
+            val agAge = if (ws.antigemWebUp && ws.antigemStartedEpochMs > 0L) {
+                GitHubRunnerClient.formatDuration(System.currentTimeMillis() - ws.antigemStartedEpochMs)
+            } else {
+                ""
+            }
+            val agentTag = ws.activeAgents.firstOrNull() ?: if (ws.antigemWebUp) "Idle" else "OFF"
+            val stepTag = if (run != null && run.status != "completed" && snap.steps.isNotEmpty()) {
+                " · Step ${snap.completedStepsCount}/${snap.steps.size}"
+            } else ""
+            if (ws.ramTotalGb > 0.0) {
                 String.format(
                     Locale.US,
-                    "%s · %s · RAM %.1f/%.1fG · Free %.1fG · Sk:%d",
-                    tag, brTag, ws.ramUsedGb, ws.ramTotalGb, ws.diskFreeGb, ws.skillsCount,
+                    "%s · %s%s · CPU %d%% · RAM %.1fG%s",
+                    tag,
+                    agentTag,
+                    if (agAge.isNotEmpty()) " $agAge" else "",
+                    ws.cpuPct,
+                    ws.ramUsedGb,
+                    stepTag,
                 )
             } else {
-                "$tag · $brTag · AntiGem ${if (ws.antigemWebUp) "ON" else "OFF"}"
+                "$tag · AG:$agentTag$stepTag"
             }
         } else {
             cs?.machineDisplay ?: "Checking Tailscale :8443 + GitHub..."

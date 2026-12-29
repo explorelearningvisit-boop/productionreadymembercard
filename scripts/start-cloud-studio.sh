@@ -90,12 +90,16 @@ for agent_cli in claude codex; do
   [ -x "$HOME/.npm-global/bin/$agent_cli" ] && ln -sfn "$HOME/.npm-global/bin/$agent_cli" "$HOME/.local/bin/$agent_cli"
 done
 [ -x "$HOME/.npm-global/bin/opencode" ] && ln -sfn "$HOME/.npm-global/bin/opencode" "$HOME/.opencode/bin/opencode"
-if command -v pulseaudio >/dev/null 2>&1; then
-  pulseaudio --check >/dev/null 2>&1 || pulseaudio --daemonize --exit-idle-time=-1 >/dev/null 2>&1 || true
-fi
-if [ -f "$ROOT/scripts/start-ubuntu-desktop.sh" ] && command -v Xvfb >/dev/null 2>&1; then
-  echo "[cloud-studio] Ensuring Cloud Chromium + noVNC (:6080 / CDP :9222)..."
-  bash "$ROOT/scripts/start-ubuntu-desktop.sh" >/dev/null 2>&1 || true
+if [ "${BADGYM_START_DESKTOP:-0}" = "1" ]; then
+  if command -v pulseaudio >/dev/null 2>&1; then
+    pulseaudio --check >/dev/null 2>&1 || pulseaudio --daemonize --exit-idle-time=-1 >/dev/null 2>&1 || true
+  fi
+  if [ -f "$ROOT/scripts/start-ubuntu-desktop.sh" ] && command -v Xvfb >/dev/null 2>&1; then
+    echo "[cloud-studio] Ensuring Cloud Chromium + noVNC (:6080 / CDP :9222)..."
+    bash "$ROOT/scripts/start-ubuntu-desktop.sh" >/dev/null 2>&1 || true
+  fi
+else
+  echo "[cloud-studio] Skipping idle Desktop Browser on boot (saves RAM/CPU; starts on-demand)."
 fi
 
 # 5. Cloud Workstation Monitoring & Persistent Task Queue Server (:8787)

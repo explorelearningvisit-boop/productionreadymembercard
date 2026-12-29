@@ -118,9 +118,42 @@ def checkpoint_work(reason: str) -> dict:
     return report
 
 
+def heal_and_govern_processes(idle_s: int) -> None:
+    """Self-heal crashed AntiGem/Monitor services and trim idle CPU hogs."""
+    try:
+        if shutil.which("antigem"):
+            ag_up = subprocess.run(["pgrep", "-f", r"[w]eb-server\.js"], capture_output=True).returncode == 0
+            if not ag_up:
+                subprocess.Popen(
+                    ["bash", "-lc", "antigem --no-open --host 0.0.0.0 >/dev/null 2>&1 || true"],
+                    cwd=ROOT,
+                    start_new_session=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                telemetry_sync.publish_once("Available")
+        ws_up = subprocess.run(["pgrep", "-f", r"monitoring/workstation_server\.py"], capture_output=True).returncode == 0
+        if not ws_up and (ROOT / "monitoring" / "workstation_server.py").is_file():
+            subprocess.Popen(
+                [sys.executable, str(ROOT / "monitoring" / "workstation_server.py"), "--host", "0.0.0.0", "--port", "8787"],
+                cwd=ROOT,
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        # Keep non-critical desktop/chromium background helpers low-priority; reclaim if idle >= 20m
+        subprocess.run(["bash", "-lc", "renice -n 10 $(pgrep -f 'chromium|x11vnc|websockify|pulseaudio' 2>/dev/null) >/dev/null 2>&1 || true"], check=False)
+        if idle_s >= 1200:
+            subprocess.run(["pkill", "-f", "[c]hromium"], check=False)
+    except Exception:
+        pass
+
+
 def evaluate_once(*, dry_run: bool = False, threshold_override: int | None = None) -> dict:
     threshold = threshold_override if threshold_override is not None else int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600"))
     idle_s = max(0, int(time.time() - last_user_activity_ts()))
+    if not dry_run:
+        heal_and_govern_processes(idle_s)
     queued = active_queue_tasks()
     procs = active_busy_processes()
     armed = AUTO_STOP_ARMED_FILE.exists()

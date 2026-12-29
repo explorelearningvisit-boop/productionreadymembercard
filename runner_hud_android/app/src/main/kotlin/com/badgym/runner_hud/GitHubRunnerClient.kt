@@ -445,7 +445,17 @@ object GitHubRunnerClient {
             }
         }
         if (pulse.reachable) {
-            return WorkstationTelemetry(
+            val agStartedMs = obj.optLong("antigem_started_epoch_ms", 0L)
+        val agentsArr = obj.optJSONArray("active_agents")
+        val agentsList = ArrayList<String>()
+        if (agentsArr != null) {
+            for (i in 0 until agentsArr.length()) {
+                agentsArr.optString(i).takeIf { it.isNotBlank() }?.let { agentsList.add(it) }
+            }
+        }
+        val cpuTopStr = obj.optString("cpu_top", "")
+
+        return WorkstationTelemetry(
                 reachable = true,
                 fromCache = false,
                 cpuPct = 0,
@@ -464,6 +474,9 @@ object GitHubRunnerClient {
                 mcpTotal = 0,
                 antigemWebUp = pulse.antigemWeb,
                 antigemBridgeRunning = pulse.antigemBridge,
+                antigemStartedEpochMs = agStartedMs,
+                activeAgents = agentsList,
+                cpuTop = cpuTopStr,
                 chromiumRunning = pulse.chromium,
                 desktopRunning = pulse.desktop,
                 tailscaleIp = "",
@@ -633,6 +646,16 @@ object GitHubRunnerClient {
             ((usedCh / limitCh) * 100.0).coerceIn(0.0, 100.0)
         }
 
+        val agStartedMs = obj.optLong("antigem_started_epoch_ms", 0L)
+        val agentsArr = obj.optJSONArray("active_agents")
+        val agentsList = ArrayList<String>()
+        if (agentsArr != null) {
+            for (i in 0 until agentsArr.length()) {
+                agentsArr.optString(i).takeIf { it.isNotBlank() }?.let { agentsList.add(it) }
+            }
+        }
+        val cpuTopStr = obj.optString("cpu_top", "")
+
         return WorkstationTelemetry(
             reachable = reachable,
             fromCache = fromCache,
@@ -652,6 +675,9 @@ object GitHubRunnerClient {
             mcpTotal = mcpTotal,
             antigemWebUp = if (pulse?.reachable == true) pulse.antigemWeb else health.optBoolean("antigem_web_running", false),
             antigemBridgeRunning = if (pulse?.reachable == true) pulse.antigemBridge else health.optBoolean("antigem_bridge_running", false),
+            antigemStartedEpochMs = agStartedMs,
+            activeAgents = agentsList,
+            cpuTop = cpuTopStr,
             chromiumRunning = if (pulse?.reachable == true) pulse.chromium else health.optBoolean("chromium_cdp_running", false),
             desktopRunning = if (pulse?.reachable == true) pulse.desktop else health.optBoolean("desktop_running", false),
             antigemLaunchUrl = health.optString("antigem_launch_url", ""),
