@@ -221,7 +221,11 @@
   }
 
   // 5. Render Agent Brand Badges (AGY / OC / CX / CC) & Cache Pill in Drawer
+  let lastPillLabel = '⚡ SW Cached';
+  let lastPillSyncing = false;
   function updateCachePill(label, syncing) {
+    lastPillLabel = label;
+    lastPillSyncing = !!syncing;
     const header = document.querySelector('.drawer-header');
     if (!header) return;
     let pill = document.getElementById('bg-cache-pill');
@@ -266,6 +270,7 @@
   let rafPending = false;
   function enhanceDrawerRows() {
     rafPending = false;
+    updateCachePill(lastPillLabel, lastPillSyncing);
     const rows = document.querySelectorAll('.drawer .chat-row');
     for (const row of rows) {
       const iconBox = row.querySelector('.chat-row-icon');

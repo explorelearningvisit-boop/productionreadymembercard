@@ -66,6 +66,11 @@ fi
 
 # 3. AntiGem Web UI (:1270) + Connect-to-PC protocol ports (1244/1245/1250)
 if command -v antigem >/dev/null 2>&1; then
+  if [ "$RESTART_MODE" = "1" ]; then
+    pkill -f "[w]eb-server\.js" >/dev/null 2>&1 || true
+    pkill -f "[a]ntigem-bridge" >/dev/null 2>&1 || true
+    sleep 1
+  fi
   echo "[cloud-studio] Ensuring AntiGem Web UI on 0.0.0.0:1270..."
   antigem --no-open --host 0.0.0.0 >/dev/null 2>&1 || true
   echo "[cloud-studio] AntiGem auth URL stored locally via 'antigem --key' (not printed in shared logs)."
