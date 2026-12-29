@@ -433,10 +433,10 @@ class HudPrefs(context: Context) {
 
         fun isLightHex(hex: String): Boolean {
             return try {
-                val c = Color.parseColor(safeHex(hex, "#090D16"))
-                val r = Color.red(c) / 255.0
-                val g = Color.green(c) / 255.0
-                val b = Color.blue(c) / 255.0
+                val h = safeHex(hex, "#090D16")
+                val r = h.substring(1, 3).toInt(16) / 255.0
+                val g = h.substring(3, 5).toInt(16) / 255.0
+                val b = h.substring(5, 7).toInt(16) / 255.0
                 (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55
             } catch (_: Throwable) {
                 false
@@ -528,7 +528,7 @@ class HudPrefs(context: Context) {
             if (!s.contains(" ") && s.contains(".")) {
                 return "https://$s"
             }
-            return "https://www.google.com/search?q=${android.net.Uri.encode(s)}"
+            return "https://www.google.com/search?q=${java.net.URLEncoder.encode(s, "UTF-8")}"
         }
     }
 }
