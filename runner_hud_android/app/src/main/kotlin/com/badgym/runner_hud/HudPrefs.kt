@@ -2,7 +2,21 @@ package com.badgym.runner_hud
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Color
 import java.util.concurrent.CopyOnWriteArraySet
+
+data class StudioThemeSpec(
+    val id: String,
+    val label: String,
+    val bgHex: String,
+    val cardHex: String,
+    val borderHex: String,
+    val accentHex: String,
+    val textHex: String,
+    val subTextHex: String,
+    val inputBgHex: String,
+    val isLight: Boolean,
+)
 
 data class RunnerStep(
     val number: Int,
@@ -271,6 +285,46 @@ class HudPrefs(context: Context) {
         get() = prefs.getBoolean("bg_alerts_enabled", true)
         set(value) = prefs.edit().putBoolean("bg_alerts_enabled", value).apply()
 
+    var themeId: String
+        get() = prefs.getString("theme_id", "obsidian").orEmpty().ifBlank { "obsidian" }
+        set(value) = prefs.edit().putString("theme_id", value.trim().ifBlank { "obsidian" }).apply()
+
+    var customBgHex: String
+        get() = prefs.getString("custom_bg_hex", "#090D16").orEmpty().ifBlank { "#090D16" }
+        set(value) = prefs.edit().putString("custom_bg_hex", safeHex(value, "#090D16")).apply()
+
+    var customCardHex: String
+        get() = prefs.getString("custom_card_hex", "#121927").orEmpty().ifBlank { "#121927" }
+        set(value) = prefs.edit().putString("custom_card_hex", safeHex(value, "#121927")).apply()
+
+    var customAccentHex: String
+        get() = prefs.getString("custom_accent_hex", "#A3E635").orEmpty().ifBlank { "#A3E635" }
+        set(value) = prefs.edit().putString("custom_accent_hex", safeHex(value, "#A3E635")).apply()
+
+    var uiScalePercent: Int
+        get() = prefs.getInt("ui_scale_pct", 100).coerceIn(85, 120)
+        set(value) = prefs.edit().putInt("ui_scale_pct", value.coerceIn(85, 120)).apply()
+
+    var desktopModeBrowser: Boolean
+        get() = prefs.getBoolean("browser_desktop_mode", false)
+        set(value) = prefs.edit().putBoolean("browser_desktop_mode", value).apply()
+
+    var browserUserscript: String
+        get() = prefs.getString("browser_userscript", "").orEmpty()
+        set(value) = prefs.edit().putString("browser_userscript", value).apply()
+
+    var browserLastUrl: String
+        get() = prefs.getString("browser_last_url", "").orEmpty()
+        set(value) = prefs.edit().putString("browser_last_url", value.trim()).apply()
+
+    fun isCardCollapsed(key: String): Boolean = prefs.getBoolean("card_col_$key", false)
+
+    fun setCardCollapsed(key: String, collapsed: Boolean) {
+        prefs.edit().putBoolean("card_col_$key", collapsed).apply()
+    }
+
+    fun activeTheme(): StudioThemeSpec = resolveTheme(themeId, customBgHex, customCardHex, customAccentHex)
+
     /** Saved AntiGem ?token=... key (accepts either raw token or full http://...?token=... URL). */
     var antigemKey: String
         get() = prefs.getString("antigem_key", "").orEmpty()
@@ -371,5 +425,110 @@ class HudPrefs(context: Context) {
         const val DEFAULT_MONITOR_URL = "https://codespaces-6760ae.tail91cd24.ts.net:8443"
         const val DEFAULT_FUNNEL_URL = "https://codespaces-6760ae.tail91cd24.ts.net"
         const val PORTAL_BASE_URL = "https://explorelearningvisit-boop.github.io/productionreadymembercard/"
+
+        fun safeHex(raw: String, fallback: String): String {
+            val s = raw.trim().let { if (it.startsWith("#")) it else "#$it" }
+            return if (Regex("^#[0-9A-Fa-f]{6}$").matches(s)) s.uppercase() else fallback
+        }
+
+        fun isLightHex(hex: String): Boolean {
+            return try {
+                val c = Color.parseColor(safeHex(hex, "#090D16"))
+                val r = Color.red(c) / 255.0
+                val g = Color.green(c) / 255.0
+                val b = Color.blue(c) / 255.0
+                (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55
+            } catch (_: Throwable) {
+                false
+            }
+        }
+
+        fun resolveTheme(
+            id: String,
+            customBg: String = "#090D16",
+            customCard: String = "#121927",
+            customAccent: String = "#A3E635",
+        ): StudioThemeSpec {
+            return when (id) {
+                "amoled" -> StudioThemeSpec(
+                    id = "amoled",
+                    label = "Pure Black",
+                    bgHex = "#000000",
+                    cardHex = "#0B0F17",
+                    borderHex = "#1F2937",
+                    accentHex = "#38BDF8",
+                    textHex = "#FFFFFF",
+                    subTextHex = "#94A3B8",
+                    inputBgHex = "#111827",
+                    isLight = false,
+                )
+                "pearl" -> StudioThemeSpec(
+                    id = "pearl",
+                    label = "Pearl Light",
+                    bgHex = "#F1F5F3",
+                    cardHex = "#FFFFFF",
+                    borderHex = "#CBD5E1",
+                    accentHex = "#059669",
+                    textHex = "#0F172A",
+                    subTextHex = "#475569",
+                    inputBgHex = "#E2E8F0",
+                    isLight = true,
+                )
+                "paper" -> StudioThemeSpec(
+                    id = "paper",
+                    label = "Warm Paper",
+                    bgHex = "#FBF7F0",
+                    cardHex = "#FFFFFF",
+                    borderHex = "#E7E5E4",
+                    accentHex = "#D97706",
+                    textHex = "#1C1917",
+                    subTextHex = "#57534E",
+                    inputBgHex = "#F5F5F4",
+                    isLight = true,
+                )
+                "custom" -> {
+                    val bg = safeHex(customBg, "#090D16")
+                    val card = safeHex(customCard, "#121927")
+                    val acc = safeHex(customAccent, "#A3E635")
+                    val light = isLightHex(bg)
+                    StudioThemeSpec(
+                        id = "custom",
+                        label = "Custom",
+                        bgHex = bg,
+                        cardHex = card,
+                        borderHex = if (light) "#CBD5E1" else "#2A323D",
+                        accentHex = acc,
+                        textHex = if (light) "#0F172A" else "#F8FAFC",
+                        subTextHex = if (light) "#475569" else "#94A3B8",
+                        inputBgHex = if (light) "#E2E8F0" else "#1E293B",
+                        isLight = light,
+                    )
+                }
+                else -> StudioThemeSpec(
+                    id = "obsidian",
+                    label = "Obsidian Dark",
+                    bgHex = "#090D16",
+                    cardHex = "#121927",
+                    borderHex = "#1E293B",
+                    accentHex = "#A3E635",
+                    textHex = "#F8FAFC",
+                    subTextHex = "#94A3B8",
+                    inputBgHex = "#1E293B",
+                    isLight = false,
+                )
+            }
+        }
+
+        fun normalizeBrowserUrl(raw: String): String {
+            val s = raw.trim()
+            if (s.isEmpty()) return "https://www.google.com/"
+            if (s.startsWith("http://", ignoreCase = true) || s.startsWith("https://", ignoreCase = true)) {
+                return s
+            }
+            if (!s.contains(" ") && s.contains(".")) {
+                return "https://$s"
+            }
+            return "https://www.google.com/search?q=${android.net.Uri.encode(s)}"
+        }
     }
 }

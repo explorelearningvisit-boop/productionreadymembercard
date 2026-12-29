@@ -57,4 +57,30 @@ class HudCoreLogicTest {
         assertEquals(4, tabs.size)
         assertEquals("antigem", MainActivity.TAB_ANTIGEM)
     }
+
+    @Test
+    fun themeResolution_supportsLightDarkAndCustomHexSafety() {
+        val pearl = HudPrefs.resolveTheme("pearl")
+        assertTrue(pearl.isLight)
+        assertEquals("#0F172A", pearl.textHex)
+
+        val obsidian = HudPrefs.resolveTheme("obsidian")
+        assertFalse(obsidian.isLight)
+        assertEquals("#A3E635", obsidian.accentHex)
+
+        val customLight = HudPrefs.resolveTheme("custom", "#ffffff", "#f5f5f5", "10b981")
+        assertTrue(customLight.isLight)
+        assertEquals("#FFFFFF", customLight.bgHex)
+        assertEquals("#10B981", customLight.accentHex)
+
+        assertEquals("#090D16", HudPrefs.safeHex("bad-hex", "#090D16"))
+    }
+
+    @Test
+    fun normalizeBrowserUrl_handlesHttpDomainsAndSearchQueries() {
+        assertEquals("https://github.com/codespaces", HudPrefs.normalizeBrowserUrl("https://github.com/codespaces"))
+        assertEquals("https://figma.com", HudPrefs.normalizeBrowserUrl("figma.com"))
+        val search = HudPrefs.normalizeBrowserUrl("flutter webview tutorial")
+        assertTrue(search.startsWith("https://www.google.com/search?q="))
+    }
 }

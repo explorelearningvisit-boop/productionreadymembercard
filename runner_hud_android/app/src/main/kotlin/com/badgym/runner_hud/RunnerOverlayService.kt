@@ -428,13 +428,18 @@ class RunnerOverlayService : Service() {
             val branch = RunnerStateBus.latestSnapshot?.latestRun?.branch
             openExternalUrl(prefs.releaseApkUrl(branch))
         }
+        btnRow.addView(makeChip("−", "#1E2530", "#FDE68A") {
+            expanded = false
+            expandedCard.visibility = View.GONE
+            applyTranslucentStyle(RunnerStateBus.latestSnapshot)
+        })
         btnRow.addView(makeChip("↻", "#1E2530", "#E8EEF5") { triggerPoll() })
         btnRow.addView(makeChip("Fade", "#1E2530", "#CBD5E1") {
             prefs.fadePercent = if (prefs.fadePercent <= 35) 85 else prefs.fadePercent - 18
             applyTranslucentStyle(RunnerStateBus.latestSnapshot)
         })
         btnRow.addView(makeChip("Web ↗", "#1E2530", "#93C5FD") {
-            openExternalUrl(RunnerStateBus.latestSnapshot?.latestRun?.htmlUrl ?: prefs.actionsUrl())
+            openEmbeddedTab(MainActivity.TAB_BROWSER)
         })
         btnRow.addView(apkActionBtn)
         btnRow.addView(makeChip("✕", "#351A20", "#FDA4AF") {
@@ -632,19 +637,29 @@ class RunnerOverlayService : Service() {
             else -> "#EF4444"
         }
 
+        val th = prefs.activeTheme()
+        val cardCol = Color.parseColor(th.cardHex)
         val strokeColor = Color.parseColor(strokeHex)
         compactPill.background = GradientDrawable().apply {
-            setColor(Color.argb(if (expanded) 244 else bgAlpha, 15, 19, 26))
+            setColor(Color.argb(if (expanded) 244 else bgAlpha, Color.red(cardCol), Color.green(cardCol), Color.blue(cardCol)))
             cornerRadius = dp(16).toFloat()
             setStroke(dp(1), Color.argb(if (expanded) 230 else (bgAlpha * 0.85f).toInt(), Color.red(strokeColor), Color.green(strokeColor), Color.blue(strokeColor)))
         }
-        // Solid crisp dark card when expanded so underlying dark app text never bleeds through
         expandedCard.background = GradientDrawable().apply {
-            setColor(Color.argb(248, 12, 16, 24))
+            setColor(Color.argb(248, Color.red(cardCol), Color.green(cardCol), Color.blue(cardCol)))
             cornerRadius = dp(16).toFloat()
             setStroke(dp(1), Color.argb(210, Color.red(strokeColor), Color.green(strokeColor), Color.blue(strokeColor)))
         }
+        val textCol = Color.parseColor(th.textHex)
+        val subCol = Color.parseColor(th.subTextHex)
+        expandedTitle.setTextColor(textCol)
+        expandedSub.setTextColor(subCol)
+        expandedMetricsBox.setTextColor(subCol)
         rootContainer.alpha = if (expanded) 0.98f else (alphaPct / 100f).coerceIn(0.28f, 0.98f)
+        val sc = prefs.uiScalePercent / 100f
+        expandedTitle.textSize = 13f * sc
+        expandedSub.textSize = 11f * sc
+        expandedMetricsBox.textSize = 10.5f * sc
     }
 
     private fun computeTimerDisplay(snap: RunnerSnapshot?): String {

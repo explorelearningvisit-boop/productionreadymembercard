@@ -3,6 +3,7 @@ package com.badgym.runner_hud
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,7 @@ import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
@@ -26,7 +28,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -54,7 +58,7 @@ class CloudWorkspaceHost(
         val topBar: LinearLayout,
         val webView: WebView,
         val progress: ProgressBar,
-        val titleLabel: TextView,
+        val urlBar: EditText,
         val urlSupplier: () -> String,
         var loadedOnce: Boolean = false,
     )
@@ -75,9 +79,11 @@ class CloudWorkspaceHost(
         )
         registerPane(
             key = MainActivity.TAB_BROWSER,
-            label = "Cloud Chromium Browser (:10000)",
+            label = "Power Browser & Cloud Chrome",
             container = container,
-            urlSupplier = { prefs.ubuntuDesktopUrl() },
+            urlSupplier = {
+                prefs.browserLastUrl.takeIf { it.startsWith("http") } ?: prefs.ubuntuDesktopUrl()
+            },
         )
         registerPane(
             key = MainActivity.TAB_MONITOR,
@@ -105,51 +111,102 @@ class CloudWorkspaceHost(
         }
 
         val topBar = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0B0F17"))
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
 
+        val navRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val backBtn = makeTopChip("←", "#1E293B", "#E2E8F0") {
-            val pv = panes[key]
-            if (pv != null && pv.webView.canGoBack()) pv.webView.goBack()
+            panes[key]?.webView?.let { if (it.canGoBack()) it.goBack() }
         }
-        val titleTv = TextView(activity).apply {
-            text = label
-            textSize = 12f
-            setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.parseColor("#E2E8F0"))
-            maxLines = 1
+        val fwdBtn = makeTopChip("→", "#1E293B", "#E2E8F0") {
+            panes[key]?.webView?.let { if (it.canGoForward()) it.goForward() }
+        }
+        val urlBar = EditText(activity).apply {
+            setText(urlSupplier())
+            hint = "URL or Google search..."
+            textSize = 11.5f
+            setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_GO
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setHintTextColor(Color.parseColor("#64748B"))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#161B22"))
+                setStroke(dp(1), Color.parseColor("#334155"))
+                cornerRadius = dp(8).toFloat()
+            }
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(6)
-                marginEnd = dp(6)
+                marginStart = dp(4)
+                marginEnd = dp(4)
             }
         }
+        fun navigateFromBar() {
+            val target = HudPrefs.normalizeBrowserUrl(urlBar.text.toString())
+            urlBar.setText(target)
+            panes[key]?.webView?.loadUrl(target)
+        }
+        urlBar.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                navigateFromBar()
+                true
+            } else false
+        }
+        val goBtn = makeTopChip("Go", "#1F3315", "#A3E635") { navigateFromBar() }
         val reloadBtn = makeTopChip("↻", "#1E293B", "#A3E635") {
-            panes[key]?.let { it.webView.loadUrl(it.urlSupplier()) }
-        }
-        val cacheBtn = makeTopChip("Sync", "#172554", "#93C5FD") {
-            panes[key]?.let {
-                it.webView.clearCache(true)
-                it.webView.loadUrl(it.urlSupplier())
-                Toast.makeText(activity, "Cache cleared & reloading...", Toast.LENGTH_SHORT).show()
+            panes[key]?.webView?.let { wv ->
+                if (wv.url.isNullOrBlank()) wv.loadUrl(urlSupplier()) else wv.reload()
             }
         }
-        val ghBtn = makeTopChip("GitHub", "#1F2937", "#E2E8F0") {
-            panes[key]?.let { it.webView.loadUrl("https://github.com/codespaces") }
+        lateinit var uaChip: TextView
+        uaChip = makeTopChip(if (prefs.desktopModeBrowser) "🖥" else "📱", "#1E293B", "#93C5FD") {
+            prefs.desktopModeBrowser = !prefs.desktopModeBrowser
+            uaChip.text = if (prefs.desktopModeBrowser) "🖥" else "📱"
+            panes[key]?.webView?.let { wv ->
+                applyUserAgent(wv)
+                wv.reload()
+            }
+            Toast.makeText(
+                activity,
+                if (prefs.desktopModeBrowser) "Desktop Mode ON" else "Mobile Mode ON",
+                Toast.LENGTH_SHORT,
+            ).show()
         }
-        val agBtn = makeTopChip("AntiGem", "#1E1B4B", "#C4B5FD") {
-            panes[key]?.let { it.webView.loadUrl(prefs.antigemWebUrl()) }
+        navRow.addView(backBtn)
+        navRow.addView(fwdBtn)
+        navRow.addView(urlBar)
+        navRow.addView(goBtn)
+        navRow.addView(reloadBtn)
+        navRow.addView(uaChip)
+
+        val quickScroll = HorizontalScrollView(activity).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, dp(5), 0, 0)
         }
-        topBar.addView(backBtn)
-        topBar.addView(titleTv)
-        topBar.addView(reloadBtn)
-        topBar.addView(cacheBtn)
-        if (key == MainActivity.TAB_BROWSER) {
-            topBar.addView(ghBtn)
-            topBar.addView(agBtn)
-        }
+        val quickRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        quickRow.addView(makeTopChip("AntiGem", "#1E1B4B", "#C4B5FD") {
+            panes[key]?.webView?.loadUrl(prefs.antigemWebUrl())
+        })
+        quickRow.addView(makeTopChip("GitHub", "#1F2937", "#E2E8F0") {
+            panes[key]?.webView?.loadUrl("https://github.com/codespaces")
+        })
+        quickRow.addView(makeTopChip("Chrome :10000", "#281D12", "#FCD34D") {
+            panes[key]?.webView?.loadUrl(prefs.ubuntuDesktopUrl())
+        })
+        quickRow.addView(makeTopChip("Google", "#0F172A", "#93C5FD") {
+            panes[key]?.webView?.loadUrl("https://www.google.com/")
+        })
+        quickRow.addView(makeTopChip("🧩 Scripts", "#172554", "#7DD3FC") {
+            openUserscriptDialog(panes[key]?.webView)
+        })
+        quickScroll.addView(quickRow)
+
+        topBar.addView(navRow)
+        topBar.addView(quickScroll)
 
         val progressBar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -162,7 +219,7 @@ class CloudWorkspaceHost(
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             setBackgroundColor(Color.parseColor("#111217"))
         }
-        configureWebView(webView, progressBar)
+        configureWebView(key, webView, progressBar, urlBar)
 
         topBar.visibility = View.GONE
         root.addView(topBar)
@@ -170,7 +227,40 @@ class CloudWorkspaceHost(
         root.addView(webView)
         container.addView(root)
 
-        panes[key] = PaneViews(root, topBar, webView, progressBar, titleTv, urlSupplier)
+        panes[key] = PaneViews(root, topBar, webView, progressBar, urlBar, urlSupplier)
+    }
+
+    private fun applyUserAgent(wv: WebView) {
+        wv.settings.userAgentString = if (prefs.desktopModeBrowser) {
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        } else {
+            null
+        }
+    }
+
+    private fun openUserscriptDialog(wv: WebView?) {
+        val box = EditText(activity).apply {
+            setText(prefs.browserUserscript)
+            hint = "// Custom JS extension (runs on every page load)\n// e.g. document.body.style.zoom='1.05';"
+            minLines = 5
+            maxLines = 10
+            textSize = 12f
+        }
+        AlertDialog.Builder(activity)
+            .setTitle("Browser Extensions / Userscript JS")
+            .setView(box)
+            .setPositiveButton("Save & Run") { _, _ ->
+                val js = box.text.toString()
+                prefs.browserUserscript = js
+                if (js.isNotBlank()) wv?.evaluateJavascript(js, null)
+                Toast.makeText(activity, "Userscript saved permanently ✓", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Clear") { _, _ ->
+                prefs.browserUserscript = ""
+                Toast.makeText(activity, "Userscript cleared", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     fun setChromeVisible(visible: Boolean) {
@@ -306,7 +396,7 @@ class CloudWorkspaceHost(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun configureWebView(wv: WebView, progressBar: ProgressBar) {
+    private fun configureWebView(paneKey: String, wv: WebView, progressBar: ProgressBar, urlBar: EditText) {
         val cm = CookieManager.getInstance()
         cm.setAcceptCookie(true)
         cm.setAcceptThirdPartyCookies(wv, true)
@@ -315,6 +405,7 @@ class CloudWorkspaceHost(
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
+            cacheMode = WebSettings.LOAD_DEFAULT
             allowFileAccess = true
             allowContentAccess = true
             mediaPlaybackRequiresUserGesture = false
@@ -325,18 +416,13 @@ class CloudWorkspaceHost(
             useWideViewPort = true
             loadWithOverviewMode = true
         }
+        applyUserAgent(wv)
 
         wv.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
-                val host = request.url.host.orEmpty()
-                val keepInside = host.endsWith(".ts.net") ||
-                    host.endsWith(".github.dev") ||
-                    host.startsWith("100.") ||
-                    host == "127.0.0.1" ||
-                    host == "github.com" ||
-                    host.endsWith(".github.io")
-                if (keepInside || !url.startsWith("http")) {
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    // Keep EVERY login/OAuth/website inside the in-app persistent WebView
                     return false
                 }
                 try {
@@ -344,6 +430,24 @@ class CloudWorkspaceHost(
                 } catch (_: Throwable) {
                 }
                 return true
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                try {
+                    CookieManager.getInstance().flush()
+                } catch (_: Throwable) {
+                }
+                if (!url.isNullOrBlank() && url.startsWith("http")) {
+                    urlBar.setText(url)
+                    if (paneKey == MainActivity.TAB_BROWSER) {
+                        prefs.browserLastUrl = url
+                    }
+                }
+                val us = prefs.browserUserscript
+                if (us.isNotBlank()) {
+                    view?.evaluateJavascript(us, null)
+                }
             }
         }
 
@@ -462,6 +566,10 @@ class CloudWorkspaceHost(
 
     fun destroyAll() {
         bridgeRunning = false
+        try {
+            CookieManager.getInstance().flush()
+        } catch (_: Throwable) {
+        }
         for (pv in panes.values) {
             try {
                 pv.webView.stopLoading()
