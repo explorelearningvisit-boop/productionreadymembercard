@@ -12,12 +12,23 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="$HOME/.npm-global/bin:$HOME/.local/bin:/opt/flutter/bin:/opt/android-sdk/platform-tools:$PATH"
 
-echo "[cloud-deps] 1/5 Ensuring core binary symlinks (flutter, dart, adb, opencode)..."
-for bin_src in /opt/flutter/bin/flutter /opt/flutter/bin/dart /opt/android-sdk/platform-tools/adb; do
+echo "[cloud-deps] 1/5 Ensuring core binary symlinks (flutter, dart, adb, gradle, kotlin, chromium, opencode)..."
+for bin_src in /opt/flutter/bin/flutter /opt/flutter/bin/dart /opt/android-sdk/platform-tools/adb /opt/gradle/bin/gradle /opt/kotlin/bin/kotlinc /opt/kotlin/bin/kotlin; do
   if [ -x "$bin_src" ]; then
     sudo ln -sfn "$bin_src" "/usr/local/bin/$(basename "$bin_src")"
   fi
 done
+CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -maxdepth 4 -type f -name chrome 2>/dev/null | head -n 1 || true)"
+if [ -n "$CHROME_BIN" ]; then
+  sudo tee /usr/local/bin/chromium >/dev/null <<SH
+#!/usr/bin/env bash
+exec "${CHROME_BIN}" --no-sandbox --disable-dev-shm-usage --disable-gpu "\$@"
+SH
+  sudo chmod 755 /usr/local/bin/chromium
+  sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/chromium-browser
+  sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/google-chrome
+  sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/chrome
+fi
 if command -v opencode >/dev/null 2>&1; then
   mkdir -p "$HOME/.opencode/bin"
   ln -sfn "$(command -v opencode)" "$HOME/.opencode/bin/opencode"
@@ -30,11 +41,70 @@ sudo ln -sfn "$ROOT" /data/user/0/ai.antigem/files/home/projects/bad-gym
 mkdir -p "$HOME/projects"
 ln -sfn "$ROOT" "$HOME/projects/bad-gym"
 
-echo "[cloud-deps] 2/5 Installing Reverse Engineering tools (rea-agents, apktool, jadx-mcp, binwalk)..."
-if ! command -v binwalk >/dev/null 2>&1; then
-  sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends binwalk unzip file >/dev/null
+echo "[cloud-deps] 2/5 Installing Browser Desktop, DB/API CLIs, Audio & Reverse Engineering stack..."
+NEED_APT=0
+for pkg_cmd in binwalk Xvfb x11vnc websockify redis-cli parecord; do
+  command -v "$pkg_cmd" >/dev/null 2>&1 || NEED_APT=1
+done
+[ ! -f /usr/share/novnc/vnc.html ] && NEED_APT=1
+if [ "$NEED_APT" = "1" ]; then
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq --no-install-recommends \
+    binwalk unzip file xvfb fluxbox xterm x11vnc novnc websockify \
+    sqlite3 postgresql-client redis-tools pulseaudio pulseaudio-utils alsa-utils \
+    jq dnsutils netcat-openbsd >/dev/null
   sudo rm -rf /var/lib/apt/lists/*
 fi
+# Ensure Ubuntu sqlite3 takes precedence over /opt/android-sdk/platform-tools/sqlite3
+[ -x /usr/bin/sqlite3 ] && sudo ln -sfn /usr/bin/sqlite3 /usr/local/bin/sqlite3
+
+# Start headless PulseAudio daemon with a virtual sink/source so audio probes do not error
+if command -v pulseaudio >/dev/null 2>&1; then
+  pulseaudio --check >/dev/null 2>&1 || pulseaudio --daemonize --exit-idle-time=-1 >/dev/null 2>&1 || true
+  pactl list short sinks 2>/dev/null | grep -q antigem_sink || pactl load-module module-null-sink sink_name=antigem_sink >/dev/null 2>&1 || true
+fi
+
+# Register AntiGem Browser Bridge native messaging host for Chromium & Chrome
+BRIDGE_BIN="$HOME/.antigem-web/app/bin/antigem-bridge-linux-x64"
+if [ -x "$BRIDGE_BIN" ]; then
+  mkdir -p "$HOME/.antigem/chrome" "$HOME/.antigem/run" "$HOME/.config/chromium/NativeMessagingHosts" "$HOME/.config/google-chrome/NativeMessagingHosts"
+  cat > "$HOME/.antigem/chrome/antigem-native-host" <<SH
+#!/bin/sh
+exec "$BRIDGE_BIN" --native-host --socket "$HOME/.antigem/run/browser.sock" "\$@"
+SH
+  chmod 755 "$HOME/.antigem/chrome/antigem-native-host"
+  cat > "$HOME/.config/chromium/NativeMessagingHosts/com.antigem.browser_bridge.json" <<JSON
+{
+  "name": "com.antigem.browser_bridge",
+  "description": "AntiGem browser bridge (connects the AntiGem extension to AntiGem Web)",
+  "path": "$HOME/.antigem/chrome/antigem-native-host",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://kbdjcdlfeoijcchepbldpldeaeijgibi/"
+  ]
+}
+JSON
+  cp -f "$HOME/.config/chromium/NativeMessagingHosts/com.antigem.browser_bridge.json" \
+        "$HOME/.config/google-chrome/NativeMessagingHosts/com.antigem.browser_bridge.json"
+fi
+
+if ! command -v chrome-devtools-mcp >/dev/null 2>&1; then
+  npm install -g chrome-devtools-mcp@latest --no-fund --no-audit >/dev/null 2>&1 || true
+fi
+if [ "$(df -Pm / | awk 'NR==2{print $4}')" -gt 3500 ] && ! command -v firebase >/dev/null 2>&1; then
+  npm install -g firebase-tools@latest --no-fund --no-audit >/dev/null 2>&1 || true
+fi
+npm cache clean --force >/dev/null 2>&1 || true
+
+sudo tee /usr/local/bin/antigem-chrome-devtools-mcp >/dev/null <<'SH'
+#!/usr/bin/env bash
+export PATH="/usr/local/bin:/home/vscode/.npm-global/bin:/usr/bin:/bin:$PATH"
+if curl -sS http://127.0.0.1:9222/json/version >/dev/null 2>&1; then
+  exec chrome-devtools-mcp --browserUrl=http://127.0.0.1:9222 "$@"
+fi
+exec chrome-devtools-mcp --headless --executablePath=/usr/local/bin/chromium --chromeArg=--no-sandbox "$@"
+SH
+sudo chmod 755 /usr/local/bin/antigem-chrome-devtools-mcp
 
 sudo mkdir -p /opt/antigem/tools /opt/antigem/share/antigem-rea
 sudo chown -R "$(id -u):$(id -g)" /opt/antigem
@@ -126,17 +196,31 @@ fi
 
 echo "[cloud-deps] 4/5 Writing clean Linux MCP configs & symlinking all 95+ skills..."
 mkdir -p "$HOME/.gemini/config" "$HOME/.gemini/antigravity" "$HOME/.gemini/antigravity/skills" \
-         "$HOME/.gemini/antigravity-ide/skills" "$HOME/.codex/skills" \
-         "$HOME/.claude/skills" "$HOME/.config/opencode/skills"
+         "$HOME/.gemini/antigravity-ide/skills" "$HOME/.gemini/skills" "$HOME/.agents/skills" \
+         "$HOME/.codex/skills" "$HOME/.claude/skills" "$HOME/.config/opencode/skills"
+
+link_skill_all() {
+  local src="$1" name="$2"
+  ln -sfn "$src" "$HOME/.gemini/antigravity/skills/$name"
+  ln -sfn "$src" "$HOME/.gemini/antigravity-ide/skills/$name"
+  ln -sfn "$src" "$HOME/.gemini/skills/$name"
+  ln -sfn "$src" "$HOME/.agents/skills/$name"
+  ln -sfn "$src" "$HOME/.codex/skills/$name"
+  ln -sfn "$src" "$HOME/.claude/skills/$name"
+  ln -sfn "$src" "$HOME/.config/opencode/skills/$name"
+}
 
 for sk in "$ROOT/.agents/skills/"* "$HOME/.gemini/config/plugins/"*/skills/* "$HOME/.gemini/antigravity-cli/skills/"*; do
   [ -d "$sk" ] || continue
-  name="$(basename "$sk")"
-  ln -sfn "$sk" "$HOME/.gemini/antigravity/skills/$name"
-  ln -sfn "$sk" "$HOME/.gemini/antigravity-ide/skills/$name"
-  ln -sfn "$sk" "$HOME/.codex/skills/$name"
-  ln -sfn "$sk" "$HOME/.claude/skills/$name"
-  ln -sfn "$sk" "$HOME/.config/opencode/skills/$name"
+  link_skill_all "$sk" "$(basename "$sk")"
+done
+
+# Also register single-skill plugins where SKILL.md lives directly under <plugin>/skills/SKILL.md
+for sm in "$HOME/.gemini/config/plugins/"*/skills/SKILL.md; do
+  [ -f "$sm" ] || continue
+  sdir="$(dirname "$sm")"
+  sname="$(python3 -c 'import pathlib,re,sys; t=pathlib.Path(sys.argv[1]).read_text(errors="ignore"); m=re.search(r"^name:\s*([A-Za-z0-9._-]+)", t, re.M); print(m.group(1) if m else pathlib.Path(sys.argv[1]).parent.parent.name)' "$sm")"
+  link_skill_all "$sdir" "$sname"
 done
 
 python3 - <<PY
@@ -156,6 +240,10 @@ servers = {
     "phone-remote": {
         "command": "python3",
         "args": [f"{ROOT}/mcp/phone_remote_mcp.py"],
+    },
+    "chrome-devtools": {
+        "command": "/usr/local/bin/antigem-chrome-devtools-mcp",
+        "args": [],
     },
 }
 if pathlib.Path("/usr/local/bin/rea-mcp").exists():
@@ -209,4 +297,5 @@ echo "[cloud-deps] 5/5 Verifying MCPs & skills..."
 python3 "$ROOT/mcp/phone_remote_mcp.py" --self-test
 python3 "$ROOT/mcp/badgym_project_mcp.py" --self-test >/dev/null
 echo "skills_agy=$(ls -1 "$HOME/.gemini/antigravity/skills" | wc -l) skills_oc=$(ls -1 "$HOME/.config/opencode/skills" | wc -l) opencode_link=$(readlink -f "$HOME/.opencode/bin/opencode" 2>/dev/null || echo missing)"
+echo "chromium=$(which chromium 2>/dev/null || echo missing) gradle=$(which gradle 2>/dev/null || echo missing) firebase=$(which firebase 2>/dev/null || echo missing) sqlite3=$(which sqlite3 2>/dev/null || echo missing)"
 echo "rea=$(which rea 2>/dev/null || echo missing) apktool=$(which apktool 2>/dev/null || echo missing) binwalk=$(which binwalk 2>/dev/null || echo missing) flutter=$(which flutter 2>/dev/null || echo missing)"

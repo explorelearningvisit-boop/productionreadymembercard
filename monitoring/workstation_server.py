@@ -332,9 +332,10 @@ TOOL_BINARIES = [
     "git", "gh", "docker", "sshd", "tailscale",
     "java", "kotlinc", "gradle", "flutter", "dart", "sdkmanager", "adb",
     "node", "npm", "pnpm", "eslint", "prettier", "vite", "playwright",
-    "python3", "sqlite3", "psql", "mongosh",
+    "chromium", "firebase", "chrome-devtools-mcp", "Xvfb", "x11vnc",
+    "python3", "sqlite3", "psql", "redis-cli",
     "ffmpeg", "convert", "gs", "rsvg-convert", "optipng", "pngquant", "cwebp", "fzf",
-    "antigem", "agy", "codex", "opencode", "claude", "gemini",
+    "antigem", "agy", "codex", "opencode", "claude", "gemini", "rea", "apktool", "binwalk",
 ]
 
 
@@ -351,6 +352,8 @@ def _skills_inventory() -> dict:
         for p in plugins_dir.glob("*/skills/*"):
             if p.is_dir():
                 found.add(p.name)
+        for p in plugins_dir.glob("*/skills/SKILL.md"):
+            found.add(p.parent.parent.name)
     for d in scan_dirs:
         if d.exists():
             for p in d.iterdir():

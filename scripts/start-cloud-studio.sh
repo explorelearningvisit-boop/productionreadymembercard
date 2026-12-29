@@ -56,6 +56,7 @@ if command -v tailscale >/dev/null 2>&1; then
     echo "[cloud-studio] Tailscale IPv4: ${TS_IP}"
     (sudo tailscale funnel --bg 1270 || tailscale funnel --bg 1270 || sudo tailscale serve --bg 1270 || true) >/dev/null 2>&1
     (sudo tailscale funnel --bg --https=8443 8787 || tailscale funnel --bg --https=8443 8787 || sudo tailscale serve --bg --https=8443 8787 || true) >/dev/null 2>&1
+    (sudo tailscale funnel --bg --https=10000 6080 || tailscale funnel --bg --https=10000 6080 || sudo tailscale serve --bg --https=10000 6080 || true) >/dev/null 2>&1
   else
     echo "[cloud-studio] Tailscale installed (not yet joined tailnet)."
   fi

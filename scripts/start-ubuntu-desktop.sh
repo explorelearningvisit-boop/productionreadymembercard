@@ -1,13 +1,53 @@
 #!/usr/bin/env bash
-# Optional Lightweight Ubuntu Web Desktop (Xvfb + Fluxbox + x11vnc + noVNC on :6080).
-# Opens an Ubuntu GUI inside any browser (`https://<codespace>-6080.app.github.dev/`).
+# Lightweight Cloud Chromium + AntiGem Browser Bridge + Ubuntu Web Desktop
+# Runs Xvfb (:99) + Fluxbox + x11vnc + noVNC (:6080, Funnel :10000) + Chromium (CDP :9222).
 set -euo pipefail
+
+export PATH="/usr/local/bin:$HOME/.npm-global/bin:$HOME/.local/bin:$PATH"
 
 if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1; then
   echo "[ubuntu-desktop] Installing lightweight Xvfb + Fluxbox + x11vnc + noVNC..."
-  sudo apt-get update
-  sudo apt-get install -y --no-install-recommends xvfb fluxbox xterm x11vnc novnc websockify pcmanfm
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq --no-install-recommends xvfb fluxbox xterm x11vnc novnc websockify pcmanfm
   sudo rm -rf /var/lib/apt/lists/*
+fi
+
+# Ensure /usr/local/bin/chromium wrapper points to Playwright's verified Chrome binary
+CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -maxdepth 4 -type f -name chrome 2>/dev/null | head -n 1 || true)"
+if [ -n "$CHROME_BIN" ] && [ ! -x /usr/local/bin/chromium ]; then
+  sudo tee /usr/local/bin/chromium >/dev/null <<SH
+#!/usr/bin/env bash
+exec "${CHROME_BIN}" --no-sandbox --disable-dev-shm-usage --disable-gpu "\$@"
+SH
+  sudo chmod 755 /usr/local/bin/chromium
+  sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/chromium-browser
+  sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/google-chrome
+  sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/chrome
+fi
+
+# Ensure AntiGem Browser Bridge native messaging host is registered for Chromium
+BRIDGE_BIN="$HOME/.antigem-web/app/bin/antigem-bridge-linux-x64"
+EXT_DIR="$HOME/.antigem-web/app/dist/chrome-extension"
+if [ -x "$BRIDGE_BIN" ]; then
+  mkdir -p "$HOME/.antigem/chrome" "$HOME/.antigem/run" "$HOME/.config/chromium/NativeMessagingHosts" "$HOME/.config/google-chrome/NativeMessagingHosts"
+  cat > "$HOME/.antigem/chrome/antigem-native-host" <<SH
+#!/bin/sh
+exec "$BRIDGE_BIN" --native-host --socket "$HOME/.antigem/run/browser.sock" "\$@"
+SH
+  chmod 755 "$HOME/.antigem/chrome/antigem-native-host"
+  cat > "$HOME/.config/chromium/NativeMessagingHosts/com.antigem.browser_bridge.json" <<JSON
+{
+  "name": "com.antigem.browser_bridge",
+  "description": "AntiGem browser bridge (connects the AntiGem extension to AntiGem Web)",
+  "path": "$HOME/.antigem/chrome/antigem-native-host",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://kbdjcdlfeoijcchepbldpldeaeijgibi/"
+  ]
+}
+JSON
+  cp -f "$HOME/.config/chromium/NativeMessagingHosts/com.antigem.browser_bridge.json" \
+        "$HOME/.config/google-chrome/NativeMessagingHosts/com.antigem.browser_bridge.json"
 fi
 
 export DISPLAY=:99
@@ -25,4 +65,25 @@ if ! pgrep -f "websockify.*6080" >/dev/null 2>&1; then
   NOVNC_DIR="/usr/share/novnc"
   nohup websockify --web="$NOVNC_DIR" 0.0.0.0:6080 127.0.0.1:5900 >/tmp/novnc.log 2>&1 &
 fi
-echo "[ubuntu-desktop] Ready on :6080 (https://${CODESPACE_NAME:-localhost}-6080.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}/vnc.html)"
+
+# Start persistent Chromium with AntiGem Browser Bridge Extension + CDP (:9222)
+if [ -x /usr/local/bin/chromium ] && ! curl -sS http://127.0.0.1:9222/json/version >/dev/null 2>&1; then
+  CHROME_ARGS=(
+    "--remote-debugging-port=9222"
+    "--user-data-dir=$HOME/.config/chromium"
+    "--window-size=1280,800"
+    "--no-first-run"
+    "--no-default-browser-check"
+  )
+  if [ -d "$EXT_DIR" ]; then
+    CHROME_ARGS+=("--load-extension=$EXT_DIR" "--disable-extensions-except=$EXT_DIR")
+  fi
+  nohup /usr/local/bin/chromium "${CHROME_ARGS[@]}" "http://127.0.0.1:8787/" >/tmp/chromium.log 2>&1 &
+  sleep 2
+fi
+
+if command -v tailscale >/dev/null 2>&1 && tailscale ip -4 >/dev/null 2>&1; then
+  (sudo tailscale funnel --bg --https=10000 6080 || tailscale funnel --bg --https=10000 6080 || true) >/dev/null 2>&1 || true
+fi
+
+echo "[ubuntu-desktop] Ready on :6080 (noVNC) and :9222 (Chromium CDP + AntiGem Bridge)"

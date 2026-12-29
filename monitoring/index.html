@@ -101,7 +101,11 @@
       <div class="row">
         <button class="primary" onclick="submitTask()">Queue Cloud Task</button>
         <label class="label" style="display:flex;align-items:center;gap:4px;"><input id="t-autostop" type="checkbox" checked /> Auto-Stop CS when done</label>
-        <button id="mic-btn" type="button" onclick="toggleVoice()">🎙️ Voice</button>
+        <button id="mic-btn" type="button" onclick="toggleVoice()">🎙️ Voice (HI/EN)</button>
+        <select id="mic-lang" style="padding:7px 8px;">
+          <option value="hi-IN">Hindi (hi-IN)</option>
+          <option value="en-IN">English (en-IN)</option>
+        </select>
         <input id="file-input" type="file" style="max-width:190px;padding:4px;" onchange="uploadAttachment()" />
       </div>
       <div class="row">
@@ -192,20 +196,55 @@ async function flushOfflineQueue() {
   localStorage.setItem(LS_OFFLINE_Q, JSON.stringify(rem));
   updatePendingBadge();
 }
+let activeRec = null;
 function toggleVoice() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { alert('Voice mic requires Chrome/Edge or Android keyboard voice button.'); return; }
+  const btn = document.getElementById('mic-btn');
+  if (!SR) {
+    alert('Web Speech API unsupported in this browser. Chrome on Android / Gboard Mic icon works directly in the text box.');
+    return;
+  }
+  if (activeRec) {
+    try { activeRec.stop(); } catch {}
+    activeRec = null;
+    btn.textContent = '🎙️ Voice (HI/EN)';
+    return;
+  }
   const rec = new SR();
-  rec.lang = 'hi-IN';
-  rec.interimResults = false;
-  document.getElementById('mic-btn').textContent = 'Listening...';
+  activeRec = rec;
+  rec.lang = (document.getElementById('mic-lang') || {}).value || 'hi-IN';
+  rec.interimResults = true;
+  rec.continuous = false;
+  const box = document.getElementById('t-prompt');
+  const baseText = box.value ? box.value.trimEnd() + ' ' : '';
+  btn.textContent = '⏹ Listening...';
   rec.onresult = (ev) => {
-    const txt = ev.results[0][0].transcript || '';
-    const box = document.getElementById('t-prompt');
-    box.value = (box.value ? box.value + ' ' : '') + txt;
+    let spoken = '';
+    for (let i = 0; i < ev.results.length; i++) {
+      spoken += ev.results[i][0].transcript;
+    }
+    box.value = baseText + spoken.trim();
   };
-  rec.onend = () => { document.getElementById('mic-btn').textContent = '🎙️ Voice'; };
-  rec.start();
+  rec.onerror = (ev) => {
+    btn.textContent = '🎙️ Voice (HI/EN)';
+    activeRec = null;
+    if (ev.error === 'not-allowed') {
+      alert('Mic permission denied. Allow microphone access in browser site settings for this HTTPS URL.');
+    } else if (ev.error && ev.error !== 'no-speech') {
+      alert('Mic error: ' + ev.error);
+    }
+  };
+  rec.onend = () => {
+    activeRec = null;
+    btn.textContent = '🎙️ Voice (HI/EN)';
+  };
+  try {
+    rec.start();
+  } catch (e) {
+    activeRec = null;
+    btn.textContent = '🎙️ Voice (HI/EN)';
+    alert('Mic start failed: ' + e.message);
+  }
 }
 async function uploadAttachment() {
   const inp = document.getElementById('file-input');
@@ -291,6 +330,11 @@ function buildPortUrl(port, path) {
   if (h.includes('-8787.app.github.dev')) {
     return location.protocol + '//' + h.replace('-8787.app.github.dev', '-' + port + '.app.github.dev') + path;
   }
+  if (h.endsWith('.ts.net')) {
+    if (port === 1270) return 'https://' + h + path;
+    if (port === 8787) return 'https://' + h + ':8443' + path;
+    if (port === 6080) return 'https://' + h + ':10000' + path;
+  }
   return location.protocol + '//' + h + ':' + port + path;
 }
 function openAntiGemWithKey() {
@@ -304,10 +348,10 @@ function openAntiGemWithKey() {
 function openUbuntuGui() {
   if (!latestDesktopRunning) {
     fetch('/api/actions/start-desktop', { method: 'POST', headers: headers(), body: '{}' });
-    alert('Starting Ubuntu Desktop on :6080... Wait ~8s then tap Open GUI :6080 again.');
+    alert('Starting Ubuntu Desktop + Chromium Browser... Wait ~8s then tap Open GUI :6080 again.');
     return;
   }
-  window.open(buildPortUrl(6080, '/vnc.html'), '_blank');
+  window.open(buildPortUrl(6080, '/vnc.html?autoconnect=1&resize=scale'), '_blank');
 }
 async function refresh() {
   const np = document.getElementById('net-pill');

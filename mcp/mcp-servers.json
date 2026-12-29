@@ -57,9 +57,9 @@
       "description": "Official Dart & Flutter MCP server inside the Codespace for analysis, pub & widget helpers."
     },
     "chrome-devtools": {
-      "command": "npx",
-      "args": ["-y", "chrome-devtools-mcp@latest", "--headless"],
-      "description": "Chrome DevTools DOM, console, network & performance inspector inside Codespace."
+      "command": "/usr/local/bin/antigem-chrome-devtools-mcp",
+      "args": [],
+      "description": "Chrome DevTools DOM, console, network & performance inspector inside Codespace (auto-connects to live Chromium :9222 or headless Chromium)."
     },
     "badgym-workstation": {
       "command": "python3",
