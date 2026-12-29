@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>BAD GYM · Universal Cloud Workstation</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #232d42;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #a3e635;
+      --sky: #38bdf8;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #162238 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .shell {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 760px) {
+      .shell { grid-template-columns: 1.15fr 0.85fr; align-items: start; margin-top: 20px; }
+      .span2 { grid-column: 1 / -1; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 6px; font-size: clamp(18px, 3vw, 24px); letter-spacing: -0.3px; }
+    p.sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1a2436;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+    .dot.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .dot.off { background: var(--danger); }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    @media (max-width: 420px) { .btns { grid-template-columns: 1fr; } }
+    button, a.btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+    }
+    .btn-primary { background: var(--accent); color: #091103; }
+    .btn-sky { background: #0c263b; color: #7dd3fc; border-color: #1d4e78; }
+    .btn-dark { background: #1a2234; color: var(--text); border-color: var(--border); }
+    .btn-danger { background: #3b171c; color: #fecaca; border-color: #7f1d1d; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b101b;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .log {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #090d15;
+      border: 1px solid #1b2436;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card span2">
+      <div class="pill"><span id="dot" class="dot"></span><span id="statusText">Checking Cloud Workstation…</span></div>
+      <h1>BAD GYM · Universal Cloud Portal</h1>
+      <p class="sub">Works on Oppo, Xiaomi, Tablet &amp; Laptop. Auto-wakes Codespace if sleeping and opens AntiGem / Monitor directly in your screen layout.</p>
+      <div class="btns">
+        <button id="wakeOpenBtn" class="btn-primary" type="button">🚀 Wake &amp; Open AntiGem</button>
+        <button id="cancelAutoBtn" class="btn-dark" type="button" style="display:none;">⏸ Stay on Portal (Stop / Setup)</button>
+        <button id="openMonitorBtn" class="btn-sky" type="button">📊 Open Monitor (:8443)</button>
+        <button id="stopBtn" class="btn-danger" type="button">■ Stop Codespace (Save Quota)</button>
+        <button id="setupHudAppBtn" class="btn-sky" type="button">📲 Auto-Login HUD App (1-Tap)</button>
+        <a class="btn btn-dark" href="https://github.com/explorelearningvisit-boop/productionreadymembercard/releases/download/latest-hud/app-release.apk" target="_blank" rel="noopener">📱 Download Cloud HUD APK (Oppo / Android)</a>
+      </div>
+      <div id="logBox" class="log">Ready. First time on a new phone/Oppo? Paste Setup Link or GitHub Token below once (stored locally in this browser only).</div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 6px;font-size:16px;">One-Time Device Setup</h2>
+      <p class="sub">Never stored on GitHub servers — stays strictly in this browser's localStorage.</p>
+      <label for="funnelInput">Tailscale Funnel Base URL</label>
+      <input id="funnelInput" placeholder="https://codespaces-6760ae.tail91cd24.ts.net" />
+      <label for="agKeyInput">AntiGem Key (?token=...)</label>
+      <input id="agKeyInput" type="password" placeholder="Paste AntiGem key" />
+      <label for="monTokInput">Monitor Token</label>
+      <input id="monTokInput" type="password" placeholder="Paste Monitor token (optional)" />
+      <label for="ghTokInput">GitHub Token (repo + codespace scopes — optional for 1-tap Wake)</label>
+      <input id="ghTokInput" type="password" placeholder="ghp_... or gho_... (only needed to auto-wake)" />
+      <div class="btns">
+        <button id="saveBtn" class="btn-sky" type="button">Save &amp; Connect</button>
+        <button id="copyShareBtn" class="btn-dark" type="button">Copy Device Pairing Link</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 6px;font-size:16px;">Multi-Device Checklist</h2>
+      <div class="log">
+        1. Phone / Oppo A53: Open this link in Chrome/Opera -> auto-opens responsive 90vw drawer + AGY/OC/CX/CC badges.<br><br>
+        2. Tablet / Laptop: Same URL auto-expands into wide multi-pane desktop workspace.<br><br>
+        3. Data Saver: AntiGem caches bundles + fonts offline via Service Worker + gzip + WS deflate.<br><br>
+        4. Tip: On Oppo ColorOS, tap "Download Cloud HUD APK" -> install -> allow Display Over Other Apps to see live CS timer pill.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const CS_NAME = 'glowing-funicular-6v4j7vvwgxq6fx54p';
+      const DEFAULT_FUNNEL = 'https://codespaces-6760ae.tail91cd24.ts.net';
+      const KEY_STORE = 'badgym_universal_cfg_v1';
+
+      const $ = (id) => document.getElementById(id);
+      const loadCfg = () => {
+        try { return JSON.parse(localStorage.getItem(KEY_STORE) || '{}'); } catch { return {}; }
+      };
+      const saveCfg = (c) => localStorage.setItem(KEY_STORE, JSON.stringify(c));
+
+      // Parse URL #hash pairing parameters client-side only, then clear URL bar
+      let autoRedirect = false;
+      if (location.hash && location.hash.length > 1) {
+        const p = new URLSearchParams(location.hash.slice(1));
+        const cur = loadCfg();
+        if (p.get('url')) cur.funnel = p.get('url').replace(/\/+$/, '');
+        if (p.get('ag')) cur.agKey = p.get('ag');
+        if (p.get('mon')) cur.monTok = p.get('mon');
+        if (p.get('gh')) cur.ghTok = p.get('gh');
+        if (p.get('auto') === '1' || cur.agKey) {
+          cur.auto = '1';
+          autoRedirect = true;
+        }
+        saveCfg(cur);
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+
+      const cfg = loadCfg();
+      if (cfg.auto === '1' && cfg.ghTok && cfg.agKey) autoRedirect = true;
+      $('funnelInput').value = cfg.funnel || DEFAULT_FUNNEL;
+      $('agKeyInput').value = cfg.agKey || '';
+      $('monTokInput').value = cfg.monTok || '';
+      $('ghTokInput').value = cfg.ghTok || '';
+
+      const setStatus = (state, msg) => {
+        const dot = $('dot');
+        dot.className = 'dot ' + (state === 'Available' ? 'on' : state === 'Shutdown' ? 'off' : '');
+        $('statusText').textContent = msg;
+      };
+      const log = (t) => { $('logBox').textContent = t; };
+
+      const getAntiGemUrl = () => {
+        const base = ($('funnelInput').value.trim() || DEFAULT_FUNNEL).replace(/\/+$/, '');
+        const k = $('agKeyInput').value.trim();
+        return k ? `${base}/?token=${encodeURIComponent(k)}` : `${base}/`;
+      };
+
+      const getMonitorUrl = () => {
+        const base = ($('funnelInput').value.trim() || DEFAULT_FUNNEL).replace(/\/+$/, '');
+        const k = $('monTokInput').value.trim();
+        return k ? `${base}:8443/?token=${encodeURIComponent(k)}` : `${base}:8443/`;
+      };
+
+      async function checkCodespace() {
+        const gh = $('ghTokInput').value.trim();
+        if (!gh) {
+          setStatus('Unknown', 'Ready · Add GitHub Token to auto-wake, or tap Wake & Open');
+          return null;
+        }
+        try {
+          const r = await fetch(`https://api.github.com/user/codespaces/${CS_NAME}`, {
+            headers: { Authorization: `Bearer ${gh}`, Accept: 'application/vnd.github+json' }
+          });
+          if (!r.ok) throw new Error(`GitHub API ${r.status}`);
+          const d = await r.json();
+          setStatus(d.state, `Codespace (${d.machine?.name || '2-core'}): ${d.state}`);
+          return d.state;
+        } catch (e) {
+          setStatus('Unknown', `Status check failed: ${e.message}`);
+          return null;
+        }
+      }
+
+      async function wakeAndOpen() {
+        const gh = $('ghTokInput').value.trim();
+        const target = getAntiGemUrl();
+        if (!gh) {
+          log('Opening AntiGem URL directly (add GitHub Token if Codespace is sleeping)...');
+          location.href = target;
+          return;
+        }
+        let st = await checkCodespace();
+        if (st === 'Available') {
+          log('Codespace Available! Redirecting to AntiGem Studio...');
+          location.href = target;
+          return;
+        }
+        log('Waking Codespace glowing-funicular... please wait ~15-30s');
+        setStatus('Starting', 'Waking Codespace...');
+        await fetch(`https://api.github.com/user/codespaces/${CS_NAME}/start`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${gh}`, Accept: 'application/vnd.github+json' }
+        });
+        for (let i = 0; i < 30; i++) {
+          await new Promise((r) => setTimeout(r, 3500));
+          st = await checkCodespace();
+          log(`Waiting for Codespace (${i + 1}/30): state=${st || '...'}`);
+          if (st === 'Available') {
+            await new Promise((r) => setTimeout(r, 2500));
+            location.href = target;
+            return;
+          }
+        }
+        log('Codespace still starting — tap Wake & Open again in 10s.');
+      }
+
+      $('saveBtn').onclick = () => {
+        saveCfg({
+          funnel: $('funnelInput').value.trim().replace(/\/+$/, '') || DEFAULT_FUNNEL,
+          agKey: $('agKeyInput').value.trim(),
+          monTok: $('monTokInput').value.trim(),
+          ghTok: $('ghTokInput').value.trim(),
+        });
+        log('Saved locally in this browser ✓ Checking Codespace...');
+        checkCodespace();
+      };
+
+      $('copyShareBtn').onclick = async () => {
+        const p = new URLSearchParams();
+        const f = $('funnelInput').value.trim().replace(/\/+$/, '');
+        const ag = $('agKeyInput').value.trim();
+        const mon = $('monTokInput').value.trim();
+        const gh = $('ghTokInput').value.trim();
+        if (f) p.set('url', f);
+        if (ag) p.set('ag', ag);
+        if (mon) p.set('mon', mon);
+        if (gh) p.set('gh', gh);
+        p.set('auto', '1');
+        const shareUrl = `${location.origin}${location.pathname}#${p.toString()}`;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          log('Universal Auto-Open Link copied! Open once on Oppo, Tablet, or Laptop.');
+        } catch {
+          log(`Copy link: ${shareUrl}`);
+        }
+      };
+
+      let autoAborted = false;
+      $('cancelAutoBtn').onclick = () => {
+        autoAborted = true;
+        $('cancelAutoBtn').style.display = 'none';
+        log('Auto-open paused — you can Stop Codespace, open Monitor, or tap Wake & Open.');
+      };
+
+      $('wakeOpenBtn').onclick = wakeAndOpen;
+      $('openMonitorBtn').onclick = () => { location.href = getMonitorUrl(); };
+      $('setupHudAppBtn').onclick = () => {
+        const base = ($('funnelInput').value.trim() || DEFAULT_FUNNEL).replace(/\/+$/, '');
+        const p = new URLSearchParams({
+          url: base,
+          mon_url: `${base}:8443`,
+          cs: CS_NAME,
+        });
+        const ag = $('agKeyInput').value.trim();
+        const mon = $('monTokInput').value.trim();
+        const gh = $('ghTokInput').value.trim();
+        if (ag) p.set('ag', ag);
+        if (mon) p.set('mon', mon);
+        if (gh) p.set('gh', gh);
+        log('Opening BAD GYM Runner HUD App with 1-Tap Auto-Login...');
+        location.href = `badgymhud://setup?${p.toString()}`;
+      };
+      $('stopBtn').onclick = async () => {
+        autoAborted = true;
+        const gh = $('ghTokInput').value.trim();
+        if (!gh) { log('GitHub Token required to stop Codespace.'); return; }
+        setStatus('ShuttingDown', 'Stopping Codespace...');
+        await fetch(`https://api.github.com/user/codespaces/${CS_NAME}/stop`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${gh}`, Accept: 'application/vnd.github+json' }
+        });
+        log('Stop requested! Checking verification...');
+        setTimeout(checkCodespace, 4000);
+      };
+
+      if (autoRedirect) {
+        $('cancelAutoBtn').style.display = 'inline-flex';
+        log('Configured ✓ Checking Cloud Workstation & opening AntiGem in 2s (tap Stay on Portal to cancel)...');
+        setTimeout(() => { if (!autoAborted) wakeAndOpen(); }, 2000);
+      } else {
+        checkCodespace();
+      }
+    })();
+  </script>
+</body>
+</html>
