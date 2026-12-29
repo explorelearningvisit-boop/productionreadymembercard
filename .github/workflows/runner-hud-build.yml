@@ -41,7 +41,7 @@ jobs:
         working-directory: runner_hud_android
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon
+          ./gradlew :app:testReleaseUnitTest :app:assembleRelease --no-daemon
 
       - name: Verify APK signature and SHA-256
         shell: bash

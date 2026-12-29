@@ -230,12 +230,60 @@ class MainActivity : Activity() {
     private fun dp(v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
+    private fun sp(base: Float): Float = base * (prefs.uiScalePercent / 100f)
+
+    private fun makeCollapsibleCard(key: String, heading: String): Pair<LinearLayout, LinearLayout> {
+        val th = prefs.activeTheme()
+        val card = makeCard()
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (prefs.isCardCollapsed(key)) View.GONE else View.VISIBLE
+        }
+        val hdr = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(6))
+        }
+        val lbl = TextView(this).apply {
+            text = heading
+            textSize = sp(14f)
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor(th.textHex))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        lateinit var minBtn: TextView
+        minBtn = TextView(this).apply {
+            text = if (prefs.isCardCollapsed(key)) "+" else "−"
+            textSize = sp(13f)
+            gravity = Gravity.CENTER
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor(th.accentHex))
+            setPadding(dp(10), dp(3), dp(10), dp(3))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor(th.inputBgHex))
+                cornerRadius = dp(8).toFloat()
+            }
+            setOnClickListener {
+                val next = body.visibility == View.VISIBLE
+                body.visibility = if (next) View.GONE else View.VISIBLE
+                minBtn.text = if (next) "+" else "−"
+                prefs.setCardCollapsed(key, next)
+            }
+        }
+        hdr.addView(lbl)
+        hdr.addView(minBtn)
+        card.addView(hdr)
+        card.addView(body)
+        return card to body
+    }
+
     private fun buildUi() {
+        val th = prefs.activeTheme()
         val dm = resources.displayMetrics
         val compactScreen = dm.widthPixels < dp(380)
         val padH = if (compactScreen) dp(12) else dp(16)
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#0D1117"))
+            setBackgroundColor(Color.parseColor(th.bgHex))
             isFillViewport = true
         }
         val frame = FrameLayout(this)
@@ -247,45 +295,45 @@ class MainActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = "BAD GYM Cloud & Runner HUD"
-            textSize = if (compactScreen) 19f else 21f
+            text = "BAD GYM Cloud Studio"
+            textSize = sp(if (compactScreen) 19f else 21f)
             setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(Color.parseColor(th.textHex))
         }
         val oem = Build.MANUFACTURER.lowercase(Locale.US)
         val oemTip = if (oem.contains("oppo") || oem.contains("realme") || oem.contains("oneplus")) {
             "\nColorOS/Oppo Tip: Allow 'Display over other apps' + 'Auto-launch' in App Info so pill stays visible."
         } else ""
         val subtitle = TextView(this).apply {
-            text = "Responsive Phone, Oppo, Tablet & PC Controller: Live Timer, RAM, Space & Universal Link$oemTip"
-            textSize = 11.5f
-            setTextColor(Color.parseColor("#94A3B8"))
+            text = "All-in-One Cloud Workstation, Persistent Browser, GitHub Runner & Theme Studio$oemTip"
+            textSize = sp(11.5f)
+            setTextColor(Color.parseColor(th.subTextHex))
             setPadding(0, dp(4), 0, dp(12))
         }
         root.addView(title)
         root.addView(subtitle)
 
-        // Card 1: Overlay permission + Start/Stop + Fade
-        val ctrlCard = makeCard()
+        // Card 1: Floating Pill + Min/Max Controls
+        val (ctrlOuter, ctrlCard) = makeCollapsibleCard("ctrl", "Floating Studio HUD & Controls")
         permBadge = TextView(this).apply {
-            textSize = 12.5f
+            textSize = sp(12.5f)
             setTypeface(Typeface.DEFAULT_BOLD)
             setPadding(0, 0, 0, dp(8))
         }
-        val permBtn = makeActionButton("1. Allow Display Over Other Apps + Alerts", "#1E293B", "#E2E8F0") {
+        val permBtn = makeActionButton("1. Allow Display Over Other Apps + Alerts", th.inputBgHex, th.textHex) {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }
             requestNotificationPermIfNeeded()
         }
-        toggleHudBtn = makeActionButton("2. Start Floating HUD & Drawer Bar", "#A3E635", "#0B1106") {
+        toggleHudBtn = makeActionButton("2. Start Floating HUD & Drawer Bar", th.accentHex, if (HudPrefs.isLightHex(th.accentHex)) "#0B1106" else "#0B1106") {
             toggleOverlayService()
         }
 
         fadeLabel = TextView(this).apply {
             text = "Floating HUD Opacity / Fade: ${prefs.fadePercent}%"
-            textSize = 12f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = sp(12f)
+            setTextColor(Color.parseColor(th.subTextHex))
             setPadding(0, dp(12), 0, dp(4))
         }
         val fadeBar = SeekBar(this).apply {
@@ -310,17 +358,114 @@ class MainActivity : Activity() {
         ctrlCard.addView(toggleHudBtn)
         ctrlCard.addView(fadeLabel)
         ctrlCard.addView(fadeBar)
-        root.addView(ctrlCard)
+        root.addView(ctrlOuter)
+
+        // Card 1B: Theme, Light/Dark Colors & Resizable UI Studio
+        val (themeOuter, themeCard) = makeCollapsibleCard("theme", "Theme, Background Colors & UI Size")
+        val presetScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val presetRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        for (pid in listOf("obsidian", "amoled", "pearl", "paper")) {
+            val spec = HudPrefs.resolveTheme(pid)
+            val active = prefs.themeId == pid
+            presetRow.addView(TextView(this).apply {
+                text = spec.label
+                textSize = sp(11.5f)
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor(if (active) "#0B1106" else th.textHex))
+                setPadding(dp(10), dp(7), dp(10), dp(7))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (active) th.accentHex else th.inputBgHex))
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), Color.parseColor(th.borderHex))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = dp(6) }
+                setOnClickListener {
+                    prefs.themeId = pid
+                    if (RunnerStateBus.serviceRunning) {
+                        startService(Intent(this@MainActivity, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_UPDATE_FADE))
+                    }
+                    recreate()
+                }
+            })
+        }
+        presetScroll.addView(presetRow)
+        themeCard.addView(presetScroll)
+
+        val bgHexIn = makeEdit(th.bgHex, "BG Hex (#090D16 or #F4F7F5)", secret = false)
+        val cardHexIn = makeEdit(th.cardHex, "Card Hex (#121927 or #FFFFFF)", secret = false)
+        val accHexIn = makeEdit(th.accentHex, "Accent Hex (#A3E635 or #059669)", secret = false)
+        val applyThemeBtn = makeActionButton("Apply Custom Background & Accent Colors", th.inputBgHex, th.accentHex) {
+            prefs.customBgHex = bgHexIn.text.toString()
+            prefs.customCardHex = cardHexIn.text.toString()
+            prefs.customAccentHex = accHexIn.text.toString()
+            prefs.themeId = "custom"
+            if (RunnerStateBus.serviceRunning) {
+                startService(Intent(this@MainActivity, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_UPDATE_FADE))
+            }
+            recreate()
+        }
+        themeCard.addView(bgHexIn)
+        themeCard.addView(cardHexIn)
+        themeCard.addView(accHexIn)
+        themeCard.addView(applyThemeBtn)
+
+        val sizeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        for ((lblSize, pctVal) in listOf("S 85%" to 85, "M 100%" to 100, "L 115%" to 115)) {
+            val active = prefs.uiScalePercent == pctVal
+            sizeRow.addView(TextView(this).apply {
+                text = lblSize
+                textSize = sp(11f)
+                gravity = Gravity.CENTER
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor(if (active) "#0B1106" else th.textHex))
+                setPadding(dp(8), dp(7), dp(8), dp(7))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (active) th.accentHex else th.inputBgHex))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
+                setOnClickListener {
+                    prefs.uiScalePercent = pctVal
+                    if (RunnerStateBus.serviceRunning) {
+                        startService(Intent(this@MainActivity, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_UPDATE_FADE))
+                    }
+                    recreate()
+                }
+            })
+        }
+        sizeRow.addView(TextView(this).apply {
+            text = "Min/Max All"
+            textSize = sp(11f)
+            gravity = Gravity.CENTER
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor(th.textHex))
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor(th.inputBgHex))
+                cornerRadius = dp(8).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f)
+            setOnClickListener {
+                val allKeys = listOf("ctrl", "theme", "cs", "cmd", "cfg", "runs")
+                val collapse = !prefs.isCardCollapsed("cs")
+                for (k in allKeys) if (k != "theme") prefs.setCardCollapsed(k, collapse)
+                recreate()
+            }
+        })
+        themeCard.addView(sizeRow)
+        root.addView(themeOuter)
 
         // Card 2: Codespace ON/OFF + Live Timer + Alert Threshold + RAM/Disk/Tools
-        val csCard = makeCard()
-        csCard.addView(TextView(this).apply {
-            text = "Cloud Workstation & Auto ON/OFF Watchdog"
-            textSize = 14f
-            setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.WHITE)
-            setPadding(0, 0, 0, dp(6))
-        })
+        val (csOuter, csCard) = makeCollapsibleCard("cs", "Cloud Workstation & Agents")
         csStateText = TextView(this).apply {
             text = "Codespace: checking..."
             textSize = 13f
@@ -605,17 +750,10 @@ class MainActivity : Activity() {
         }
         csCard.addView(alertActionRow)
         csCard.addView(csBtnRow)
-        root.addView(csCard)
+        root.addView(csOuter)
 
         // Card 2B: Direct Browser Redirects, Live Output & Cloud Command Center
-        val cmdCard = makeCard()
-        cmdCard.addView(TextView(this).apply {
-            text = "Cloud Browser Redirects & AntiGem Guide"
-            textSize = 14f
-            setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.WHITE)
-            setPadding(0, 0, 0, dp(4))
-        })
+        val (cmdOuter, cmdCard) = makeCollapsibleCard("cmd", "Browser Controls & Cloud Command Center")
         cloudServiceStatusText = TextView(this).apply {
             text = "Status: Checking Codespace, AntiGem :1270 & Ubuntu :6080..."
             textSize = 11f
@@ -825,17 +963,10 @@ class MainActivity : Activity() {
         cmdCard.addView(agentScroll)
         cmdCard.addView(cloudPromptInput)
         cmdCard.addView(sendTaskBtn)
-        root.addView(cmdCard)
+        root.addView(cmdOuter)
 
         // Card 3: Config + 1-Tap Clipboard Paste helpers
-        val cfgCard = makeCard()
-        cfgCard.addView(TextView(this).apply {
-            text = "Branch Filter, GitHub & Monitor Connection"
-            textSize = 13.5f
-            setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.WHITE)
-            setPadding(0, 0, 0, dp(8))
-        })
+        val (cfgOuter, cfgCard) = makeCollapsibleCard("cfg", "GitHub, Codespace & Branch Settings")
 
         val branchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -917,15 +1048,15 @@ class MainActivity : Activity() {
         cfgCard.addView(antigemKeyInput)
         cfgCard.addView(pasteScroll)
         cfgCard.addView(saveBtn)
-        root.addView(cfgCard)
+        root.addView(cfgOuter)
 
         // Card 4: Live Work + GitHub Actions Runs + Quota Billing link
-        val runsCard = makeCard()
+        val (runsOuter, runsCard) = makeCollapsibleCard("runs", "GitHub Actions Runner & Live Steps")
         liveSummaryText = TextView(this).apply {
             text = "Fetching live Cloud & GitHub Runner status..."
-            textSize = 13f
+            textSize = sp(13f)
             setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(Color.parseColor(th.textHex))
             setPadding(0, 0, 0, dp(8))
         }
         runnerProgressLabel = TextView(this).apply {
@@ -957,7 +1088,7 @@ class MainActivity : Activity() {
         runsCard.addView(runnerStepsBox)
         runsCard.addView(runsContainer)
         runsCard.addView(linksScroll)
-        root.addView(runsCard)
+        root.addView(runsOuter)
 
         frame.addView(root)
         scroll.addView(frame)
@@ -1022,7 +1153,7 @@ class MainActivity : Activity() {
 
         navBarView = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#0B0F17"))
+            setBackgroundColor(Color.parseColor(th.cardHex))
             setPadding(dp(6), dp(6), dp(6), dp(8))
         }
         navTabViews.clear()
@@ -1071,11 +1202,12 @@ class MainActivity : Activity() {
             workspaceHost.setChromeVisible(false)
             workspaceHost.showTab(tab, forceReload = forceReload)
         }
+        val th = prefs.activeTheme()
         for ((k, tv) in navTabViews) {
             val sel = k == tab
-            tv.setTextColor(Color.parseColor(if (sel) "#0B1106" else "#CBD5E1"))
+            tv.setTextColor(Color.parseColor(if (sel) "#0B1106" else th.textHex))
             tv.background = GradientDrawable().apply {
-                setColor(Color.parseColor(if (sel) "#A3E635" else "#161B22"))
+                setColor(Color.parseColor(if (sel) th.accentHex else th.inputBgHex))
                 cornerRadius = dp(10).toFloat()
             }
         }
@@ -1158,15 +1290,16 @@ class MainActivity : Activity() {
     }
 
     private fun makeEdit(value: String, hintText: String, secret: Boolean): EditText {
+        val th = prefs.activeTheme()
         return EditText(this).apply {
             setText(value)
             hint = hintText
-            textSize = 12f
+            textSize = sp(12f)
             if (secret) {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             }
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#64748B"))
+            setTextColor(Color.parseColor(th.textHex))
+            setHintTextColor(Color.parseColor(th.subTextHex))
         }
     }
 
@@ -1202,13 +1335,14 @@ class MainActivity : Activity() {
     }
 
     private fun makeCard(): LinearLayout {
+        val th = prefs.activeTheme()
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#161B22"))
+                setColor(Color.parseColor(th.cardHex))
                 cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), Color.parseColor("#2A323D"))
+                setStroke(dp(1), Color.parseColor(th.borderHex))
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1221,7 +1355,8 @@ class MainActivity : Activity() {
         return Button(this).apply {
             text = label
             isAllCaps = false
-            textSize = 13f
+            textSize = sp(13f)
+            minimumHeight = dp(44)
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor(fgHex))
             background = GradientDrawable().apply {
@@ -1237,15 +1372,17 @@ class MainActivity : Activity() {
     }
 
     private fun makeMiniLink(label: String, onClick: () -> Unit): TextView {
+        val th = prefs.activeTheme()
         return TextView(this).apply {
             text = label
-            textSize = 11f
+            textSize = sp(11f)
             setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.parseColor("#93C5FD"))
-            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setTextColor(Color.parseColor(th.textHex))
+            setPadding(dp(10), dp(7), dp(10), dp(7))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1E293B"))
+                setColor(Color.parseColor(th.inputBgHex))
                 cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), Color.parseColor(th.borderHex))
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,

@@ -66,7 +66,8 @@ if ! pgrep -f "websockify.*6080" >/dev/null 2>&1; then
   nohup websockify --web="$NOVNC_DIR" 0.0.0.0:6080 127.0.0.1:5900 >/tmp/novnc.log 2>&1 &
 fi
 
-# Start persistent Chromium with AntiGem Browser Bridge Extension + CDP (:9222)
+# Start persistent Chromium with AntiGem Browser Bridge + user Extensions + CDP (:9222)
+mkdir -p "$HOME/.config/chromium" "$HOME/.config/badgym-chromium-extensions"
 if [ -x /usr/local/bin/chromium ] && ! curl -sS http://127.0.0.1:9222/json/version >/dev/null 2>&1; then
   CHROME_ARGS=(
     "--remote-debugging-port=9222"
@@ -74,10 +75,16 @@ if [ -x /usr/local/bin/chromium ] && ! curl -sS http://127.0.0.1:9222/json/versi
     "--window-size=1280,800"
     "--no-first-run"
     "--no-default-browser-check"
+    "--restore-last-session"
   )
-  if [ -d "$EXT_DIR" ]; then
-    CHROME_ARGS+=("--load-extension=$EXT_DIR" "--disable-extensions-except=$EXT_DIR")
-  fi
+  LOAD_EXTS=""
+  [ -d "$EXT_DIR" ] && LOAD_EXTS="$EXT_DIR"
+  for uext in "$HOME/.config/badgym-chromium-extensions"/*; do
+    if [ -d "$uext" ] && [ -f "$uext/manifest.json" ]; then
+      LOAD_EXTS="${LOAD_EXTS:+$LOAD_EXTS,}$uext"
+    fi
+  done
+  [ -n "$LOAD_EXTS" ] && CHROME_ARGS+=("--load-extension=$LOAD_EXTS")
   nohup /usr/local/bin/chromium "${CHROME_ARGS[@]}" "http://127.0.0.1:8787/" >/tmp/chromium.log 2>&1 &
   sleep 2
 fi
