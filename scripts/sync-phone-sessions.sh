@@ -149,7 +149,9 @@ if [ "${#AUTH_ITEMS[@]}" -gt 0 ]; then
     chmod 700 ~/.codex ~/.gemini ~/.gemini/antigem-accounts ~/.antigem 2>/dev/null || true
     [ -f ~/.codex/auth.json ] && { mkdir -p ~/.codex/profiles && chmod 600 ~/.codex/auth.json && cp -f ~/.codex/auth.json ~/.codex/profiles/primary.json && chmod 600 ~/.codex/profiles/primary.json; }
     [ -f ~/.gemini/jetski-standalone-oauth-token ] && chmod 600 ~/.gemini/jetski-standalone-oauth-token
-    chmod 600 ~/.gemini/antigem-accounts/* ~/.config/opencode/* ~/.claude.json 2>/dev/null || true
+    chmod 600 ~/.gemini/antigem-accounts/* ~/.claude.json 2>/dev/null || true
+    find ~/.config/opencode -type d -exec chmod 755 {} + 2>/dev/null || true
+    find ~/.config/opencode -type f -exec chmod 600 {} + 2>/dev/null || true
   '
 fi
 

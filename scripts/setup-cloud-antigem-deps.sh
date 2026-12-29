@@ -226,15 +226,17 @@ mkdir -p "$HOME/.gemini/config" "$HOME/.gemini/antigravity" "$HOME/.gemini/antig
          "$HOME/.gemini/antigravity-ide/skills" "$HOME/.gemini/skills" "$HOME/.agents/skills" \
          "$HOME/.codex/skills" "$HOME/.claude/skills" "$HOME/.config/opencode/skills"
 
+chmod 755 "$HOME/.config/opencode" "$HOME/.config/opencode/skills" 2>/dev/null || true
+
 link_skill_all() {
   local src="$1" name="$2"
-  ln -sfn "$src" "$HOME/.gemini/antigravity/skills/$name"
-  ln -sfn "$src" "$HOME/.gemini/antigravity-ide/skills/$name"
-  ln -sfn "$src" "$HOME/.gemini/skills/$name"
-  ln -sfn "$src" "$HOME/.agents/skills/$name"
-  ln -sfn "$src" "$HOME/.codex/skills/$name"
-  ln -sfn "$src" "$HOME/.claude/skills/$name"
-  ln -sfn "$src" "$HOME/.config/opencode/skills/$name"
+  ln -sfn "$src" "$HOME/.gemini/antigravity/skills/$name" 2>/dev/null || true
+  ln -sfn "$src" "$HOME/.gemini/antigravity-ide/skills/$name" 2>/dev/null || true
+  ln -sfn "$src" "$HOME/.gemini/skills/$name" 2>/dev/null || true
+  ln -sfn "$src" "$HOME/.agents/skills/$name" 2>/dev/null || true
+  ln -sfn "$src" "$HOME/.codex/skills/$name" 2>/dev/null || true
+  ln -sfn "$src" "$HOME/.claude/skills/$name" 2>/dev/null || true
+  ln -sfn "$src" "$HOME/.config/opencode/skills/$name" 2>/dev/null || true
 }
 
 for sk in "$ROOT/.agents/skills/"* "$HOME/.gemini/config/plugins/"*/skills/* "$HOME/.gemini/antigravity-cli/skills/"*; do
