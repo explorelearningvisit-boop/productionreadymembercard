@@ -151,3 +151,68 @@
     min-height: 44px;
   }
 }
+
+/* Tablet Adaptive Drawer & Spacing (769px - 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .app.web-layout .drawer,
+  aside.drawer {
+    width: 340px !important;
+    max-width: 46vw !important;
+  }
+  .chat-row {
+    min-height: 44px;
+  }
+}
+
+/* Offline / Codespace Sleeping Smart Banner & Cached Chat Fallback */
+#bg-offline-bar {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  max-width: 94vw;
+  backdrop-filter: blur(8px);
+}
+#bg-offline-bar button {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #38bdf8;
+  color: #082f49;
+  white-space: nowrap;
+}
+#bg-offline-bar .bg-wake-btn {
+  background: #a3e635;
+  color: #0b1106;
+}
+.bg-offline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 12px;
+}
+.bg-offline-banner {
+  font-size: 11.5px;
+  color: #93c5fd;
+  background: rgba(30, 58, 138, 0.25);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+

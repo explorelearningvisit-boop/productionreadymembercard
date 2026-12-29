@@ -243,15 +243,20 @@ class RunnerOverlayService : Service() {
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
     private fun buildOverlayView() {
+        val dm = resources.displayMetrics
+        val pillW = (dm.widthPixels * 0.72f).toInt().coerceIn(dp(205), dp(290))
+        val cardW = (dm.widthPixels * 0.90f).toInt().coerceIn(dp(260), dp(380))
+        val stepsH = (dm.heightPixels * 0.24f).toInt().coerceIn(dp(110), dp(210))
+
         rootContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
 
-        // 1. Compact translucent faded pill (2-line HUD: CS state + Work + RAM/Disk/Tools + Timer)
+        // 1. Compact translucent faded pill (responsive for Oppo A53, Xiaomi & Tablets)
         compactPill = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(6), dp(10), dp(6))
-            layoutParams = LinearLayout.LayoutParams(dp(242), LinearLayout.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(pillW, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
 
         compactTopRow = LinearLayout(this).apply {
@@ -336,12 +341,12 @@ class RunnerOverlayService : Service() {
         compactPill.addView(compactTopRow)
         compactPill.addView(pillSubMetrics)
 
-        // 2. Expanded floating micro-drawer
+        // 2. Expanded floating micro-drawer (viewport-responsive for Oppo/Xiaomi/Tablet)
         expandedCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(dp(282), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            layoutParams = LinearLayout.LayoutParams(cardW, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(6)
             }
         }
@@ -389,7 +394,7 @@ class RunnerOverlayService : Service() {
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(160),
+                stepsH,
             )
             addView(expandedStepsBox)
         }
@@ -467,8 +472,8 @@ class RunnerOverlayService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.hudX
-            y = prefs.hudY
+            x = prefs.hudX.coerceIn(0, (dm.widthPixels - pillW).coerceAtLeast(0))
+            y = prefs.hudY.coerceIn(dp(24), (dm.heightPixels - dp(96)).coerceAtLeast(dp(24)))
         }
 
         setupDragAndTap(compactPill)

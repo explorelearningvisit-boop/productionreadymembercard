@@ -306,12 +306,17 @@ class HudPrefs(context: Context) {
 
     fun vscodeWebUrl(): String = "https://$codespaceName.github.dev/"
 
+    /** Public Tailscale Funnel HTTPS base (works on Oppo, Xiaomi, Tablet & PC without cookies). */
+    var funnelUrl: String
+        get() = prefs.getString("funnel_url", DEFAULT_FUNNEL_URL).orEmpty().ifBlank { DEFAULT_FUNNEL_URL }.trimEnd('/')
+        set(value) = prefs.edit().putString("funnel_url", value.trim().trimEnd('/')).apply()
+
     fun antigemWebUrl(): String {
         val host = directMonitorHost()
         val base = when {
             host != null && host.endsWith(".ts.net") -> "https://$host/"
             host != null -> "http://$host:1270/"
-            else -> "https://$codespaceName-1270.app.github.dev/"
+            else -> "${funnelUrl}/"
         }
         return if (antigemKey.isNotBlank()) "${base}?token=$antigemKey" else base
     }
@@ -321,7 +326,7 @@ class HudPrefs(context: Context) {
         val base = when {
             host != null && host.endsWith(".ts.net") -> "https://$host:8443/"
             host != null -> "http://$host:8787/"
-            else -> "https://$codespaceName-8787.app.github.dev/"
+            else -> "${funnelUrl}:8443/"
         }
         return if (monitorToken.isNotBlank()) "${base}?token=$monitorToken" else base
     }
@@ -331,13 +336,23 @@ class HudPrefs(context: Context) {
         return when {
             host != null && host.endsWith(".ts.net") -> "https://$host:10000/vnc.html?autoconnect=1&resize=scale"
             host != null -> "http://$host:6080/vnc.html?autoconnect=1&resize=scale"
-            else -> "https://$codespaceName-6080.app.github.dev/vnc.html?autoconnect=1&resize=scale"
+            else -> "${funnelUrl}:10000/vnc.html?autoconnect=1&resize=scale"
         }
+    }
+
+    fun universalPortalUrl(includeGhToken: Boolean = true): String {
+        val params = mutableListOf("url=${android.net.Uri.encode(funnelUrl)}")
+        if (antigemKey.isNotBlank()) params.add("ag=${android.net.Uri.encode(antigemKey)}")
+        if (monitorToken.isNotBlank()) params.add("mon=${android.net.Uri.encode(monitorToken)}")
+        if (includeGhToken && githubToken.isNotBlank()) params.add("gh=${android.net.Uri.encode(githubToken)}")
+        return "${PORTAL_BASE_URL}#${params.joinToString("&")}"
     }
 
     companion object {
         const val DEFAULT_REPO = "explorelearningvisit-boop/productionreadymembercard"
         const val DEFAULT_CODESPACE = "glowing-funicular-6v4j7vvwgxq6fx54p"
         const val DEFAULT_MONITOR_URL = "https://codespaces-6760ae.tail91cd24.ts.net:8443"
+        const val DEFAULT_FUNNEL_URL = "https://codespaces-6760ae.tail91cd24.ts.net"
+        const val PORTAL_BASE_URL = "https://explorelearningvisit-boop.github.io/productionreadymembercard/"
     }
 }

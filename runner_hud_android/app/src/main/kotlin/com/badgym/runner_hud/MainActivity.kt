@@ -22,6 +22,8 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -68,6 +70,7 @@ class MainActivity : Activity() {
     private lateinit var repoInput: EditText
     private lateinit var tokenInput: EditText
     private lateinit var csNameInput: EditText
+    private lateinit var funnelUrlInput: EditText
     private lateinit var monitorUrlInput: EditText
     private lateinit var monitorTokenInput: EditText
     private lateinit var antigemKeyInput: EditText
@@ -120,25 +123,36 @@ class MainActivity : Activity() {
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
     private fun buildUi() {
+        val dm = resources.displayMetrics
+        val compactScreen = dm.widthPixels < dp(380)
+        val padH = if (compactScreen) dp(12) else dp(16)
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#0D1117"))
+            isFillViewport = true
         }
+        val frame = FrameLayout(this)
+        val maxColW = if (dm.widthPixels > dp(640)) dp(620) else LinearLayout.LayoutParams.MATCH_PARENT
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(24))
+            setPadding(padH, dp(18), padH, dp(24))
+            layoutParams = FrameLayout.LayoutParams(maxColW, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL)
         }
 
         val title = TextView(this).apply {
             text = "BAD GYM Cloud & Runner HUD"
-            textSize = 21f
+            textSize = if (compactScreen) 19f else 21f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
         }
+        val oem = Build.MANUFACTURER.lowercase(Locale.US)
+        val oemTip = if (oem.contains("oppo") || oem.contains("realme") || oem.contains("oneplus")) {
+            "\nColorOS/Oppo Tip: Allow 'Display over other apps' + 'Auto-launch' in App Info so pill stays visible."
+        } else ""
         val subtitle = TextView(this).apply {
-            text = "Overlay + Notification Drawer controls: Live Codespace Timer, RAM, Space & Tools"
-            textSize = 12f
+            text = "Responsive Phone, Oppo, Tablet & PC Controller: Live Timer, RAM, Space & Universal Link$oemTip"
+            textSize = 11.5f
             setTextColor(Color.parseColor("#94A3B8"))
-            setPadding(0, dp(4), 0, dp(14))
+            setPadding(0, dp(4), 0, dp(12))
         }
         root.addView(title)
         root.addView(subtitle)
@@ -511,18 +525,30 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
 
+        val helperScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val helperRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, dp(8))
         }
-        helperRow.addView(makeMiniLink("Copy: antigem --key") {
-            copyToClipboard("antigem --key", "Copied 'antigem --key' — run in VS Code Web terminal")
+        helperRow.addView(makeMiniLink("🔗 Copy Universal Link (Oppo/PC)") {
+            copyToClipboard(prefs.universalPortalUrl(true), "Universal Auto-Wake Link copied! Paste on Oppo, Tablet, or Laptop.")
+        })
+        helperRow.addView(makeMiniLink("📤 Share Link") {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, prefs.universalPortalUrl(true))
+            }
+            startActivity(Intent.createChooser(send, "Share BAD GYM Cloud Link to Oppo / Tablet / PC"))
         })
         helperRow.addView(makeMiniLink("Paste AntiGem Key") {
             pasteFromClipboardInto(antigemKeyInput, "AntiGem Key")
             prefs.antigemKey = antigemKeyInput.text.toString()
             renderSnapshot(RunnerStateBus.latestSnapshot)
         })
+        helperRow.addView(makeMiniLink("Copy: antigem --key") {
+            copyToClipboard("antigem --key", "Copied 'antigem --key' — run in VS Code Web terminal")
+        })
+        helperScroll.addView(helperRow)
 
         liveOutputText = TextView(this).apply {
             text = "Live Console Output: waiting for cloud telemetry..."
@@ -543,7 +569,7 @@ class MainActivity : Activity() {
         cmdCard.addView(cloudServiceStatusText)
         cmdCard.addView(webGrid1)
         cmdCard.addView(webGrid2)
-        cmdCard.addView(helperRow)
+        cmdCard.addView(helperScroll)
         cmdCard.addView(liveOutputText)
 
         cmdCard.addView(TextView(this).apply {
@@ -613,6 +639,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
 
+        val agentScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val agentRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(2), 0, dp(4))
@@ -667,9 +694,10 @@ class MainActivity : Activity() {
             }
         }
 
+        agentScroll.addView(agentRow)
         cmdCard.addView(ciRow)
         cmdCard.addView(directRow)
-        cmdCard.addView(agentRow)
+        cmdCard.addView(agentScroll)
         cmdCard.addView(cloudPromptInput)
         cmdCard.addView(sendTaskBtn)
         root.addView(cmdCard)
@@ -720,10 +748,12 @@ class MainActivity : Activity() {
         repoInput = makeEdit(prefs.repo, "owner/repo", secret = false)
         tokenInput = makeEdit(prefs.githubToken, "GitHub Token (repo + codespace scopes)", secret = true)
         csNameInput = makeEdit(prefs.codespaceName, "Codespace name", secret = false)
-        monitorUrlInput = makeEdit(prefs.monitorUrl, "Workstation Monitor URL (http://100.x.x.x:8787)", secret = false)
+        funnelUrlInput = makeEdit(prefs.funnelUrl, "Tailscale Funnel HTTPS URL (https://...ts.net)", secret = false)
+        monitorUrlInput = makeEdit(prefs.monitorUrl, "Workstation Monitor URL (optional http://100.x.x.x:8787)", secret = false)
         monitorTokenInput = makeEdit(prefs.monitorToken, "Workstation Monitor Token", secret = true)
         antigemKeyInput = makeEdit(prefs.antigemKey, "AntiGem Web Key or URL (?token=...)", secret = true)
 
+        val pasteScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val pasteRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
@@ -737,11 +767,13 @@ class MainActivity : Activity() {
         pasteRow.addView(makeMiniLink("Paste AntiGem Key") {
             pasteFromClipboardInto(antigemKeyInput, "AntiGem Key")
         })
+        pasteScroll.addView(pasteRow)
 
         val saveBtn = makeActionButton("Save Config & Sync Now", "#1E293B", "#93C5FD") {
             prefs.repo = repoInput.text.toString()
             prefs.githubToken = tokenInput.text.toString()
             prefs.codespaceName = csNameInput.text.toString()
+            prefs.funnelUrl = funnelUrlInput.text.toString()
             prefs.monitorUrl = monitorUrlInput.text.toString()
             prefs.monitorToken = monitorTokenInput.text.toString()
             prefs.antigemKey = antigemKeyInput.text.toString()
@@ -754,10 +786,11 @@ class MainActivity : Activity() {
         cfgCard.addView(repoInput)
         cfgCard.addView(tokenInput)
         cfgCard.addView(csNameInput)
+        cfgCard.addView(funnelUrlInput)
         cfgCard.addView(monitorUrlInput)
         cfgCard.addView(monitorTokenInput)
         cfgCard.addView(antigemKeyInput)
-        cfgCard.addView(pasteRow)
+        cfgCard.addView(pasteScroll)
         cfgCard.addView(saveBtn)
         root.addView(cfgCard)
 
@@ -771,6 +804,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(8))
         }
         runsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val linksScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val linksRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, 0)
@@ -779,13 +813,15 @@ class MainActivity : Activity() {
         linksRow.addView(makeMiniLink("Codespaces") { openUrl("https://github.com/codespaces") })
         linksRow.addView(makeMiniLink("Studio APK") { openUrl(prefs.releaseApkUrl("grok/purple-neon-member-dashboard")) })
         linksRow.addView(makeMiniLink("User APK") { openUrl(prefs.releaseApkUrl("user-member-app")) })
+        linksScroll.addView(linksRow)
 
         runsCard.addView(liveSummaryText)
         runsCard.addView(runsContainer)
-        runsCard.addView(linksRow)
+        runsCard.addView(linksScroll)
         root.addView(runsCard)
 
-        scroll.addView(root)
+        frame.addView(root)
+        scroll.addView(frame)
         setContentView(scroll)
     }
 

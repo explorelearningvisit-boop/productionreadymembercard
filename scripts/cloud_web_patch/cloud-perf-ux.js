@@ -12,7 +12,13 @@
   const STORE_META = 'meta';
   const AGENT_LABEL = { AGY: 'AGY', OPENCODE: 'OC', CODEX: 'CX', CLAUDE: 'CC' };
 
-  // 1. Mobile drawer layout un-trap: clear squeezed desktop widths on mobile screens
+  // 1. Mobile drawer layout un-trap & persistent token check
+  try {
+    const u = new URL(location.href);
+    const t = u.searchParams.get('token');
+    if (t) localStorage.setItem('badgym_ag_token', t);
+  } catch (_) {}
+
   if (window.innerWidth <= MOBILE_MAX) {
     try {
       const raw = localStorage.getItem('antigem-web-layout4');
@@ -127,9 +133,75 @@
     updateCachePill(`⚡ ${slim.length} Cached`, false);
   }
 
-  // Hydrate agent map immediately from IndexedDB on boot while WS connects
+  // 4. Intercept WebSocket /ws messages + detect CS:OFF / sleeping backend cleanly
+  let wsConnected = false;
+  let cachedSlimList = [];
+  const LAUNCHER_URL = 'https://explorelearningvisit-boop.github.io/productionreadymembercard/';
+
+  function showOfflineState(reason) {
+    if (wsConnected) return;
+    updateCachePill('⏸ Cloud Sleeping', true);
+    let bar = document.getElementById('bg-offline-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'bg-offline-bar';
+      bar.innerHTML = `
+        <span>⏸ Codespace Offline (Cached)</span>
+        <button type="button" class="bg-wake-btn">Wake ▶</button>
+        <button type="button" class="bg-retry-btn">↻ Retry</button>
+      `;
+      bar.querySelector('.bg-wake-btn').onclick = () => window.open(LAUNCHER_URL, '_blank', 'noopener');
+      bar.querySelector('.bg-retry-btn').onclick = () => location.reload();
+      document.body.appendChild(bar);
+    }
+    // Replace stuck "Loading models..." label cleanly
+    for (const btn of document.querySelectorAll('button')) {
+      if (btn.textContent && btn.textContent.includes('Loading models')) {
+        btn.textContent = '⏸ Cloud Offline (Wake CS)';
+      }
+    }
+    // Replace stuck shimmer skeleton in drawer with real cached conversations!
+    const drawerList = document.querySelector('.drawer-list');
+    const skeleton = drawerList?.querySelector('.sidebar-skeleton');
+    if (drawerList && skeleton && !drawerList.querySelector('.bg-offline-list')) {
+      skeleton.style.display = 'none';
+      const wrap = document.createElement('div');
+      wrap.className = 'bg-offline-list';
+      const info = document.createElement('div');
+      info.className = 'bg-offline-banner';
+      info.textContent = cachedSlimList.length
+        ? `Offline Cache: ${cachedSlimList.length} chats ready · Wake Codespace to send messages.`
+        : 'Codespace is currently stopped (CS:OFF). Wake it via HUD or Launcher to load live chats.';
+      wrap.appendChild(info);
+      for (const c of cachedSlimList.slice(0, 40)) {
+        const tag = AGENT_LABEL[c.agent] || 'AGY';
+        const row = document.createElement('div');
+        row.className = 'chat-row';
+        row.innerHTML = `
+          <span class="chat-row-icon bg-agent-badged" data-bg-agent="${c.agent || 'AGY'}">
+            <span class="bg-agent-tag">${tag}</span>
+          </span>
+          <span class="chat-row-main">
+            <span class="chat-row-title"></span>
+            <span class="chat-row-meta"><span class="chat-row-time">cached</span></span>
+          </span>`;
+        row.querySelector('.chat-row-title').textContent = c.title || 'Untitled';
+        row.onclick = () => window.open(LAUNCHER_URL, '_blank', 'noopener');
+        wrap.appendChild(row);
+      }
+      drawerList.appendChild(wrap);
+    }
+  }
+
+  function clearOfflineState() {
+    document.getElementById('bg-offline-bar')?.remove();
+    document.querySelectorAll('.bg-offline-list').forEach((el) => el.remove());
+    document.querySelectorAll('.sidebar-skeleton').forEach((el) => { el.style.display = ''; });
+  }
+
   idbGet('conversations_slim').then((cached) => {
     if (cached && Array.isArray(cached.items)) {
+      cachedSlimList = cached.items;
       for (const c of cached.items) {
         if (c.id && c.agent) agentById.set(c.id, c.agent);
         if (c.title && c.agent) agentByTitleTime.set(String(c.title).toLowerCase(), c.agent);
@@ -140,7 +212,10 @@
     }
   });
 
-  // 4. Intercept WebSocket /ws messages cleanly to hydrate titles & persist snapshots
+  setTimeout(() => {
+    if (!wsConnected) showOfflineState('timeout');
+  }, 3200);
+
   const OrigWS = window.WebSocket;
   if (OrigWS) {
     function transformWsPayload(raw) {
@@ -165,6 +240,21 @@
 
     function WrappedWebSocket(url, protocols) {
       const ws = protocols !== undefined ? new OrigWS(url, protocols) : new OrigWS(url);
+      const isMainWs = String(url).includes('/ws');
+      if (isMainWs) {
+        ws.addEventListener('open', () => {
+          wsConnected = true;
+          clearOfflineState();
+        });
+        ws.addEventListener('close', () => {
+          wsConnected = false;
+          setTimeout(() => { if (!wsConnected) showOfflineState('closed'); }, 1500);
+        });
+        ws.addEventListener('error', () => {
+          wsConnected = false;
+          setTimeout(() => { if (!wsConnected) showOfflineState('error'); }, 800);
+        });
+      }
       const listeners = new WeakMap();
       const origAdd = ws.addEventListener.bind(ws);
       const origRemove = ws.removeEventListener.bind(ws);
