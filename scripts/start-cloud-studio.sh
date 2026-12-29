@@ -84,6 +84,20 @@ if [ -f "$ROOT/tool/start_bridge.sh" ]; then
   bash "$ROOT/tool/start_bridge.sh" --bg >/dev/null 2>&1 || true
 fi
 
+# 4b. Ensure CLI agent symlinks + Cloud Chromium + AntiGem Browser Bridge + noVNC (:6080 / :9222)
+mkdir -p "$HOME/.local/bin" "$HOME/.opencode/bin"
+for agent_cli in claude codex; do
+  [ -x "$HOME/.npm-global/bin/$agent_cli" ] && ln -sfn "$HOME/.npm-global/bin/$agent_cli" "$HOME/.local/bin/$agent_cli"
+done
+[ -x "$HOME/.npm-global/bin/opencode" ] && ln -sfn "$HOME/.npm-global/bin/opencode" "$HOME/.opencode/bin/opencode"
+if command -v pulseaudio >/dev/null 2>&1; then
+  pulseaudio --check >/dev/null 2>&1 || pulseaudio --daemonize --exit-idle-time=-1 >/dev/null 2>&1 || true
+fi
+if [ -f "$ROOT/scripts/start-ubuntu-desktop.sh" ] && command -v Xvfb >/dev/null 2>&1; then
+  echo "[cloud-studio] Ensuring Cloud Chromium + noVNC (:6080 / CDP :9222)..."
+  bash "$ROOT/scripts/start-ubuntu-desktop.sh" >/dev/null 2>&1 || true
+fi
+
 # 5. Cloud Workstation Monitoring & Persistent Task Queue Server (:8787)
 PY_BIN="python3"
 [ -x /opt/workstation-venv/bin/python3 ] && PY_BIN="/opt/workstation-venv/bin/python3"
