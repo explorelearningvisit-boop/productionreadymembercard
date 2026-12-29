@@ -83,4 +83,11 @@ class HudCoreLogicTest {
         val search = HudPrefs.normalizeBrowserUrl("flutter webview tutorial")
         assertTrue(search.startsWith("https://www.google.com/search?q="))
     }
+
+    @Test
+    fun formatVersionBadge_formatsSemverAndBuild() {
+        assertEquals("v3.1.0 · #20", HudPrefs.formatVersionBadge("3.1.0", 20L))
+        assertEquals("v1.0.5 · #275", HudPrefs.formatVersionBadge("v1.0.5", 275L))
+        assertEquals("v0.0.0 · #1", HudPrefs.formatVersionBadge(null, 1L))
+    }
 }

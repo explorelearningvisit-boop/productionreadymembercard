@@ -72,7 +72,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     unawaited(
       FleetSyncService.instance.init(
         isUserEdition: widget.userEdition,
-        appVersion: '1.0.5+274',
+        appVersion: kAppVersion,
         onRemoteSpec: (specJson) {
           LayoutDebugController.instance.refreshUploadedImages();
           LayoutDebugController.instance.importSpecJson(
@@ -757,6 +757,37 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                         ),
                       ),
+                    Positioned(
+                      top: 2,
+                      right: 6,
+                      child: SafeArea(
+                        child: IgnorePointer(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: palette.accent.withValues(alpha: 0.55),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              kAppVersionBadge,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.92),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

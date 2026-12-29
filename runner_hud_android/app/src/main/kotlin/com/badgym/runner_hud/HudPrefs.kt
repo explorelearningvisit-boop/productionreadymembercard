@@ -543,5 +543,33 @@ class HudPrefs(context: Context) {
             }
             return "https://www.google.com/search?q=${java.net.URLEncoder.encode(s, "UTF-8")}"
         }
+
+        fun formatVersionBadge(versionName: String?, versionCode: Long): String {
+            val cleanName = versionName?.trim()?.takeIf { it.isNotEmpty() }?.trimStart('v', 'V') ?: "0.0.0"
+            return "v$cleanName · #$versionCode"
+        }
+
+        fun readAppVersion(context: Context): Pair<String, Long> {
+            return try {
+                val pi = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    context.packageManager.getPackageInfo(
+                        context.packageName,
+                        android.content.pm.PackageManager.PackageInfoFlags.of(0),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.packageManager.getPackageInfo(context.packageName, 0)
+                }
+                val code = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    pi.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    pi.versionCode.toLong()
+                }
+                (pi.versionName ?: "3.1.0") to code
+            } catch (_: Throwable) {
+                "3.1.0" to 20L
+            }
+        }
     }
 }

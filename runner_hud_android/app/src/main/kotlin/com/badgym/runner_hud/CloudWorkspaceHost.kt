@@ -675,6 +675,12 @@ class CloudWorkspaceHost(
         fun hotReload() {
             hotReloadAll()
         }
+
+        @JavascriptInterface
+        fun getAppVersion(): String {
+            val (name, code) = HudPrefs.readAppVersion(activity)
+            return HudPrefs.formatVersionBadge(name, code)
+        }
     }
 
     private fun makeTopChip(label: String, bgHex: String, fgHex: String, onClick: () -> Unit): TextView {

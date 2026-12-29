@@ -808,6 +808,8 @@ class RunnerOverlayService : Service() {
         }
 
         // Update persistent notification drawer with Start/Stop actions + live server status
+        val (vName, vCode) = HudPrefs.readAppVersion(this)
+        val vTag = HudPrefs.formatVersionBadge(vName, vCode)
         val agStateTag = if (ws?.antigemWebUp == true) "AG:ON" else "AG:OFF"
         val brStateTag = if (ws?.chromiumRunning == true || ws?.desktopRunning == true) "BR:ON" else "BR:OFF"
         val notifTitle = when {
@@ -816,7 +818,7 @@ class RunnerOverlayService : Service() {
             cs?.state.equals("ShuttingDown", ignoreCase = true) -> "⏳ Verifying Codespace Stop..."
             cs?.isTransitioning == true -> "🟡 Codespace Booting..."
             cs?.state.equals("Shutdown", ignoreCase = true) -> "⚫ Codespace Shutdown ✓ ($timerStr)"
-            else -> "BAD GYM Cloud HUD ($csShort · $agStateTag)"
+            else -> "BAD GYM Cloud HUD [$vTag] ($csShort · $agStateTag)"
         }
         val notifBody = "${pillLabel.text} | ${pillSubMetrics.text}"
         getSystemService(NotificationManager::class.java)
@@ -825,7 +827,7 @@ class RunnerOverlayService : Service() {
         if (!expanded) return
 
         val csLine = if (cs != null) "${cs.name.take(18)} · ${cs.state} (${cs.machineDisplay})" else "Codespace: —"
-        expandedTitle.text = notifTitle
+        expandedTitle.text = "$notifTitle [$vTag]"
         expandedSub.text = buildString {
             append(csLine)
             if (cs?.errorText != null) append("\n⚠ ").append(cs.errorText)

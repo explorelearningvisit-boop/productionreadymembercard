@@ -303,12 +303,33 @@ class MainActivity : Activity() {
             layoutParams = FrameLayout.LayoutParams(maxColW, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL)
         }
 
+        val (vName, vCode) = HudPrefs.readAppVersion(this)
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val title = TextView(this).apply {
-            text = "BAD GYM Cloud Studio"
-            textSize = sp(if (compactScreen) 19f else 21f)
+            text = "BAD GYM Cloud Studio v$vName"
+            textSize = sp(if (compactScreen) 18f else 20f)
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor(th.textHex))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
+        val versionCornerBadge = TextView(this).apply {
+            text = HudPrefs.formatVersionBadge(vName, vCode)
+            textSize = sp(11f)
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor(th.accentHex))
+            setPadding(dp(9), dp(4), dp(9), dp(4))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor(th.cardHex))
+                setStroke(dp(1), Color.parseColor(th.accentHex))
+                cornerRadius = dp(12).toFloat()
+            }
+            contentDescription = "App version ${HudPrefs.formatVersionBadge(vName, vCode)}"
+        }
+        titleRow.addView(title)
+        titleRow.addView(versionCornerBadge)
         val oem = Build.MANUFACTURER.lowercase(Locale.US)
         val oemTip = if (oem.contains("oppo") || oem.contains("realme") || oem.contains("oneplus")) {
             "\nColorOS/Oppo Tip: Allow 'Display over other apps' + 'Auto-launch' in App Info so pill stays visible."
@@ -319,7 +340,7 @@ class MainActivity : Activity() {
             setTextColor(Color.parseColor(th.subTextHex))
             setPadding(0, dp(4), 0, dp(12))
         }
-        root.addView(title)
+        root.addView(titleRow)
         root.addView(subtitle)
 
         // Card 1: Floating Pill + Min/Max Controls

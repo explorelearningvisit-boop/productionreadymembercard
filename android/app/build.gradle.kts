@@ -19,6 +19,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "BAD GYM Studio b${flutter.versionCode}"
     }
 
     buildTypes {
