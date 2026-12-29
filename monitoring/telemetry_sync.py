@@ -176,6 +176,8 @@ def publish_once(state_label: str = "Available") -> dict:
         "auto_stop_threshold_seconds": ov.get("auto_stop_threshold_seconds", 600),
         "health": {
             "antigem_web_running": bool((ov.get("health") or {}).get("antigem_web_running", False)),
+            "antigem_bridge_running": bool((ov.get("health") or {}).get("antigem_bridge_running", False)),
+            "chromium_cdp_running": bool((ov.get("health") or {}).get("chromium_cdp_running", False)),
             "desktop_running": bool((ov.get("health") or {}).get("desktop_running", False)),
             "tailscale_ip": (ov.get("health") or {}).get("tailscale_ip", ""),
             "mcp_servers": (ov.get("health") or {}).get("mcp_servers", []),

@@ -224,11 +224,16 @@ def make_handler(expected_token: str):
                     APK_STAGING_DIR.mkdir(parents=True, exist_ok=True)
                     staged = APK_STAGING_DIR / fname
                     staged.write_bytes(raw)
-                    # Copy to /data/local/tmp and try pm install -r -d up to 3x per Xiaomi retry policy
+                    # Copy to /data/local/tmp and try pm install -r -d up to 3x per Xiaomi retry policy.
+                    # Never uninstall first; uninstall ONLY when PackageManager explicitly returns signing mismatch.
+                    pkg_hint = str(body.get("package", "")).strip()
                     cmd = (
                         f"cp {shlex.quote(str(staged))} /data/local/tmp/{shlex.quote(fname)} && "
                         f"for t in 1 2 3; do O=$(pm install -r -d /data/local/tmp/{shlex.quote(fname)} 2>&1); "
                         f"echo \"try=$t $O\"; echo \"$O\" | grep -q Success && break; sleep 2; done; "
+                        f"if echo \"$O\" | grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE && [ -n {shlex.quote(pkg_hint)} ]; then "
+                        f"pm uninstall {shlex.quote(pkg_hint)} >/dev/null 2>&1 || true; "
+                        f"O=$(pm install -r -d /data/local/tmp/{shlex.quote(fname)} 2>&1); echo \"reinstall $O\"; fi; "
                         f"rm -f /data/local/tmp/{shlex.quote(fname)}"
                     )
                     rc, out, err = run_device_shell(cmd, timeout=60)

@@ -425,13 +425,15 @@ def _provider_mcp_health() -> dict:
         res = subprocess.run(["tailscale", "ip", "-4"], text=True, capture_output=True)
         if res.returncode == 0:
             ts_ip = res.stdout.strip().splitlines()[0] if res.stdout.strip() else ""
-    antigem_up = False
     antigem_url = ""
     if providers["antigem_web"]:
         res = subprocess.run(["antigem", "--key"], text=True, capture_output=True)
         if res.returncode == 0 and "1270" in res.stdout:
-            antigem_up = True
             antigem_url = res.stdout.strip().splitlines()[-1]
+    antigem_up = _is_tcp_port_open(1270)
+    chromium_up = _is_tcp_port_open(9222)
+    desktop_up = _is_tcp_port_open(6080)
+    bridge_up = _is_tcp_port_open(1274)
 
     mcp_cfg_path = ROOT / "mcp" / "mcp-servers.json"
     mcp_servers: list[dict] = []
@@ -449,9 +451,11 @@ def _provider_mcp_health() -> dict:
         "tailscale_ip": ts_ip,
         "antigem_web_running": antigem_up,
         "antigem_web_port": 1270,
+        "antigem_bridge_running": bridge_up,
+        "chromium_cdp_running": chromium_up,
         "antigem_local_url_hint": bool(antigem_url),
         "antigem_launch_url": antigem_url,
-        "desktop_running": _is_tcp_port_open(6080),
+        "desktop_running": desktop_up,
         "mcp_servers": mcp_servers,
         "tools_inventory": _tools_inventory(),
         "skills_inventory": _skills_inventory(),
@@ -572,7 +576,18 @@ class WorkstationHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/healthz":
-            self._send_json(200, {"ok": True})
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "codespace_name": os.environ.get("CODESPACE_NAME", os.uname().nodename),
+                    "antigem_web": _is_tcp_port_open(1270),
+                    "antigem_bridge": _is_tcp_port_open(1274),
+                    "desktop": _is_tcp_port_open(6080),
+                    "chromium": _is_tcp_port_open(9222),
+                    "ts": int(time.time()),
+                },
+            )
             return
 
         if path in ("/", "/dashboard"):
@@ -776,9 +791,10 @@ class WorkstationHandler(BaseHTTPRequestHandler):
         if path == "/api/actions/restart-antigem":
             log_event("service", "Restarting AntiGem Web UI on port 1270")
             subprocess.Popen(
-                ["bash", "-lc", "antigem --stop || true; antigem --no-open --host 0.0.0.0"],
+                ["bash", "-lc", "sleep 1; antigem --stop >/dev/null 2>&1 || true; sleep 1; antigem --no-open --host 0.0.0.0 >/dev/null 2>&1"],
                 cwd=str(ROOT),
                 start_new_session=True,
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
