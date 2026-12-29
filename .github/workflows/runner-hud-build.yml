@@ -27,6 +27,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Cache persistent debug keystore (preserves app data across updates)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: badgym-hud-debug-keystore-v1
+
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
