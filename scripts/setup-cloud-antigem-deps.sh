@@ -33,6 +33,12 @@ if command -v opencode >/dev/null 2>&1; then
   mkdir -p "$HOME/.opencode/bin"
   ln -sfn "$(command -v opencode)" "$HOME/.opencode/bin/opencode"
 fi
+mkdir -p "$HOME/.local/bin"
+for agent_cli in claude codex; do
+  if [ -x "$HOME/.npm-global/bin/$agent_cli" ]; then
+    ln -sfn "$HOME/.npm-global/bin/$agent_cli" "$HOME/.local/bin/$agent_cli"
+  fi
+done
 
 # Resolve hardcoded phone media/workspace paths transparently on Cloud Ubuntu
 sudo mkdir -p /data/user/0/ai.antigem/files/home/projects
