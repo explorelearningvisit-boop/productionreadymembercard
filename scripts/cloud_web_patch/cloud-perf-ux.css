@@ -134,16 +134,31 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: rgba(30, 41, 59, 0.72);
   color: #e2e8f0;
   cursor: pointer;
   flex-shrink: 0;
-  font-size: 15px;
-  margin-right: 4px;
+  font-size: 13px;
+  margin-right: 2px;
+}
+@media (max-width: 480px) {
+  .composer-controls,
+  .composer-bottom,
+  .input-footer {
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+  }
+  .model-selector,
+  .model-pill {
+    min-width: 0 !important;
+    max-width: 42vw !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 #bg-mic-btn.listening {
   border-color: #f97316;

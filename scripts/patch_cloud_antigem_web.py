@@ -230,8 +230,8 @@ def patch_webview_assets() -> None:
         shutil.copy2(idx, orig_idx)
     html = orig_idx.read_text(encoding="utf-8")
     inject = (
-        '    <link rel="stylesheet" href="./cloud-perf-ux.css?v=2">\n'
-        '    <script defer src="./cloud-perf-ux.js?v=2"></script>\n'
+        '    <link rel="stylesheet" href="./cloud-perf-ux.css?v=3">\n'
+        '    <script defer src="./cloud-perf-ux.js?v=3"></script>\n'
         '  </head>'
     )
     html = html.replace("  </head>", inject, 1)

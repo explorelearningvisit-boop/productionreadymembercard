@@ -215,8 +215,22 @@
     document.querySelectorAll('.sidebar-skeleton').forEach((el) => { el.style.display = ''; });
   }
 
-  setTimeout(() => {
-    if (!wsConnected) showOfflineState();
+  setTimeout(async () => {
+    if (wsConnected) return;
+    if (document.querySelectorAll('.chat-row').length > 0) {
+      wsConnected = true;
+      clearOfflineState();
+      return;
+    }
+    try {
+      const r = await fetch('/cloud-titles.json', { cache: 'no-store' });
+      if (r.ok) {
+        wsConnected = true;
+        clearOfflineState();
+        return;
+      }
+    } catch (_) {}
+    showOfflineState();
   }, 3200);
 
   // Intercept WebSocket /ws payloads cleanly for title cleanup, offline caching & zero wasted retries
