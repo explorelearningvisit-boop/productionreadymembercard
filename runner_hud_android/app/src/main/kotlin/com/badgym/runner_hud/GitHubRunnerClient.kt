@@ -445,17 +445,7 @@ object GitHubRunnerClient {
             }
         }
         if (pulse.reachable) {
-            val agStartedMs = obj.optLong("antigem_started_epoch_ms", 0L)
-        val agentsArr = obj.optJSONArray("active_agents")
-        val agentsList = ArrayList<String>()
-        if (agentsArr != null) {
-            for (i in 0 until agentsArr.length()) {
-                agentsArr.optString(i).takeIf { it.isNotBlank() }?.let { agentsList.add(it) }
-            }
-        }
-        val cpuTopStr = obj.optString("cpu_top", "")
-
-        return WorkstationTelemetry(
+            return WorkstationTelemetry(
                 reachable = true,
                 fromCache = false,
                 cpuPct = 0,
@@ -474,9 +464,6 @@ object GitHubRunnerClient {
                 mcpTotal = 0,
                 antigemWebUp = pulse.antigemWeb,
                 antigemBridgeRunning = pulse.antigemBridge,
-                antigemStartedEpochMs = agStartedMs,
-                activeAgents = agentsList,
-                cpuTop = cpuTopStr,
                 chromiumRunning = pulse.chromium,
                 desktopRunning = pulse.desktop,
                 tailscaleIp = "",
