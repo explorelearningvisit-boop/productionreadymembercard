@@ -286,6 +286,18 @@ class CloudWorkspaceHost(
         }
     }
 
+    fun openUrlInTab(tab: String, url: String) {
+        currentTab = tab
+        for ((key, pv) in panes) {
+            val active = key == tab
+            pv.root.visibility = if (active) View.VISIBLE else View.GONE
+            if (active) {
+                pv.loadedOnce = true
+                pv.webView.loadUrl(url)
+            }
+        }
+    }
+
     fun reloadAllLoaded() {
         for (pv in panes.values) {
             if (pv.loadedOnce) {

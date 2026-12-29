@@ -1496,6 +1496,23 @@ class MainActivity : Activity() {
     }
 
     private fun openUrl(url: String) {
+        if (::workspaceHost.isInitialized && (url.startsWith("http://") || url.startsWith("https://"))) {
+            val targetTab = if (url.contains(":443") || url.contains("tail91cd24.ts.net/?token")) TAB_ANTIGEM else TAB_BROWSER
+            activeTab = targetTab
+            if (::hudScrollView.isInitialized) {
+                hudScrollView.visibility = View.GONE
+            }
+            workspaceHost.openUrlInTab(targetTab, url)
+            for ((k, tv) in navTabViews) {
+                val sel = k == targetTab
+                tv.setTextColor(Color.parseColor(if (sel) "#0B1106" else "#CBD5E1"))
+                tv.background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (sel) "#A3E635" else "#161B22"))
+                    cornerRadius = dp(10).toFloat()
+                }
+            }
+            return
+        }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: Throwable) {

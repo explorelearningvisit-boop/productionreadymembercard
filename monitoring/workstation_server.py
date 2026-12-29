@@ -756,6 +756,59 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             self.wfile.write(data)
             return
 
+        if path == "/api/sync/manifest":
+            ag_dir = Path.home() / ".gemini" / "antigravity-ide"
+            files: dict[str, dict[str, float | int]] = {}
+            csum = ag_dir / "conversation_summaries.db"
+            if csum.is_file():
+                st = csum.stat()
+                files["conversation_summaries.db"] = {"size": st.st_size, "mtime": round(st.st_mtime, 3)}
+            conv_dir = ag_dir / "conversations"
+            if conv_dir.is_dir():
+                for p in conv_dir.glob("*.db"):
+                    if p.is_file():
+                        st = p.stat()
+                        files[f"conversations/{p.name}"] = {"size": st.st_size, "mtime": round(st.st_mtime, 3)}
+            self._send_json(200, {"files": files, "ts": time.time()})
+            return
+
+        if path == "/api/sync/pull-db":
+            import gzip
+            import tempfile
+            qs = urllib.parse.parse_qs(parsed.query)
+            rel = (qs.get("rel") or [""])[0].strip()
+            ag_dir = Path.home() / ".gemini" / "antigravity-ide"
+            if rel == "conversation_summaries.db":
+                target = ag_dir / "conversation_summaries.db"
+            elif rel.startswith("conversations/") and re.fullmatch(r"conversations/[A-Za-z0-9._-]+\.db", rel):
+                target = ag_dir / rel
+            else:
+                self._send_json(400, {"error": "Invalid rel path"})
+                return
+            if not target.is_file():
+                self._send_json(404, {"error": "DB not found"})
+                return
+            with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf:
+                tmp_db = tf.name
+            try:
+                c1 = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
+                c2 = sqlite3.connect(tmp_db)
+                c1.backup(c2)
+                c1.close()
+                c2.close()
+                gz = gzip.compress(Path(tmp_db).read_bytes(), compresslevel=1)
+            finally:
+                try:
+                    os.unlink(tmp_db)
+                except OSError:
+                    pass
+            self.send_response(200)
+            self.send_header("Content-Type", "application/gzip")
+            self.send_header("Content-Length", str(len(gz)))
+            self.end_headers()
+            self.wfile.write(gz)
+            return
+
         if path == "/api/events/stream":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -879,6 +932,47 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             msg = str(body.get("message", "chore(workstation): checkpoint from Cloud Dashboard")).strip()
             task = submit_task("shell", "shell", f"git status -s && git push origin HEAD && echo 'Pushed ({msg})'")
             self._send_json(202, task)
+            return
+
+        if path == "/api/sync/push-db":
+            import base64
+            import gzip
+            import tempfile
+            rel = str(body.get("rel", "")).strip()
+            b64 = str(body.get("data_gzip_b64", "")).strip()
+            ag_dir = Path.home() / ".gemini" / "antigravity-ide"
+            if rel == "conversation_summaries.db":
+                target = ag_dir / "conversation_summaries.db"
+            elif rel.startswith("conversations/") and re.fullmatch(r"conversations/[A-Za-z0-9._-]+\.db", rel):
+                target = ag_dir / rel
+            else:
+                self._send_json(400, {"error": "Invalid rel path"})
+                return
+            if not b64:
+                self._send_json(400, {"error": "Missing data_gzip_b64"})
+                return
+            raw_db = gzip.decompress(base64.b64decode(b64))
+            if not raw_db.startswith(b"SQLite format 3\x00"):
+                self._send_json(400, {"error": "Invalid SQLite payload"})
+                return
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=str(target.parent), prefix=".sync_", suffix=".db", delete=False) as tf:
+                tf.write(raw_db)
+                tmp_path = tf.name
+            try:
+                os.replace(tmp_path, target)
+                for suf in ("-wal", "-shm"):
+                    side = Path(str(target) + suf)
+                    if side.exists():
+                        side.unlink(missing_ok=True)
+            except Exception as exc:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+                self._send_json(500, {"error": str(exc)})
+                return
+            self._send_json(200, {"ok": True, "rel": rel, "bytes": len(raw_db)})
             return
 
         if path == "/api/actions/stop-codespace":
