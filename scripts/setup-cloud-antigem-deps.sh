@@ -293,7 +293,10 @@ for name, spec in servers.items():
 oc_cfg.write_text(json.dumps(oc_data, indent=2) + "\n", encoding="utf-8")
 PY
 
-echo "[cloud-deps] 5/5 Verifying MCPs & skills..."
+echo "[cloud-deps] 5/5 Verifying MCPs, skills & applying Cloud Web perf/UX patch..."
+if [ -f "$HOME/.antigem-web/app/dist/web-server.js" ] && [ -f "$ROOT/scripts/patch_cloud_antigem_web.py" ]; then
+  python3 "$ROOT/scripts/patch_cloud_antigem_web.py"
+fi
 python3 "$ROOT/mcp/phone_remote_mcp.py" --self-test
 python3 "$ROOT/mcp/badgym_project_mcp.py" --self-test >/dev/null
 echo "skills_agy=$(ls -1 "$HOME/.gemini/antigravity/skills" | wc -l) skills_oc=$(ls -1 "$HOME/.config/opencode/skills" | wc -l) opencode_link=$(readlink -f "$HOME/.opencode/bin/opencode" 2>/dev/null || echo missing)"
