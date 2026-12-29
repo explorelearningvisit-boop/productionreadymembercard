@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-29 09:36:46 IST
+- Last work-log update: 2026-12-29 10:01:41 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: handoff — Enabled Tailscale Funnel HTTPS for worldwide access to Cloud AntiGem (:443->1270) and Workstation Monitor (:8443->8787)
+- Latest event: edit — Fixed Cloud AntiGem dependencies (rea-mcp, apktool, jadx, binwalk, flutter/dart/adb, opencode symlink), 95 skills, 61 WAL-merged chats, and live Tailscale Phone Remote MCP (100.123.18.54:9090)
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
