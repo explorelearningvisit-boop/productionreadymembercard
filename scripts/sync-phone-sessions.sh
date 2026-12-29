@@ -41,33 +41,74 @@ gh codespace ssh -c "$CS_NAME" -- '
   df -h /
 '
 
-echo "[sync-sessions] 2/5 Streaming SQLite DBs (Codex + OpenCode/OpenRouter + Antigravity summaries & conversations) + Auth..."
-mkdir -p "$STAGE/.codex" "$STAGE/.local/share/opencode" "$STAGE/.gemini/antigravity-ide/conversations" "$STAGE/.antigem"
+echo "[sync-sessions] 2a/5 Streaming compact OpenCode v2 DB (preserving all 20+ sessions & prompts)..."
+mkdir -p "$STAGE/.local/share/opencode"
 backup_sqlite "$HOME/.local/share/opencode/opencode.db" "$STAGE/.local/share/opencode/opencode.db"
 if [ -f "$STAGE/.local/share/opencode/opencode.db" ] && command -v python3 >/dev/null 2>&1; then
   python3 - "$STAGE/.local/share/opencode/opencode.db" <<'PY'
-import sqlite3, sys
-con = sqlite3.connect(sys.argv[1])
-try:
-    # Preserve all 20+ session headers/messages while stripping >128KB giant tool/image blobs from staged sync copy
-    con.execute("""
-        UPDATE session_part
-        SET data = json('{"type":"text","text":"[large payload trimmed for fast cloud sync]"}')
-        WHERE length(cast(data as text)) > 131072
-    """)
-    con.commit()
-    con.execute("VACUUM")
-except Exception:
-    pass
+import json, os, sqlite3, sys
+db_path = sys.argv[1]
+con = sqlite3.connect(db_path)
+rows = con.execute("SELECT id, data FROM session_message WHERE length(cast(data as text)) > 32768").fetchall()
+trimmed_msg = 0
+for mid, raw in rows:
+    try:
+        obj = json.loads(raw) if isinstance(raw, (str, bytes)) else None
+        if isinstance(obj, dict):
+            if isinstance(obj.get("files"), list):
+                for f in obj["files"]:
+                    if isinstance(f, dict) and isinstance(f.get("data"), str) and len(f["data"]) > 4096:
+                        f["data"] = ""
+                        f["trimmed"] = True
+            new_raw = json.dumps(obj, ensure_ascii=False)
+            if len(new_raw) > 32768:
+                new_raw = json.dumps({
+                    "time": obj.get("time"),
+                    "role": obj.get("role"),
+                    "text": str(obj.get("text", ""))[:8192] + " [trimmed]",
+                }, ensure_ascii=False)
+            con.execute("UPDATE session_message SET data = ? WHERE id = ?", (new_raw, mid))
+            trimmed_msg += 1
+    except Exception:
+        pass
+cur = con.execute("""
+    UPDATE session_part
+    SET data = '{"type":"text","text":"[large payload trimmed for fast cloud sync]"}'
+    WHERE length(cast(data as text)) > 16384
+""")
+con.commit()
+con.execute("VACUUM")
 con.close()
+print(f"[sync-sessions] OpenCode DB staged: trimmed_msg={trimmed_msg}, trimmed_part={cur.rowcount}, size={os.path.getsize(db_path) / 1048576:.2f}MB")
 PY
 fi
+tar -C "$STAGE" -czf - .local | gh codespace ssh -c "$CS_NAME" -- 'tar -C "$HOME" -xzf -'
+rm -rf "$STAGE"/*
+
+echo "[sync-sessions] 2b/5 Streaming Codex + Antigravity summaries & differential conversation DBs..."
+mkdir -p "$STAGE/.codex" "$STAGE/.gemini/antigravity-ide/conversations" "$STAGE/.antigem"
 backup_sqlite "$HOME/.gemini/antigravity-cli/conversation_summaries.db" "$STAGE/.gemini/antigravity-ide/conversation_summaries.db"
+REMOTE_CONV_DBS="$(gh codespace ssh -c "$CS_NAME" -- 'ls -1 ~/.gemini/antigravity-ide/conversations/*.db 2>/dev/null | xargs -r -n1 basename' || true)"
+RECENT_CONV_DBS="$(find "$HOME/.gemini/antigravity-cli/conversations" -maxdepth 1 -name '*.db' -mtime -2 -exec basename {} \; 2>/dev/null || true)"
 if [ -d "$HOME/.gemini/antigravity-cli/conversations" ]; then
+  SKIPPED_CONV=0
+  SYNCED_CONV=0
   for cdb in "$HOME/.gemini/antigravity-cli/conversations"/*.db; do
     [ -f "$cdb" ] || continue
-    backup_sqlite "$cdb" "$STAGE/.gemini/antigravity-ide/conversations/$(basename "$cdb")"
+    bn="$(basename "$cdb")"
+    sz="$(stat -c '%s' "$cdb" 2>/dev/null || wc -c < "$cdb")"
+    if [ "${BADGYM_SYNC_ALL_CONVERSATIONS:-0}" != "1" ] && [ "$sz" -gt 67108864 ]; then
+      SKIPPED_CONV=$((SKIPPED_CONV + 1))
+      continue
+    fi
+    if ! printf '%s\n' "$REMOTE_CONV_DBS" | grep -qxF "$bn" || printf '%s\n' "$RECENT_CONV_DBS" | grep -qxF "$bn"; then
+      backup_sqlite "$cdb" "$STAGE/.gemini/antigravity-ide/conversations/$bn"
+      SYNCED_CONV=$((SYNCED_CONV + 1))
+    else
+      SKIPPED_CONV=$((SKIPPED_CONV + 1))
+    fi
   done
+  echo "[sync-sessions] Conversation DBs differential: synced=$SYNCED_CONV skipped=$SKIPPED_CONV"
 fi
 for db in state_5.sqlite thread_history_1.sqlite memories_1.sqlite goals_1.sqlite; do
   backup_sqlite "$HOME/.codex/$db" "$STAGE/.codex/$db"
