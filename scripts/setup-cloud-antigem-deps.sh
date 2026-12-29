@@ -13,7 +13,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="$HOME/.npm-global/bin:$HOME/.local/bin:/opt/flutter/bin:/opt/android-sdk/platform-tools:$PATH"
 
 echo "[cloud-deps] 1/5 Ensuring core binary symlinks (flutter, dart, adb, gradle, kotlin, chromium, opencode)..."
-for bin_src in /opt/flutter/bin/flutter /opt/flutter/bin/dart /opt/android-sdk/platform-tools/adb /opt/gradle/bin/gradle /opt/kotlin/bin/kotlinc /opt/kotlin/bin/kotlin; do
+for bin_src in /usr/local/share/nvm/current/bin/node /usr/local/share/nvm/current/bin/npm /usr/local/share/nvm/current/bin/npx /opt/flutter/bin/flutter /opt/flutter/bin/dart /opt/android-sdk/platform-tools/adb /opt/gradle/bin/gradle /opt/kotlin/bin/kotlinc /opt/kotlin/bin/kotlin; do
   if [ -x "$bin_src" ]; then
     sudo ln -sfn "$bin_src" "/usr/local/bin/$(basename "$bin_src")"
   fi
@@ -98,7 +98,7 @@ npm cache clean --force >/dev/null 2>&1 || true
 
 sudo tee /usr/local/bin/antigem-chrome-devtools-mcp >/dev/null <<'SH'
 #!/usr/bin/env bash
-export PATH="/usr/local/bin:/home/vscode/.npm-global/bin:/usr/bin:/bin:$PATH"
+export PATH="/usr/local/share/nvm/current/bin:/usr/local/bin:/home/vscode/.npm-global/bin:/usr/bin:/bin:$PATH"
 if curl -sS http://127.0.0.1:9222/json/version >/dev/null 2>&1; then
   exec chrome-devtools-mcp --browserUrl=http://127.0.0.1:9222 "$@"
 fi
@@ -136,7 +136,7 @@ if [ -f /opt/antigem/share/antigem-rea/rea-filter.mjs ]; then
 #!/usr/bin/env bash
 set -euo pipefail
 export HOME="${HOME:-/home/vscode}"
-export PATH="/home/vscode/.npm-global/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+export PATH="/usr/local/share/nvm/current/bin:/usr/local/bin:/home/vscode/.npm-global/bin:/usr/bin:/bin:$PATH"
 export REA_GROUPS="${REA_GROUPS:-all}"
 export REA_MODE="${REA_MODE:-lazy}"
 export REA_GROUPS_FILE="${REA_GROUPS_FILE:-$HOME/.config/antigem/rea/groups.json}"
@@ -145,7 +145,7 @@ export REA_APKTOOL_COMMAND="/usr/local/bin/apktool"
 export REA_BINWALK_COMMAND="/usr/bin/binwalk"
 export REA_ADB_PATH="/usr/local/bin/adb"
 export REA_MCP_OUTPUT_SCHEMA_PROFILE="${REA_MCP_OUTPUT_SCHEMA_PROFILE:-off}"
-exec node /opt/antigem/share/antigem-rea/rea-filter.mjs "$@"
+exec /usr/local/bin/node /opt/antigem/share/antigem-rea/rea-filter.mjs "$@"
 SH
   sudo chmod 755 /usr/local/bin/rea-mcp
 fi
