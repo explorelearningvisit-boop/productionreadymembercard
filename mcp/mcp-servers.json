@@ -65,6 +65,20 @@
       "command": "python3",
       "args": ["/workspaces/productionreadymembercard/mcp/badgym_project_mcp.py"],
       "description": "Custom non-destructive MCP server exposing workstation health, active task queue, APK build artifacts, and Git state."
+    },
+    "phone-remote": {
+      "command": "python3",
+      "args": ["/workspaces/productionreadymembercard/mcp/phone_remote_mcp.py"],
+      "description": "Live Android phone control & screen inspection bridge over Tailscale (screenshot, UI dump, tap, swipe, APK push/install)."
+    },
+    "rea": {
+      "command": "/usr/local/bin/rea-mcp",
+      "args": [],
+      "env": {
+        "REA_MODE": "lazy",
+        "REA_GROUPS": "all"
+      },
+      "description": "Reverse Engineering with AI (APKTool, JADX, Binwalk, Smali/DEX & binary analysis tools on Cloud Ubuntu)."
     }
   }
 }

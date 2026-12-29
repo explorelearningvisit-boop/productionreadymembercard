@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# Cloud Workstation (Codespace Ubuntu 24.04) Complete AntiGem/IDE/RE/MCP Repair & Setup
+# Fixes:
+#   1. Non-interactive PATH symlinks (/usr/local/bin/flutter, dart, adb & ~/.opencode/bin/opencode)
+#   2. Android phone path compatibility symlinks (/data/user/0/ai.antigem/files/home/.gemini -> ~/.gemini)
+#   3. Reverse Engineering stack (rea-agents, apktool, jadx-headless-mcp, binwalk, rea-mcp)
+#   4. Clean MCP configs across Antigravity (~/.gemini/config + ~/.gemini/antigravity), Codex, OpenCode
+#   5. All 95+ skills symlinked across AGY, Claude, Codex, and OpenCode
+#   6. Workspace path normalization in opencode.db, codex/state_5.sqlite, and ~/.claude/projects
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="$HOME/.npm-global/bin:$HOME/.local/bin:/opt/flutter/bin:/opt/android-sdk/platform-tools:$PATH"
+
+echo "[cloud-deps] 1/5 Ensuring core binary symlinks (flutter, dart, adb, opencode)..."
+for bin_src in /opt/flutter/bin/flutter /opt/flutter/bin/dart /opt/android-sdk/platform-tools/adb; do
+  if [ -x "$bin_src" ]; then
+    sudo ln -sfn "$bin_src" "/usr/local/bin/$(basename "$bin_src")"
+  fi
+done
+if command -v opencode >/dev/null 2>&1; then
+  mkdir -p "$HOME/.opencode/bin"
+  ln -sfn "$(command -v opencode)" "$HOME/.opencode/bin/opencode"
+fi
+
+# Resolve hardcoded phone media/workspace paths transparently on Cloud Ubuntu
+sudo mkdir -p /data/user/0/ai.antigem/files/home/projects
+sudo ln -sfn "$HOME/.gemini" /data/user/0/ai.antigem/files/home/.gemini
+sudo ln -sfn "$ROOT" /data/user/0/ai.antigem/files/home/projects/bad-gym
+mkdir -p "$HOME/projects"
+ln -sfn "$ROOT" "$HOME/projects/bad-gym"
+
+echo "[cloud-deps] 2/5 Installing Reverse Engineering tools (rea-agents, apktool, jadx-mcp, binwalk)..."
+if ! command -v binwalk >/dev/null 2>&1; then
+  sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends binwalk unzip file >/dev/null
+  sudo rm -rf /var/lib/apt/lists/*
+fi
+
+sudo mkdir -p /opt/antigem/tools /opt/antigem/share/antigem-rea
+sudo chown -R "$(id -u):$(id -g)" /opt/antigem
+
+JADX_VER="0.7.1"
+JADX_JAR="/opt/antigem/tools/jadx-headless-mcp-${JADX_VER}-all.jar"
+if [ ! -f "$JADX_JAR" ]; then
+  curl -fsSL --retry 3 -o "${JADX_JAR}.part" "https://github.com/1013503897/jadx-headless-mcp/releases/download/v${JADX_VER}/jadx-headless-mcp-${JADX_VER}-all.jar"
+  mv -f "${JADX_JAR}.part" "$JADX_JAR"
+fi
+
+if [ ! -f /opt/antigem/tools/apktool.jar ]; then
+  APKTOOL_VER="$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].lstrip("v"))' 2>/dev/null || echo 3.0.3)"
+  curl -fsSL --retry 3 -o /opt/antigem/tools/apktool.jar.part "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VER}/apktool_${APKTOOL_VER}.jar"
+  mv -f /opt/antigem/tools/apktool.jar.part /opt/antigem/tools/apktool.jar
+fi
+sudo tee /usr/local/bin/apktool >/dev/null <<'SH'
+#!/bin/sh
+exec java -jar /opt/antigem/tools/apktool.jar "$@"
+SH
+sudo chmod 755 /usr/local/bin/apktool
+
+if ! command -v rea >/dev/null 2>&1; then
+  npm install -g rea-agents@latest --no-fund --no-audit >/dev/null 2>&1 || true
+fi
+
+if [ -f /opt/antigem/share/antigem-rea/rea-filter.mjs ]; then
+  sudo tee /usr/local/bin/rea-mcp >/dev/null <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+export HOME="${HOME:-/home/vscode}"
+export PATH="/home/vscode/.npm-global/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+export REA_GROUPS="${REA_GROUPS:-all}"
+export REA_MODE="${REA_MODE:-lazy}"
+export REA_GROUPS_FILE="${REA_GROUPS_FILE:-$HOME/.config/antigem/rea/groups.json}"
+export REA_JADX_MCP_JAR="/opt/antigem/tools/jadx-headless-mcp-0.7.1-all.jar"
+export REA_APKTOOL_COMMAND="/usr/local/bin/apktool"
+export REA_BINWALK_COMMAND="/usr/bin/binwalk"
+export REA_ADB_PATH="/usr/local/bin/adb"
+export REA_MCP_OUTPUT_SCHEMA_PROFILE="${REA_MCP_OUTPUT_SCHEMA_PROFILE:-off}"
+exec node /opt/antigem/share/antigem-rea/rea-filter.mjs "$@"
+SH
+  sudo chmod 755 /usr/local/bin/rea-mcp
+fi
+
+echo "[cloud-deps] 3/5 Normalizing workspace paths in OpenCode / Codex / Claude DBs..."
+python3 - <<PY
+import pathlib, sqlite3
+
+ROOT = "${ROOT}"
+PHONE_PATHS = (
+    "/data/user/0/ai.antigem/files/home/projects/bad-gym",
+    "/data/data/ai.antigem/files/home/projects/bad-gym",
+    "/data/user/0/ai.antigem/files/home/projects",
+    "/data/data/ai.antigem/files/home/projects",
+)
+
+# OpenCode SQLite
+oc = pathlib.Path.home() / ".local/share/opencode/opencode.db"
+if oc.exists():
+    con = sqlite3.connect(str(oc))
+    for tbl, col in [("project", "worktree"), ("workspace", "directory"), ("worktree", "directory")]:
+        try:
+            for pp in PHONE_PATHS:
+                con.execute(f"UPDATE {tbl} SET {col}=? WHERE {col}=?", (ROOT, pp))
+        except Exception:
+            pass
+    con.commit()
+    con.close()
+
+# Codex SQLite
+cs = pathlib.Path.home() / ".codex/state_5.sqlite"
+if cs.exists():
+    con = sqlite3.connect(str(cs))
+    try:
+        for pp in PHONE_PATHS:
+            con.execute("UPDATE threads SET cwd=? WHERE cwd=?", (ROOT, pp))
+        con.commit()
+    except Exception:
+        pass
+    con.close()
+PY
+
+# Claude projects mapping
+if [ -d "$HOME/.claude/projects/-data-user-0-ai-antigem-files-home-projects-bad-gym" ]; then
+  ln -sfn "$HOME/.claude/projects/-data-user-0-ai-antigem-files-home-projects-bad-gym" \
+    "$HOME/.claude/projects/-workspaces-productionreadymembercard"
+fi
+
+echo "[cloud-deps] 4/5 Writing clean Linux MCP configs & symlinking all 95+ skills..."
+mkdir -p "$HOME/.gemini/config" "$HOME/.gemini/antigravity" "$HOME/.gemini/antigravity/skills" \
+         "$HOME/.gemini/antigravity-ide/skills" "$HOME/.codex/skills" \
+         "$HOME/.claude/skills" "$HOME/.config/opencode/skills"
+
+for sk in "$ROOT/.agents/skills/"* "$HOME/.gemini/config/plugins/"*/skills/* "$HOME/.gemini/antigravity-cli/skills/"*; do
+  [ -d "$sk" ] || continue
+  name="$(basename "$sk")"
+  ln -sfn "$sk" "$HOME/.gemini/antigravity/skills/$name"
+  ln -sfn "$sk" "$HOME/.gemini/antigravity-ide/skills/$name"
+  ln -sfn "$sk" "$HOME/.codex/skills/$name"
+  ln -sfn "$sk" "$HOME/.claude/skills/$name"
+  ln -sfn "$sk" "$HOME/.config/opencode/skills/$name"
+done
+
+python3 - <<PY
+import json, pathlib
+
+ROOT = "${ROOT}"
+HOME = pathlib.Path.home()
+servers = {
+    "dart-mcp": {
+        "command": "/opt/flutter/bin/dart",
+        "args": ["mcp-server"],
+    },
+    "badgym-workstation": {
+        "command": "python3",
+        "args": [f"{ROOT}/mcp/badgym_project_mcp.py"],
+    },
+    "phone-remote": {
+        "command": "python3",
+        "args": [f"{ROOT}/mcp/phone_remote_mcp.py"],
+    },
+}
+if pathlib.Path("/usr/local/bin/rea-mcp").exists():
+    servers["rea"] = {
+        "command": "/usr/local/bin/rea-mcp",
+        "args": [],
+        "env": {"REA_MODE": "lazy", "REA_GROUPS": "all"},
+    }
+
+for cfg_path in [
+    HOME / ".gemini/config/mcp_config.json",
+    HOME / ".gemini/antigravity/mcp_config.json",
+]:
+    existing = {}
+    if cfg_path.exists() and cfg_path.stat().st_size > 0:
+        try:
+            existing = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except Exception:
+            existing = {}
+    cur = existing.get("mcpServers") or {}
+    # Remove Android-only broken paths (/data/data/ai.antigem/...)
+    cleaned = {
+        k: v for k, v in cur.items()
+        if "/data/data/ai.antigem" not in str(v.get("command", ""))
+        and "/data/user/0/ai.antigem" not in str(v.get("command", ""))
+    }
+    cleaned.update(servers)
+    existing["mcpServers"] = cleaned
+    cfg_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+
+# Merge into OpenCode config cleanly without wiping existing keys/providers
+oc_cfg = HOME / ".config/opencode/opencode.json"
+oc_data = {}
+if oc_cfg.exists() and oc_cfg.stat().st_size > 0:
+    try:
+        oc_data = json.loads(oc_cfg.read_text(encoding="utf-8"))
+    except Exception:
+        oc_data = {}
+oc_mcp = oc_data.setdefault("mcp", {})
+for name, spec in servers.items():
+    oc_mcp[name] = {
+        "type": "local",
+        "command": [spec["command"], *spec.get("args", [])],
+        **({"environment": spec["env"]} if spec.get("env") else {}),
+        "enabled": True,
+    }
+oc_cfg.write_text(json.dumps(oc_data, indent=2) + "\n", encoding="utf-8")
+PY
+
+echo "[cloud-deps] 5/5 Verifying MCPs & skills..."
+python3 "$ROOT/mcp/phone_remote_mcp.py" --self-test
+python3 "$ROOT/mcp/badgym_project_mcp.py" --self-test >/dev/null
+echo "skills_agy=$(ls -1 "$HOME/.gemini/antigravity/skills" | wc -l) skills_oc=$(ls -1 "$HOME/.config/opencode/skills" | wc -l) opencode_link=$(readlink -f "$HOME/.opencode/bin/opencode" 2>/dev/null || echo missing)"
+echo "rea=$(which rea 2>/dev/null || echo missing) apktool=$(which apktool 2>/dev/null || echo missing) binwalk=$(which binwalk 2>/dev/null || echo missing) flutter=$(which flutter 2>/dev/null || echo missing)"

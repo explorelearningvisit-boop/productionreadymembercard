@@ -38,10 +38,16 @@ gh codespace ssh -c "$CS_NAME" -- '
   df -h /
 '
 
-echo "[sync-sessions] 2/5 Streaming SQLite DBs (Codex + OpenCode/OpenRouter + Antigravity summaries) + Auth..."
-mkdir -p "$STAGE/.codex" "$STAGE/.local/share/opencode" "$STAGE/.gemini/antigravity-ide" "$STAGE/.antigem"
+echo "[sync-sessions] 2/5 Streaming SQLite DBs (Codex + OpenCode/OpenRouter + Antigravity summaries & conversations) + Auth..."
+mkdir -p "$STAGE/.codex" "$STAGE/.local/share/opencode" "$STAGE/.gemini/antigravity-ide/conversations" "$STAGE/.antigem"
 backup_sqlite "$HOME/.local/share/opencode/opencode.db" "$STAGE/.local/share/opencode/opencode.db"
 backup_sqlite "$HOME/.gemini/antigravity-cli/conversation_summaries.db" "$STAGE/.gemini/antigravity-ide/conversation_summaries.db"
+if [ -d "$HOME/.gemini/antigravity-cli/conversations" ]; then
+  for cdb in "$HOME/.gemini/antigravity-cli/conversations"/*.db; do
+    [ -f "$cdb" ] || continue
+    backup_sqlite "$cdb" "$STAGE/.gemini/antigravity-ide/conversations/$(basename "$cdb")"
+  done
+fi
 for db in state_5.sqlite thread_history_1.sqlite memories_1.sqlite goals_1.sqlite; do
   backup_sqlite "$HOME/.codex/$db" "$STAGE/.codex/$db"
 done
@@ -97,6 +103,7 @@ if [ "${#AG_ITEMS[@]}" -gt 0 ]; then
   (tar -C "$AG_SRC" \
     --ignore-failed-read \
     --warning=no-file-changed \
+    --exclude='conversations/*.db*' \
     --exclude='brain/*/.user_uploaded/*' \
     --exclude='brain/tempmediaStorage' \
     --exclude='brain/*/.system_generated/logs' \
@@ -134,18 +141,43 @@ gh codespace ssh -c "$CS_NAME" -- '
 SKILL_PATHS=()
 [ -d "$HOME/.gemini/config/plugins" ] && SKILL_PATHS+=(".gemini/config/plugins")
 [ -d "$HOME/.gemini/antigravity-cli/skills" ] && SKILL_PATHS+=(".gemini/antigravity-cli/skills")
+[ -d "$HOME/.gemini/antigravity-cli/mcp" ] && SKILL_PATHS+=(".gemini/antigravity-cli/mcp")
+[ -d "$HOME/.config/antigem/rea" ] && SKILL_PATHS+=(".config/antigem/rea")
 if [ "${#SKILL_PATHS[@]}" -gt 0 ]; then
   tar -C "$HOME" -czf - "${SKILL_PATHS[@]}" | gh codespace ssh -c "$CS_NAME" -- '
-    mkdir -p ~/.gemini/antigravity/skills ~/.codex/skills
     tar -C "$HOME" -xzf -
-    for sk in /workspaces/productionreadymembercard/.agents/skills/* ~/.gemini/config/plugins/*/skills/* ~/.gemini/antigravity-cli/skills/*; do
-      [ -d "$sk" ] || continue
-      ln -sfn "$sk" "$HOME/.gemini/antigravity/skills/$(basename "$sk")"
-      ln -sfn "$sk" "$HOME/.codex/skills/$(basename "$sk")"
-    done
-    echo "[remote] Synced skills: $(ls -1 ~/.gemini/antigravity/skills | wc -l)"
+    if [ -d "$HOME/.gemini/antigravity-cli/mcp" ]; then
+      mkdir -p "$HOME/.gemini/antigravity-ide/mcp"
+      cp -rf "$HOME/.gemini/antigravity-cli/mcp/"* "$HOME/.gemini/antigravity-ide/mcp/" 2>/dev/null || true
+    fi
   '
 fi
 
-gh codespace ssh -c "$CS_NAME" -- 'cd /workspaces/productionreadymembercard && bash scripts/start-cloud-studio.sh --restart >/dev/null 2>&1; sleep 2; df -h /; python3 monitoring/telemetry_sync.py --state Available'
+# Sync Phone's built-in RE filter/group metadata to /opt/antigem/share/antigem-rea
+REA_SHARE="/data/data/ai.antigem/files/usr/share/antigem-rea"
+if [ -d "$REA_SHARE" ]; then
+  tar -C "$REA_SHARE" -czf - rea-filter.mjs groups.default.json files.json 2>/dev/null | gh codespace ssh -c "$CS_NAME" -- '
+    sudo mkdir -p /opt/antigem/share/antigem-rea
+    sudo chown -R "$(id -u):$(id -g)" /opt/antigem
+    tar -C /opt/antigem/share/antigem-rea -xzf -
+  ' || true
+fi
+
+# Stream Phone Remote Tailscale URL + Bearer token securely over SSH (never committed to Git)
+if [ -f "/data/user/0/ai.antigem/files/home/projects/bad-gym/tool/phone_remote_daemon.py" ]; then
+  python3 /data/user/0/ai.antigem/files/home/projects/bad-gym/tool/phone_remote_daemon.py --print-config | gh codespace ssh -c "$CS_NAME" -- '
+    mkdir -p "$HOME/.config/badgym-workstation"
+    cat > "$HOME/.config/badgym-workstation/phone_remote.json"
+    chmod 600 "$HOME/.config/badgym-workstation/phone_remote.json"
+  ' || true
+fi
+
+gh codespace ssh -c "$CS_NAME" -- '
+  cd /workspaces/productionreadymembercard
+  bash scripts/setup-cloud-antigem-deps.sh
+  bash scripts/start-cloud-studio.sh --restart >/dev/null 2>&1
+  sleep 2
+  df -h /
+  python3 monitoring/telemetry_sync.py --state Available
+'
 echo "[sync-sessions] ALL DONE!"
