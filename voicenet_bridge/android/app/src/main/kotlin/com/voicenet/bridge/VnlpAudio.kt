@@ -201,13 +201,20 @@ class AudioTransport {
         val bufferSize = maxOf(min, VnlpAudio.SAMPLE_RATE * 2)
         val record = AudioRecord(MediaRecorder.AudioSource.MIC, VnlpAudio.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize)
         val samples = ShortArray((VnlpAudio.SAMPLE_RATE * durationMs / 1_000L).toInt())
+        val chunk = ShortArray(VnlpAudio.SAMPLE_RATE)
         var cursor = 0
         return try {
             record.startRecording()
             while (cursor < samples.size) {
-                val count = record.read(samples, cursor, samples.size - cursor)
+                val count = record.read(chunk, 0, minOf(chunk.size, samples.size - cursor))
                 if (count <= 0) break
+                chunk.copyInto(samples, cursor, 0, count)
                 cursor += count
+                // Return as soon as a complete short frame is decoded. This keeps
+                // the receiver fast enough to send an acoustic ACK before the
+                // sender's retry window closes.
+                val decoded = VnlpAudio.decode(samples.copyOf(cursor))
+                if (decoded != null) return decoded
             }
             VnlpAudio.decode(if (cursor == samples.size) samples else samples.copyOf(cursor))
         } finally {

@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         content.addView(space(12))
 
         content.addView(label("ACOUSTIC DATA LINK", 12f, Color.rgb(91, 112, 107), true))
-        audioValue = label("Idle · speaker/microphone mode", 14f, Color.rgb(56, 75, 71), false)
+        audioValue = label("Idle · receiver listens first, sender waits for ACK", 14f, Color.rgb(56, 75, 71), false)
         content.addView(audioValue, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         val transmit = Button(this).apply {
             text = "Transmit binary text by speaker"
@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         content.addView(card("DIAGNOSTICS", "Packet loss: —\nLatency: —\nAdaptive rate: pending measurement\nVPN routing: scaffold only", Color.rgb(231, 243, 240)))
         content.addView(space(12))
         content.addView(label("PHASE 1 / 2", 11f, Color.rgb(91, 112, 107), true))
-        content.addView(label("Repository architecture and a deterministic FSK loopback modem are available in the project source. Speaker/microphone and two-device measurements are the next gate.", 14f, Color.rgb(56, 75, 71), false))
+        content.addView(label("Binary FSK speaker/microphone transport with CRC, ACK and one retry. Ordinary cellular call audio remains outside Android app access.", 14f, Color.rgb(56, 75, 71), false))
         return scroll
     }
 
@@ -210,12 +210,29 @@ class MainActivity : Activity() {
     }
 
     private fun transmitAudio(text: String) {
-        val frame = VnlpAudio.encode(text.toByteArray(Charsets.UTF_8), nextSequence++)
-        audioValue.text = "Transmitting ${text.length} chars · ${frame.size} samples"
+        val sequence = nextSequence++
+        val frame = VnlpAudio.encode(text.toByteArray(Charsets.UTF_8), sequence)
+        audioValue.text = "Transmitting seq=$sequence · ${text.length} chars · ${frame.size} samples"
         Thread {
             try {
-                audioTransport.transmit(frame)
-                runOnUiThread { audioValue.text = "TX complete · acoustic frame sent · no call-audio capture" }
+                var acknowledged = false
+                for (attempt in 1..2) {
+                    if (attempt > 1) runOnUiThread { audioValue.text = "Retrying seq=$sequence · waiting for ACK" }
+                    audioTransport.transmit(frame)
+                    runOnUiThread { audioValue.text = "TX attempt $attempt complete · waiting for ACK" }
+                    val response = audioTransport.listen(4_000)
+                    if (response?.packetType == VnlpAudio.PACKET_ACK && response.ackSequence == sequence) {
+                        acknowledged = true
+                        break
+                    }
+                }
+                runOnUiThread {
+                    audioValue.text = if (acknowledged) {
+                        "ACK confirmed seq=$sequence · acoustic delivery complete"
+                    } else {
+                        "TX sent seq=$sequence · no ACK after 1 retry"
+                    }
+                }
             } catch (error: Exception) {
                 runOnUiThread { audioValue.text = "TX error: ${error.message ?: "audio unavailable"}" }
             }
@@ -230,7 +247,27 @@ class MainActivity : Activity() {
                 val frame = audioTransport.listen(8_000)
                 runOnUiThread {
                     listenButton.isEnabled = true
-                    audioValue.text = if (frame == null) "No valid VNLP frame · retry closer/louder" else "RX seq=${frame.sequence} priority=${frame.priority}: ${frame.payload.toString(Charsets.UTF_8)}"
+                    audioValue.text = if (frame == null) {
+                        "No valid VNLP frame · retry closer/louder"
+                    } else if (frame.packetType == VnlpAudio.PACKET_DATA) {
+                        "RX seq=${frame.sequence} priority=${frame.priority} · sending ACK"
+                    } else {
+                        "RX control packet type=${frame.packetType} ack=${frame.ackSequence}"
+                    }
+                }
+                if (frame?.packetType == VnlpAudio.PACKET_DATA) {
+                    val ack = VnlpAudio.encode(
+                        payload = ByteArray(0),
+                        sequence = frame.sequence,
+                        packetType = VnlpAudio.PACKET_ACK,
+                        flags = 0,
+                        priority = frame.priority,
+                        ackSequence = frame.sequence,
+                    )
+                    audioTransport.transmit(ack)
+                    runOnUiThread {
+                        audioValue.text = "RX seq=${frame.sequence} · ACK sent · ${frame.payload.toString(Charsets.UTF_8)}"
+                    }
                 }
             } catch (error: Exception) {
                 runOnUiThread {

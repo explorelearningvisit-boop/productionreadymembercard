@@ -24,4 +24,21 @@ class VnlpAudioTest {
         for (index in corruptionStart until corruptionStart + (VnlpAudio.SAMPLES_PER_BIT * 8)) audio[index] = 0
         assertEquals(null, VnlpAudio.decode(audio))
     }
+
+    @Test
+    fun ackFrame_roundTripsWithEmptyPayload() {
+        val audio = VnlpAudio.encode(
+            payload = ByteArray(0),
+            sequence = 22,
+            packetType = VnlpAudio.PACKET_ACK,
+            flags = 0,
+            priority = 2,
+            ackSequence = 17,
+        )
+        val frame = VnlpAudio.decode(audio)
+        assertNotNull(frame)
+        assertEquals(VnlpAudio.PACKET_ACK, frame?.packetType)
+        assertEquals(17, frame?.ackSequence)
+        assertEquals(0, frame?.payload?.size)
+    }
 }
