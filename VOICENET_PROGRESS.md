@@ -43,12 +43,15 @@ currently connected to this workspace.
 - Python bytecode compile: passed for modem and gateway.
 - Android local build: unavailable; `./gradlew` reported that no `JAVA_HOME`
   or `java` executable is available in this Termux workspace.
-- GitHub Actions run `52578326344` passed on commit `efd5a5f`: Python tests,
+- GitHub Actions run `52579894681` passed on commit `1d08ef0`: Python tests,
   Android unit tests, debug/release APK builds, SHA-256 verification and
-  artifact upload. Artifact: `voicenet-bridge-apks-11` (not expired).
-- Release artifact SHA-256: `5df3b2222375d50699d88ff7de50784f49d5e3588895aced1ec278448eadd2c6`.
+  artifact upload. Artifact: `voicenet-bridge-apks-12` (not expired).
+- Release artifact SHA-256: `09ac1f9ee1c74dabfe5d310fa4fcc6243fd0aefa8e9d60fcb3fb96bb2396d20e`.
 - The release APK was installed on the connected Xiaomi device; package
   `com.voicenet.bridge`, `versionName=0.1.0`, `versionCode=1` verified.
+- Single-device runtime smoke-test exercised transmit plus the bounded retry;
+  it correctly ended with `no ACK after 1 retry` because no second sender or
+  receiver was connected.
 - Local Android rebuild remains unavailable because this Termux workspace has
   no Java runtime; the hosted workflow is the authoritative Android build.
 
