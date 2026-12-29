@@ -28,5 +28,11 @@ It is a message relay prototype, not an open internet proxy.
 
 `android/` is a standalone Kotlin application with package
 `com.voicenet.bridge`. It has a dashboard, queue model, network status and an
-explicitly experimental `VpnService` shell. It does not access cellular call
-audio and does not route general traffic yet.
+explicitly experimental `VpnService` shell. Its call-side-channel mode uses
+audible speaker/microphone tones during a user-started voice call; it does not
+access the protected cellular call stream and does not route general traffic.
+
+For the distant call experiment, start a normal call on both phones, manually
+enable speakerphone, press **Listen** on the receiver, and then **Transmit** on
+the sender. A successful result must be measured on real devices; a loopback
+test alone does not prove cellular-call transport.

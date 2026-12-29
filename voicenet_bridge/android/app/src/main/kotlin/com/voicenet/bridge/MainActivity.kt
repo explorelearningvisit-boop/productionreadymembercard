@@ -5,9 +5,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -58,7 +61,7 @@ class MainActivity : Activity() {
         content.addView(label("Experimental voice-bearer internet tunnel", 14f, Color.rgb(91, 112, 107), false))
         content.addView(space(18))
 
-        content.addView(card("RESEARCH BOUNDARY", "This app cannot access ordinary cellular call audio. The current transport is controlled PCM/audio only; no carrier interception or general IP tunnel is enabled.", Color.rgb(255, 242, 219)))
+        content.addView(card("RESEARCH BOUNDARY", "This app cannot access the protected internal cellular call stream. It can only test an audible speaker/microphone side-channel during a user-started call; no carrier interception or general IP tunnel is enabled.", Color.rgb(255, 242, 219)))
         content.addView(space(12))
 
         val status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -119,10 +122,22 @@ class MainActivity : Activity() {
         content.addView(listenButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
         content.addView(space(12))
 
+        content.addView(card(
+            "CALL SIDE-CHANNEL EXPERIMENT",
+            "For a distant test: place a normal voice call, manually enable speakerphone on both phones, then press Listen on the receiver before Transmit on the sender. This uses audible speaker/microphone coupling through the call; it is not direct carrier-audio capture and cannot provide a transparent hotspot.",
+            Color.rgb(255, 235, 226),
+        ))
+        val callMode = Button(this).apply {
+            text = "Prepare call side-channel mode"
+            setOnClickListener { prepareCallSideChannel() }
+        }
+        content.addView(callMode, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
+        content.addView(space(12))
+
         content.addView(card("DIAGNOSTICS", "Packet loss: —\nLatency: —\nAdaptive rate: pending measurement\nVPN routing: scaffold only", Color.rgb(231, 243, 240)))
         content.addView(space(12))
         content.addView(label("PHASE 1 / 2", 11f, Color.rgb(91, 112, 107), true))
-        content.addView(label("Binary FSK speaker/microphone transport with CRC, ACK and one retry. Ordinary cellular call audio remains outside Android app access.", 14f, Color.rgb(56, 75, 71), false))
+        content.addView(label("Binary FSK speaker/microphone transport with CRC, ACK and one retry. Call mode is a speakerphone side-channel, not direct call-audio access.", 14f, Color.rgb(56, 75, 71), false))
         return scroll
     }
 
@@ -190,6 +205,27 @@ class MainActivity : Activity() {
         val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
         val connected = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         if (::internetValue.isInitialized) internetValue.text = if (connected) "Online · Android network available" else "Offline · waiting for network"
+    }
+
+    private fun prepareCallSideChannel() {
+        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        audioTransport.setCallSideChannel(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val speaker = audioManager.availableCommunicationDevices.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            }
+            val selected = speaker != null && audioManager.setCommunicationDevice(speaker)
+            audioValue.text = if (selected) {
+                "Call side-channel ready · speakerphone must be enabled on both phones"
+            } else {
+                "Call mode selected · enable speakerphone manually on both phones"
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            run { audioManager.isSpeakerphoneOn = true }
+            audioValue.text = "Call side-channel ready · speakerphone must be enabled on both phones"
+        }
     }
 
     private fun withAudioPermission(action: () -> Unit) {

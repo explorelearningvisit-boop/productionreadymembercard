@@ -2,8 +2,11 @@
 
 VNLP is a binary link protocol for a noisy, narrow voice-band transport. It
 does not attempt to access or bypass Android's protected carrier call-audio
-streams. The physical experiment is acoustic speaker/microphone coupling or an
-authorized audio interface.
+streams. The physical experiment is acoustic speaker/microphone coupling, a
+user-started call with speakerphone enabled on both ends, or an authorized
+audio interface. The Android call mode is only a side-channel through the
+physical speaker and microphone, not access to the carrier's protected
+uplink/downlink stream.
 
 ## Physical profile: VN-AFSK-600
 
@@ -44,6 +47,16 @@ Types:
 Priorities are 1 (control/text), 2 (JSON/log), 3 (image/audio), and 4
 (experimental bulk). The sender must never transmit a priority-4 frame while a
 priority-1 frame is waiting.
+
+## Call-side-channel boundary
+
+Android third-party apps cannot request `VOICE_CALL`, `VOICE_UPLINK`, or
+`VOICE_DOWNLINK` capture; those sources require the system-only
+`CAPTURE_AUDIO_OUTPUT` permission. Therefore VoiceNet does not claim to inject
+tones into a call internally or to create a hotspot over a normal call. The
+only app-only experiment is audible tone coupling while the user has placed a
+call and enabled speakerphone. A true call-bearer data modem would require a
+carrier-supported data service or an external/privileged modem endpoint.
 
 ## Reliability
 

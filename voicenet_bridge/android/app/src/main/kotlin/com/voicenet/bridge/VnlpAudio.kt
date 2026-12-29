@@ -178,9 +178,21 @@ object VnlpAudio {
 }
 
 class AudioTransport {
+    @Volatile
+    private var callSideChannel = false
+
+    fun setCallSideChannel(enabled: Boolean) {
+        callSideChannel = enabled
+    }
+
     fun transmit(frame: ShortArray) {
+        val usage = if (callSideChannel) {
+            AudioAttributes.USAGE_VOICE_COMMUNICATION
+        } else {
+            AudioAttributes.USAGE_MEDIA
+        }
         val track = AudioTrack(
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
+            AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
             AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(VnlpAudio.SAMPLE_RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
             frame.size * 2,
             AudioTrack.MODE_STATIC,
