@@ -45,4 +45,16 @@ class HudCoreLogicTest {
         assertTrue(HudPrefs.DEFAULT_MONITOR_URL.startsWith("https://"))
         assertTrue(HudPrefs.DEFAULT_MONITOR_URL.endsWith(":8443"))
     }
+
+    @Test
+    fun workspaceTabs_haveDistinctStableKeys() {
+        val tabs = setOf(
+            MainActivity.TAB_HUD,
+            MainActivity.TAB_ANTIGEM,
+            MainActivity.TAB_BROWSER,
+            MainActivity.TAB_MONITOR,
+        )
+        assertEquals(4, tabs.size)
+        assertEquals("antigem", MainActivity.TAB_ANTIGEM)
+    }
 }

@@ -1,10 +1,10 @@
-/* BAD GYM Cloud AntiGem Performance, Offline History Cache & Mobile Parity Engine (v2)
- * Matches Mobile AntiGem (Images 3 & 4):
+/* BAD GYM Cloud AntiGem Performance, Offline History Cache & Authentic Brand UI Engine (v4)
+ * Features:
  *   1. Offline-First Service Worker (/sw.js) + full IndexedDB conversation & message cache.
- *   2. Real colorful Brand Logos (Antigravity A, Claude Star, OpenCode Square, Codex Swirl)
- *      in both the Drawer Filter Bar AND every Session Row (zero generic grey bubbles!).
- *   3. Pure-CSS Time Grouping ("Today", "Previous 7 days", "Previous 30 days") without
- *      breaking SolidJS DOM reconciliation.
+ *   2. Authentic Official Brand Logos (Google Antigravity Prism, Anthropic Claude Sunburst,
+ *      OpenCode Official Square-Keyhole SVG, OpenAI Codex 6-Loop Knot) in Filter Chips,
+ *      Left Drawer Session Rows, and Agent Picker Badges — zero ambiguous bubbles or text glyphs!
+ *   3. Pure-CSS Time Grouping ("Today", "Previous 7 days", "Previous 30 days").
  *   4. In-browser Voice Dictation Mic button next to the composer (Hindi/English).
  *   5. Non-overlapping Offline / Sleeping Codespace bar + wide 90vw mobile Drawer.
  */
@@ -16,15 +16,48 @@
   const STORE_META = 'meta';
   const LAUNCHER_URL = 'https://explorelearningvisit-boop.github.io/productionreadymembercard/';
 
+  // Official crisp brand SVGs verified from Antigravity Prism, Anthropic Claude (#D97757),
+  // OpenCode (anomalyco/opencode), and OpenAI Codex (simple-icons 6-loop knot).
   const BRAND_SVGS = {
-    ALL: `<svg class="bg-brand-svg" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="14" rx="4" stroke="#f97316" stroke-width="2"/><path d="M7 9h10M7 13h6" stroke="#f97316" stroke-width="2" stroke-linecap="round"/></svg>`,
-    AGY: `<svg class="bg-brand-svg" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="bgAgyG" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset=".5" stop-color="#34d399"/><stop offset="1" stop-color="#facc15"/></linearGradient></defs><path d="M12 3L4.5 20h3.4l1.7-4h4.8l1.7 4h3.4L12 3zm-1.1 10l1.1-2.9 1.1 2.9h-2.2z" fill="url(#bgAgyG)"/><circle cx="17.5" cy="6.5" r="2.1" fill="#facc15"/></svg>`,
-    CLAUDE: `<svg class="bg-brand-svg" viewBox="0 0 24 24" fill="none"><g stroke="#f97316" stroke-width="2.1" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/><line x1="18.4" y1="5.6" x2="5.6" y2="18.4"/></g></svg>`,
-    OPENCODE: `<svg class="bg-brand-svg" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="#18181b" stroke="#e4e4e7" stroke-width="2"/><rect x="8" y="8.5" width="8" height="7" rx="1.2" fill="#71717a"/></svg>`,
-    CODEX: `<svg class="bg-brand-svg" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#4f46e5" fill-opacity="0.22" stroke="#818cf8" stroke-width="1.8"/><path d="M8.5 9.5L11 12l-2.5 2.5M12.5 14.5h3" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    ALL: `<svg class="bg-brand-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="4" stroke="#60a5fa" stroke-width="2"/>
+      <path d="M7.5 9.5h9M7.5 14h6" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/>
+    </svg>`,
+    AGY: `<svg class="bg-brand-svg" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="bgPrismSpec" x1="26" y1="54" x2="82" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#5EE7FF"/>
+          <stop offset="0.35" stop-color="#FFFFFF"/>
+          <stop offset="0.7" stop-color="#C79BFF"/>
+          <stop offset="1" stop-color="#FFB86B"/>
+        </linearGradient>
+        <linearGradient id="bgPrismTop" x1="54" y1="14" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#7DD3FC"/>
+          <stop offset="1" stop-color="#2563EB"/>
+        </linearGradient>
+        <linearGradient id="bgPrismBot" x1="54" y1="54" x2="54" y2="94" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#38BDF8"/>
+          <stop offset="1" stop-color="#1E3A8A"/>
+        </linearGradient>
+      </defs>
+      <polygon points="54,12 88,51 54,51 20,51" fill="url(#bgPrismTop)" stroke="#BAE6FD" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="20,57 88,57 54,96" fill="url(#bgPrismBot)" stroke="#60A5FA" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="16" y="51" width="76" height="6" rx="3" fill="url(#bgPrismSpec)"/>
+    </svg>`,
+    CLAUDE: `<svg class="bg-brand-svg" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path fill="#D97757" d="M233.96 800.215L468.644 668.537l3.946-11.436-3.946-6.362h-11.436l-39.222-2.416-134.094-3.624-116.295-4.832-112.671-6.04-28.349-6.041L0 592.752l2.738-17.477 23.839-16.027 34.148 2.98 75.463 5.154 113.235 7.813 82.148 4.832 121.691 12.644h19.329l2.738-7.812-6.604-4.832-5.154-4.832L346.389 495.785 219.544 411.866l-66.443-48.322-35.92-24.484-18.12-22.953-7.813-50.094L123.866 230.094l43.812 2.98 11.195 2.98 44.375 34.147 94.792 73.369 123.785 91.168 18.121 15.06 7.248-5.154.886-3.624-8.134-13.611-67.329-121.691-71.839-123.785-31.973-51.302-8.456-30.765c-2.98-12.645-5.155-23.275-5.155-36.242L312.322 13.208l20.537-6.604 49.53 6.604 20.859 18.121 30.765 70.389 49.852 110.819 77.316 150.684 22.631 44.698 12.08 41.396 4.51 12.644h7.812v-7.248l6.363-84.886 11.758-104.215 11.436-134.094 3.947-37.772 18.684-45.261L697.53 24l28.993 13.852 23.839 34.148-3.302 22.067-14.174 92.134-27.786 144.322-18.121 96.645h10.551l12.08-12.081 48.886-64.913 82.148-102.684 36.241-40.752 42.282-45.02 27.141-21.423h51.302l37.772 56.135-16.913 57.986-52.832 67.007-43.812 56.779-62.819 84.563-39.221 67.651 3.624 5.396 9.342-.886 141.906-30.201 76.671-13.852 91.49-15.705 41.396 19.329 4.51 19.651-16.268 40.188-97.853 24.161-114.765 22.953-170.899 40.43-2.094 1.53 2.416 2.98 76.993 7.248 32.94 1.772h80.617l150.121 11.195 39.222 25.933 23.516 31.731-3.946 24.161-60.403 30.765-81.503-19.329-190.228-45.261-65.235-16.269h-9.02v5.396l54.362 53.154 99.624 89.96 124.752 115.973 6.362 28.671-16.026 22.631-16.913-2.416-109.611-82.47-42.282-37.127-95.758-80.618h-6.363v8.456l22.067 32.296 116.537 175.167 6.04 53.719-8.456 17.476-30.201 10.55-33.182-6.04-68.214-95.758-70.39-107.839-56.778-96.645-6.926 3.947-33.504 360.886-15.704 18.443-36.242 13.852-30.201-22.953-16.027-37.127 16.027-73.369 19.329-95.759 15.704-76.107 14.175-94.55 8.456-31.41-.563-2.094-6.927.886-71.275 97.852-108.403 146.497-85.771 91.812-20.537 8.134-35.598-18.443 3.302-32.94 19.893-29.315 118.711-151 71.598-93.583 46.228-54.041-.322-7.812h-2.739L205.289 929.396l-56.135 7.248-24.16-22.63 2.98-37.128 11.436-12.08 94.792-65.235-.322.322z"/>
+    </svg>`,
+    OPENCODE: `<svg class="bg-brand-svg" viewBox="0 0 240 300" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="0" y="0" width="240" height="300" rx="28" fill="#18181B"/>
+      <path d="M180 60H60V240H180V60ZM228 288H12V12H228V288Z" fill="#F4F4F5"/>
+      <rect x="60" y="120" width="120" height="120" fill="#71717A"/>
+    </svg>`,
+    CODEX: `<svg class="bg-brand-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path fill="#10A37F" d="M22.282 9.821a6 6 0 0 0-.516-4.91a6.05 6.05 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a6 6 0 0 0-3.998 2.9a6.05 6.05 0 0 0 .743 7.097a5.98 5.98 0 0 0 .51 4.911a6.05 6.05 0 0 0 6.515 2.9A6 6 0 0 0 13.26 24a6.06 6.06 0 0 0 5.772-4.206a6 6 0 0 0 3.997-2.9a6.06 6.06 0 0 0-.747-7.073M13.26 22.43a4.48 4.48 0 0 1-2.876-1.04l.141-.081l4.779-2.758a.8.8 0 0 0 .392-.681v-6.737l2.02 1.168a.07.07 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494M3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085l4.783 2.759a.77.77 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646M2.34 7.896a4.5 4.5 0 0 1 2.366-1.973V11.6a.77.77 0 0 0 .388.677l5.815 3.354l-2.02 1.168a.08.08 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.08.08 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667m2.01-3.023l-.141-.085l-4.774-2.782a.78.78 0 0 0-.785 0L9.409 9.23V6.897a.07.07 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.8.8 0 0 0-.393.681zm1.097-2.365l2.602-1.5l2.607 1.5v2.999l-2.597 1.5l-2.607-1.5Z"/>
+    </svg>`,
   };
 
-  // Persist URL token & kill narrow 200px mobile drawer trap
+  // Persist URL token & ensure overlay drawer mode on phones
   try {
     const u = new URL(location.href);
     const t = u.searchParams.get('token');
@@ -44,7 +77,7 @@
     } catch (_) {}
   }
 
-  // Register Offline-First Service Worker (v2)
+  // Register Offline-First Service Worker (v4)
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
@@ -233,13 +266,11 @@
     showOfflineState();
   }, 3200);
 
-  // Intercept WebSocket /ws payloads cleanly for title cleanup, offline caching & zero wasted retries
   const OrigWS = window.WebSocket;
   if (OrigWS) {
     function transformWsPayload(raw) {
       if (typeof raw !== 'string' || raw.length < 2 || raw[0] !== '{') return raw;
       if (!raw.includes('"conversations"')) {
-        // Cache opened conversation steps silently in IndexedDB
         if (raw.includes('"conversationId"') && raw.includes('"steps"')) {
           try {
             const m = JSON.parse(raw);
@@ -400,17 +431,50 @@
     const chips = document.querySelectorAll('.drawer .filter-chip');
     for (const ch of chips) {
       if (ch.dataset.bgFilter) continue;
+      if (ch.classList.contains('jarvis-chip')) continue;
       const label = (ch.textContent || '').trim();
       const low = label.toLowerCase();
       let key = 'ALL';
-      if (low.includes('anti')) key = 'AGY';
-      else if (low.includes('claude')) key = 'CLAUDE';
-      else if (low.includes('open')) key = 'OPENCODE';
-      else if (low.includes('codex')) key = 'CODEX';
+      let shortLabel = 'All';
+      if (low.includes('anti')) {
+        key = 'AGY';
+        shortLabel = 'Antigravity';
+      } else if (low.includes('claude')) {
+        key = 'CLAUDE';
+        shortLabel = 'Claude';
+      } else if (low.includes('open')) {
+        key = 'OPENCODE';
+        shortLabel = 'OpenCode';
+      } else if (low.includes('codex')) {
+        key = 'CODEX';
+        shortLabel = 'Codex';
+      } else if (label) {
+        shortLabel = label;
+      }
       ch.dataset.bgFilter = key;
       ch.title = label;
       ch.classList.add('bg-icon-chip');
-      ch.innerHTML = `${BRAND_SVGS[key] || BRAND_SVGS.ALL}<span class="bg-chip-text">${label}</span>`;
+      ch.innerHTML = `${BRAND_SVGS[key] || BRAND_SVGS.ALL}<span class="bg-chip-text">${shortLabel}</span>`;
+    }
+  }
+
+  function enhanceAgentMarks() {
+    // Also upgrade Agent Switcher & Settings -> Agents circles with real official SVG logos
+    const rows = document.querySelectorAll('.agent-row, .agent-badge');
+    for (const r of rows) {
+      const txt = (r.textContent || '').toLowerCase();
+      let key = '';
+      if (txt.includes('antigravity') || txt.includes('agy')) key = 'AGY';
+      else if (txt.includes('claude')) key = 'CLAUDE';
+      else if (txt.includes('opencode')) key = 'OPENCODE';
+      else if (txt.includes('codex')) key = 'CODEX';
+      if (!key) continue;
+      const circle = r.querySelector('.agent-mark-circle');
+      if (circle && circle.dataset.bgAgent !== key) {
+        circle.dataset.bgAgent = key;
+        circle.innerHTML = BRAND_SVGS[key];
+        circle.classList.add('bg-mark-upgraded');
+      }
     }
   }
 
@@ -465,6 +529,7 @@
     rafPending = false;
     updateCachePill(lastPillLabel, lastPillSyncing);
     enhanceFilterBar();
+    enhanceAgentMarks();
     mountVoiceMic();
 
     const rows = document.querySelectorAll('.drawer .chat-row');
@@ -481,7 +546,6 @@
           if (dot) iconBox.appendChild(dot);
         }
       }
-      // CSS-only section headers on top-level rows ("Today", "Previous 7 days", "Previous 30 days")
       if (!row.classList.contains('sub')) {
         const g = getGroupBucket(row);
         if (g && g !== lastGroup) {

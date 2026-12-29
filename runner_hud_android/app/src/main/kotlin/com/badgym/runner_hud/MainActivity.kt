@@ -20,6 +20,9 @@ import android.provider.Settings
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -75,6 +78,11 @@ class MainActivity : Activity() {
     private lateinit var monitorUrlInput: EditText
     private lateinit var monitorTokenInput: EditText
     private lateinit var antigemKeyInput: EditText
+    private lateinit var hudScrollView: ScrollView
+    private lateinit var workspaceHost: CloudWorkspaceHost
+    private val navTabViews = LinkedHashMap<String, TextView>()
+    private var activeTab: String = TAB_HUD
+    private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var selectedCloudAgent: String = "codex"
     private var autoStopTaskEnabled: Boolean = true
 
@@ -109,6 +117,10 @@ class MainActivity : Activity() {
         prefs = HudPrefs(this)
         handleSetupDeepLink(intent)
         buildUi()
+        val reqTab = intent?.getStringExtra(EXTRA_OPEN_TAB)
+        if (!reqTab.isNullOrBlank()) {
+            selectWorkspaceTab(reqTab)
+        }
         RunnerStateBus.addListener(busListener)
         refreshSnapshotOnce()
         uiHandler.post(timerTicker)
@@ -117,12 +129,46 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val reqTab = intent.getStringExtra(EXTRA_OPEN_TAB)
+        if (!reqTab.isNullOrBlank()) {
+            selectWorkspaceTab(reqTab)
+        }
         if (handleSetupDeepLink(intent)) {
+            workspaceHost.reloadAllLoaded()
             refreshSnapshotOnce()
             if (RunnerStateBus.serviceRunning) {
                 startService(Intent(this, RunnerOverlayService::class.java).setAction(RunnerOverlayService.ACTION_REFRESH))
             }
         }
+    }
+
+    @Deprecated("Legacy activity result for WebView file/image chooser")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == FILE_CHOOSER_REQ) {
+            val cb = fileUploadCallback
+            fileUploadCallback = null
+            val uris = WebChromeClient.FileChooserParams.parseResult(resultCode, data) ?: run {
+                val clip = data?.clipData
+                if (resultCode == RESULT_OK && clip != null && clip.itemCount > 0) {
+                    Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+                } else {
+                    null
+                }
+            }
+            cb?.onReceiveValue(uris)
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (activeTab != TAB_HUD) {
+            if (workspaceHost.handleBackPressed()) return
+            selectWorkspaceTab(TAB_HUD)
+            return
+        }
+        super.onBackPressed()
     }
 
     override fun onResume() {
@@ -136,6 +182,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         uiHandler.removeCallbacks(timerTicker)
         RunnerStateBus.removeListener(busListener)
+        if (::workspaceHost.isInitialized) workspaceHost.destroyAll()
         ioExecutor.shutdownNow()
         liveExecutor.shutdownNow()
         super.onDestroy()
@@ -566,7 +613,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(6), 0, dp(6))
         }
         webGrid2.addView(makeActionButton("Monitor :8443 ↗", "#14261E", "#6EE7B7") {
-            openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8443")
+            selectWorkspaceTab(TAB_MONITOR)
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
         })
@@ -873,7 +920,91 @@ class MainActivity : Activity() {
 
         frame.addView(root)
         scroll.addView(frame)
-        setContentView(scroll)
+        hudScrollView = scroll
+
+        val masterRoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0D1117"))
+        }
+        val workspaceStack = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        workspaceStack.addView(scroll, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT,
+        ))
+        workspaceHost = CloudWorkspaceHost(
+            activity = this,
+            prefs = prefs,
+            onLaunchFileChooser = { cb, chooserIntent ->
+                fileUploadCallback?.onReceiveValue(null)
+                fileUploadCallback = cb
+                try {
+                    startActivityForResult(chooserIntent, FILE_CHOOSER_REQ)
+                } catch (_: Throwable) {
+                    fileUploadCallback = null
+                    cb.onReceiveValue(null)
+                    Toast.makeText(this, "Cannot open file/image picker", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onRequestAudioPerm = {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 203)
+                }
+            },
+        )
+        workspaceHost.attachPanes(workspaceStack)
+
+        val navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.parseColor("#0B0F17"))
+            setPadding(dp(6), dp(6), dp(6), dp(8))
+        }
+        navTabViews.clear()
+        val tabDefs = listOf(
+            TAB_ANTIGEM to "🤖 AntiGem",
+            TAB_BROWSER to "🌐 Browser",
+            TAB_MONITOR to "📊 Monitor",
+            TAB_HUD to "⚡ HUD",
+        )
+        for ((tabKey, tabTitle) in tabDefs) {
+            val tv = TextView(this).apply {
+                text = tabTitle
+                textSize = 11.5f
+                gravity = Gravity.CENTER
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(4)
+                }
+                setOnClickListener { selectWorkspaceTab(tabKey) }
+            }
+            navTabViews[tabKey] = tv
+            navBar.addView(tv)
+        }
+
+        masterRoot.addView(workspaceStack)
+        masterRoot.addView(navBar)
+        setContentView(masterRoot)
+        selectWorkspaceTab(TAB_HUD)
+    }
+
+    private fun selectWorkspaceTab(tab: String, forceReload: Boolean = false) {
+        activeTab = tab
+        if (::hudScrollView.isInitialized) {
+            hudScrollView.visibility = if (tab == TAB_HUD) View.VISIBLE else View.GONE
+        }
+        if (::workspaceHost.isInitialized) {
+            workspaceHost.showTab(tab, forceReload = forceReload)
+        }
+        for ((k, tv) in navTabViews) {
+            val sel = k == tab
+            tv.setTextColor(Color.parseColor(if (sel) "#0B1106" else "#CBD5E1"))
+            tv.background = GradientDrawable().apply {
+                setColor(Color.parseColor(if (sel) "#A3E635" else "#161B22"))
+                cornerRadius = dp(10).toFloat()
+            }
+        }
     }
 
     private fun pasteFromClipboardInto(target: EditText, label: String) {
@@ -1335,14 +1466,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Codespace ${cs.state} — पहले Start Codespace ▶ दबाएं.", Toast.LENGTH_LONG).show()
             return
         }
-        if (prefs.antigemKey.isBlank()) {
-            Toast.makeText(
-                this,
-                "AntiGem Key चाहिए: 'VS Code Web ↗' terminal में 'antigem --key' चलाएं, फिर 'Paste AntiGem Key' दबाएं (या Tailscale :8787 जोड़ें).",
-                Toast.LENGTH_LONG,
-            ).show()
-        }
-        openUrl(prefs.antigemWebUrl())
+        selectWorkspaceTab(TAB_ANTIGEM)
     }
 
     private fun openSmartUbuntuDesktop() {
@@ -1352,26 +1476,22 @@ class MainActivity : Activity() {
             return
         }
         val ws = RunnerStateBus.latestSnapshot?.workstation
-        if (ws != null && ws.desktopRunning) {
-            openUrl(prefs.ubuntuDesktopUrl())
+        if (ws != null && (ws.desktopRunning || ws.chromiumRunning)) {
+            selectWorkspaceTab(TAB_BROWSER)
             return
         }
         if (prefs.monitorUrl.isNotBlank()) {
-            Toast.makeText(this, "Starting Ubuntu GUI :6080 (~5-15s), waiting...", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Starting Cloud Browser (:10000)...", Toast.LENGTH_SHORT).show()
             ioExecutor.execute {
                 GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/start-desktop")
-                Thread.sleep(6_000L)
+                Thread.sleep(4_500L)
                 runOnUiThread {
-                    openUrl(prefs.ubuntuDesktopUrl())
+                    selectWorkspaceTab(TAB_BROWSER, forceReload = true)
                     refreshSnapshotOnce()
                 }
             }
         } else {
-            Toast.makeText(
-                this,
-                "Port :6080 अभी बंद है। 'VS Code Web ↗' टर्मिनल में 'bash scripts/start-ubuntu-desktop.sh' चलाएं या नीचे Tailscale :8787 URL डालें.",
-                Toast.LENGTH_LONG,
-            ).show()
+            selectWorkspaceTab(TAB_BROWSER)
         }
     }
 
@@ -1380,5 +1500,14 @@ class MainActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: Throwable) {
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TAB = "open_tab"
+        const val TAB_HUD = "hud"
+        const val TAB_ANTIGEM = "antigem"
+        const val TAB_BROWSER = "browser"
+        const val TAB_MONITOR = "monitor"
+        private const val FILE_CHOOSER_REQ = 4401
     }
 }

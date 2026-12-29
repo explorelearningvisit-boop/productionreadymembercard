@@ -447,17 +447,14 @@ class RunnerOverlayService : Service() {
             setPadding(0, dp(5), 0, 0)
         }
         webRow.addView(makeChip("AntiGem ↗", "#221638", "#D8B4FE") {
-            openGuardedCloudUrl(prefs.antigemWebUrl(), "AntiGem Web")
+            openEmbeddedTab(MainActivity.TAB_ANTIGEM)
         })
         webRow.addView(makeChip("Browser ↗", "#281D12", "#FCD34D") {
-            val ws = RunnerStateBus.latestSnapshot?.workstation
-            if (ws != null && !ws.desktopRunning && !ws.chromiumRunning) {
-                Toast.makeText(this, "Browser :10000 offline — tap Start GUI in App first", Toast.LENGTH_LONG).show()
-                return@makeChip
-            }
-            openGuardedCloudUrl(prefs.ubuntuDesktopUrl(), "Cloud Browser :10000")
+            openEmbeddedTab(MainActivity.TAB_BROWSER)
         })
-        webRow.addView(makeChip("Mon :8443 ↗", "#14261E", "#6EE7B7") { openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8443") })
+        webRow.addView(makeChip("Mon :8443 ↗", "#14261E", "#6EE7B7") {
+            openEmbeddedTab(MainActivity.TAB_MONITOR)
+        })
         webRow.addView(makeChip("↻ AG", "#33220D", "#FDE68A") { restartAntiGemFromService() })
 
         expandedCard.addView(expandedTitle)
@@ -929,6 +926,16 @@ class RunnerOverlayService : Service() {
             setTextColor(Color.parseColor(colorHex))
         })
         expandedStepsBox.addView(row)
+    }
+
+    private fun openEmbeddedTab(tab: String) {
+        expanded = false
+        expandedCard.visibility = View.GONE
+        val intent = Intent(this, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_OPEN_TAB, tab)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        startActivity(intent)
     }
 
     private fun openGuardedCloudUrl(url: String, label: String) {
