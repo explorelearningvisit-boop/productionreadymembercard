@@ -51,6 +51,7 @@ class RunnerOverlayService : Service() {
     private lateinit var spinnerRing: MiniSpinnerView
     private lateinit var pillStatusDot: TextView
     private lateinit var pillCsBadge: TextView
+    private lateinit var pillAgBadge: TextView
     private lateinit var pillLabel: TextView
     private lateinit var pillTimer: TextView
     private lateinit var pillSubMetrics: TextView
@@ -124,6 +125,7 @@ class RunnerOverlayService : Service() {
             ACTION_UPDATE_FADE -> applyTranslucentStyle(RunnerStateBus.latestSnapshot)
             ACTION_START_CS -> sendCodespaceCmd("start")
             ACTION_STOP_CS -> sendCodespaceCmd("stop")
+            ACTION_RESTART_AG -> restartAntiGemFromService()
             ACTION_KEEP_CS_ON -> {
                 prefs.quotaAlertWarnedForSessionMs = System.currentTimeMillis()
                 getSystemService(NotificationManager::class.java).cancel(ALERT_NOTIF_ID)
@@ -281,6 +283,21 @@ class RunnerOverlayService : Service() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(4) }
+        }
+        pillAgBadge = TextView(this).apply {
+            text = "AG"
+            textSize = 9f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(dp(4), dp(1), dp(4), dp(1))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0F172A"))
+                cornerRadius = dp(6).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { marginEnd = dp(5) }
         }
         pillLabel = TextView(this).apply {
@@ -303,6 +320,7 @@ class RunnerOverlayService : Service() {
         compactTopRow.addView(spinnerRing)
         compactTopRow.addView(pillStatusDot)
         compactTopRow.addView(pillCsBadge)
+        compactTopRow.addView(pillAgBadge)
         compactTopRow.addView(pillLabel)
         compactTopRow.addView(pillTimer)
 
@@ -415,22 +433,19 @@ class RunnerOverlayService : Service() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(5), 0, 0)
         }
-        webRow.addView(makeChip("VSCode ↗", "#132136", "#7DD3FC") { openGuardedCloudUrl(prefs.vscodeWebUrl(), "VS Code Web") })
         webRow.addView(makeChip("AntiGem ↗", "#221638", "#D8B4FE") {
-            if (prefs.antigemKey.isBlank()) {
-                Toast.makeText(this, "AntiGem Key needed: run 'antigem --key' in VS Code terminal or connect :8787", Toast.LENGTH_LONG).show()
-            }
-            openGuardedCloudUrl(prefs.antigemWebUrl(), "AntiGem :1270")
+            openGuardedCloudUrl(prefs.antigemWebUrl(), "AntiGem Web")
         })
-        webRow.addView(makeChip("Mon :8787 ↗", "#14261E", "#6EE7B7") { openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8787") })
-        webRow.addView(makeChip("Ubuntu ↗", "#281D12", "#FCD34D") {
+        webRow.addView(makeChip("Browser ↗", "#281D12", "#FCD34D") {
             val ws = RunnerStateBus.latestSnapshot?.workstation
-            if (ws != null && !ws.desktopRunning) {
-                Toast.makeText(this, "Ubuntu GUI :6080 not running — open App & tap 'Start Ubuntu :6080' first", Toast.LENGTH_LONG).show()
+            if (ws != null && !ws.desktopRunning && !ws.chromiumRunning) {
+                Toast.makeText(this, "Browser :10000 offline — tap Start GUI in App first", Toast.LENGTH_LONG).show()
                 return@makeChip
             }
-            openGuardedCloudUrl(prefs.ubuntuDesktopUrl(), "Ubuntu GUI :6080")
+            openGuardedCloudUrl(prefs.ubuntuDesktopUrl(), "Cloud Browser :10000")
         })
+        webRow.addView(makeChip("Mon :8443 ↗", "#14261E", "#6EE7B7") { openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8443") })
+        webRow.addView(makeChip("↻ AG", "#33220D", "#FDE68A") { restartAntiGemFromService() })
 
         expandedCard.addView(expandedTitle)
         expandedCard.addView(expandedSub)
@@ -470,6 +485,17 @@ class RunnerOverlayService : Service() {
             mainHandler.post {
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 if (ok) triggerPoll()
+            }
+        }
+    }
+
+    private fun restartAntiGemFromService() {
+        Toast.makeText(this, "Restarting AntiGem Server (:1270)...", Toast.LENGTH_SHORT).show()
+        ioExecutor.execute {
+            val (ok, msg) = GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/restart-antigem")
+            mainHandler.post {
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                if (ok) mainHandler.postDelayed({ triggerPoll() }, 3_500L)
             }
         }
     }
@@ -542,66 +568,6 @@ class RunnerOverlayService : Service() {
         }
     }
 
-    private fun trackCodespaceLifecycle(cs: CodespaceStatus?) {
-        if (cs == null || cs.errorText != null) return
-        val now = System.currentTimeMillis()
-        val prev = prefs.lastCsState
-        val cur = cs.state
-
-        if (cur.equals("Available", ignoreCase = true)) {
-            if (!prev.equals("Available", ignoreCase = true)) {
-                prefs.csActiveSinceMs = now
-                prefs.quotaAlertWarnedForSessionMs = 0L
-                prefs.verifyStopUntilMs = 0L
-                if (prev.isNotBlank()) {
-                    postAlertNotification(
-                        "🟢 Codespace Started",
-                        "${cs.name} अब ON (Available) है। लाइव टाइमर चल रहा है — काम खत्म होते ही बंद करें।",
-                        includeStopPrompt = true,
-                    )
-                }
-            } else {
-                if (prefs.csActiveSinceMs == 0L) prefs.csActiveSinceMs = now
-                val warnAfterMs = prefs.runtimeWarnMinutes * 60_000L
-                val activeDur = now - prefs.csActiveSinceMs
-                val sinceLastWarn = now - prefs.quotaAlertWarnedForSessionMs
-                if (activeDur >= warnAfterMs && (prefs.quotaAlertWarnedForSessionMs == 0L || sinceLastWarn >= 300_000L)) {
-                    prefs.quotaAlertWarnedForSessionMs = now
-                    val elapsedStr = GitHubRunnerClient.formatDuration(activeDur)
-                    postAlertNotification(
-                        "🚨 Codespace $elapsedStr से ON है — Stop करें!",
-                        "${cs.name} लगातार $elapsedStr से चल रहा है। कोटा बचाने के लिए तुरंत बंद करें!",
-                        includeStopPrompt = true,
-                    )
-                }
-            }
-        } else if (cur.equals("Shutdown", ignoreCase = true)) {
-            val wasVerifyStop = prefs.verifyStopUntilMs > 0L
-            prefs.verifyStopUntilMs = 0L
-            if (!prev.equals("Shutdown", ignoreCase = true)) {
-                prefs.csStoppedSinceMs = now
-                prefs.quotaAlertWarnedForSessionMs = 0L
-                if (prev.isNotBlank() || wasVerifyStop) {
-                    val ranMs = if (prefs.csActiveSinceMs > 0L) (now - prefs.csActiveSinceMs).coerceAtLeast(0L) else 0L
-                    val ranNote = if (ranMs > 0L) " (Session: ${GitHubRunnerClient.formatDuration(ranMs)})" else ""
-                    postAlertNotification(
-                        "⚫ Codespace Stopped & Re-Verified ✓",
-                        "${cs.name} पूरी तरह Shutdown कन्फ़र्म हो गया है$ranNote। अब कोई कोटा खर्च नहीं हो रहा।",
-                        includeStopPrompt = false,
-                    )
-                }
-                prefs.csActiveSinceMs = 0L
-            } else if (prefs.csStoppedSinceMs == 0L) {
-                prefs.csStoppedSinceMs = GitHubRunnerClient.parseIso(cs.lastUsedIso).let { if (it > 0L) it else now }
-            }
-        } else if (cs.isTransitioning) {
-            if (cur.equals("ShuttingDown", ignoreCase = true) && prefs.verifyStopUntilMs == 0L) {
-                prefs.verifyStopUntilMs = now + 90_000L
-            }
-        }
-        prefs.lastCsState = cur
-    }
-
     private fun triggerPoll() {
         if (isFetching) return
         isFetching = true
@@ -609,7 +575,7 @@ class RunnerOverlayService : Service() {
         ioExecutor.execute {
             try {
                 val snap = GitHubRunnerClient.fetchLatest(prefs)
-                trackCodespaceLifecycle(snap.codespace)
+                ServerLifecycleTracker.evaluateAndNotify(this, prefs, snap)
                 RunnerStateBus.publish(snap)
             } catch (t: Throwable) {
                 val fallback = RunnerStateBus.latestSnapshot?.copy(
@@ -702,15 +668,33 @@ class RunnerOverlayService : Service() {
             cornerRadius = dp(6).toFloat()
         }
 
+        val (agShort, agBg, agFg) = when {
+            ws == null -> Triple("AG?", "#0F172A", "#64748B")
+            ws.antigemWebUp -> Triple("AG:ON", "#1E1B4B", "#C4B5FD")
+            ws.reachable -> Triple("AG:OFF", "#451A03", "#FCD34D")
+            else -> Triple("AG:OFF", "#1E293B", "#64748B")
+        }
+        pillAgBadge.text = agShort
+        pillAgBadge.setTextColor(Color.parseColor(agFg))
+        pillAgBadge.background = GradientDrawable().apply {
+            setColor(Color.parseColor(agBg))
+            cornerRadius = dp(6).toFloat()
+        }
+
         pillSubMetrics.text = if (ws != null) {
             val tag = if (ws.reachable) "LIVE" else "LAST"
-            String.format(
-                Locale.US,
-                "%s · RAM %.1f/%.1fG · Free %.1fG · Tools %d/%d",
-                tag, ws.ramUsedGb, ws.ramTotalGb, ws.diskFreeGb, ws.toolsInstalled, ws.toolsTotal,
-            )
+            val brTag = if (ws.chromiumRunning || ws.desktopRunning) "BR:ON" else "BR:OFF"
+            if (ws.ramTotalGb > 0.0 && ws.toolsTotal > 0) {
+                String.format(
+                    Locale.US,
+                    "%s · %s · RAM %.1f/%.1fG · Free %.1fG · Sk:%d",
+                    tag, brTag, ws.ramUsedGb, ws.ramTotalGb, ws.diskFreeGb, ws.skillsCount,
+                )
+            } else {
+                "$tag · $brTag · AntiGem ${if (ws.antigemWebUp) "ON" else "OFF"}"
+            }
         } else {
-            cs?.machineDisplay ?: "Add GitHub + Monitor Token for live RAM/Tools"
+            cs?.machineDisplay ?: "Checking Tailscale :8443 + GitHub..."
         }
 
         val timerStr = computeTimerDisplay(snap)
@@ -764,13 +748,16 @@ class RunnerOverlayService : Service() {
             pillTimer.setTextColor(Color.parseColor("#FDA4AF"))
         }
 
-        // Update persistent notification drawer with Start/Stop actions + live runtime timer
+        // Update persistent notification drawer with Start/Stop actions + live server status
+        val agStateTag = if (ws?.antigemWebUp == true) "AG:ON" else "AG:OFF"
+        val brStateTag = if (ws?.chromiumRunning == true || ws?.desktopRunning == true) "BR:ON" else "BR:OFF"
         val notifTitle = when {
-            cs?.isActive == true -> "🟢 Codespace ON · $timerStr"
+            cs?.isActive == true && ws?.antigemWebUp == true -> "🟢 Server LIVE ($agStateTag · $brStateTag) · $timerStr"
+            cs?.isActive == true -> "🟡 Codespace ON (AntiGem ${if (ws?.antigemWebUp == true) "ON" else "OFF"}) · $timerStr"
             cs?.state.equals("ShuttingDown", ignoreCase = true) -> "⏳ Verifying Codespace Stop..."
             cs?.isTransitioning == true -> "🟡 Codespace Booting..."
             cs?.state.equals("Shutdown", ignoreCase = true) -> "⚫ Codespace Shutdown ✓ ($timerStr)"
-            else -> "BAD GYM Cloud HUD ($csShort)"
+            else -> "BAD GYM Cloud HUD ($csShort · $agStateTag)"
         }
         val notifBody = "${pillLabel.text} | ${pillSubMetrics.text}"
         getSystemService(NotificationManager::class.java)
@@ -973,6 +960,7 @@ class RunnerOverlayService : Service() {
         const val ACTION_UPDATE_FADE = "com.badgym.runner_hud.ACTION_UPDATE_FADE"
         const val ACTION_START_CS = "com.badgym.runner_hud.ACTION_START_CS"
         const val ACTION_STOP_CS = "com.badgym.runner_hud.ACTION_STOP_CS"
+        const val ACTION_RESTART_AG = "com.badgym.runner_hud.ACTION_RESTART_AG"
         const val ACTION_KEEP_CS_ON = "com.badgym.runner_hud.ACTION_KEEP_CS_ON"
     }
 }

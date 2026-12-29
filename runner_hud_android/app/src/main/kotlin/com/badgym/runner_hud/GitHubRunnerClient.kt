@@ -9,13 +9,104 @@ import java.net.URLEncoder
 import java.time.Instant
 
 object GitHubRunnerClient {
+    data class ServerPulse(
+        val reachable: Boolean = false,
+        val antigemWeb: Boolean = false,
+        val antigemBridge: Boolean = false,
+        val desktop: Boolean = false,
+        val chromium: Boolean = false,
+        val codespaceName: String = "",
+    )
+
+    fun fetchServerHealthPulse(prefs: HudPrefs): ServerPulse {
+        val base = prefs.monitorHealthBaseUrl().trimEnd('/')
+        if (base.isBlank()) return ServerPulse()
+        return try {
+            val (code, body, _) = httpRequest("GET", "$base/healthz", "", timeoutMs = 3200)
+            if (code == 200 && body.isNotBlank()) {
+                val obj = JSONObject(body)
+                if (obj.optBoolean("ok", false)) {
+                    ServerPulse(
+                        reachable = true,
+                        antigemWeb = obj.optBoolean("antigem_web", false),
+                        antigemBridge = obj.optBoolean("antigem_bridge", false),
+                        desktop = obj.optBoolean("desktop", false),
+                        chromium = obj.optBoolean("chromium", false),
+                        codespaceName = obj.optString("codespace_name", ""),
+                    )
+                } else {
+                    ServerPulse()
+                }
+            } else {
+                ServerPulse()
+            }
+        } catch (_: Throwable) {
+            ServerPulse()
+        }
+    }
+
+    fun fetchLightPulse(prefs: HudPrefs): RunnerSnapshot {
+        val pulse = fetchServerHealthPulse(prefs)
+        val rawCs = fetchCodespaceStatus(prefs)
+        val cs = if (rawCs.errorText != null && pulse.reachable) {
+            rawCs.copy(state = "Available", machineDisplay = "2 cores · Live :8443", errorText = null)
+        } else {
+            rawCs
+        }
+        val prevWs = RunnerStateBus.latestSnapshot?.workstation
+        val ws = WorkstationTelemetry(
+            reachable = pulse.reachable,
+            fromCache = false,
+            cpuPct = prevWs?.cpuPct ?: 0,
+            ramUsedGb = prevWs?.ramUsedGb ?: 0.0,
+            ramTotalGb = prevWs?.ramTotalGb ?: 7.8,
+            diskFreeGb = prevWs?.diskFreeGb ?: 0.0,
+            diskUsedGb = prevWs?.diskUsedGb ?: 0.0,
+            diskTotalGb = prevWs?.diskTotalGb ?: 32.0,
+            idleSeconds = prevWs?.idleSeconds ?: 0,
+            autoStopThresholdSeconds = prevWs?.autoStopThresholdSeconds ?: 600,
+            toolsInstalled = prevWs?.toolsInstalled ?: 0,
+            toolsTotal = prevWs?.toolsTotal ?: 0,
+            readyTools = prevWs?.readyTools ?: emptyList(),
+            missingTools = prevWs?.missingTools ?: emptyList(),
+            mcpReady = prevWs?.mcpReady ?: 0,
+            mcpTotal = prevWs?.mcpTotal ?: 0,
+            antigemWebUp = pulse.antigemWeb,
+            antigemBridgeRunning = pulse.antigemBridge,
+            chromiumRunning = pulse.chromium,
+            desktopRunning = pulse.desktop,
+            antigemLaunchUrl = prevWs?.antigemLaunchUrl ?: "",
+            tailscaleIp = prevWs?.tailscaleIp ?: "",
+            activeTaskCount = prevWs?.activeTaskCount ?: 0,
+            failedTaskCount = prevWs?.failedTaskCount ?: 0,
+            recentTasks = prevWs?.recentTasks ?: emptyList(),
+            sourceLabel = if (pulse.reachable) "Pulse :8443" else "Offline",
+        )
+        return RunnerSnapshot(
+            latestRun = RunnerStateBus.latestSnapshot?.latestRun,
+            recentRuns = RunnerStateBus.latestSnapshot?.recentRuns ?: emptyList(),
+            steps = RunnerStateBus.latestSnapshot?.steps ?: emptyList(),
+            errorText = null,
+            rateRemaining = -1,
+            fetchedAtMs = System.currentTimeMillis(),
+            codespace = cs,
+            workstation = ws,
+        )
+    }
+
     fun fetchLatest(prefs: HudPrefs): RunnerSnapshot {
         val repo = prefs.repo
         val token = prefs.githubToken
         val branch = prefs.branchFilter
 
-        val codespace = fetchCodespaceStatus(prefs)
-        val workstation = fetchWorkstationOverview(prefs, codespace)
+        val pulse = fetchServerHealthPulse(prefs)
+        val rawCs = fetchCodespaceStatus(prefs)
+        val codespace = if (rawCs.errorText != null && pulse.reachable) {
+            rawCs.copy(state = "Available", machineDisplay = "2 cores · Live :8443", errorText = null)
+        } else {
+            rawCs
+        }
+        val workstation = fetchWorkstationOverview(prefs, codespace, pulse)
 
         val runsUrl = buildString {
             append("https://api.github.com/repos/").append(repo).append("/actions/runs?per_page=4")
@@ -194,14 +285,18 @@ object GitHubRunnerClient {
         }
     }
 
-    private fun fetchWorkstationOverview(prefs: HudPrefs, codespace: CodespaceStatus?): WorkstationTelemetry? {
+    private fun fetchWorkstationOverview(
+        prefs: HudPrefs,
+        codespace: CodespaceStatus?,
+        pulse: ServerPulse,
+    ): WorkstationTelemetry? {
         val url = prefs.monitorUrl
-        if (url.isNotBlank() && (codespace == null || codespace.isActive || codespace.errorText != null)) {
+        if (url.isNotBlank() && (pulse.reachable || codespace == null || codespace.isActive || codespace.errorText != null)) {
             try {
                 val (code, body, _) = httpRequest("GET", "$url/api/overview", prefs.monitorToken, timeoutMs = 4500)
                 if (code == 200 && body.isNotBlank()) {
                     prefs.lastTelemetryJson = body
-                    val parsed = parseTelemetryJson(body, reachable = true, fromCache = false, sourceLabel = "Direct :8787")
+                    val parsed = parseTelemetryJson(body, reachable = true, fromCache = false, sourceLabel = "Direct :8443", pulse = pulse)
                     if (parsed.antigemLaunchUrl.contains("token=")) {
                         prefs.antigemKey = parsed.antigemLaunchUrl
                     }
@@ -218,12 +313,13 @@ object GitHubRunnerClient {
                 val gistJson = fetchTelemetryFromPrivateGist(prefs, ghTok)
                 if (gistJson != null) {
                     prefs.lastTelemetryJson = gistJson
-                    val isLive = codespace?.isActive == true
+                    val isLive = pulse.reachable || codespace?.isActive == true
                     return parseTelemetryJson(
                         gistJson,
                         reachable = isLive,
                         fromCache = !isLive,
-                        sourceLabel = if (isLive) "Live Gist" else "Last Gist",
+                        sourceLabel = if (pulse.reachable) "Gist + Pulse" else if (isLive) "Live Gist" else "Last Gist",
+                        pulse = pulse,
                     )
                 }
             } catch (_: Throwable) {
@@ -233,10 +329,46 @@ object GitHubRunnerClient {
         val cached = prefs.lastTelemetryJson
         if (cached.isNotBlank()) {
             return try {
-                parseTelemetryJson(cached, reachable = false, fromCache = true, sourceLabel = "Cached", err = "Offline cache")
+                parseTelemetryJson(
+                    cached,
+                    reachable = pulse.reachable,
+                    fromCache = !pulse.reachable,
+                    sourceLabel = if (pulse.reachable) "Pulse + Cache" else "Cached",
+                    err = if (pulse.reachable) null else "Offline cache",
+                    pulse = pulse,
+                )
             } catch (_: Throwable) {
                 null
             }
+        }
+        if (pulse.reachable) {
+            return WorkstationTelemetry(
+                reachable = true,
+                fromCache = false,
+                cpuPct = 0,
+                ramUsedGb = 0.0,
+                ramTotalGb = 7.8,
+                diskFreeGb = 0.0,
+                diskUsedGb = 0.0,
+                diskTotalGb = 32.0,
+                idleSeconds = 0,
+                autoStopThresholdSeconds = 600,
+                toolsInstalled = 0,
+                toolsTotal = 0,
+                readyTools = emptyList(),
+                missingTools = emptyList(),
+                mcpReady = 0,
+                mcpTotal = 0,
+                antigemWebUp = pulse.antigemWeb,
+                antigemBridgeRunning = pulse.antigemBridge,
+                chromiumRunning = pulse.chromium,
+                desktopRunning = pulse.desktop,
+                tailscaleIp = "",
+                activeTaskCount = 0,
+                failedTaskCount = 0,
+                recentTasks = emptyList(),
+                sourceLabel = "Pulse :8443",
+            )
         }
         return null
     }
@@ -287,6 +419,7 @@ object GitHubRunnerClient {
         fromCache: Boolean,
         sourceLabel: String = "Monitor",
         err: String? = null,
+        pulse: ServerPulse? = null,
     ): WorkstationTelemetry {
         val obj = JSONObject(body)
         val sys = obj.optJSONObject("system") ?: JSONObject()
@@ -414,8 +547,10 @@ object GitHubRunnerClient {
             missingTools = missingTools,
             mcpReady = mcpReady,
             mcpTotal = mcpTotal,
-            antigemWebUp = health.optBoolean("antigem_web_running", false),
-            desktopRunning = health.optBoolean("desktop_running", false),
+            antigemWebUp = if (pulse?.reachable == true) pulse.antigemWeb else health.optBoolean("antigem_web_running", false),
+            antigemBridgeRunning = if (pulse?.reachable == true) pulse.antigemBridge else health.optBoolean("antigem_bridge_running", false),
+            chromiumRunning = if (pulse?.reachable == true) pulse.chromium else health.optBoolean("chromium_cdp_running", false),
+            desktopRunning = if (pulse?.reachable == true) pulse.desktop else health.optBoolean("desktop_running", false),
             antigemLaunchUrl = health.optString("antigem_launch_url", ""),
             tailscaleIp = health.optString("tailscale_ip", ""),
             activeTaskCount = activeTasks,

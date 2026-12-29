@@ -1,0 +1,48 @@
+package com.badgym.runner_hud
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HudCoreLogicTest {
+    @Test
+    fun formatDuration_formatsMinutesAndHours() {
+        assertEquals("00:00", GitHubRunnerClient.formatDuration(0L))
+        assertEquals("01:05", GitHubRunnerClient.formatDuration(65_000L))
+        assertEquals("1h 02m 03s", GitHubRunnerClient.formatDuration((3600L + 120L + 3L) * 1000L))
+    }
+
+    @Test
+    fun parseIso_parsesValidAndRejectsInvalid() {
+        assertTrue(GitHubRunnerClient.parseIso("2026-12-29T05:00:00Z") > 0L)
+        assertEquals(0L, GitHubRunnerClient.parseIso(""))
+        assertEquals(0L, GitHubRunnerClient.parseIso("null"))
+        assertEquals(0L, GitHubRunnerClient.parseIso("not-a-date"))
+    }
+
+    @Test
+    fun codespaceStatus_flagsActiveAndTransitioningCorrectly() {
+        val active = CodespaceStatus("cs", "Available", "2c", "basicLinux32gb", "", 30)
+        assertTrue(active.isActive)
+        assertFalse(active.isTransitioning)
+
+        val starting = active.copy(state = "Starting")
+        assertFalse(starting.isActive)
+        assertTrue(starting.isTransitioning)
+
+        val stopping = active.copy(state = "ShuttingDown")
+        assertFalse(stopping.isActive)
+        assertTrue(stopping.isTransitioning)
+
+        val down = active.copy(state = "Shutdown")
+        assertFalse(down.isActive)
+        assertFalse(down.isTransitioning)
+    }
+
+    @Test
+    fun defaultMonitorUrl_usesTailscaleFunnelPort8443() {
+        assertTrue(HudPrefs.DEFAULT_MONITOR_URL.startsWith("https://"))
+        assertTrue(HudPrefs.DEFAULT_MONITOR_URL.endsWith(":8443"))
+    }
+}

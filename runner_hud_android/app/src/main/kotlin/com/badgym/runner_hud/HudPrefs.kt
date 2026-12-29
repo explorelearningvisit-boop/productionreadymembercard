@@ -62,6 +62,8 @@ data class WorkstationTelemetry(
     val mcpReady: Int,
     val mcpTotal: Int,
     val antigemWebUp: Boolean,
+    val antigemBridgeRunning: Boolean = false,
+    val chromiumRunning: Boolean = false,
     val desktopRunning: Boolean = false,
     val antigemLaunchUrl: String = "",
     val tailscaleIp: String,
@@ -177,10 +179,40 @@ class HudPrefs(context: Context) {
         get() = prefs.getString("codespace_name", DEFAULT_CODESPACE).orEmpty().ifBlank { DEFAULT_CODESPACE }
         set(value) = prefs.edit().putString("codespace_name", value.trim().ifBlank { DEFAULT_CODESPACE }).apply()
 
-    /** Optional direct URL to Workstation Monitor (:8787), e.g. http://100.x.x.x:8787 over Tailscale. */
+    /** Direct URL to Workstation Monitor (defaults to Tailscale Funnel :8443 for instant HTTPS auto-detection). */
     var monitorUrl: String
-        get() = prefs.getString("monitor_url", "").orEmpty()
-        set(value) = prefs.edit().putString("monitor_url", value.trim().trimEnd('/')).apply()
+        get() = prefs.getString("monitor_url", DEFAULT_MONITOR_URL).orEmpty().trim().trimEnd('/').ifBlank { DEFAULT_MONITOR_URL }
+        set(value) = prefs.edit().putString("monitor_url", value.trim().trimEnd('/').ifBlank { DEFAULT_MONITOR_URL }).apply()
+
+    fun monitorHealthBaseUrl(): String = monitorUrl.ifBlank { DEFAULT_MONITOR_URL }
+
+    var lastAntiGemUp: String
+        get() = prefs.getString("last_antigem_up", "").orEmpty()
+        set(value) = prefs.edit().putString("last_antigem_up", value).apply()
+
+    var lastMonitorUp: String
+        get() = prefs.getString("last_monitor_up", "").orEmpty()
+        set(value) = prefs.edit().putString("last_monitor_up", value).apply()
+
+    var lastDesktopUp: String
+        get() = prefs.getString("last_desktop_up", "").orEmpty()
+        set(value) = prefs.edit().putString("last_desktop_up", value).apply()
+
+    var bgWatchdogIntervalSec: Int
+        get() = prefs.getInt("bg_watchdog_sec", 30).coerceIn(20, 120)
+        set(value) = prefs.edit().putInt("bg_watchdog_sec", value.coerceIn(20, 120)).apply()
+
+    var eventTimelineRaw: String
+        get() = prefs.getString("event_timeline_raw", "").orEmpty()
+        set(value) = prefs.edit().putString("event_timeline_raw", value).apply()
+
+    fun appendTimelineEvent(msg: String) {
+        val stamp = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
+        val line = "$stamp · $msg"
+        val existing = eventTimelineRaw.lines().filter { it.isNotBlank() }
+        val updated = (listOf(line) + existing).take(20).joinToString("\n")
+        eventTimelineRaw = updated
+    }
 
     var monitorToken: String
         get() = prefs.getString("monitor_token", "").orEmpty()
@@ -276,23 +308,36 @@ class HudPrefs(context: Context) {
 
     fun antigemWebUrl(): String {
         val host = directMonitorHost()
-        val base = if (host != null) "http://$host:1270/" else "https://$codespaceName-1270.app.github.dev/"
+        val base = when {
+            host != null && host.endsWith(".ts.net") -> "https://$host/"
+            host != null -> "http://$host:1270/"
+            else -> "https://$codespaceName-1270.app.github.dev/"
+        }
         return if (antigemKey.isNotBlank()) "${base}?token=$antigemKey" else base
     }
 
     fun monitorWebUrl(): String {
         val host = directMonitorHost()
-        val base = if (host != null) "http://$host:8787/" else "https://$codespaceName-8787.app.github.dev/"
+        val base = when {
+            host != null && host.endsWith(".ts.net") -> "https://$host:8443/"
+            host != null -> "http://$host:8787/"
+            else -> "https://$codespaceName-8787.app.github.dev/"
+        }
         return if (monitorToken.isNotBlank()) "${base}?token=$monitorToken" else base
     }
 
     fun ubuntuDesktopUrl(): String {
         val host = directMonitorHost()
-        return if (host != null) "http://$host:6080/vnc.html" else "https://$codespaceName-6080.app.github.dev/vnc.html"
+        return when {
+            host != null && host.endsWith(".ts.net") -> "https://$host:10000/vnc.html?autoconnect=1&resize=scale"
+            host != null -> "http://$host:6080/vnc.html?autoconnect=1&resize=scale"
+            else -> "https://$codespaceName-6080.app.github.dev/vnc.html?autoconnect=1&resize=scale"
+        }
     }
 
     companion object {
         const val DEFAULT_REPO = "explorelearningvisit-boop/productionreadymembercard"
         const val DEFAULT_CODESPACE = "glowing-funicular-6v4j7vvwgxq6fx54p"
+        const val DEFAULT_MONITOR_URL = "https://codespaces-6760ae.tail91cd24.ts.net:8443"
     }
 }

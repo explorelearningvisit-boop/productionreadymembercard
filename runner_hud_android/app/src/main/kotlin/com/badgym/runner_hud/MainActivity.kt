@@ -45,6 +45,8 @@ class MainActivity : Activity() {
     private lateinit var quickConnectBox: LinearLayout
     private lateinit var deviceCodeStatusText: TextView
     private lateinit var csStateText: TextView
+    private lateinit var serverPulseRowText: TextView
+    private lateinit var alertTimelineText: TextView
     private lateinit var csTimerText: TextView
     private lateinit var csMetricsText: TextView
     private lateinit var monthQuotaLabel: TextView
@@ -191,7 +193,7 @@ class MainActivity : Activity() {
         // Card 2: Codespace ON/OFF + Live Timer + Alert Threshold + RAM/Disk/Tools
         val csCard = makeCard()
         csCard.addView(TextView(this).apply {
-            text = "Cloud Workstation (Live Timer + Memory + Tools)"
+            text = "Cloud Workstation & Auto ON/OFF Watchdog"
             textSize = 14f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
@@ -202,6 +204,36 @@ class MainActivity : Activity() {
             textSize = 13f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor("#38BDF8"))
+        }
+        serverPulseRowText = TextView(this).apply {
+            text = "Pulse: Codespace — · Monitor — · AntiGem — · Browser —"
+            textSize = 11.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#86EFAC"))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0D1917"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(6); bottomMargin = dp(6) }
+        }
+        alertTimelineText = TextView(this).apply {
+            text = "Server ON/OFF Timeline: waiting for transition..."
+            textSize = 10.5f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0A0F17"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(6) }
         }
         quickConnectBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -347,6 +379,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         csCard.addView(csStateText)
+        csCard.addView(serverPulseRowText)
         csCard.addView(quickConnectBox)
         csCard.addView(csTimerText)
         csCard.addView(csMetricsText)
@@ -361,19 +394,77 @@ class MainActivity : Activity() {
         csCard.addView(dailyBreakdownText)
         csCard.addView(toolsInventoryText)
         csCard.addView(ledgerAndErrorsText)
+        csCard.addView(alertTimelineText)
         csCard.addView(warnRow)
-        csCard.addView(TextView(this).apply {
-            text = if (prefs.bgAlertsEnabled) "🔔 Background 60s Start/Stop Alerts: ON (tap to toggle)" else "🔕 Background 60s Alerts: OFF (tap to enable)"
+        val alertActionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        alertActionRow.addView(TextView(this).apply {
+            text = if (prefs.bgAlertsEnabled) "🔔 Watchdog ${prefs.bgWatchdogIntervalSec}s: ON" else "🔕 Watchdog: OFF"
             textSize = 11f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor(if (prefs.bgAlertsEnabled) "#4ADE80" else "#FBBF24"))
-            setPadding(0, dp(2), 0, dp(6))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0F172A"))
+                cornerRadius = dp(8).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(6) }
             setOnClickListener {
                 prefs.bgAlertsEnabled = !prefs.bgAlertsEnabled
-                if (prefs.bgAlertsEnabled) HudAlarmReceiver.scheduleNext(this@MainActivity) else HudAlarmReceiver.cancel(this@MainActivity)
+                if (prefs.bgAlertsEnabled) HudAlarmReceiver.scheduleNext(this@MainActivity, 2_000L) else HudAlarmReceiver.cancel(this@MainActivity)
                 recreate()
             }
         })
+        alertActionRow.addView(TextView(this).apply {
+            text = "🔔 Test Alert"
+            textSize = 11f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#93C5FD"))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E293B"))
+                cornerRadius = dp(8).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(6) }
+            setOnClickListener {
+                requestNotificationPermIfNeeded()
+                ServerLifecycleTracker.sendTestNotification(this@MainActivity, prefs)
+                Toast.makeText(this@MainActivity, "Notification sent — check status bar!", Toast.LENGTH_SHORT).show()
+                renderSnapshot(RunnerStateBus.latestSnapshot)
+            }
+        })
+        for (sec in listOf(20, 30, 60)) {
+            val sel = prefs.bgWatchdogIntervalSec == sec
+            alertActionRow.addView(TextView(this).apply {
+                text = "${sec}s"
+                textSize = 10.5f
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextColor(Color.parseColor(if (sel) "#0B1106" else "#CBD5E1"))
+                setPadding(dp(7), dp(5), dp(7), dp(5))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (sel) "#A3E635" else "#1E293B"))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = dp(4) }
+                setOnClickListener {
+                    prefs.bgWatchdogIntervalSec = sec
+                    HudAlarmReceiver.scheduleNext(this@MainActivity, 2_000L)
+                    recreate()
+                }
+            })
+        }
+        csCard.addView(alertActionRow)
         csCard.addView(csBtnRow)
         root.addView(csCard)
 
@@ -399,7 +490,7 @@ class MainActivity : Activity() {
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
         })
-        webGrid1.addView(makeActionButton("AntiGem :1270 ↗", "#221638", "#D8B4FE") {
+        webGrid1.addView(makeActionButton("AntiGem :443 ↗", "#221638", "#D8B4FE") {
             openSmartAntiGem()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -409,12 +500,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(6), 0, dp(6))
         }
-        webGrid2.addView(makeActionButton("Monitor :8787 ↗", "#14261E", "#6EE7B7") {
-            openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8787")
+        webGrid2.addView(makeActionButton("Monitor :8443 ↗", "#14261E", "#6EE7B7") {
+            openGuardedCloudUrl(prefs.monitorWebUrl(), "Monitor :8443")
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
         })
-        webGrid2.addView(makeActionButton("Ubuntu GUI :6080 ↗", "#281D12", "#FCD34D") {
+        webGrid2.addView(makeActionButton("Browser :10000 ↗", "#281D12", "#FCD34D") {
             openSmartUbuntuDesktop()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -500,15 +591,22 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(6), 0, dp(8))
         }
-        directRow.addView(makeActionButton("Clean Cloud Disk", "#33220D", "#FDE68A") {
+        directRow.addView(makeActionButton("Restart AntiGem ↻", "#3B183B", "#F5D0FE") {
+            runAsyncAction("Restarting AntiGem Server (:1270)...") {
+                GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/restart-antigem")
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
+        })
+        directRow.addView(makeActionButton("Clean Disk", "#33220D", "#FDE68A") {
             runAsyncAction("Cleaning stale cloud disk caches...") {
                 GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/clean-disk")
             }
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
         })
-        directRow.addView(makeActionButton("Start Ubuntu :6080", "#1E293B", "#38BDF8") {
-            runAsyncAction("Starting cloud desktop (:6080)...") {
+        directRow.addView(makeActionButton("Start Browser", "#1E293B", "#38BDF8") {
+            runAsyncAction("Starting Cloud Chromium + noVNC...") {
                 GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/start-desktop")
             }
         }.apply {
@@ -901,6 +999,7 @@ class MainActivity : Activity() {
         ioExecutor.execute {
             try {
                 val snap = GitHubRunnerClient.fetchLatest(prefs)
+                ServerLifecycleTracker.evaluateAndNotify(this, prefs, snap)
                 RunnerStateBus.publish(snap)
             } catch (t: Throwable) {
                 runOnUiThread { liveSummaryText.text = "Sync error: ${t.localizedMessage}" }
@@ -945,9 +1044,25 @@ class MainActivity : Activity() {
 
         val ws = snap.workstation
         val keyStatus = if (prefs.antigemKey.isNotBlank()) "Key Saved ✓" else "Key Needed (run antigem --key)"
-        val guiStatus = if (ws?.desktopRunning == true) "GUI :6080 ON ✓" else "GUI :6080 OFF"
-        val csActiveTag = if (cs?.isActive == true) "Codespace Active ✓" else "Codespace ${cs?.state ?: "—"}"
-        cloudServiceStatusText.text = "$csActiveTag · AntiGem: $keyStatus · $guiStatus"
+        val guiStatus = if (ws?.desktopRunning == true || ws?.chromiumRunning == true) "Browser :10000 ON ✓" else "Browser OFF"
+        val agStatus = if (ws?.antigemWebUp == true) "AntiGem :443 ON ✓" else "AntiGem OFF"
+        val monStatus = if (ws?.reachable == true) "Monitor :8443 LIVE ✓" else "Monitor OFFLINE"
+        val csActiveTag = if (cs?.isActive == true) "Codespace ON ✓" else "Codespace ${cs?.state ?: "—"}"
+        cloudServiceStatusText.text = "$csActiveTag · $agStatus · $guiStatus"
+        serverPulseRowText.text = "$csActiveTag | $monStatus | $agStatus | $guiStatus"
+        serverPulseRowText.setTextColor(
+            Color.parseColor(
+                if (cs?.isActive == true && ws?.antigemWebUp == true) "#86EFAC"
+                else if (cs?.isActive == true) "#FDE047"
+                else "#94A3B8"
+            )
+        )
+        val tl = prefs.eventTimelineRaw
+        alertTimelineText.text = if (tl.isBlank()) {
+            "SERVER ON/OFF TIMELINE:\nNo transitions logged yet — watchdog checks every ${prefs.bgWatchdogIntervalSec}s."
+        } else {
+            "SERVER ON/OFF TIMELINE (Latest):\n$tl"
+        }
 
         if (ws != null) {
             csMetricsText.text = String.format(
