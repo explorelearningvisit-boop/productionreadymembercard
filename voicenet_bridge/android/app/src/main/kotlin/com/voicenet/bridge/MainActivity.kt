@@ -2,6 +2,7 @@ package com.voicenet.bridge
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.ConnectivityManager
@@ -23,6 +24,10 @@ class MainActivity : Activity() {
     private lateinit var queueValue: TextView
     private lateinit var activityValue: TextView
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private val audioTransport = AudioTransport()
+    private var nextSequence = 1
+    private lateinit var audioValue: TextView
+    private lateinit var listenButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,6 +101,24 @@ class MainActivity : Activity() {
         content.addView(enqueue, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
         content.addView(space(12))
 
+        content.addView(label("ACOUSTIC DATA LINK", 12f, Color.rgb(91, 112, 107), true))
+        audioValue = label("Idle · speaker/microphone mode", 14f, Color.rgb(56, 75, 71), false)
+        content.addView(audioValue, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        val transmit = Button(this).apply {
+            text = "Transmit binary text by speaker"
+            setOnClickListener {
+                val text = message.text.toString().trim().ifEmpty { "VNLP ping" }
+                withAudioPermission { transmitAudio(text) }
+            }
+        }
+        content.addView(transmit, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
+        listenButton = Button(this).apply {
+            text = "Listen for binary frame"
+            setOnClickListener { withAudioPermission { listenAudio() } }
+        }
+        content.addView(listenButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
+        content.addView(space(12))
+
         content.addView(card("DIAGNOSTICS", "Packet loss: —\nLatency: —\nAdaptive rate: pending measurement\nVPN routing: scaffold only", Color.rgb(231, 243, 240)))
         content.addView(space(12))
         content.addView(label("PHASE 1 / 2", 11f, Color.rgb(91, 112, 107), true))
@@ -167,5 +190,54 @@ class MainActivity : Activity() {
         val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
         val connected = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         if (::internetValue.isInitialized) internetValue.text = if (connected) "Online · Android network available" else "Offline · waiting for network"
+    }
+
+    private fun withAudioPermission(action: () -> Unit) {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            action()
+        } else {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 77)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 77 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            audioValue.text = "Microphone permission granted · press a transport button again"
+        } else if (requestCode == 77) {
+            audioValue.text = "Microphone permission denied"
+        }
+    }
+
+    private fun transmitAudio(text: String) {
+        val frame = VnlpAudio.encode(text.toByteArray(Charsets.UTF_8), nextSequence++)
+        audioValue.text = "Transmitting ${text.length} chars · ${frame.size} samples"
+        Thread {
+            try {
+                audioTransport.transmit(frame)
+                runOnUiThread { audioValue.text = "TX complete · acoustic frame sent · no call-audio capture" }
+            } catch (error: Exception) {
+                runOnUiThread { audioValue.text = "TX error: ${error.message ?: "audio unavailable"}" }
+            }
+        }.start()
+    }
+
+    private fun listenAudio() {
+        listenButton.isEnabled = false
+        audioValue.text = "Listening 8 seconds · place second phone speaker near this microphone"
+        Thread {
+            try {
+                val frame = audioTransport.listen(8_000)
+                runOnUiThread {
+                    listenButton.isEnabled = true
+                    audioValue.text = if (frame == null) "No valid VNLP frame · retry closer/louder" else "RX seq=${frame.sequence} priority=${frame.priority}: ${frame.payload.toString(Charsets.UTF_8)}"
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    listenButton.isEnabled = true
+                    audioValue.text = "RX error: ${error.message ?: "microphone unavailable"}"
+                }
+            }
+        }.start()
     }
 }
