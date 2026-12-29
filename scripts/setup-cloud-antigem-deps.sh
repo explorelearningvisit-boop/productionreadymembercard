@@ -29,9 +29,23 @@ SH
   sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/google-chrome
   sudo ln -sfn /usr/local/bin/chromium /usr/local/bin/chrome
 fi
-if command -v opencode >/dev/null 2>&1; then
+OPENCODE_VER="2.4.3"
+CUR_OC_VER="$("$HOME/.opencode/bin/opencode" --version 2>/dev/null | head -n 1 || true)"
+if [[ "$CUR_OC_VER" != *"2.4."* && "$CUR_OC_VER" != *"2.5."* && "$CUR_OC_VER" != *"2.6."* ]]; then
   mkdir -p "$HOME/.opencode/bin"
-  ln -sfn "$(command -v opencode)" "$HOME/.opencode/bin/opencode"
+  TMP_OC="$(mktemp -d)"
+  if curl -fsSL --retry 3 "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VER}/opencode-linux-x64.tar.gz" -o "$TMP_OC/oc.tgz"; then
+    tar -C "$TMP_OC" -xzf "$TMP_OC/oc.tgz"
+    OC_BIN="$(find "$TMP_OC" -type f -name opencode | head -n 1)"
+    if [ -n "$OC_BIN" ]; then
+      cp -f "$OC_BIN" "$HOME/.opencode/bin/opencode"
+      chmod 755 "$HOME/.opencode/bin/opencode"
+      sudo ln -sfn "$HOME/.opencode/bin/opencode" /usr/local/bin/opencode
+    fi
+  elif command -v opencode >/dev/null 2>&1; then
+    ln -sfn "$(command -v opencode)" "$HOME/.opencode/bin/opencode"
+  fi
+  rm -rf "$TMP_OC"
 fi
 mkdir -p "$HOME/.local/bin"
 for agent_cli in claude codex; do
@@ -168,11 +182,18 @@ PHONE_PATHS = (
     "/data/data/ai.antigem/files/home/projects",
 )
 
-# OpenCode SQLite
+# OpenCode SQLite (supports both v1 session and v2.4+ session_v2 schemas)
 oc = pathlib.Path.home() / ".local/share/opencode/opencode.db"
 if oc.exists():
     con = sqlite3.connect(str(oc))
-    for tbl, col in [("project", "worktree"), ("workspace", "directory"), ("worktree", "directory")]:
+    for tbl, col in [
+        ("project", "worktree"),
+        ("project_directory", "directory"),
+        ("workspace", "directory"),
+        ("worktree", "directory"),
+        ("session", "directory"),
+        ("session_v2", "directory"),
+    ]:
         try:
             for pp in PHONE_PATHS:
                 con.execute(f"UPDATE {tbl} SET {col}=? WHERE {col}=?", (ROOT, pp))

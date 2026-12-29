@@ -25,8 +25,11 @@ def clean_text(raw: str) -> str:
     txt = re.sub(r"<antigem-expansion[^>]*>.*?</antigem-expansion>", " ", raw, flags=re.S)
     txt = re.sub(r"<antigem_context[^>]*>.*?</antigem_context>", " ", txt, flags=re.S)
     txt = re.sub(r"<talker_agent_context>.*?</talker_agent_context>", " ", txt, flags=re.S)
+    txt = re.sub(r"<!--\s*thought:[^>]*-->", " ", txt, flags=re.S)
     txt = re.sub(r"<[^>]+>", " ", txt)
     txt = re.sub(r"\s+", " ", txt).strip()
+    if txt.lower().startswith(("antigem-expansion", "thought:", "antigem agent memory")):
+        return ""
     return txt[:68]
 
 
@@ -61,15 +64,16 @@ def hydrate_titles() -> dict[str, str]:
 
     oc_db = pathlib.Path.home() / ".local" / "share" / "opencode" / "opencode.db"
     if oc_db.exists():
-        try:
-            con = sqlite3.connect(str(oc_db))
-            for sid, title in con.execute("SELECT id, title FROM session").fetchall():
-                c = clean_text(title or "")
-                if c:
-                    titles[sid] = c
-            con.close()
-        except Exception:
-            pass
+        con = sqlite3.connect(str(oc_db))
+        for tbl in ("session_v2", "session"):
+            try:
+                for sid, title in con.execute(f"SELECT id, title FROM {tbl}").fetchall():
+                    c = clean_text(title or "")
+                    if c:
+                        titles[sid] = c
+            except Exception:
+                pass
+        con.close()
 
     cx_db = pathlib.Path.home() / ".codex" / "state_5.sqlite"
     if cx_db.exists():
@@ -226,8 +230,8 @@ def patch_webview_assets() -> None:
         shutil.copy2(idx, orig_idx)
     html = orig_idx.read_text(encoding="utf-8")
     inject = (
-        '    <link rel="stylesheet" href="./cloud-perf-ux.css?v=1">\n'
-        '    <script defer src="./cloud-perf-ux.js?v=1"></script>\n'
+        '    <link rel="stylesheet" href="./cloud-perf-ux.css?v=2">\n'
+        '    <script defer src="./cloud-perf-ux.js?v=2"></script>\n'
         '  </head>'
     )
     html = html.replace("  </head>", inject, 1)

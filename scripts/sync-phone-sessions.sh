@@ -34,7 +34,9 @@ gh codespace ssh -c "$CS_NAME" -- '
   git fetch origin grok/purple-neon-member-dashboard >/dev/null 2>&1 || true
   git checkout -B grok/purple-neon-member-dashboard origin/grok/purple-neon-member-dashboard >/dev/null 2>&1 || true
   rm -rf build .workstation/builds/*.apk ~/.cache/pip ~/.gradle/caches/build-cache-* 2>/dev/null || true
-  pkill -f "[a]ntigem" >/dev/null 2>&1 || true
+  pkill -f "[w]eb-server\.js" >/dev/null 2>&1 || true
+  pkill -f "[a]ntigem-bridge" >/dev/null 2>&1 || true
+  rm -f ~/.local/share/opencode/opencode.db-wal ~/.local/share/opencode/opencode.db-shm ~/.gemini/antigravity-ide/conversation_summaries.db-* ~/.gemini/antigravity-ide/conversations/*.db-* ~/.codex/*.sqlite-* 2>/dev/null || true
   df -h /
 '
 
