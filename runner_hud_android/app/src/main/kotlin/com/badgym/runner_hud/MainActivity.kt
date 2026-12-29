@@ -54,11 +54,18 @@ class MainActivity : Activity() {
     private lateinit var serverPulseRowText: TextView
     private lateinit var alertTimelineText: TextView
     private lateinit var csTimerText: TextView
+    private lateinit var csRuntimeBar: ProgressBar
     private lateinit var csMetricsText: TextView
     private lateinit var monthQuotaLabel: TextView
     private lateinit var monthQuotaBar: ProgressBar
     private lateinit var todayQuotaLabel: TextView
     private lateinit var todayQuotaBar: ProgressBar
+    private lateinit var day24hLabel: TextView
+    private lateinit var day24hBar: ProgressBar
+    private lateinit var day48hLabel: TextView
+    private lateinit var day48hBar: ProgressBar
+    private lateinit var remDaysLabel: TextView
+    private lateinit var remDaysBar: ProgressBar
     private lateinit var ramLabel: TextView
     private lateinit var ramBar: ProgressBar
     private lateinit var diskLabel: TextView
@@ -67,6 +74,8 @@ class MainActivity : Activity() {
     private lateinit var antigemBar: ProgressBar
     private lateinit var cpuLabel: TextView
     private lateinit var cpuBar: ProgressBar
+    private lateinit var processBarsContainer: LinearLayout
+    private lateinit var serviceLogsText: TextView
     private lateinit var runnerProgressLabel: TextView
     private lateinit var runnerProgressBar: ProgressBar
     private lateinit var runnerStepsBox: LinearLayout
@@ -529,56 +538,95 @@ class MainActivity : Activity() {
         })
         csTimerText = TextView(this).apply {
             text = "Timer: —"
-            textSize = 12.5f
+            textSize = sp(12.5f)
             typeface = Typeface.MONOSPACE
             setTextColor(Color.parseColor("#A3E635"))
-            setPadding(0, dp(3), 0, dp(4))
+            setPadding(0, dp(3), 0, dp(2))
         }
+        csRuntimeBar = makeProgressBar("#A3E635")
         csMetricsText = TextView(this).apply {
             text = "Source: waiting for telemetry..."
-            textSize = 11.5f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = sp(11.5f)
+            setTextColor(Color.parseColor(th.subTextHex))
             setPadding(0, dp(2), 0, dp(4))
         }
         monthQuotaLabel = TextView(this).apply {
             text = "Monthly Free Quota (120 core-hrs): —"
-            textSize = 11.5f
+            textSize = sp(11.5f)
             setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(Color.parseColor(th.textHex))
         }
         monthQuotaBar = makeProgressBar("#A3E635")
         todayQuotaLabel = TextView(this).apply {
             text = "Today Usage (IST): —"
-            textSize = 11.5f
+            textSize = sp(11.5f)
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor("#7DD3FC"))
         }
         todayQuotaBar = makeProgressBar("#38BDF8")
+        day24hLabel = TextView(this).apply {
+            text = "Last 24h Usage: —"
+            textSize = sp(11f)
+            setTextColor(Color.parseColor(th.subTextHex))
+        }
+        day24hBar = makeProgressBar("#06B6D4")
+        day48hLabel = TextView(this).apply {
+            text = "Last 48h (2 Days) Usage: —"
+            textSize = sp(11f)
+            setTextColor(Color.parseColor(th.subTextHex))
+        }
+        day48hBar = makeProgressBar("#818CF8")
+        remDaysLabel = TextView(this).apply {
+            text = "Runway @ 2h/day: —"
+            textSize = sp(11f)
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(Color.parseColor("#4ADE80"))
+        }
+        remDaysBar = makeProgressBar("#22C55E")
         ramLabel = TextView(this).apply {
             text = "RAM: —"
-            textSize = 11f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = sp(11f)
+            setTextColor(Color.parseColor(th.subTextHex))
         }
         ramBar = makeProgressBar("#A78BFA")
         diskLabel = TextView(this).apply {
             text = "Cloud Disk: —"
-            textSize = 11f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = sp(11f)
+            setTextColor(Color.parseColor(th.subTextHex))
         }
         diskBar = makeProgressBar("#FBBF24")
         antigemStatusLabel = TextView(this).apply {
             text = "AntiGem & Active Agent: —"
-            textSize = 11.5f
+            textSize = sp(11.5f)
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(Color.parseColor("#C4B5FD"))
         }
         antigemBar = makeProgressBar("#A855F7")
         cpuLabel = TextView(this).apply {
             text = "Cloud CPU Load: —"
-            textSize = 11f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = sp(11f)
+            setTextColor(Color.parseColor(th.subTextHex))
         }
         cpuBar = makeProgressBar("#38BDF8")
+        processBarsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        serviceLogsText = TextView(this).apply {
+            text = "Service Debug Logs: waiting for sync..."
+            textSize = sp(10.5f)
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor(th.inputBgHex))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(6) }
+        }
         dailyBreakdownText = TextView(this).apply {
             text = "Per-Day Usage History: waiting for sync..."
             textSize = 11f
@@ -662,11 +710,18 @@ class MainActivity : Activity() {
         csCard.addView(serverPulseRowText)
         csCard.addView(quickConnectBox)
         csCard.addView(csTimerText)
+        csCard.addView(csRuntimeBar)
         csCard.addView(csMetricsText)
         csCard.addView(monthQuotaLabel)
         csCard.addView(monthQuotaBar)
         csCard.addView(todayQuotaLabel)
         csCard.addView(todayQuotaBar)
+        csCard.addView(day24hLabel)
+        csCard.addView(day24hBar)
+        csCard.addView(day48hLabel)
+        csCard.addView(day48hBar)
+        csCard.addView(remDaysLabel)
+        csCard.addView(remDaysBar)
         csCard.addView(ramLabel)
         csCard.addView(ramBar)
         csCard.addView(diskLabel)
@@ -675,9 +730,16 @@ class MainActivity : Activity() {
         csCard.addView(antigemBar)
         csCard.addView(cpuLabel)
         csCard.addView(cpuBar)
+        csCard.addView(processBarsContainer)
+        csCard.addView(makeActionButton("❄ Cool CPU (Stop Idle Browser/Audio Hogs)", "#0F172A", "#7DD3FC") {
+            runAsyncAction("Cooling idle CPU hogs on Codespace...") {
+                GitHubRunnerClient.postMonitorAction(prefs, "/api/actions/cool-cpu")
+            }
+        })
         csCard.addView(dailyBreakdownText)
         csCard.addView(toolsInventoryText)
         csCard.addView(ledgerAndErrorsText)
+        csCard.addView(serviceLogsText)
         csCard.addView(alertTimelineText)
         csCard.addView(warnRow)
         val alertActionRow = LinearLayout(this).apply {
@@ -1456,16 +1518,24 @@ class MainActivity : Activity() {
         val snap = RunnerStateBus.latestSnapshot ?: return
         val cs = snap.codespace ?: return
         val now = System.currentTimeMillis()
-        csTimerText.text = when {
-            cs.isActive && prefs.csActiveSinceMs > 0L ->
-                "Running Live Since: ${GitHubRunnerClient.formatDuration(now - prefs.csActiveSinceMs)} (reminder @ ${prefs.runtimeWarnMinutes}m)"
-            cs.state.equals("ShuttingDown", ignoreCase = true) ->
-                "Stopping: Re-verifying Shutdown every 3s..."
-            cs.state.equals("Shutdown", ignoreCase = true) && prefs.csStoppedSinceMs > 0L ->
-                "Stopped & Re-Verified Shutdown ✓ (${GitHubRunnerClient.formatDuration(now - prefs.csStoppedSinceMs)} ago)"
-            cs.isTransitioning ->
-                "Transitioning (${cs.state})..."
-            else -> "State: ${cs.state}"
+        if (cs.isActive && prefs.csActiveSinceMs > 0L) {
+            val activeMs = (now - prefs.csActiveSinceMs).coerceAtLeast(0L)
+            val mins = activeMs / 60_000L
+            csTimerText.text = "Running Live Since: ${GitHubRunnerClient.formatDuration(activeMs)} (reminder @ ${prefs.runtimeWarnMinutes}m)"
+            val rtPct = ((mins * 100L) / 120L).toInt().coerceIn(4, 100)
+            val rtCol = if (mins >= prefs.runtimeWarnMinutes * 2L) "#EF4444" else if (mins >= prefs.runtimeWarnMinutes) "#F59E0B" else "#A3E635"
+            setProgressBarState(csRuntimeBar, rtPct, rtCol)
+        } else {
+            csTimerText.text = when {
+                cs.state.equals("ShuttingDown", ignoreCase = true) ->
+                    "Stopping: Re-verifying Shutdown every 3s..."
+                cs.state.equals("Shutdown", ignoreCase = true) && prefs.csStoppedSinceMs > 0L ->
+                    "Stopped & Re-Verified Shutdown ✓ (${GitHubRunnerClient.formatDuration(now - prefs.csStoppedSinceMs)} ago)"
+                cs.isTransitioning ->
+                    "Transitioning (${cs.state})..."
+                else -> "State: ${cs.state}"
+            }
+            setProgressBarState(csRuntimeBar, 0, "#475569")
         }
     }
 
@@ -1510,6 +1580,10 @@ class MainActivity : Activity() {
         }
 
         if (ws != null) {
+            if (prefs.antigemKey.isBlank() && ws.antigemLaunchUrl.contains("token=")) {
+                prefs.antigemKey = ws.antigemLaunchUrl
+                if (::antigemKeyInput.isInitialized) antigemKeyInput.setText(prefs.antigemKey)
+            }
             csMetricsText.text = String.format(
                 Locale.US,
                 "[%s] CPU: %d%% · Idle: %dm/%dm · %s",
@@ -1517,22 +1591,34 @@ class MainActivity : Activity() {
                 ws.idleSeconds / 60, ws.autoStopThresholdSeconds / 60,
                 if (prefs.directMonitorHost() != null) "Tailscale Direct Ready ✓" else "Codespaces Web Proxy",
             )
-            val mPct = ws.quotaUsedPct.toInt().coerceIn(0, 100)
+            val mPct = if (ws.quotaLimitCoreHours > 0) ((ws.monthCoreHoursEst / ws.quotaLimitCoreHours) * 100.0).toInt().coerceIn(0, 100) else ws.quotaUsedPct.toInt().coerceIn(0, 100)
             monthQuotaLabel.text = String.format(
                 Locale.US,
-                "Monthly Quota (%s): Used %.2f / %.0f core-hrs (%.1f%%) · Pending %.2f ch (~%.1fh left)",
+                "Monthly Quota (%s): Used %.2f / %.0f core-hrs (%d%%) · Pending %.2f ch (~%.1fh left)",
                 ws.monthLabel.ifBlank { "Month" }, ws.monthCoreHoursEst, ws.quotaLimitCoreHours,
-                ws.quotaUsedPct, ws.remainingCoreHours, ws.remainingWallHours2Core,
+                mPct, ws.remainingCoreHours, ws.remainingWallHours2Core,
             )
             setProgressBarState(monthQuotaBar, mPct, if (mPct > 85) "#EF4444" else if (mPct > 65) "#F59E0B" else "#A3E635")
 
-            val todayPct = ((ws.todayCoreHours / 2.0) * 100.0).toInt().coerceIn(0, 100)
+            val todayPct = ((ws.todayMinutes / 120.0) * 100.0).toInt().coerceIn(0, 100)
             todayQuotaLabel.text = String.format(
                 Locale.US,
-                "Today (%s): %.1f min (%.3f ch, %d runs) · 2h/day pace budget",
+                "Today (%s): %.1f / 120 min (%.3f ch, %d runs)",
                 ws.todayDate.ifBlank { "IST" }, ws.todayMinutes, ws.todayCoreHours, ws.todaySessionsCount,
             )
             setProgressBarState(todayQuotaBar, todayPct, if (todayPct > 90) "#F59E0B" else "#38BDF8")
+
+            val p24 = ((ws.last24hMinutes / 120.0) * 100.0).toInt().coerceIn(0, 100)
+            day24hLabel.text = String.format(Locale.US, "Last 24h: %.1f / 120 min (%d%%)", ws.last24hMinutes, p24)
+            setProgressBarState(day24hBar, p24, if (p24 > 90) "#F59E0B" else "#06B6D4")
+
+            val p48 = ((ws.last48hMinutes / 240.0) * 100.0).toInt().coerceIn(0, 100)
+            day48hLabel.text = String.format(Locale.US, "Last 48h (2 Days): %.1f / 240 min · 2-Day IST: %.1f min", ws.last48hMinutes, ws.twoDayMinutes)
+            setProgressBarState(day48hBar, p48, if (p48 > 90) "#F59E0B" else "#818CF8")
+
+            val runwayPct = ((ws.remainingDaysAt2h / 30.0) * 100.0).toInt().coerceIn(0, 100)
+            remDaysLabel.text = String.format(Locale.US, "Runway @ 2h/day: ~%.1f days left (~%.1fh total)", ws.remainingDaysAt2h, ws.remainingWallHours2Core)
+            setProgressBarState(remDaysBar, runwayPct, if (ws.remainingDaysAt2h < 5.0) "#EF4444" else "#22C55E")
 
             val ramPct = if (ws.ramTotalGb > 0) ((ws.ramUsedGb / ws.ramTotalGb) * 100.0).toInt().coerceIn(0, 100) else 0
             ramLabel.text = String.format(Locale.US, "RAM: %.2f / %.2f GB (%d%%)", ws.ramUsedGb, ws.ramTotalGb, ramPct)
@@ -1559,8 +1645,28 @@ class MainActivity : Activity() {
                 if (ws.activeAgents.isNotEmpty()) "#22C55E" else "#A855F7",
             )
             val cpuTopNote = if (ws.cpuTop.isNotBlank()) " · Top: ${ws.cpuTop}" else ""
-            cpuLabel.text = "Cloud CPU: ${ws.cpuPct}%$cpuTopNote"
+            cpuLabel.text = "Cloud CPU (Real): ${ws.cpuPct}%$cpuTopNote"
             setProgressBarState(cpuBar, ws.cpuPct, if (ws.cpuPct > 85) "#EF4444" else if (ws.cpuPct > 60) "#F59E0B" else "#38BDF8")
+
+            processBarsContainer.removeAllViews()
+            if (ws.processBars.isNotEmpty()) {
+                val thCur = prefs.activeTheme()
+                for (pb in ws.processBars.take(4)) {
+                    processBarsContainer.addView(TextView(this).apply {
+                        text = String.format(Locale.US, "  • %s (pid %d): %.1f%% CPU · %.0f MB", pb.name, pb.pid, pb.cpuPct, pb.memMb)
+                        textSize = sp(10.5f)
+                        setTextColor(Color.parseColor(thCur.subTextHex))
+                    })
+                    val pBar = makeProgressBar(if (pb.cpuPct > 50) "#EF4444" else "#38BDF8")
+                    setProgressBarState(pBar, pb.cpuPct.toInt().coerceIn(2, 100), if (pb.cpuPct > 50) "#EF4444" else "#38BDF8")
+                    processBarsContainer.addView(pBar)
+                }
+            }
+            serviceLogsText.text = if (ws.serviceLogs.isEmpty()) {
+                "SERVICE DEBUG LOGS: awaiting Monitor token or next live tick..."
+            } else {
+                "LIVE SERVICE DEBUG LOGS:\n" + ws.serviceLogs.takeLast(8).joinToString("\n")
+            }
 
             dailyBreakdownText.text = if (ws.dailyBreakdown.isEmpty()) {
                 "Per-Day Breakdown: no sessions logged yet."

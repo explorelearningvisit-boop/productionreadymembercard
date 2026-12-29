@@ -40,20 +40,23 @@ object ServerLifecycleTracker {
     @Synchronized
     fun evaluateAndNotify(context: Context, prefs: HudPrefs, snap: RunnerSnapshot?) {
         if (snap == null) return
-        evaluateCodespace(context, prefs, snap.codespace)
+        evaluateCodespace(context, prefs, snap.codespace, snap.workstation)
         evaluateServerPulse(context, prefs, snap.codespace, snap.workstation)
     }
 
-    private fun evaluateCodespace(context: Context, prefs: HudPrefs, cs: CodespaceStatus?) {
-        if (cs == null || cs.errorText != null) return
+    private fun evaluateCodespace(context: Context, prefs: HudPrefs, cs: CodespaceStatus?, ws: WorkstationTelemetry? = null) {
+        val wsOnline = ws?.reachable == true
+        if (cs == null || (cs.errorText != null && !wsOnline)) return
         val now = System.currentTimeMillis()
         val prev = prefs.lastCsState
-        val cur = cs.state
+        val cur = if (wsOnline) "Available" else cs.state
 
         if (cur.equals("Available", ignoreCase = true)) {
             if (!prev.equals("Available", ignoreCase = true)) {
                 val parsedStart = GitHubRunnerClient.parseIso(cs.lastUsedIso)
-                prefs.csActiveSinceMs = if (parsedStart > 0L && now - parsedStart < 86_400_000L && prev.isBlank()) parsedStart else now
+                if (prefs.csActiveSinceMs == 0L) {
+                    prefs.csActiveSinceMs = if (parsedStart > 0L && now - parsedStart < 86_400_000L && prev.isBlank()) parsedStart else now
+                }
                 prefs.quotaAlertWarnedForSessionMs = 0L
                 prefs.verifyStopUntilMs = 0L
                 prefs.appendTimelineEvent("🟢 Codespace ON (${cs.name})")

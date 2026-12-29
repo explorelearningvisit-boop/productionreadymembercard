@@ -58,6 +58,13 @@ data class CodespaceStatus(
             state.equals("ShuttingDown", ignoreCase = true)
 }
 
+data class ProcessBarItem(
+    val pid: Int,
+    val name: String,
+    val cpuPct: Double,
+    val memMb: Double,
+)
+
 data class WorkstationTelemetry(
     val reachable: Boolean,
     val fromCache: Boolean,
@@ -99,6 +106,12 @@ data class WorkstationTelemetry(
     val todayMinutes: Double = 0.0,
     val todayCoreHours: Double = 0.0,
     val todaySessionsCount: Int = 0,
+    val last24hMinutes: Double = 0.0,
+    val last48hMinutes: Double = 0.0,
+    val twoDayMinutes: Double = 0.0,
+    val remainingDaysAt2h: Double = 30.0,
+    val processBars: List<ProcessBarItem> = emptyList(),
+    val serviceLogs: List<String> = emptyList(),
     val dailyBreakdown: List<DailyQuotaItem> = emptyList(),
     val recentSessions: List<SessionHistoryItem> = emptyList(),
     val errorLogs: List<String> = emptyList(),

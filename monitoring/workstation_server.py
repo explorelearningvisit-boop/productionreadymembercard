@@ -185,56 +185,9 @@ def log_event(category: str, message: str, level: str = "info") -> None:
                 "INSERT INTO events (ts, category, level, message) VALUES (?, ?, ?, ?)",
                 (time.time(), category, level, safe_msg),
             )
-            conn.execute(
-                "UPDATE tasks SET status='QUEUED', pid=NULL, pgid=NULL WHERE status='RUNNING'"
-            )
             conn.commit()
         finally:
             conn.close()
-
-
-def _detect_antigem_and_agents() -> dict[str, object]:
-    """Return AntiGem web-server uptime (ms) + active agent names + top CPU process."""
-    ag_started_ms = 0
-    active_agents: list[str] = []
-    cpu_top = ""
-    try:
-        res = subprocess.run(
-            ["ps", "-eo", "etimes,%cpu,comm,args", "--sort=-%cpu"],
-            text=True,
-            capture_output=True,
-            timeout=3,
-        )
-        if res.returncode == 0:
-            now = time.time()
-            seen: set[str] = set()
-            for idx, line in enumerate(res.stdout.splitlines()[1:]):
-                parts = line.strip().split(None, 3)
-                if len(parts) < 4:
-                    continue
-                etimes_s, cpu_s, comm, args = parts
-                if idx == 0 and float(cpu_s) >= 2.0:
-                    cpu_top = f"{comm} {cpu_s}%"
-                if "web-server.js" in args and ag_started_ms == 0:
-                    ag_started_ms = int((now - float(etimes_s)) * 1000)
-                if "--version" in args or "auto_stop_guard" in args or "workstation_server" in args:
-                    continue
-                for label, pat in (
-                    ("Gemini/AGY", "/agy "),
-                    ("OpenCode", "opencode "),
-                    ("Codex", "codex "),
-                    ("Claude", "claude "),
-                ):
-                    if pat in args and label not in seen:
-                        seen.add(label)
-                        active_agents.append(label)
-    except Exception:
-        pass
-    return {
-        "antigem_started_epoch_ms": ag_started_ms,
-        "active_agents": active_agents,
-        "cpu_top": cpu_top,
-    }
 
 
 def _resolve_command(agent: str, kind: str, prompt: str) -> list[str]:
@@ -371,22 +324,24 @@ def submit_task(agent: str, kind: str, prompt: str, auto_stop: bool = False) -> 
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                 (task_id, agent, kind, scrub_secrets(prompt), cmd_display, "QUEUED", now, str(log_path)),
             )
-            conn.execute(
-                "UPDATE tasks SET status='QUEUED', pid=NULL, pgid=NULL WHERE status='RUNNING'"
-            )
             conn.commit()
         finally:
             conn.close()
+    log_event("task", f"Submitted {task_id} ({agent}/{kind}, auto_stop={auto_stop})")
+    t = threading.Thread(target=_task_supervisor, args=(task_id, cmd_args, log_path), daemon=False)
+    t.start()
+    return {"id": task_id, "agent": agent, "kind": kind, "status": "QUEUED", "auto_stop": auto_stop, "created_at": now}
 
 
 def _detect_antigem_and_agents() -> dict[str, object]:
-    """Return AntiGem web-server uptime (ms) + active agent names + top CPU process."""
+    """Return AntiGem uptime, active agents, top CPU process, per-process bars, & service logs."""
     ag_started_ms = 0
     active_agents: list[str] = []
     cpu_top = ""
+    process_bars: list[dict[str, object]] = []
     try:
         res = subprocess.run(
-            ["ps", "-eo", "etimes,%cpu,comm,args", "--sort=-%cpu"],
+            ["ps", "-eo", "pid,etimes,%cpu,rss,comm,args", "--sort=-%cpu"],
             text=True,
             capture_output=True,
             timeout=3,
@@ -394,13 +349,22 @@ def _detect_antigem_and_agents() -> dict[str, object]:
         if res.returncode == 0:
             now = time.time()
             seen: set[str] = set()
-            for idx, line in enumerate(res.stdout.splitlines()[1:]):
-                parts = line.strip().split(None, 3)
-                if len(parts) < 4:
+            for line in res.stdout.splitlines()[1:]:
+                parts = line.strip().split(None, 5)
+                if len(parts) < 6:
                     continue
-                etimes_s, cpu_s, comm, args = parts
-                if idx == 0 and float(cpu_s) >= 2.0:
-                    cpu_top = f"{comm} {cpu_s}%"
+                pid_s, etimes_s, cpu_s, rss_kb, comm, args = parts
+                cpu_f = float(cpu_s)
+                mem_mb = round(int(rss_kb) / 1024.0, 1)
+                if comm != "ps" and len(process_bars) < 5 and (cpu_f >= 0.3 or mem_mb >= 40.0):
+                    process_bars.append({
+                        "pid": int(pid_s),
+                        "name": comm,
+                        "cpu_pct": round(cpu_f, 1),
+                        "mem_mb": mem_mb,
+                    })
+                if not cpu_top and comm != "ps" and cpu_f >= 1.0:
+                    cpu_top = f"{comm} {cpu_f:.1f}%"
                 if "web-server.js" in args and ag_started_ms == 0:
                     ag_started_ms = int((now - float(etimes_s)) * 1000)
                 if "--version" in args or "auto_stop_guard" in args or "workstation_server" in args:
@@ -420,11 +384,55 @@ def _detect_antigem_and_agents() -> dict[str, object]:
         "antigem_started_epoch_ms": ag_started_ms,
         "active_agents": active_agents,
         "cpu_top": cpu_top,
+        "process_bars": process_bars,
     }
-    log_event("task", f"Submitted {task_id} ({agent}/{kind}, auto_stop={auto_stop})")
-    t = threading.Thread(target=_task_supervisor, args=(task_id, cmd_args, log_path), daemon=False)
-    t.start()
-    return {"id": task_id, "agent": agent, "kind": kind, "status": "QUEUED", "auto_stop": auto_stop, "created_at": now}
+
+
+def _collect_service_logs() -> list[str]:
+    out: list[str] = []
+    candidates = [
+        ("antigem", Path.home() / ".antigem-web" / "state" / "server.log"),
+        ("monitor", LOGS_DIR / "workstation_server.log"),
+        ("guard", LOGS_DIR / "auto_stop_guard.log"),
+    ]
+    for tag, p in candidates:
+        if p.is_file():
+            try:
+                lines = p.read_text(errors="ignore").splitlines()[-4:]
+                for ln in lines:
+                    s = scrub_secrets(ln.strip())
+                    if s:
+                        out.append(f"[{tag}] {s[:140]}")
+            except Exception:
+                pass
+    return out[-12:]
+
+
+_PREV_CPU_STAT: tuple[int, int] | None = None
+
+
+def _sample_real_cpu_pct() -> int:
+    """Measure true CPU utilization % from /proc/stat instead of inflated loadavg."""
+    global _PREV_CPU_STAT
+    try:
+        parts = Path("/proc/stat").read_text().splitlines()[0].split()[1:9]
+        vals = [int(x) for x in parts]
+        idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+        total = sum(vals)
+        if _PREV_CPU_STAT is None:
+            _PREV_CPU_STAT = (idle, total)
+            time.sleep(0.12)
+            parts2 = Path("/proc/stat").read_text().splitlines()[0].split()[1:9]
+            vals2 = [int(x) for x in parts2]
+            idle = vals2[3] + (vals2[4] if len(vals2) > 4 else 0)
+            total = sum(vals2)
+        prev_idle, prev_total = _PREV_CPU_STAT
+        _PREV_CPU_STAT = (idle, total)
+        dt = max(1, total - prev_total)
+        di = max(0, idle - prev_idle)
+        return max(0, min(100, round(100.0 * (dt - di) / dt)))
+    except Exception:
+        return 0
 
 
 def _read_cpu_ram() -> dict:
@@ -451,7 +459,7 @@ def _read_cpu_ram() -> dict:
         "cores": cores,
         "cpu_load_1m": round(load1, 2),
         "cpu_load_5m": round(load5, 2),
-        "cpu_pct_est": min(100, round((load1 / max(1, cores)) * 100)),
+        "cpu_pct_est": _sample_real_cpu_pct(),
         "ram_used_gb": mem_used_gb,
         "ram_total_gb": mem_total_gb,
         "disk_free_gb": round(du.free / (1024**3), 2),
@@ -733,6 +741,7 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     idle_age = max(0, int(time.time() - float(ACTIVITY_FILE.read_text().strip())))
                 except Exception:
                     pass
+            ag_info = _detect_antigem_and_agents()
             self._send_json(
                 200,
                 {
@@ -745,6 +754,18 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     "server_crash": not (ag_up and br_up),
                     "cs_started_epoch_ms": int(float(cur_s["started_at"]) * 1000) if cur_s.get("started_at") else 0,
                     "last_stopped_epoch_ms": int(float(rec_s[0]["ended_at"]) * 1000) if rec_s and rec_s[0].get("ended_at") else 0,
+                    "antigem_started_epoch_ms": ag_info["antigem_started_epoch_ms"],
+                    "active_agents": ag_info["active_agents"],
+                    "cpu_top": ag_info["cpu_top"],
+                    "process_bars": ag_info["process_bars"],
+                    "service_logs": _collect_service_logs(),
+                    "remaining_days_at_2h": ledger.get("remaining_days_at_2h", 30.0),
+                    "today_minutes": ledger.get("today_minutes", 0.0),
+                    "last_24h_minutes": ledger.get("last_24h_minutes", 0.0),
+                    "last_48h_minutes": ledger.get("last_48h_minutes", 0.0),
+                    "two_day_minutes": ledger.get("two_day_minutes", 0.0),
+                    "month_core_hours_est": ledger.get("month_core_hours_est", 0.0),
+                    "quota_limit_core_hours": ledger.get("free_quota_core_hours_limit", 120.0),
                     "cpu_pct_est": sys_stats.get("cpu_pct_est", 0),
                     "ram_used_gb": sys_stats.get("ram_used_gb", 0.0),
                     "ram_total_gb": sys_stats.get("ram_total_gb", 7.8),
@@ -800,6 +821,8 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     "antigem_started_epoch_ms": ag_info["antigem_started_epoch_ms"],
                     "active_agents": ag_info["active_agents"],
                     "cpu_top": ag_info["cpu_top"],
+                    "process_bars": ag_info["process_bars"],
+                    "service_logs": _collect_service_logs(),
                     "system": _read_cpu_ram(),
                     "idle_seconds": idle_age,
                     "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
@@ -826,10 +849,16 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     idle_age = max(0, int(time.time() - float(ACTIVITY_FILE.read_text().strip())))
                 except Exception:
                     pass
+            ag_info = _detect_antigem_and_agents()
             self._send_json(
                 200,
                 {
                     "system": _read_cpu_ram(),
+                    "antigem_started_epoch_ms": ag_info["antigem_started_epoch_ms"],
+                    "active_agents": ag_info["active_agents"],
+                    "cpu_top": ag_info["cpu_top"],
+                    "process_bars": ag_info["process_bars"],
+                    "service_logs": _collect_service_logs(),
                     "git": {} if fast_mode else _git_info(),
                     "health": _provider_mcp_health(),
                     "tasks": _list_tasks(25),
@@ -1064,6 +1093,12 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                 stderr=subprocess.DEVNULL,
             )
             self._send_json(202, {"restarting": True})
+            return
+
+        if path == "/api/actions/cool-cpu":
+            subprocess.run(["bash", "-lc", "pkill -f '[c]hromium|x11vnc|websockify|pulseaudio' >/dev/null 2>&1 || true"], check=False)
+            log_event("cpu", "Cool CPU triggered: stopped idle Chromium/desktop/audio helpers")
+            self._send_json(200, {"ok": True, "system": _read_cpu_ram()})
             return
 
         if path == "/api/actions/clean-disk":

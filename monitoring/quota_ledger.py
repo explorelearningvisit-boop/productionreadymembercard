@@ -196,7 +196,28 @@ def get_summary() -> dict:
             b["session_count"] += 1
 
         today_ist = _ist_date_key(now)
+        yest_ist = _ist_date_key(now - 86400)
         td = daily_raw.get(today_ist, {"total_seconds": 0, "total_core_hours": 0.0, "session_count": 0})
+        yd = daily_raw.get(yest_ist, {"total_seconds": 0, "total_core_hours": 0.0, "session_count": 0})
+
+        cutoff_24 = now - 86400
+        cutoff_48 = now - 172800
+        sec_24 = 0
+        sec_48 = 0
+        for s in (data.get("sessions") or []):
+            st_s = float(s.get("started_at") or 0)
+            en_s = float(s.get("ended_at") or st_s)
+            if en_s > cutoff_24:
+                sec_24 += max(0, int(en_s - max(st_s, cutoff_24)))
+            if en_s > cutoff_48:
+                sec_48 += max(0, int(en_s - max(st_s, cutoff_48)))
+        if isinstance(cur, dict) and cur.get("started_at"):
+            st_c = float(cur["started_at"])
+            sec_24 += max(0, int(now - max(st_c, cutoff_24)))
+            sec_48 += max(0, int(now - max(st_c, cutoff_48)))
+
+        rem_wall_2c = round(remaining_ch / 2.0, 2)
+        rem_days_2h = round(rem_wall_2c / 2.0, 1)
         daily_breakdown = [
             {
                 "date": dk,
@@ -216,12 +237,17 @@ def get_summary() -> dict:
             "month_core_hours_est": live_month_core_hrs,
             "free_quota_core_hours_limit": quota_limit,
             "remaining_core_hours": remaining_ch,
-            "remaining_wall_hours_2core": round(remaining_ch / 2.0, 2),
+            "remaining_wall_hours_2core": rem_wall_2c,
+            "remaining_days_at_2h": rem_days_2h,
             "quota_used_pct": quota_pct,
             "today_date": today_ist,
             "today_minutes": round(td["total_seconds"] / 60.0, 1),
             "today_core_hours": round(td["total_core_hours"], 3),
             "today_sessions_count": int(td["session_count"]),
+            "yesterday_minutes": round(yd["total_seconds"] / 60.0, 1),
+            "two_day_minutes": round((td["total_seconds"] + yd["total_seconds"]) / 60.0, 1),
+            "last_24h_minutes": round(sec_24 / 60.0, 1),
+            "last_48h_minutes": round(sec_48 / 60.0, 1),
             "daily_breakdown": daily_breakdown,
             "recent_sessions": (data.get("sessions") or [])[:10],
         }
