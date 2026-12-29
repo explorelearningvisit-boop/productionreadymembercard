@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-29 01:18:10 IST
+- Last work-log update: 2026-12-29 09:36:46 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: handoff — Full phone-to-Codespace sync completed and HUD v1.6.0 live-verified with AntiGem Key Saved & Tailscale Direct
+- Latest event: handoff — Enabled Tailscale Funnel HTTPS for worldwide access to Cloud AntiGem (:443->1270) and Workstation Monitor (:8443->8787)
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
