@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "last_executor": "phone",
+  "updated_at_utc": "2026-12-29T13:44:31Z",
+  "branch": "grok/purple-neon-member-dashboard",
+  "head_sha": "a9717a7",
+  "conversation_id": "4a2a10e6-1065-4a96-86b2-3787de51cd28",
+  "summary": "Full Cloud+Phone continuity protocol, Cloud->Phone pull script, and full cache/DB sync active",
+  "next_steps": "Run Cloud tasks on Codespace or Mobile tasks on Phone seamlessly using docs/CLOUD_MOBILE_HANDOFF.json",
+  "reason": "protocol_setup",
+  "execution_policy": {
+    "phone_prompt": "execute_on_phone_unless_cloud_requested",
+    "cloud_prompt": "execute_on_codespace_only",
+    "mobile_data_guard": "never_auto_pull_heavy_cloud_dbs_on_metered_data"
+  }
+}

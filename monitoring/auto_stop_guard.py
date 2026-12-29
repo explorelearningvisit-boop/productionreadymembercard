@@ -152,6 +152,15 @@ def evaluate_once(*, dry_run: bool = False, threshold_override: int | None = Non
         errs = telemetry_sync.collect_error_log_tail(5)
         quota_ledger.record_stop("auto_stop_guard", errs[-1] if errs else reason)
         telemetry_sync.publish_once("ShuttingDown")
+        try:
+            subprocess.run(
+                [sys.executable, str(ROOT / "tool" / "handoff_sync.py"), "--source", "codespace", "--reason", reason, "--push"],
+                cwd=ROOT,
+                timeout=30,
+                check=False,
+            )
+        except Exception:
+            pass
         if AUTO_STOP_ARMED_FILE.exists():
             AUTO_STOP_ARMED_FILE.unlink(missing_ok=True)
         if cs_name and shutil.which("gh"):

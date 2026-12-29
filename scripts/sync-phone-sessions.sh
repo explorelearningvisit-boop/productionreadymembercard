@@ -90,6 +90,7 @@ mkdir -p "$STAGE/.codex" "$STAGE/.gemini/antigravity-ide/conversations" "$STAGE/
 backup_sqlite "$HOME/.gemini/antigravity-cli/conversation_summaries.db" "$STAGE/.gemini/antigravity-ide/conversation_summaries.db"
 REMOTE_CONV_DBS="$(gh codespace ssh -c "$CS_NAME" -- 'ls -1 ~/.gemini/antigravity-ide/conversations/*.db 2>/dev/null | xargs -r -n1 basename' || true)"
 RECENT_CONV_DBS="$(find "$HOME/.gemini/antigravity-cli/conversations" -maxdepth 1 -name '*.db' -mtime -2 -exec basename {} \; 2>/dev/null || true)"
+LARGE_CONVS=()
 if [ -d "$HOME/.gemini/antigravity-cli/conversations" ]; then
   SKIPPED_CONV=0
   SYNCED_CONV=0
@@ -97,18 +98,18 @@ if [ -d "$HOME/.gemini/antigravity-cli/conversations" ]; then
     [ -f "$cdb" ] || continue
     bn="$(basename "$cdb")"
     sz="$(stat -c '%s' "$cdb" 2>/dev/null || wc -c < "$cdb")"
-    if [ "${BADGYM_SYNC_ALL_CONVERSATIONS:-0}" != "1" ] && [ "$sz" -gt 67108864 ]; then
-      SKIPPED_CONV=$((SKIPPED_CONV + 1))
-      continue
-    fi
     if ! printf '%s\n' "$REMOTE_CONV_DBS" | grep -qxF "$bn" || printf '%s\n' "$RECENT_CONV_DBS" | grep -qxF "$bn"; then
-      backup_sqlite "$cdb" "$STAGE/.gemini/antigravity-ide/conversations/$bn"
-      SYNCED_CONV=$((SYNCED_CONV + 1))
+      if [ "$sz" -ge 67108864 ]; then
+        LARGE_CONVS+=("$cdb")
+      else
+        backup_sqlite "$cdb" "$STAGE/.gemini/antigravity-ide/conversations/$bn"
+        SYNCED_CONV=$((SYNCED_CONV + 1))
+      fi
     else
       SKIPPED_CONV=$((SKIPPED_CONV + 1))
     fi
   done
-  echo "[sync-sessions] Conversation DBs differential: synced=$SYNCED_CONV skipped=$SKIPPED_CONV"
+  echo "[sync-sessions] Conversation DBs: small_synced=$SYNCED_CONV large_queued=${#LARGE_CONVS[@]} unchanged_skipped=$SKIPPED_CONV"
 fi
 for db in state_5.sqlite thread_history_1.sqlite memories_1.sqlite goals_1.sqlite; do
   backup_sqlite "$HOME/.codex/$db" "$STAGE/.codex/$db"
@@ -117,6 +118,16 @@ printf '[{"name": "productionreadymembercard", "path": "/workspaces/productionre
 
 tar -C "$STAGE" -czf - . | gh codespace ssh -c "$CS_NAME" -- 'tar -C "$HOME" -xzf -'
 rm -rf "$STAGE"/*
+
+# Stream large (>=64MB) updated/missing conversation DBs individually so SSH pipes never reset
+for ldb in "${LARGE_CONVS[@]}"; do
+  bn="$(basename "$ldb")"
+  echo "[sync-sessions] 2c/5 Streaming large conversation DB individually: $bn..."
+  mkdir -p "$STAGE/.gemini/antigravity-ide/conversations"
+  backup_sqlite "$ldb" "$STAGE/.gemini/antigravity-ide/conversations/$bn"
+  tar -C "$STAGE" -czf - ".gemini/antigravity-ide/conversations/$bn" | gh codespace ssh -c "$CS_NAME" -- 'tar -C "$HOME" -xzf -'
+  rm -rf "$STAGE"/*
+done
 
 echo "[sync-sessions] 3/5 Streaming auth, config, Claude, Codex sessions, OpenCode & AntiGem memory..."
 AUTH_ITEMS=()
@@ -168,7 +179,6 @@ if [ "${#AG_ITEMS[@]}" -gt 0 ]; then
     --ignore-failed-read \
     --warning=no-file-changed \
     --exclude='conversations/*.db*' \
-    --exclude='brain/*/.user_uploaded/*' \
     --exclude='brain/tempmediaStorage' \
     --exclude='brain/*/.system_generated/logs' \
     --exclude='brain/*/scratch' \
