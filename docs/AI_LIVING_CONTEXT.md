@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-31 00:09:28 IST
+- Last work-log update: 2026-12-31 00:28:45 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: device — 291 BADGYM (4d1738d, CI 52811831559) installed & verified live on Xiaomi (localhost:41485, versionCode=291, +159 CI tests, 321.0MB APK, staged APK auto-deleted). Live :8766 health, /agent/orchestrator (8 models), /agent/spatial toggle, /agent/control/start->stop (amber glow border & clean restore screenshots verified), Apps drawer collapsed Agent Pools & AI Council verified, studio_value_auditor 8/8 tabs + 9/9 dp-edit + 4/4 widths + 7/7 (6ms) self-test + 5/5 crawlers PASS, 0 Flutter errors.
+- Latest event: edit — Phase L1 implemented (293 BADGYM): EcosystemEventBus (10 typed triggers), WakeUpScheduler (cooldown dedup, permission guard, idle sleep & crash recovery), ResourceBudgetGuard (Low Power/Balanced/Advanced limits), persistent AgentRuntimeRecord (previousTask, wakeConditions, observationPermissions, checkpointData) & MasterOrchestrator auto-checkpointing + :8766 /agent/ecosystem/l1|mode routes.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

@@ -71,17 +71,31 @@ class AgentRuntimeRecord {
     required this.assignedCapability,
     this.currentTask = '',
     this.currentTaskId = '',
+    this.previousTask = '',
     this.status = AgentLifecycleState.idle,
     this.activeTargetId,
     this.cursorCoords = Offset.zero,
     this.memoryRef = '',
     this.toolPermissions = const <String>['read', 'inspect'],
+    this.wakeConditions = const <String>[
+      'canvasMutation',
+      'runtimeException',
+      'agentRequest',
+    ],
+    this.observationPermissions = const <String>['canvas_inspect'],
+    Map<String, dynamic>? checkpointData,
     List<String>? executionHistory,
     this.computeBudgetTokens = 8000,
     this.tokensUsed = 0,
     int? heartbeatMs,
-  }) : executionHistory = executionHistory ?? <String>[],
-       heartbeatMs = heartbeatMs ?? DateTime.now().millisecondsSinceEpoch;
+    int? lastActivityMs,
+  }) : checkpointData = checkpointData ?? <String, dynamic>{},
+       executionHistory = executionHistory ?? <String>[],
+       heartbeatMs = heartbeatMs ?? DateTime.now().millisecondsSinceEpoch,
+       lastActivityMs =
+           lastActivityMs ??
+           heartbeatMs ??
+           DateTime.now().millisecondsSinceEpoch;
 
   final String agentId;
   final String displayName;
@@ -90,18 +104,44 @@ class AgentRuntimeRecord {
   final AgentCapability assignedCapability;
   String currentTask;
   String currentTaskId;
+  String previousTask;
   AgentLifecycleState status;
   String? activeTargetId;
   Offset cursorCoords;
   String memoryRef;
   List<String> toolPermissions;
+  List<String> wakeConditions;
+  List<String> observationPermissions;
+  Map<String, dynamic> checkpointData;
   final List<String> executionHistory;
   int computeBudgetTokens;
   int tokensUsed;
   int heartbeatMs;
+  int lastActivityMs;
+
+  void startTask(
+    String taskId,
+    String title, {
+    String? targetId,
+    Map<String, dynamic>? checkpoint,
+  }) {
+    if (currentTask.isNotEmpty && currentTask != title) {
+      previousTask = currentTask;
+    }
+    currentTaskId = taskId;
+    currentTask = title;
+    if (targetId != null) activeTargetId = targetId;
+    lastActivityMs = DateTime.now().millisecondsSinceEpoch;
+    heartbeatMs = lastActivityMs;
+    if (checkpoint != null) {
+      checkpointData = Map<String, dynamic>.from(checkpoint);
+    }
+  }
 
   void recordEvent(String entry) {
-    heartbeatMs = DateTime.now().millisecondsSinceEpoch;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    heartbeatMs = now;
+    lastActivityMs = now;
     executionHistory.insert(0, entry);
     if (executionHistory.length > 24) {
       executionHistory.removeLast();
@@ -116,17 +156,74 @@ class AgentRuntimeRecord {
     'capability': assignedCapability.name,
     'currentTask': currentTask,
     'currentTaskId': currentTaskId,
+    'previousTask': previousTask,
     'status': status.name,
     'activeTargetId': activeTargetId,
     'cursorX': double.parse(cursorCoords.dx.toStringAsFixed(1)),
     'cursorY': double.parse(cursorCoords.dy.toStringAsFixed(1)),
     'memoryRef': memoryRef,
     'toolPermissions': toolPermissions,
+    'wakeConditions': wakeConditions,
+    'observationPermissions': observationPermissions,
+    'checkpointData': checkpointData,
     'computeBudgetTokens': computeBudgetTokens,
     'tokensUsed': tokensUsed,
     'heartbeatMs': heartbeatMs,
+    'lastActivityMs': lastActivityMs,
+    'executionHistory': executionHistory,
     'historyCount': executionHistory.length,
   };
+
+  factory AgentRuntimeRecord.fromJson(Map<String, dynamic> json) {
+    final capName = (json['capability'] ?? 'coordination').toString();
+    final cap = AgentCapability.values.firstWhere(
+      (c) => c.name == capName,
+      orElse: () => AgentCapability.coordination,
+    );
+    final stName = (json['status'] ?? 'idle').toString();
+    final st = AgentLifecycleState.values.firstWhere(
+      (s) => s.name == stName,
+      orElse: () => AgentLifecycleState.idle,
+    );
+    return AgentRuntimeRecord(
+      agentId: (json['agentId'] ?? '').toString(),
+      displayName: (json['displayName'] ?? '').toString(),
+      modelProvider: (json['modelProvider'] ?? 'local').toString(),
+      modelId: (json['modelId'] ?? 'local-dart-coordinator').toString(),
+      assignedCapability: cap,
+      currentTask: (json['currentTask'] ?? '').toString(),
+      currentTaskId: (json['currentTaskId'] ?? '').toString(),
+      previousTask: (json['previousTask'] ?? '').toString(),
+      status: st,
+      activeTargetId: json['activeTargetId']?.toString(),
+      cursorCoords: Offset(
+        (json['cursorX'] as num?)?.toDouble() ?? 0.0,
+        (json['cursorY'] as num?)?.toDouble() ?? 0.0,
+      ),
+      memoryRef: (json['memoryRef'] ?? '').toString(),
+      toolPermissions: (json['toolPermissions'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      wakeConditions: (json['wakeConditions'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      observationPermissions:
+          (json['observationPermissions'] as List? ?? const [])
+              .map((e) => e.toString())
+              .toList(),
+      checkpointData: json['checkpointData'] is Map
+          ? (json['checkpointData'] as Map).cast<String, dynamic>()
+          : <String, dynamic>{},
+      executionHistory: (json['executionHistory'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      computeBudgetTokens:
+          (json['computeBudgetTokens'] as num?)?.toInt() ?? 8000,
+      tokensUsed: (json['tokensUsed'] as num?)?.toInt() ?? 0,
+      heartbeatMs: (json['heartbeatMs'] as num?)?.toInt(),
+      lastActivityMs: (json['lastActivityMs'] as num?)?.toInt(),
+    );
+  }
 }
 
 /// Directed-acyclic task unit scheduled by [MasterOrchestrator].

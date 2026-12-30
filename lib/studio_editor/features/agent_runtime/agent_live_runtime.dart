@@ -11,9 +11,12 @@ import '../../studio_models.dart';
 import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
 import '../orchestrator/agent_lifecycle_models.dart';
+import '../orchestrator/ecosystem_event_bus.dart';
 import '../orchestrator/master_orchestrator.dart';
 import '../orchestrator/model_capability_registry.dart';
 import '../orchestrator/offline_task_queue.dart';
+import '../orchestrator/resource_budget_guard.dart';
+import '../orchestrator/wakeup_scheduler.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
 import 'studio_crawler_swarm.dart';
@@ -52,6 +55,9 @@ class AgentLiveRuntime {
     _starting = true;
     try {
       _hookFlutterErrors();
+      await ResourceBudgetGuard.instance.loadFromFile();
+      await MasterOrchestrator.instance.restoreCheckpointFromDisk();
+      WakeUpScheduler.instance.startListening();
       _server = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
         port,
@@ -85,6 +91,11 @@ class AgentLiveRuntime {
       if (_recentErrors.length > 30) {
         _recentErrors.removeAt(0);
       }
+      EcosystemEventBus.instance.publish(
+        EcosystemEventType.runtimeException,
+        source: 'flutter_error_hook',
+        summary: msg.length > 140 ? msg.substring(0, 140) : msg,
+      );
       prev?.call(details);
     };
   }
@@ -252,6 +263,46 @@ class AgentLiveRuntime {
           'sessionId': MasterOrchestrator.instance.sessionId,
           'workflowState': MasterOrchestrator.instance.workflowState.name,
           'taskCount': MasterOrchestrator.instance.tasks.length,
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/ecosystem/l1') {
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'budget': ResourceBudgetGuard.instance.toJson(),
+          'scheduler': WakeUpScheduler.instance.toJson(),
+          'recentEvents': EcosystemEventBus.instance.recentEvents
+              .take(15)
+              .map((e) => e.toJson())
+              .toList(growable: false),
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/ecosystem/mode') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final modeStr = (data['mode'] ?? '').toString();
+        if (modeStr.isNotEmpty) {
+          final mode = AutonomyPowerMode.values.firstWhere(
+            (m) => m.name.toLowerCase() == modeStr.toLowerCase(),
+            orElse: () => ResourceBudgetGuard.instance.mode,
+          );
+          ResourceBudgetGuard.instance.setMode(mode);
+        }
+        if (data['limits'] is Map) {
+          ResourceBudgetGuard.instance.updateLimits(
+            ResourceBudgetLimits.fromJson(
+              (data['limits'] as Map).cast<String, dynamic>(),
+            ),
+          );
+        }
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          ...ResourceBudgetGuard.instance.toJson(),
         });
         return;
       }

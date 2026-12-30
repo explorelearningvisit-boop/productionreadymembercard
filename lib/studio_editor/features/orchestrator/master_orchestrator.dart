@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../studio_bridge_lint.dart';
 import '../../studio_controller.dart';
@@ -10,9 +12,12 @@ import '../spatial_stage/canvas_coordinate_mapper.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
 import 'agent_lifecycle_models.dart';
+import 'ecosystem_event_bus.dart';
 import 'goal_task_decomposer.dart';
 import 'model_capability_registry.dart';
 import 'offline_task_queue.dart';
+import 'resource_budget_guard.dart';
+import 'wakeup_scheduler.dart';
 
 typedef OrchestratorTaskExecutor =
     Future<({bool ok, String summary, int tokensUsed})> Function(
@@ -186,12 +191,18 @@ class MasterOrchestrator extends ChangeNotifier {
     _workflowGoal = goal;
     _workflowState = AgentLifecycleState.planning;
     _cancelled = false;
-    _maxConcurrent = maxConcurrent.clamp(1, 6);
+    final capLimit = ResourceBudgetGuard.instance.limits.maxConcurrentAgents;
+    _maxConcurrent = maxConcurrent.clamp(1, capLimit.clamp(1, 6));
     _lastDiffs.clear();
     _tasks
       ..clear()
       ..addAll(taskNodes);
     _log('START session=$_sessionId goal="$goal" tasks=${taskNodes.length}');
+    EcosystemEventBus.instance.publish(
+      EcosystemEventType.agentRequest,
+      source: 'master_orchestrator',
+      summary: 'Workflow started: $goal',
+    );
     if (showControlLock) {
       MultiCursorOrchestrator.instance.beginAiControl(
         model: 'MasterOrchestrator',
@@ -268,6 +279,12 @@ class MasterOrchestrator extends ChangeNotifier {
       final summary =
           '${_workflowState.label}: $doneCount/${_tasks.length} tasks completed';
       _log('END session=$_sessionId $summary');
+      EcosystemEventBus.instance.publish(
+        EcosystemEventType.canvasMutation,
+        source: 'master_orchestrator',
+        summary: summary,
+      );
+      await persistCheckpoint();
       notifyListeners();
       return (
         ok: _workflowState == AgentLifecycleState.completed,
@@ -302,6 +319,18 @@ class MasterOrchestrator extends ChangeNotifier {
       return;
     }
 
+    final budgetCheck = ResourceBudgetGuard.instance.checkTaskBudget(
+      requiresCloud: task.requiresCloud,
+      estimatedTokens: task.requiresCloud ? 900 : 0,
+    );
+    if (!budgetCheck.allowed) {
+      task.status = AgentLifecycleState.blocked;
+      task.errorMessage = budgetCheck.reason;
+      _log('BUDGET_BLOCK task=${task.taskId} reason=${budgetCheck.reason}');
+      notifyListeners();
+      return;
+    }
+
     final registry = ModelCapabilityRegistry.instance;
     final model = registry.selectBestModel(
       task.capability,
@@ -324,8 +353,16 @@ class MasterOrchestrator extends ChangeNotifier {
     );
     agent.modelProvider = model.provider;
     agent.modelId = model.modelId;
-    agent.currentTask = task.title;
-    agent.currentTaskId = task.taskId;
+    agent.startTask(
+      task.taskId,
+      task.title,
+      targetId: task.targetElementId,
+      checkpoint: <String, dynamic>{
+        'goal': task.goal,
+        'capability': task.capability.name,
+        if (task.patchOp != null) 'patchOp': task.patchOp,
+      },
+    );
     task.assignedAgentId = agentId;
 
     final targetId = task.targetElementId;
@@ -444,6 +481,12 @@ class MasterOrchestrator extends ChangeNotifier {
       }
 
       agent.tokensUsed += tokens;
+      if (tokens > 0 || task.requiresCloud) {
+        ResourceBudgetGuard.instance.recordUsage(
+          tokens: tokens,
+          usedApi: task.requiresCloud,
+        );
+      }
       if (!ok) {
         task.status = AgentLifecycleState.failed;
         task.errorMessage = summary;
@@ -554,12 +597,61 @@ class MasterOrchestrator extends ChangeNotifier {
           (m) => OrchestratorTaskNode.fromJson(m.cast<String, dynamic>()),
         ),
       );
+    final rawAgents = decoded['agents'] as List? ?? const [];
+    if (rawAgents.isNotEmpty) {
+      _agents.clear();
+      for (final m in rawAgents.whereType<Map>()) {
+        final rec = AgentRuntimeRecord.fromJson(m.cast<String, dynamic>());
+        if (rec.agentId.isNotEmpty) {
+          _agents[rec.agentId] = rec;
+        }
+      }
+    }
     _auditLog
       ..clear()
       ..addAll(
         (decoded['auditLog'] as List? ?? const []).map((e) => e.toString()),
       );
     notifyListeners();
+  }
+
+  Future<File?> _resolveCheckpointFile([File? override]) async {
+    if (override != null) return override;
+    if (_isTestBinding) return null;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      return File('${dir.path}/ecosystem_orchestrator_checkpoint.json');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> persistCheckpoint({File? file}) async {
+    final target = await _resolveCheckpointFile(file);
+    if (target == null) return false;
+    await target.parent.create(recursive: true);
+    await target.writeAsString(exportSessionJson());
+    return true;
+  }
+
+  Future<bool> restoreCheckpointFromDisk({File? file}) async {
+    final target = await _resolveCheckpointFile(file);
+    if (target == null || !await target.exists()) return false;
+    try {
+      final raw = await target.readAsString();
+      restoreSessionJson(raw);
+      final recovered = WakeUpScheduler.instance.recoverUnfinishedTasks(
+        _agents.values,
+      );
+      if (recovered.isNotEmpty) {
+        _workflowState = AgentLifecycleState.paused;
+        _log('RECOVERED ${recovered.length} interrupted agent checkpoint(s)');
+      }
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static AgentBotRole _roleForCapability(AgentCapability c) => switch (c) {

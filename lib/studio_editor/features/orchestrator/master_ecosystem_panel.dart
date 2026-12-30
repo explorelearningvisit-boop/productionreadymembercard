@@ -4,9 +4,12 @@ import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import 'agent_lifecycle_models.dart';
+import 'ecosystem_event_bus.dart';
 import 'master_orchestrator.dart';
 import 'model_capability_registry.dart';
 import 'offline_task_queue.dart';
+import 'resource_budget_guard.dart';
+import 'wakeup_scheduler.dart';
 
 /// Compact Ecosystem Inspector showing Master Orchestrator FSM states,
 /// natural-language goal planner, 2.5D spatial scene switch, offline queue,
@@ -128,9 +131,20 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
     final spatial = SpatialSceneController.instance;
     final offline = OfflineTaskQueue.instance;
     final reg = ModelCapabilityRegistry.instance;
+    final budget = ResourceBudgetGuard.instance;
+    final scheduler = WakeUpScheduler.instance;
+    final bus = EcosystemEventBus.instance;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([orch, spatial, offline, reg]),
+      listenable: Listenable.merge([
+        orch,
+        spatial,
+        offline,
+        reg,
+        budget,
+        scheduler,
+        bus,
+      ]),
       builder: (_, _) {
         final agents = orch.agents;
         final selectedAgent = _selectedAgentId == null
@@ -170,6 +184,33 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                         color: CanvaStudioTokens.inkPrimary,
                         fontSize: 9.4,
                         fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  for (final m in AutonomyPowerMode.values) ...[
+                    CanvaMiniChip(
+                      key: ValueKey('eco-mode-${m.shortLabel.toLowerCase()}'),
+                      label: m.shortLabel,
+                      active: budget.mode == m,
+                      onTap: () => budget.setMode(m),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Text(
+                      'Bus:${bus.recentEvents.length} · Wake:${scheduler.wakeLog.length}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: CanvaStudioTokens.inkSecondary,
+                        fontSize: 8.0,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
