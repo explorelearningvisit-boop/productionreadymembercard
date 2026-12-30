@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../agent_runtime/menu_friction_tracker.dart';
 import '../canva_shell/canva_theme.dart';
 import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_orchestrator.dart';
@@ -369,6 +370,30 @@ class _AiCouncilDrawerCardState extends State<AiCouncilDrawerCard> {
                 ),
               ),
           ],
+          ListenableBuilder(
+            listenable: MenuFrictionTracker.instance,
+            builder: (_, _) {
+              final recs = MenuFrictionTracker.instance.recommendations;
+              if (recs.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final rec in recs.take(2))
+                      CanvaMiniChip(
+                        key: ValueKey('friction-pin-${rec.targetId}'),
+                        label: 'Pin ${rec.targetId} (${rec.maxHops} hops)',
+                        onTap: () => MenuFrictionTracker.instance.pinByOwner(
+                          rec.targetId,
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );

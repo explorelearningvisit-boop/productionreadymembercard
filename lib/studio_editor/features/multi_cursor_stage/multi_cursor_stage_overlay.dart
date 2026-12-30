@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
+import '../canva_shell/agent_pill_layout_guard.dart';
+import '../canva_shell/curved_quota_edge_dock.dart';
 import 'cursor_collision_solver.dart';
 import 'cursor_tool_painters.dart';
 import 'crowd_swarm_painter.dart';
@@ -62,6 +64,13 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
               : 0.0;
           final bottomChrome = widget.ctrl.enabled ? 78.0 : 20.0;
           final topChrome = widget.ctrl.enabled ? 50.0 : 28.0;
+          final drawerObstacles = AgentPillLayoutGuard.buildDrawerObstacles(
+            widget.ctrl,
+            stageSize,
+            topChrome: topChrome,
+            bottomChrome: bottomChrome,
+            rightChrome: rightChrome,
+          );
 
           _orch.configureStage(
             stageSize: stageSize,
@@ -69,6 +78,7 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
             bottomChrome: bottomChrome,
             rightChrome: rightChrome,
             reducedMotion: reduced,
+            obstacles: drawerObstacles,
             rectResolver: (elementId, slotIndex) {
               final raw = widget.ctrl.rectFor(elementId);
               if (raw == null || raw.isEmpty) return null;
@@ -191,7 +201,18 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         selected: c.id == selectedId,
                         onTap: () => _orch.selectBot(c.id),
                       ),
-                    // 3. Inline per-bot lifecycle control popover when tapped
+                    // 3. Curved Edge Quota Ring Dock (Image 1 treatment) when AI team is live
+                    if (widget.ctrl.enabled &&
+                        (_orch.previewActive || _orch.stage3dEnabled))
+                      Positioned(
+                        right: rightChrome + 6.0,
+                        top: topChrome + 6.0,
+                        child: CurvedQuotaEdgeDock(
+                          onOpenSettings: () =>
+                              widget.ctrl.selectCanvaRailTab(7),
+                        ),
+                      ),
+                    // 4. Inline per-bot lifecycle control popover when tapped
                     if (selectedBot != null)
                       _BotControlPopover(
                         bot: selectedBot,

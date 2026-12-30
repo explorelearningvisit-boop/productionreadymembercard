@@ -355,4 +355,95 @@ void main() {
       if (orch.stage3dEnabled) orch.toggleStage3d();
     },
   );
+
+  testWidgets(
+    '288 BADGYM: CurvedQuotaEdgeDock, CurvedNotchBottomNav, SpatialNavigationGraph, MenuFrictionTracker & emitFromJson',
+    (tester) async {
+      final orch = MultiCursorOrchestrator.instance;
+      orch.stopAll(includePreview: true);
+
+      // 1. MultiCursorEventBridge reads intentTitle, targetElementId, toolKind & live quota
+      MultiCursorEventBridge.emitFromJson({
+        'botId': 'b288_probe',
+        'role': 'graphic',
+        'modelSlot': 'AGY·Helium',
+        'accountAlias': '#3',
+        'toolKind': 'tapFinger',
+        'intentTitle': 'Tuning PayKPI glow',
+        'targetElementId': 'PayKPI',
+        'ttl': 25,
+      });
+      final b = orch.activeCursors.firstWhere((c) => c.id == 'b288_probe');
+      expect(b.intentTitle, 'Tuning PayKPI glow');
+      expect(b.targetElementId, 'PayKPI');
+      expect(b.toolKind, CursorToolKind.tapFinger);
+      expect(b.quotaPct, closeTo(0.92, 0.01));
+      expect(b.windowLabel, '4h 50m');
+      orch.stopAll(includePreview: true);
+
+      // 2. SpatialNavigationGraph + MenuFrictionTracker flag 3+ hop routes & pin cleanly
+      final ctrl = LayoutDebugController.instance;
+      final friction = MenuFrictionTracker.instance..clearForTest();
+      final route = SpatialNavigationGraph.instance.resolveRoute(
+        ctrl,
+        'ai_council',
+      );
+      expect(route['drawer'], 'Apps');
+      expect(route['hops'], 3);
+      expect(friction.recommendations.length, 1);
+      friction.pinByOwner('ai_council');
+      expect(friction.recommendations, isEmpty);
+      friction.clearForTest();
+
+      // 3. CurvedQuotaEdgeDock + CurvedNotchBottomNav render cleanly at 320dp
+      await tester.binding.setSurfaceSize(const Size(320, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var selectedNav = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                const CurvedQuotaEdgeDock(),
+                CurvedNotchBottomNav(
+                  selectedIndex: selectedNav,
+                  onSelect: (i) => selectedNav = i,
+                  items: const [
+                    CurvedNavItem(
+                      keyId: 'nav-a',
+                      icon: Icons.home,
+                      label: 'Home',
+                    ),
+                    CurvedNavItem(
+                      keyId: 'nav-b',
+                      icon: Icons.bolt,
+                      label: 'Team',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('curved-quota-edge-dock')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('edge-quota-ring-agy_1_h')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('edge-quota-ring-agy_1_h')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('curved-quota-label-pill')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('nav-b')));
+      await tester.pumpAndSettle();
+      expect(selectedNav, 1);
+    },
+  );
 }

@@ -246,6 +246,7 @@ class CursorCollisionSolver {
       );
       final h = c.pillSize.height;
       c.pillSize = Size(w, h);
+      final thoughtReserve = c.thought.isNotEmpty ? 18.0 : 0.0;
 
       var bestQ = c.pillQuadrant;
       var bestCost = double.infinity;
@@ -253,12 +254,12 @@ class CursorCollisionSolver {
 
       for (final q in CursorPillQuadrant.values) {
         final off = _quadrantOffset(q, c.pillSize);
-        // Reserve 16dp extra top clearance for floating 💭 thought bubble!
+        // Reserve 18dp extra top clearance for floating 💭 thought bubble!
         final r = Rect.fromLTWH(
           c.position.dx + off.dx,
-          c.position.dy + off.dy - 14.0,
+          c.position.dy + off.dy - thoughtReserve,
           w,
-          h + 14.0,
+          h + thoughtReserve,
         );
         double cost = 0.0;
         for (final p in placed) {
@@ -281,9 +282,9 @@ class CursorCollisionSolver {
         _clampPillRect(
           Rect.fromLTWH(
             c.position.dx + bestOffset.dx,
-            c.position.dy + bestOffset.dy,
+            c.position.dy + bestOffset.dy - thoughtReserve,
             w,
-            h,
+            h + thoughtReserve,
           ),
           safeBounds,
         ),
@@ -401,7 +402,9 @@ class CursorCollisionSolver {
 
     for (int i = 0; i < sortedActive.length; i++) {
       final c = sortedActive[i];
-      c.pillOffset = placed[i].topLeft - c.position;
+      final thoughtReserve = c.thought.isNotEmpty ? 18.0 : 0.0;
+      c.pillOffset =
+          Offset(placed[i].left, placed[i].top + thoughtReserve) - c.position;
     }
   }
 

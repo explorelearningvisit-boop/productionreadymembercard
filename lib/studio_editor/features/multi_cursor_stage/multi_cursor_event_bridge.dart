@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'agent_pool_ledger.dart';
+import 'cursor_tool_painters.dart';
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
 import 'robot_avatar_painter.dart';
@@ -151,22 +153,49 @@ class MultiCursorEventBridge {
             (m) => m?.name == moodName,
             orElse: () => null,
           );
+    final toolName = data['toolKind']?.toString().toLowerCase();
+    final toolKind = toolName == null
+        ? CursorToolKind.pointer
+        : CursorToolKind.values.firstWhere(
+            (t) => t.name.toLowerCase() == toolName,
+            orElse: () => CursorToolKind.pointer,
+          );
+    final modelSlot = (data['modelSlot'] ?? 'CLI').toString();
+    final accountAlias = (data['accountAlias'] ?? '').toString();
+    final resolvedQuota = AgentPoolLedger.instance.quotaForSlot(
+      modelSlot,
+      accountAlias,
+    );
+    final quotaPct =
+        (data['quotaPct'] as num?)?.toDouble().clamp(0.0, 1.0) ??
+        resolvedQuota.quotaPct;
+    final windowLabel =
+        (data['windowLabel']?.toString().trim().isNotEmpty == true)
+        ? data['windowLabel'].toString().trim()
+        : resolvedQuota.windowLabel;
+    final intent = (data['intent'] ?? data['intentTitle'] ?? 'Working')
+        .toString();
+    final target = (data['target'] ?? data['targetElementId'])?.toString();
+    final ttlRaw = (data['ttlSec'] ?? data['ttl']) as num?;
     MultiCursorOrchestrator.instance.emitEvent(
       AgentCursorEvent(
         botId: (data['botId'] ?? 'ext_${role.name}').toString(),
         role: role,
-        modelSlot: (data['modelSlot'] ?? 'CLI').toString(),
-        accountAlias: (data['accountAlias'] ?? '').toString(),
+        modelSlot: modelSlot,
+        accountAlias: accountAlias,
         effort: effort,
         mood: mood,
+        toolKind: toolKind,
+        quotaPct: quotaPct,
+        windowLabel: windowLabel,
         thought: (data['thought'] ?? '').toString(),
-        intentTitle: (data['intent'] ?? 'Working').toString(),
+        intentTitle: intent,
         actionDetail: (data['detail'] ?? '').toString(),
         phase: phase,
-        targetElementId: data['target']?.toString(),
+        targetElementId: target,
         handoffToBotId: data['handoffTo']?.toString(),
         handoffMessage: data['message']?.toString(),
-        ttlSec: ((data['ttlSec'] as num?)?.toDouble() ?? 8.0).clamp(1.0, 60.0),
+        ttlSec: (ttlRaw?.toDouble() ?? 8.0).clamp(1.0, 60.0),
         isPreview: data['isPreview'] == true,
         source: (data['source'] ?? 'external_cli').toString(),
       ),

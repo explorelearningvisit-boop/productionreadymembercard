@@ -89,34 +89,54 @@ class AgentPoolPickerCard extends StatelessWidget {
                         Row(
                           children: [
                             Container(
-                              width: 7,
-                              height: 7,
+                              width: 18,
+                              height: 18,
                               decoration: BoxDecoration(
-                                color: acc.enabled
-                                    ? acc.accentColor
-                                    : CanvaStudioTokens.inkMuted,
+                                color: acc.accentColor.withValues(alpha: 0.14),
                                 shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: acc.enabled
+                                      ? acc.accentColor
+                                      : CanvaStudioTokens.inkMuted,
+                                  width: 2.0,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
+                              alignment: Alignment.center,
                               child: Text(
-                                '${acc.displayTag} · ${acc.effortLabel}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                '${(acc.remainingPct * 100).round()}',
+                                style: TextStyle(
                                   color: CanvaStudioTokens.inkPrimary,
-                                  fontSize: 8.6,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 6.4,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
                             ),
-                            Text(
-                              '${(acc.remainingPct * 100).round()}% · ${acc.formattedWindow}',
-                              style: const TextStyle(
-                                color: CanvaStudioTokens.inkSecondary,
-                                fontSize: 7.8,
-                                fontWeight: FontWeight.w700,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    acc.displayTag,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: CanvaStudioTokens.inkPrimary,
+                                      fontSize: 8.8,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${(acc.remainingPct * 100).round()}% left · ${acc.formattedWindow} · ${acc.effortLabel}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: CanvaStudioTokens.inkSecondary,
+                                      fontSize: 7.4,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],

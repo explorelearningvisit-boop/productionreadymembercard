@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../canva_shell/canva_theme.dart';
+import '../canva_shell/curved_notch_bottom_nav.dart';
 import 'agent_pool_picker_sheet.dart';
 import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_orchestrator.dart';
@@ -110,6 +111,46 @@ class MultiCursorControlCard extends StatelessWidget {
                   ],
                 ],
               ),
+            ),
+            const SizedBox(height: 6),
+            CurvedNotchBottomNav(
+              selectedIndex: orch.previewActive
+                  ? (orch.crowdCount > 0 ? 2 : 1)
+                  : (orch.stage3dEnabled ? 3 : 0),
+              items: const [
+                CurvedNavItem(
+                  keyId: 'cnav-idle',
+                  icon: Icons.bedtime_rounded,
+                  label: 'Sleep',
+                ),
+                CurvedNavItem(
+                  keyId: 'cnav-team',
+                  icon: Icons.smart_toy_rounded,
+                  label: 'AI Team',
+                ),
+                CurvedNavItem(
+                  keyId: 'cnav-crowd',
+                  icon: Icons.groups_rounded,
+                  label: 'Crowd 24',
+                ),
+                CurvedNavItem(
+                  keyId: 'cnav-3d',
+                  icon: Icons.view_in_ar_rounded,
+                  label: '3D Stage',
+                ),
+              ],
+              onSelect: (idx) {
+                if (idx == 0) {
+                  orch.stopAll(includePreview: true);
+                } else if (idx == 1) {
+                  MultiCursorDemoChoreographer.instance.start();
+                } else if (idx == 2) {
+                  MultiCursorDemoChoreographer.instance.start();
+                  orch.setCrowdCount(24);
+                } else if (idx == 3) {
+                  if (!orch.stage3dEnabled) orch.toggleStage3d();
+                }
+              },
             ),
             const SizedBox(height: 6),
             const AgentPoolPickerCard(),

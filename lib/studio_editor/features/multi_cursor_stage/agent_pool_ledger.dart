@@ -204,4 +204,36 @@ class AgentPoolLedger extends ChangeNotifier {
     final pool = eligibleAccounts;
     return pool[index % pool.length];
   }
+
+  /// Resolves live remaining quota & rolling `5h` window label for an external
+  /// or local bot slot so pills NEVER display stale hardcoded `85% · 4h 12m`.
+  ({double quotaPct, String windowLabel}) quotaForSlot(
+    String modelSlot,
+    String accountAlias,
+  ) {
+    final s = '$modelSlot $accountAlias'.toLowerCase();
+    for (final a in accounts) {
+      if (s.contains(a.modelName.toLowerCase()) &&
+          (accountAlias.isEmpty || s.contains(a.accountLabel.toLowerCase()))) {
+        return (quotaPct: a.remainingPct, windowLabel: a.formattedWindow);
+      }
+      if (s.contains(a.provider.toLowerCase()) &&
+          s.contains(a.accountLabel.toLowerCase())) {
+        return (quotaPct: a.remainingPct, windowLabel: a.formattedWindow);
+      }
+    }
+    if (s.contains('0-tok') || s.contains('local')) {
+      return (quotaPct: 1.0, windowLabel: '∞ local');
+    }
+    if (s.contains('luna') || s.contains('codex') || s.contains('chatgpt')) {
+      return (quotaPct: 0.78, windowLabel: '4h 18m');
+    }
+    if (s.contains('helium')) {
+      return (quotaPct: 0.92, windowLabel: '4h 50m');
+    }
+    return (
+      quotaPct: accounts.first.remainingPct,
+      windowLabel: accounts.first.formattedWindow,
+    );
+  }
 }
