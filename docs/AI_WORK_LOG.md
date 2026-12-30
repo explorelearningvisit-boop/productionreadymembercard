@@ -165,3 +165,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-30 12:03:28 IST] actor: Antigravity; model: gemini; kind: APK | summary: b278 CI passed (+142 tests, 0 analyze issues) and APK staged; ADB pm install hit INSTALL_FAILED_USER_RESTRICTED -> opened via termux-open for user tap confirmation | command: `pm install -r -d /data/local/tmp/b278.apk` | result: CI 52692589879 (6861a4f) PASSED +142 tests; sha256=21a500a55e1356f5cf30e40e9cd01a627e8de0c3070b5ac303e5dbe333592a1b | device: INSTALL_FAILED_USER_RESTRICTED; preserved installed app and opened staged /sdcard/Download/BADGYM_APP/bad-gym-latest.apk via termux-open
 
 - [2026-12-30 12:20:13 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52697158943 (eeeaafd) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52697158943` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 12:43:56 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52701141207 (59338a7) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52701141207` | result: conclusion=failure | device: not installed
