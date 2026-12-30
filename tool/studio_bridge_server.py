@@ -1597,6 +1597,18 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(202, {"ok": True, "started": True, "theme": "Ninja H2R"})
             return
 
+        if self.path == "/swarm/full-audit":
+            import full_studio_swarm_runner as _fssr
+
+            target_url = str(data.get("agentUrl") or _fssr.DEFAULT_AGENT)
+            threading.Thread(
+                target=_fssr.run_full_studio_swarm,
+                kwargs={"base_url": target_url, "step_delay": float(data.get("delay", 0.55))},
+                daemon=True,
+            ).start()
+            self._send_json(202, {"ok": True, "started": True, "mode": "programmatic_zero_screenshot"})
+            return
+
         if self.path == "/pinterest-extract":
             job_id = f"pin_{int(time.time() * 1000)}"
             _set_job(
