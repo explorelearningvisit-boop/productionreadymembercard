@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../studio_ai_copilot.dart';
 import '../../studio_controller.dart';
 import '../agent_runtime/agent_live_runtime.dart';
+import '../agent_runtime/studio_crawler_swarm.dart';
 import '../canva_shell/canva_theme.dart';
 
 /// Canva-style Apps & AI Studio drawer integrating Google Stitch AI Design,
-/// Pinterest AI Extractor, Embedded Live Agent (`127.0.0.1:8766`) self-test,
-/// AntiGem Copilot, Voice Command, Codegen, Pro Suite & Team Collab.
+/// Pinterest AI Extractor, Embedded Live Agent (`127.0.0.1:8766`), **5-Bot
+/// Crawler Swarm**, Natural-Language Multi-Tool Command Runner, Voice & Collab.
 class CanvaStitchAppsDrawer extends StatefulWidget {
   const CanvaStitchAppsDrawer({
     super.key,
@@ -23,21 +24,53 @@ class CanvaStitchAppsDrawer extends StatefulWidget {
 }
 
 class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
-  bool _testing = false;
-  String? _testSummary;
+  final TextEditingController _cmdCtrl = TextEditingController();
+  bool _crawling = false;
+  String? _crawlerSummary;
+  List<StudioCrawlerReport> _botReports = const <StudioCrawlerReport>[];
 
-  Future<void> _runLiveSelfTest() async {
-    if (_testing) return;
+  @override
+  void dispose() {
+    _cmdCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _deployCrawlers() async {
+    if (_crawling) return;
     setState(() {
-      _testing = true;
-      _testSummary = 'Probing all Studio tools & sliders...';
+      _crawling = true;
+      _crawlerSummary = 'Deploying 5 live crawlers...';
     });
-    final report = await AgentLiveRuntime.instance.runSelfTestAll();
+    final report = await StudioCrawlerSwarm.instance.runAllCrawlers(
+      toolProbeRunner: AgentLiveRuntime.instance.runSelfTestAll,
+    );
     if (!mounted) return;
     setState(() {
-      _testing = false;
-      _testSummary =
-          '${report['ok'] == true ? '✓' : '⚠'} ${report['passed']}/${report['total']} tools OK · ${report['newFlutterErrors']} err · ${report['durationMs']}ms';
+      _crawling = false;
+      _botReports = StudioCrawlerSwarm.instance.lastReports.values.toList();
+      _crawlerSummary =
+          '${report['ok'] == true ? '✓' : '⚠'} ${report['pass']}/${report['totalBots']} bots PASS · ${report['warn']} warn · ${report['durationMs']}ms';
+    });
+  }
+
+  Future<void> _runAgentCommand() async {
+    final text = _cmdCtrl.text.trim();
+    if (text.isEmpty || _crawling) return;
+    setState(() {
+      _crawling = true;
+      _crawlerSummary = 'Orchestrating: "$text"...';
+    });
+    final res = await StudioCrawlerSwarm.instance.dispatchCommand(
+      text,
+      toolProbeRunner: AgentLiveRuntime.instance.runSelfTestAll,
+    );
+    if (!mounted) return;
+    final acts = (res['actions'] as List? ?? const []).join(', ');
+    setState(() {
+      _crawling = false;
+      _botReports = StudioCrawlerSwarm.instance.lastReports.values.toList();
+      _crawlerSummary = '✓ Done → $acts';
+      _cmdCtrl.clear();
     });
   }
 
@@ -62,7 +95,7 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
             color: CanvaStudioTokens.surfaceSoft,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: CanvaStudioTokens.headerTeal.withValues(alpha: 0.65),
+              color: CanvaStudioTokens.headerTeal.withValues(alpha: 0.72),
             ),
           ),
           child: Column(
@@ -71,9 +104,7 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
               Row(
                 children: [
                   Icon(
-                    agent.isRunning
-                        ? Icons.memory_rounded
-                        : Icons.sensors_rounded,
+                    agent.isRunning ? Icons.hub_rounded : Icons.sensors_rounded,
                     size: 14,
                     color: CanvaStudioTokens.headerTeal,
                   ),
@@ -81,8 +112,8 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
                   Expanded(
                     child: Text(
                       agent.isRunning
-                          ? 'Embedded AI Agent · :8766 ON'
-                          : 'Embedded AI Agent · 1-dp Control',
+                          ? 'In-App Crawler Swarm · :8766 ON'
+                          : 'In-App Crawler Swarm (5 Bots)',
                       style: const TextStyle(
                         color: CanvaStudioTokens.inkPrimary,
                         fontSize: 10,
@@ -92,10 +123,10 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
                   ),
                 ],
               ),
-              if (_testSummary != null) ...[
+              if (_crawlerSummary != null) ...[
                 const SizedBox(height: 3),
                 Text(
-                  _testSummary!,
+                  _crawlerSummary!,
                   key: const ValueKey('canva-agent-selftest-result'),
                   style: const TextStyle(
                     color: Color(0xFF059669),
@@ -104,15 +135,104 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
                   ),
                 ),
               ],
+              if (_botReports.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final b in _botReports)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: b.status == 'PASS'
+                              ? const Color(0x1E10B981)
+                              : b.status == 'WARN'
+                              ? const Color(0x26F59E0B)
+                              : const Color(0x26EF4444),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: b.status == 'PASS'
+                                ? const Color(0xFF10B981)
+                                : b.status == 'WARN'
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xFFEF4444),
+                            width: 0.7,
+                          ),
+                        ),
+                        child: Text(
+                          '${b.botId.toUpperCase()}: ${b.status}',
+                          style: TextStyle(
+                            fontSize: 8.2,
+                            fontWeight: FontWeight.w800,
+                            color: b.status == 'PASS'
+                                ? const Color(0xFF047857)
+                                : b.status == 'WARN'
+                                ? const Color(0xFFB45309)
+                                : const Color(0xFFB91C1C),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 5),
               CanvaDrawerPrimaryCta(
                 key: const ValueKey('canva-agent-selftest-btn'),
-                label: _testing
-                    ? 'Running Self-Test...'
-                    : 'Run All-Tools Self-Test',
-                icon: Icons.verified_rounded,
+                label: _crawling
+                    ? 'Crawlers Working...'
+                    : 'Deploy 5 Crawlers & Self-Test',
+                icon: Icons.radar_rounded,
                 gradient: false,
-                onTap: _runLiveSelfTest,
+                onTap: _deployCrawlers,
+              ),
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 28,
+                      child: TextField(
+                        key: const ValueKey('canva-agent-cmd-input'),
+                        controller: _cmdCtrl,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          color: CanvaStudioTokens.inkPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Cmd: "PassFrame red glass" / "extract"',
+                          hintStyle: const TextStyle(
+                            fontSize: 8.8,
+                            color: CanvaStudioTokens.inkSecondary,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.85),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(7),
+                            borderSide: const BorderSide(
+                              color: CanvaStudioTokens.borderSubtle,
+                            ),
+                          ),
+                        ),
+                        onSubmitted: (_) => _runAgentCommand(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  CanvaMiniChip(
+                    key: const ValueKey('canva-agent-cmd-send-btn'),
+                    label: 'Run',
+                    active: true,
+                    onTap: _runAgentCommand,
+                  ),
+                ],
               ),
             ],
           ),

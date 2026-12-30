@@ -240,6 +240,20 @@ void main() {
       final report = await agent.runSelfTestAll();
       expect(report['ok'], isTrue, reason: report.toString());
       expect(report['passed'], report['total']);
+
+      final swarm = await StudioCrawlerSwarm.instance.runAllCrawlers(
+        toolProbeRunner: agent.runSelfTestAll,
+      );
+      expect(swarm['ok'], isTrue, reason: swarm.toString());
+      expect(swarm['totalBots'], 5);
+
+      final cmdRes = await StudioCrawlerSwarm.instance.dispatchCommand(
+        'PassFrame red glass',
+        toolProbeRunner: agent.runSelfTestAll,
+      );
+      expect(cmdRes['ok'], isTrue);
+      expect(ctrl.overrideFor('PassFrame').bgColorValue, 0x44EF4444);
+      expect(ctrl.overrideFor('PassFrame').frostBlur, 16.0);
     },
   );
 

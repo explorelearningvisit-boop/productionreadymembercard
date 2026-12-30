@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../app_edition.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
+import 'studio_crawler_swarm.dart';
 
 /// Embedded **Live AI Agent Runtime** living *inside* the running BAD GYM Studio app
 /// (`http://127.0.0.1:8766`).
@@ -119,6 +120,54 @@ class AgentLiveRuntime {
       if (req.method == 'POST' && path == '/agent/self-test-all') {
         final report = await runSelfTestAll();
         await _sendJson(req, 200, report);
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/crawlers') {
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'app': kAppVersionBadge,
+          'reports': StudioCrawlerSwarm.instance.lastReports.map(
+            (k, v) => MapEntry(k, v.toJson()),
+          ),
+          'recentCommands': StudioCrawlerSwarm.instance.commandHistory,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/crawlers/run') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final bots = (data['bots'] as List?)?.map((e) => e.toString()).toList();
+        final report = await StudioCrawlerSwarm.instance.runAllCrawlers(
+          onlyBots: bots,
+          toolProbeRunner: runSelfTestAll,
+        );
+        await _sendJson(req, 200, report);
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/command') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final res = await StudioCrawlerSwarm.instance.dispatchCommand(
+          (data['command'] ?? '').toString(),
+          toolProbeRunner: runSelfTestAll,
+        );
+        await _sendJson(req, 200, res);
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/extract-subjects') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final res = await StudioCrawlerSwarm.instance.extractSubjectsFromAsset(
+          (data['source'] ?? '').toString(),
+          applyToTarget: data['target']?.toString(),
+        );
+        await _sendJson(req, 200, res);
         return;
       }
 
