@@ -13,6 +13,7 @@ import 'package:lottie/lottie.dart';
 
 import '../services/ai_alert_service.dart';
 import '../services/fleet_sync_service.dart';
+import 'canva_studio_bar.dart';
 import 'external_workspace_sheet.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
@@ -3732,6 +3733,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                 _LayersDrawerPanel(ctrl: ctrl),
                 title: 'Layers & Parent-Child Stack',
               ),
+            if (ctrl.positionPanelOpen)
+              floatingPanel(
+                CanvaPositionPanel(
+                  ctrl: ctrl,
+                  onOpenFullLayers: ctrl.toggleLayersPanel,
+                ),
+                title: 'Position · Arrange & Layers',
+              ),
             if (ctrl.assetsTrayOpen)
               floatingPanel(
                 _AssetDrawerPanel(ctrl: ctrl),
@@ -3787,6 +3796,25 @@ class DebugInspectorOverlay extends StatelessWidget {
             _AiLiveCursorOverlay(ctrl: ctrl),
             _AiFloatingProgressPill(ctrl: ctrl),
             StudioTelemetryHudRibbon(ctrl: ctrl),
+            CanvaContextualActionBar(
+              ctrl: ctrl,
+              onOpenCutout: (id) async {
+                final ov = ctrl.overrideFor(id);
+                final asBg =
+                    ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
+                final src = asBg
+                    ? ov.bgImageSource!
+                    : (ctrl.effectiveImage(id, null) ??
+                          'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png');
+                await _openStudioImageEditor(
+                  context,
+                  ctrl,
+                  source: src,
+                  targetId: id,
+                  asBackground: asBg,
+                );
+              },
+            ),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
@@ -4046,6 +4074,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                           label: 'Layers',
                           active: ctrl.layersPanelOpen,
                           onTap: ctrl.toggleLayersPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-position-btn'),
+                          label: 'Position',
+                          active: ctrl.positionPanelOpen,
+                          onTap: ctrl.togglePositionPanel,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -15927,6 +15962,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ),
                         ),
                       ),
+                      _ActionChip(
+                        key: const ValueKey('canva-adjust-auto-btn'),
+                        label: (ov.imgContrast - 0.14).abs() < 0.03
+                            ? 'Auto-Adj ✓'
+                            : 'Auto-Adj',
+                        color: const Color(0xFFA855F7),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.autoAdjustImage(t);
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 4),
                       _ActionChip(
                         key: const ValueKey('canva-adjust-invert-btn'),
                         label: ov.imgInvert ? 'Invert:ON' : 'Invert',

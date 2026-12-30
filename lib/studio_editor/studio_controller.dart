@@ -129,6 +129,7 @@ class LayoutDebugController extends ChangeNotifier {
   final List<StudioShape> _shapes = [];
   final List<String> _boardSpawnedShapeIds = <String>[];
   bool _layersPanelOpen = false;
+  bool _positionPanelOpen = false;
   bool _quickThemeTrayOpen = false;
   String? _selectedId;
   String? _selectedLayerId;
@@ -593,6 +594,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   bool get assetsTrayOpen => _enabled && _assetsTrayOpen;
   bool get layersPanelOpen => _enabled && _layersPanelOpen;
+  bool get positionPanelOpen => _enabled && _positionPanelOpen;
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
   bool get refKitsPanelOpen => _enabled && _refKitsPanelOpen;
   int get selectedRefKitIndex => _selectedRefKitIndex.clamp(0, 8);
@@ -5385,6 +5387,7 @@ class LayoutDebugController extends ChangeNotifier {
       _panelExpanded = false;
       _assetsTrayOpen = false;
       _layersPanelOpen = false;
+      _positionPanelOpen = false;
       _proToolsPanelOpen = false;
       _motionPanelOpen = false;
       _quickTransformDockOpen = false;
@@ -5427,6 +5430,7 @@ class LayoutDebugController extends ChangeNotifier {
     _panelExpanded = false;
     _assetsTrayOpen = false;
     _layersPanelOpen = false;
+    _positionPanelOpen = false;
     _shapesPanelOpen = false;
     _refKitsPanelOpen = false;
     _pagesPanelOpen = false;
@@ -5820,6 +5824,35 @@ class LayoutDebugController extends ChangeNotifier {
       _recordDrawerOpen('layers');
       _layersPanelOpen = true;
     }
+    notifyListeners();
+  }
+
+  void togglePositionPanel() {
+    _positionPanelOpen = !_positionPanelOpen;
+    if (_positionPanelOpen) {
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('position');
+      _positionPanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  /// Expands the contextual Properties inspector for the current selection.
+  void openInspectorForSelected({int? tab}) {
+    final id = _selectedId;
+    if (id == null) return;
+    _closeOtherDrawers(keepHistory: true);
+    _panelMinimized = false;
+    _panelExpanded = true;
+    _requestedInspectorTab =
+        tab ??
+        switch (targetKindFor(id)) {
+          'text' => 1,
+          'box' => 2,
+          'icon' => 3,
+          'image' => 4,
+          _ => 0,
+        };
     notifyListeners();
   }
 
@@ -9630,6 +9663,168 @@ class LayoutDebugController extends ChangeNotifier {
       savePersisted();
       notifyListeners();
     }
+  }
+
+  /// Canva Arrange -> Forward (+1) / Backward (-1) relative layer step.
+  void stepLayerOrder(String id, int delta) {
+    if (delta == 0) return;
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index >= 0) {
+      final targetIndex = (index + delta).clamp(0, _shapes.length - 1);
+      if (targetIndex != index) {
+        _recordUndo();
+        final item = _shapes.removeAt(index);
+        _shapes.insert(targetIndex, item);
+        savePersisted();
+        notifyListeners();
+        return;
+      }
+    }
+    final ov = overrideFor(id);
+    final nextZ = (ov.zLayer + (delta > 0 ? 1 : -1)).clamp(-10, 10);
+    if (nextZ != ov.zLayer) {
+      updateElement(id, ov.copyWith(zLayer: nextZ));
+    }
+  }
+
+  /// Canva Arrange -> Align to Page (top, middle, bottom, left, center, right).
+  void alignElementToPage(String id, String edge) {
+    final vp = _viewport;
+    if (vp.width <= 0 || vp.height <= 0) return;
+    final shape = shapeById(id);
+    if (shape != null) {
+      const pad = 12.0;
+      double nx = shape.x;
+      double ny = shape.y;
+      switch (edge) {
+        case 'left':
+          nx = pad;
+        case 'center':
+          nx = (vp.width - shape.width) * 0.5;
+        case 'right':
+          nx = vp.width - shape.width - pad;
+        case 'top':
+          ny = pad;
+        case 'middle':
+          ny = (vp.height - shape.height) * 0.5;
+        case 'bottom':
+          ny = vp.height - shape.height - pad;
+      }
+      updateShape(shape.copyWith(x: nx, y: ny));
+      return;
+    }
+
+    final rect = rectFor(id);
+    final ov = overrideFor(id);
+    if (rect == null || rect.isEmpty) return;
+    const pad = 12.0;
+    double ddx = 0.0;
+    double ddy = 0.0;
+    switch (edge) {
+      case 'left':
+        ddx = pad - rect.left;
+      case 'center':
+        ddx = (vp.width * 0.5) - rect.center.dx;
+      case 'right':
+        ddx = (vp.width - pad) - rect.right;
+      case 'top':
+        ddy = pad - rect.top;
+      case 'middle':
+        ddy = (vp.height * 0.5) - rect.center.dy;
+      case 'bottom':
+        ddy = (vp.height - pad) - rect.bottom;
+    }
+    if (ddx.abs() < 0.2 && ddy.abs() < 0.2) return;
+    updateElement(
+      id,
+      ov.copyWith(
+        locked: false,
+        dx: (ov.dx + ddx).clamp(-600.0, 600.0),
+        dy: (ov.dy + ddy).clamp(-900.0, 900.0),
+      ),
+    );
+  }
+
+  /// Canva Edit -> Adjust -> Auto-adjust tonal balance toggle.
+  void autoAdjustImage(String id) {
+    final ov = overrideFor(id);
+    final alreadyApplied =
+        (ov.imgContrast - 0.14).abs() < 0.03 &&
+        (ov.imgSaturation - 0.18).abs() < 0.03 &&
+        (ov.imgBrightness - 0.06).abs() < 0.03;
+    updateElement(
+      id,
+      alreadyApplied
+          ? ov.copyWith(
+              imgBrightness: 0.0,
+              imgContrast: 0.0,
+              imgSaturation: 0.0,
+              imgTemperature: 0.0,
+            )
+          : ov.copyWith(
+              imgBrightness: 0.06,
+              imgContrast: 0.14,
+              imgSaturation: 0.18,
+              imgTemperature: 0.04,
+            ),
+    );
+  }
+
+  /// Canva Corner Rounding 1-tap cycler (`0 -> 8 -> 16 -> 24 -> 0`).
+  void cycleCornerRadius(String id) {
+    final shape = shapeById(id);
+    if (shape != null) {
+      final cur = shape.cornerRadius.round();
+      final next = switch (cur) {
+        <= 2 => 8.0,
+        <= 10 => 16.0,
+        <= 20 => 24.0,
+        _ => 0.0,
+      };
+      updateShape(shape.copyWith(cornerRadius: next));
+      return;
+    }
+    final ov = overrideFor(id);
+    final cur = (ov.borderRadius ?? 0.0).round();
+    final next = switch (cur) {
+      <= 2 => 8.0,
+      <= 10 => 16.0,
+      <= 20 => 24.0,
+      _ => 0.0,
+    };
+    updateElement(id, ov.copyWith(borderRadius: next));
+  }
+
+  /// Canva Transparency 1-tap cycler (`100% -> 80% -> 55% -> 35% -> 100%`).
+  void cycleOpacity(String id) {
+    final shape = shapeById(id);
+    if (shape != null) {
+      final next = shape.opacity > 0.90
+          ? 0.80
+          : shape.opacity > 0.65
+          ? 0.55
+          : shape.opacity > 0.40
+          ? 0.35
+          : 1.0;
+      updateShape(shape.copyWith(opacity: next));
+      return;
+    }
+    final ov = overrideFor(id);
+    final next = ov.opacity > 0.90
+        ? 0.80
+        : ov.opacity > 0.65
+        ? 0.55
+        : ov.opacity > 0.40
+        ? 0.35
+        : 1.0;
+    updateElement(id, ov.copyWith(opacity: next));
+  }
+
+  /// Canva Text Effects 1-tap cycler (`None -> Shadow -> Lift -> ... -> Neon`).
+  void cycleTextEffectPreset(String id) {
+    final ov = overrideFor(id);
+    final next = (ov.textFxStyle + 1) % 8;
+    updateElement(id, ov.copyWith(textFxStyle: next, textGlow: next == 7));
   }
 
   void setShapeSquare(String id) {
