@@ -1443,6 +1443,24 @@ class BridgeHandler(BaseHTTPRequestHandler):
             finally:
                 _conn.close()
             return
+        if parsed.path == "/swarm/adapters":
+            from dataclasses import asdict as _asdict
+            import swarm_cli_adapter as _sca
+
+            self._send_json(200, {"adapters": [_asdict(p) for p in _sca.probe_adapters()]})
+            return
+        if parsed.path == "/pinterest-companion":
+            import sqlite3 as _sq
+            import pinterest_companion as _pc
+            import swarm_manager as _sm
+
+            _sm.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _conn = _sq.connect(_sm.DB_PATH)
+            try:
+                self._send_json(200, _pc.scan_companion_folders(_conn, limit=15, write_feed=True))
+            finally:
+                _conn.close()
+            return
         if parsed.path.startswith("/job/"):
             job_id = parsed.path.split("/job/", 1)[1]
             with _JOBS_LOCK:
@@ -1523,6 +1541,39 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 )
             finally:
                 _conn.close()
+            return
+
+        if self.path == "/swarm/dispatch":
+            import sqlite3 as _sq
+            import swarm_cli_adapter as _sca
+            import swarm_manager as _sm
+
+            goal = (data.get("goal") or "audit studio").strip()
+            cap = (data.get("cap") or "code").strip()
+            live = bool(data.get("live", False))
+            task_id = str(data.get("taskId") or f"bridge_{int(time.time() * 1000)}")
+            _sm.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _conn = _sq.connect(_sm.DB_PATH)
+            try:
+                self._send_json(
+                    200,
+                    _sca.dispatch_with_adapters(_conn, task_id, goal, cap, live=live),
+                )
+            finally:
+                _conn.close()
+            return
+
+        if self.path == "/blueprint/draft":
+            import skill_scout_forge as _ssf
+
+            res = _ssf.draft_feature_blueprint(
+                name=str(data.get("name") or ""),
+                license_id=str(data.get("license") or ""),
+                source=str(data.get("source") or "internal"),
+                summary=str(data.get("summary") or ""),
+                write_file=True,
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
             return
 
         if self.path == "/pinterest-extract":
