@@ -3363,9 +3363,9 @@ class DebugInspectorOverlay extends StatelessWidget {
           );
           final baseBottom = ctrl.enabled
               ? (ctrl.toolBarHidden
-                    ? 54.0
+                    ? 74.0
                     : ctrl.toolBarMinimized
-                    ? 54.0
+                    ? 58.0
                     : 124.0)
               : 48.0;
           final maxPanelW = (screen.width - 4) < 136.0
@@ -3374,7 +3374,7 @@ class DebugInspectorOverlay extends StatelessWidget {
           final w = maximized
               ? maxPanelW
               : (size?.width ??
-                        (screen.width > 480 ? 440.0 : screen.width - 16))
+                        (screen.width > 480 ? 440.0 : screen.width - 12))
                     .clamp(136.0, maxPanelW);
           final panelBody = Column(
             mainAxisSize: MainAxisSize.min,
@@ -3429,12 +3429,14 @@ class DebugInspectorOverlay extends StatelessWidget {
             );
           }
           if (size == null || minimized) {
-            final left = (8.0 + ctrl.panelOffset.dx).clamp(
-              0.0,
-              screen.width - w,
-            );
+            final left =
+                (screen.width <= 480
+                        ? (screen.width - w - 6.0 + ctrl.panelOffset.dx)
+                        : (8.0 + ctrl.panelOffset.dx))
+                    .clamp(0.0, math.max(0.0, screen.width - w))
+                    .toDouble();
             final minBottom = ctrl.enabled
-                ? (ctrl.toolBarHidden ? 56.0 : 186.0)
+                ? (ctrl.toolBarHidden ? 74.0 : 186.0)
                 : 52.0;
             final anchorBottom = minimized ? minBottom : baseBottom;
             final bottom = (anchorBottom - ctrl.panelOffset.dy).clamp(
@@ -3449,7 +3451,12 @@ class DebugInspectorOverlay extends StatelessWidget {
             );
           }
           final h = size.height.clamp(84.0, screen.height - 24);
-          final left = (8.0 + ctrl.panelOffset.dx).clamp(0.0, screen.width - w);
+          final left =
+              (screen.width <= 480
+                      ? (screen.width - w - 6.0 + ctrl.panelOffset.dx)
+                      : (8.0 + ctrl.panelOffset.dx))
+                  .clamp(0.0, math.max(0.0, screen.width - w))
+                  .toDouble();
           final top = (screen.height - baseBottom - h + ctrl.panelOffset.dy)
               .clamp(0.0, screen.height - h);
           return Positioned(
@@ -3712,6 +3719,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                 // (the "slide nahi hota" report from component taps).
                 child: _TapModeDragBarrier(ctrl: ctrl),
               ),
+            StudioTelemetryHudRibbon(ctrl: ctrl),
             if (ctrl.shapesPanelOpen)
               floatingPanel(
                 _ShapesDrawerPanel(ctrl: ctrl),
@@ -3859,7 +3867,6 @@ class DebugInspectorOverlay extends StatelessWidget {
             ),
             _AiLiveCursorOverlay(ctrl: ctrl),
             _AiFloatingProgressPill(ctrl: ctrl),
-            StudioTelemetryHudRibbon(ctrl: ctrl),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
