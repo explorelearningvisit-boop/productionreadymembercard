@@ -262,4 +262,43 @@ void main() {
       expect(RobotMood.values.length, 8);
     },
   );
+
+  test(
+    'AgentPoolLedger filters, 4 cursor tools, and CrowdSwarmPainter 40 micro-cursors',
+    () {
+      final ledger = AgentPoolLedger.instance;
+      addTearDown(() => ledger.setFilter(AgentPoolFilter.allMixed));
+
+      ledger.setFilter(AgentPoolFilter.agyHydrogenOnly);
+      expect(ledger.eligibleAccounts, isNotEmpty);
+      expect(
+        ledger.eligibleAccounts.every(
+          (a) => a.provider == 'AGY' && a.modelName == 'Hydrogen',
+        ),
+        isTrue,
+      );
+
+      ledger.setFilter(AgentPoolFilter.openCodeOnly);
+      expect(ledger.eligibleAccounts, isNotEmpty);
+      expect(
+        ledger.eligibleAccounts.every((a) => a.provider == 'OpenCode'),
+        isTrue,
+      );
+
+      ledger.setFilter(AgentPoolFilter.allMixed);
+      expect(ledger.eligibleAccounts.length, greaterThanOrEqualTo(5));
+      expect(ledger.accounts.first.formattedWindow, contains('h '));
+
+      expect(CursorToolKind.values.length, 4);
+      final crowd = CrowdSwarmPainter.buildCrowd(40);
+      expect(crowd.length, 40);
+      expect(CrowdSwarmPainter.buildCrowd(999).length, 50);
+
+      final orch = MultiCursorOrchestrator.instance;
+      orch.setCrowdCount(24);
+      expect(orch.crowdCount, 24);
+      orch.stopAll(includePreview: true);
+      expect(orch.crowdCount, 0);
+    },
+  );
 }

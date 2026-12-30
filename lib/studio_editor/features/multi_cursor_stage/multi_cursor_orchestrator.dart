@@ -53,6 +53,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       false; // Sleek AI+Mic pill orb by default; 1-tap expands full bar
   double _stage3dYaw = -0.14;
   double _stage3dPitch = 0.16;
+  int _crowdCount = 0; // 0, 12, 24, or 40 lightweight GPU micro-cursors
+  double _crowdTimeSec = 0.0;
   String? _selectedBotId;
   Offset? _ownerThumbPos;
   Offset? Function(String elementId, int slotIndex)? _rectResolver;
@@ -70,7 +72,25 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   bool get omnibarExpanded => _omnibarExpanded;
   double get stage3dYaw => _stage3dYaw;
   double get stage3dPitch => _stage3dPitch;
+  int get crowdCount => _crowdCount;
+  double get crowdTimeSec => _crowdTimeSec;
   String? get selectedBotId => _selectedBotId;
+
+  void setCrowdCount(int count) {
+    _crowdCount = count.clamp(0, 50);
+    if (_crowdCount > 0 && !_reducedMotion) {
+      final t = _ticker;
+      if (t != null && !t.isActive) {
+        _lastElapsed = null;
+        t.start();
+      }
+    } else if (_crowdCount == 0 && _cursors.isEmpty) {
+      _ticker?.stop();
+      _lastElapsed = null;
+    }
+    notifyListeners();
+  }
+
   AgentTimelineEntry? get latestThought =>
       _timeline.isEmpty ? null : _timeline.first;
 
@@ -191,6 +211,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         accountAlias: e.accountAlias,
         effort: e.effort,
         mood: e.mood ?? e.phase.defaultMood,
+        toolKind: e.toolKind,
+        quotaPct: e.quotaPct,
+        windowLabel: e.windowLabel,
         thought: e.thought,
         intentTitle: e.intentTitle,
         actionDetail: e.actionDetail,
@@ -229,6 +252,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       state.accountAlias = e.accountAlias;
       state.effort = e.effort;
       state.mood = e.mood ?? e.phase.defaultMood;
+      state.toolKind = e.toolKind;
+      state.quotaPct = e.quotaPct;
+      state.windowLabel = e.windowLabel;
       if (e.thought.isNotEmpty) {
         state.thought = e.thought;
       }
@@ -326,7 +352,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       );
       notifyListeners();
     }
-    if (_cursors.isEmpty) {
+    if (_cursors.isEmpty && _crowdCount == 0) {
       _ticker?.stop();
       _lastElapsed = null;
     }
@@ -344,6 +370,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     }
     _poseNotifiers.clear();
     _cursors.clear();
+    _crowdCount = 0;
     _selectedBotId = null;
     _ticker?.stop();
     _lastElapsed = null;
@@ -462,7 +489,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       return;
     }
     final t = _ticker;
-    if (t != null && !t.isActive && _cursors.isNotEmpty) {
+    if (t != null && !t.isActive && (_cursors.isNotEmpty || _crowdCount > 0)) {
       _lastElapsed = null;
       t.start();
     }
@@ -475,6 +502,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         ? 0.016
         : ((elapsed - prev).inMicroseconds / 1e6).clamp(0.004, 0.033);
     _animClock = (_animClock + dt * 0.48) % 1.0;
+    _crowdTimeSec += dt;
 
     final expired = <String>[];
     bool anyMoving = false;
@@ -493,7 +521,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       for (final id in expired) {
         killBot(id, reason: 'TTL complete -> DORMANT');
       }
-      if (_cursors.isEmpty) return;
+      if (_cursors.isEmpty && _crowdCount == 0) return;
     }
 
     final list = _cursors.values.toList();
@@ -520,7 +548,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     trailPaintTick.value++;
 
     // Keep ticker alive cleanly so moving/TTL cursors always animate across frames.
-    if (!anyMoving && _cursors.values.every((c) => c.paused)) {
+    if (!anyMoving &&
+        _crowdCount == 0 &&
+        _cursors.values.every((c) => c.paused)) {
       _ticker?.stop();
       _lastElapsed = null;
     }

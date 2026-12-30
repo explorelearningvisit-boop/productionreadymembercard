@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import 'cursor_collision_solver.dart';
+import 'cursor_tool_painters.dart';
+import 'crowd_swarm_painter.dart';
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
 import 'robot_avatar_painter.dart';
@@ -90,7 +92,30 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
               listenable: _orch,
               builder: (_, _) {
                 final cursors = _orch.activeCursors;
-                if (cursors.isEmpty) return const SizedBox.shrink();
+                final crowdCount = _orch.crowdCount;
+                if (cursors.isEmpty && crowdCount == 0) {
+                  return const SizedBox.shrink();
+                }
+                final crowdAgents = crowdCount > 0
+                    ? CrowdSwarmPainter.buildCrowd(crowdCount)
+                    : const <CrowdSwarmAgent>[];
+                final box = context.findRenderObject() as RenderBox?;
+                final ownershipRects = <({Rect rect, Color color})>[];
+                for (final c in cursors) {
+                  final tid = c.targetElementId;
+                  if (tid == null || c.phase == AgentCursorPhase.parked) {
+                    continue;
+                  }
+                  final raw = widget.ctrl.rectFor(tid);
+                  if (raw == null || raw.isEmpty) continue;
+                  final lt = box != null && box.hasSize
+                      ? box.globalToLocal(raw.topLeft)
+                      : raw.topLeft;
+                  ownershipRects.add((
+                    rect: (lt & raw.size).inflate(2.0),
+                    color: c.accentColor,
+                  ));
+                }
                 final selectedId = _orch.selectedBotId;
                 final selectedBot = selectedId == null
                     ? null
@@ -103,6 +128,49 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                   key: const ValueKey('multi-cursor-stage-overlay'),
                   clipBehavior: Clip.none,
                   children: [
+                    // 0. Color-matched Target Ownership Glow Borders
+                    for (final h in ownershipRects)
+                      Positioned(
+                        left: h.rect.left.clamp(0.0, stageSize.width),
+                        top: h.rect.top.clamp(0.0, stageSize.height),
+                        width: h.rect.width.clamp(0.0, stageSize.width),
+                        height: h.rect.height.clamp(0.0, stageSize.height),
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: h.color.withValues(alpha: 0.85),
+                                width: 2.0,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: h.color.withValues(alpha: 0.25),
+                                  blurRadius: 10,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    // 0.5. Google Stitch-style Crowd Micro-Cursor Swarm (12/24/40)
+                    if (crowdAgents.isNotEmpty)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _orch.trailPaintTick,
+                            builder: (_, _, _) => CustomPaint(
+                              painter: CrowdSwarmPainter(
+                                agents: crowdAgents,
+                                timeSec: _orch.crowdTimeSec,
+                                topChrome: topChrome,
+                                bottomChrome: bottomChrome,
+                                rightChrome: rightChrome,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     // 1. Trails, leader lines, spotlight dots & handoff arcs
                     Positioned.fill(
                       child: IgnorePointer(
@@ -246,15 +314,22 @@ class _SingleBotCursorView extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            // Pointer arrow tip (non-interactive)
+            // Realistic Multi-Tool Pointer (Arrow / Tap Finger+Ripple / Grab Hand / Text I-Beam)
             IgnorePointer(
               child: Transform.translate(
                 offset: pose.tip,
                 child: Opacity(
                   opacity: pose.opacity,
                   child: CustomPaint(
-                    size: const Size(15, 19),
-                    painter: _CursorArrowPainter(color: cursor.accentColor),
+                    size: const Size(18, 22),
+                    painter: MultiToolCursorPainter(
+                      kind: cursor.toolKind,
+                      color: cursor.accentColor,
+                      animPhase: pose.animPhase,
+                      pressing:
+                          cursor.phase == AgentCursorPhase.mutating ||
+                          cursor.phase == AgentCursorPhase.handoff,
+                    ),
                   ),
                 ),
               ),
@@ -413,6 +488,17 @@ class _SingleBotCursorView extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
+                                        '${(cursor.quotaPct * 100).round()}% · ${cursor.windowLabel}',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.72,
+                                          ),
+                                          fontSize: 5.8,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
                                         cursor.phase.shortTag,
                                         style: TextStyle(
                                           color: cursor.accentColor,
@@ -421,6 +507,19 @@ class _SingleBotCursorView extends StatelessWidget {
                                         ),
                                       ),
                                     ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  // Liquid color-fill quota gauge inside every bot pill
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(3),
+                                    child: LinearProgressIndicator(
+                                      value: cursor.quotaPct.clamp(0.0, 1.0),
+                                      minHeight: 2.5,
+                                      backgroundColor: Colors.white.withValues(
+                                        alpha: 0.16,
+                                      ),
+                                      color: cursor.accentColor,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -438,36 +537,6 @@ class _SingleBotCursorView extends StatelessWidget {
       },
     );
   }
-}
-
-class _CursorArrowPainter extends CustomPainter {
-  const _CursorArrowPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(0, 15.5)
-      ..lineTo(4.2, 12.0)
-      ..lineTo(7.4, 17.5)
-      ..lineTo(9.8, 16.2)
-      ..lineTo(6.6, 10.9)
-      ..lineTo(12.2, 10.4)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CursorArrowPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 class _BotControlPopover extends StatelessWidget {

@@ -253,11 +253,12 @@ class CursorCollisionSolver {
 
       for (final q in CursorPillQuadrant.values) {
         final off = _quadrantOffset(q, c.pillSize);
+        // Reserve 16dp extra top clearance for floating 💭 thought bubble!
         final r = Rect.fromLTWH(
           c.position.dx + off.dx,
-          c.position.dy + off.dy,
+          c.position.dy + off.dy - 14.0,
           w,
-          h,
+          h + 14.0,
         );
         double cost = 0.0;
         for (final p in placed) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'cursor_tool_painters.dart';
 import 'robot_avatar_painter.dart';
 
 /// Lifecycle of an autonomous AI agent cursor on the Studio canvas.
@@ -99,6 +100,9 @@ class AgentCursorEvent {
     this.accountAlias = '',
     this.effort = EffortLevel.med,
     this.mood,
+    this.toolKind = CursorToolKind.pointer,
+    this.quotaPct = 0.85,
+    this.windowLabel = '4h 12m',
     this.thought = '',
     this.actionDetail = '',
     this.phase = AgentCursorPhase.moving,
@@ -116,9 +120,12 @@ class AgentCursorEvent {
   final String
   modelSlot; // e.g. 'AGY#1 · Hydrogen', 'Claude', 'Codex', 'OpenCode', '0-Tok'
   final String
-  accountAlias; // optional owner-configured display alias e.g. '#1' or '6699'
+  accountAlias; // optional owner-configured display alias e.g. '#1'
   final EffortLevel effort;
   final RobotMood? mood;
+  final CursorToolKind toolKind;
+  final double quotaPct;
+  final String windowLabel;
   final String thought; // shown inside floating thought bubble above robot
   final String intentTitle;
   final String actionDetail;
@@ -176,6 +183,9 @@ class AgentCursorState {
     this.accountAlias = '',
     this.effort = EffortLevel.med,
     this.mood = RobotMood.thinking,
+    this.toolKind = CursorToolKind.pointer,
+    this.quotaPct = 0.85,
+    this.windowLabel = '4h 12m',
     this.thought = '',
     this.targetElementId,
     this.targetAnchor,
@@ -198,6 +208,9 @@ class AgentCursorState {
   String accountAlias;
   EffortLevel effort;
   RobotMood mood;
+  CursorToolKind toolKind;
+  double quotaPct;
+  String windowLabel;
   String thought;
   String intentTitle;
   String actionDetail;
@@ -241,11 +254,11 @@ class AgentCursorState {
     AgentCursorPhase.dead => 0,
   };
 
-  /// Reserves clean space for the expressive mini-robot avatar + 2-line badge.
+  /// Reserves space for the mini-robot avatar, 2-line badge & liquid quota bar.
   static Size estimatePillSize(String text, {bool compact = false}) {
-    final maxW = compact ? 132.0 : 168.0;
-    final estimated = (text.length * 3.8 + 56.0).clamp(112.0, maxW);
-    return Size(estimated, 38.0);
+    final maxW = compact ? 132.0 : 192.0;
+    final estimated = (text.length * 4.1 + 62.0).clamp(118.0, maxW);
+    return Size(estimated, 42.0);
   }
 }
 

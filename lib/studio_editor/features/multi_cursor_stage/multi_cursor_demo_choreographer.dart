@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'agent_pool_ledger.dart';
+import 'cursor_tool_painters.dart';
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
 import 'robot_avatar_painter.dart';
@@ -213,8 +215,42 @@ class MultiCursorDemoChoreographer {
 
   void _fireStep() {
     final wave = _script[_step % _script.length];
-    for (final ev in wave) {
-      MultiCursorOrchestrator.instance.emitEvent(ev);
+    final ledger = AgentPoolLedger.instance;
+    for (int i = 0; i < wave.length; i++) {
+      final base = wave[i];
+      final acc = ledger.accountForSlot(_step + i);
+      final tool = switch (base.role) {
+        AgentBotRole.stroke => CursorToolKind.grabHand,
+        AgentBotRole.palette => CursorToolKind.grabHand,
+        AgentBotRole.type => CursorToolKind.textIBeam,
+        AgentBotRole.pin => CursorToolKind.tapFinger,
+        AgentBotRole.tools => CursorToolKind.tapFinger,
+        _ => CursorToolKind.pointer,
+      };
+      MultiCursorOrchestrator.instance.emitEvent(
+        AgentCursorEvent(
+          botId: base.botId,
+          role: base.role,
+          modelSlot: '${acc.provider}·${acc.modelName}',
+          accountAlias: acc.accountLabel,
+          effort: base.effort,
+          mood: base.mood,
+          toolKind: tool,
+          quotaPct: acc.remainingPct,
+          windowLabel: acc.formattedWindow,
+          thought: base.thought,
+          intentTitle: base.intentTitle,
+          actionDetail: base.actionDetail,
+          phase: base.phase,
+          targetElementId: base.targetElementId,
+          handoffToBotId: base.handoffToBotId,
+          handoffMessage: base.handoffMessage,
+          confidence: base.confidence,
+          ttlSec: base.ttlSec,
+          isPreview: base.isPreview,
+          source: base.source,
+        ),
+      );
     }
     _step++;
   }

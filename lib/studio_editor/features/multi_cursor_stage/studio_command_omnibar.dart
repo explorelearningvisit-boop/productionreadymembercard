@@ -522,6 +522,16 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                             },
                           ),
                           CanvaMiniChip(
+                            key: const ValueKey('omnibar-crowd-btn'),
+                            label: _orch.crowdCount > 0
+                                ? 'Crowd ${_orch.crowdCount}'
+                                : 'Crowd 24',
+                            active: _orch.crowdCount > 0,
+                            onTap: () => _orch.setCrowdCount(
+                              _orch.crowdCount > 0 ? 0 : 24,
+                            ),
+                          ),
+                          CanvaMiniChip(
                             key: const ValueKey('omnibar-brain-btn'),
                             label: 'Brain ($active)',
                             active: _brainOpen,
