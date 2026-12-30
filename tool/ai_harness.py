@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -30,8 +31,12 @@ DEFAULT_PROFILE = {
     },
     "feature_routing": {
         "canva_shell": {
-            "keywords": ["canva", "toolbar", "rail", "topbar", "contextual", "resize", "artboard"],
+            "keywords": [
+                "canva", "toolbar", "rail", "topbar", "contextual", "resize",
+                "artboard", "clean", "tray", "focused", "dock", "liquid", "glass"
+            ],
             "primary_files": [
+                "lib/studio_editor/features/canva_shell/canva_focused_tray.dart",
                 "lib/studio_editor/features/canva_shell/",
                 "lib/studio_editor/canva_studio_bar.dart"
             ],
@@ -80,8 +85,12 @@ DEFAULT_PROFILE = {
             "test_files": ["test/canva_studio_bar_test.dart"]
         },
         "agent_runtime": {
-            "keywords": ["embedded agent", "self-test", "dp-edit", "8766", "inspect", "agent runtime"],
+            "keywords": [
+                "embedded agent", "self-test", "dp-edit", "8766", "inspect",
+                "agent runtime", "agent", "live", "runtime"
+            ],
             "primary_files": [
+                "lib/studio_editor/features/agent_runtime/agent_live_runtime.dart",
                 "lib/studio_editor/features/agent_runtime/",
                 "tool/agent_app_ctl.py"
             ],
@@ -100,17 +109,92 @@ DEFAULT_PROFILE = {
 
 
 def load_profile() -> dict:
+    prof = json.loads(json.dumps(DEFAULT_PROFILE))
     if PROFILE_PATH.exists():
         try:
-            return json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+            disk = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+            if isinstance(disk, dict):
+                if isinstance(disk.get("owner_preferences"), dict):
+                    prof["owner_preferences"].update(disk["owner_preferences"])
+                if isinstance(disk.get("learned_invariants"), list):
+                    for inv in disk["learned_invariants"]:
+                        if inv not in prof["learned_invariants"]:
+                            prof["learned_invariants"].append(inv)
+                if isinstance(disk.get("reinforcement_log"), list):
+                    prof["reinforcement_log"] = disk["reinforcement_log"]
+                if isinstance(disk.get("feature_routing"), dict):
+                    for area, info in disk["feature_routing"].items():
+                        if area not in prof["feature_routing"]:
+                            prof["feature_routing"][area] = info
+                        elif isinstance(info, dict):
+                            dst = prof["feature_routing"][area]
+                            for k in info.get("keywords", []):
+                                if k not in dst["keywords"]:
+                                    dst["keywords"].append(k)
+                            for f in info.get("primary_files", []):
+                                if f not in dst["primary_files"]:
+                                    dst["primary_files"].append(f)
+                            for t in info.get("test_files", []):
+                                if t not in dst["test_files"]:
+                                    dst["test_files"].append(t)
         except Exception:
             pass
-    return json.loads(json.dumps(DEFAULT_PROFILE))
+    return prof
 
 
 def save_profile(prof: dict) -> None:
     PROFILE_PATH.parent.mkdir(parents=True, exist_ok=True)
     PROFILE_PATH.write_text(json.dumps(prof, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _table_exists(conn: sqlite3.Connection, table_name: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+        (table_name,),
+    ).fetchone()
+    return row is not None
+
+
+def _load_owner_memory_timeline(conn: sqlite3.Connection | None) -> list[dict]:
+    if conn is None or not _table_exists(conn, "owner_memory_timeline"):
+        return []
+    return [
+        {
+            "id": r[0],
+            "topic": r[1],
+            "recorded_at": r[2],
+            "normalized_rule": r[3],
+            "liked_pattern": r[4],
+            "avoided_pattern": r[5],
+        }
+        for r in conn.execute(
+            "SELECT id, topic, recorded_at, normalized_rule, liked_pattern, avoided_pattern "
+            "FROM owner_memory_timeline ORDER BY id ASC"
+        )
+    ]
+
+
+def _prompt_tokens(prompt: str) -> list[str]:
+    stop = {"and", "the", "for", "with", "from", "into", "onto", "this", "that", "clean", "image", "photo"}
+    raw = re.findall(r"[a-z0-9_:+\-]+", prompt.lower())
+    out: list[str] = []
+    for t in raw:
+        if len(t) >= 3 and t not in stop and t not in out:
+            out.append(t)
+    return out
+
+
+def get_memory_snapshot() -> dict:
+    prof = load_profile()
+    timeline: list[dict] = []
+    if DB_PATH.exists():
+        conn = sqlite3.connect(DB_PATH)
+        timeline = _load_owner_memory_timeline(conn)
+        conn.close()
+    return {
+        "owner_preferences": prof.get("owner_preferences", {}),
+        "owner_memory_timeline": timeline,
+    }
 
 
 def route_prompt(prompt: str) -> dict:
@@ -123,22 +207,97 @@ def route_prompt(prompt: str) -> dict:
             matches.append((score, area, info))
     matches.sort(key=lambda x: -x[0])
 
-    db_hits = []
+    tokens = _prompt_tokens(prompt)
+    db_hits: list[dict] = []
+    seen_paths: set[str] = set()
+    asset_hits: list[dict] = []
+    timeline: list[dict] = []
+
     if DB_PATH.exists():
         conn = sqlite3.connect(DB_PATH)
-        for token in [t for t in low.replace("/", " ").split() if len(t) >= 4][:4]:
+        for token in [t for t in tokens if len(t) >= 4][:6]:
             like = f"%{token}%"
             for r in conn.execute(
                 "SELECT path, feature_area, line_count FROM files WHERE path LIKE ? OR feature_area LIKE ? ORDER BY line_count ASC LIMIT 4",
                 (like, like),
             ):
-                db_hits.append({"path": r[0], "area": r[1], "lines": r[2]})
+                if r[0] not in seen_paths:
+                    seen_paths.add(r[0])
+                    db_hits.append({"path": r[0], "area": r[1], "lines": r[2]})
+
+        if _table_exists(conn, "assets_detailed") and tokens:
+            asset_stop = {"canva", "tray", "focused", "studio", "shell"}
+            asset_tokens = [t for t in tokens if t not in asset_stop] or tokens
+            scored_assets = []
+            for path, cat, fname, size_kb, used_in, purpose in conn.execute(
+                "SELECT path, category, filename, size_kb, used_in_elements, ui_purpose FROM assets_detailed"
+            ):
+                elem_parts = [p.strip().lower() for p in re.split(r"[,|]+", used_in) if p.strip()]
+                used_low = used_in.lower()
+                path_low = path.lower()
+                fname_low = fname.lower()
+                purp_low = purpose.lower()
+                score = 0
+                for tok in asset_tokens:
+                    if any(ep == tok or tok in ep.split(":") for ep in elem_parts):
+                        score += 8
+                    elif re.search(rf"\b{re.escape(tok)}\b", used_low):
+                        score += 5
+                    if re.search(rf"(?:^|[/_.-]){re.escape(tok)}(?:$|[/_.-])", path_low) or tok in fname_low:
+                        score += 3
+                    if re.search(rf"\b{re.escape(tok)}\b", purp_low):
+                        score += 2
+                    if tok in cat.lower():
+                        score += 1
+                if score > 0:
+                    scored_assets.append(
+                        (
+                            score,
+                            {
+                                "path": path,
+                                "category": cat,
+                                "size_kb": size_kb,
+                                "used_in_elements": used_in,
+                                "ui_purpose": purpose,
+                            },
+                        )
+                    )
+            scored_assets.sort(key=lambda x: (-x[0], x[1]["path"]))
+            asset_hits = [item[1] for item in scored_assets[:8]]
+
+        timeline = _load_owner_memory_timeline(conn)
         conn.close()
+
+    scored_rules = []
+    for entry in timeline:
+        blob = f"{entry['topic']} {entry['normalized_rule']} {entry['liked_pattern']} {entry['avoided_pattern']}".lower()
+        score = sum(2 for tok in tokens if tok in blob)
+        if entry["topic"].startswith(("pref:", "studio_", "agent_")):
+            score += 1
+        scored_rules.append((score, entry))
+    scored_rules.sort(key=lambda x: (-x[0], x[1]["id"]))
+    normalized_rules = [
+        {
+            "topic": r[1]["topic"],
+            "recorded_at": r[1]["recorded_at"],
+            "normalized_rule": r[1]["normalized_rule"],
+            "liked_pattern": r[1]["liked_pattern"],
+            "avoided_pattern": r[1]["avoided_pattern"],
+        }
+        for r in scored_rules[:8]
+    ]
+    if not normalized_rules:
+        normalized_rules = [
+            {"topic": f"pref:{k}", "normalized_rule": v}
+            for k, v in prof.get("owner_preferences", {}).items()
+        ]
 
     return {
         "prompt": prompt,
         "recommended_features": [{"area": m[1], **m[2]} for m in matches[:3]],
-        "db_quick_files": db_hits[:6],
+        "db_quick_files": db_hits[:8],
+        "matching_assets_detailed": asset_hits,
+        "normalized_owner_rules": normalized_rules,
         "invariants_to_respect": prof.get("learned_invariants", []),
     }
 
@@ -159,6 +318,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--init", action="store_true")
     ap.add_argument("--route", help="Route a user request to exact feature folders & files")
+    ap.add_argument("--memory", action="store_true", help="Print owner_memory_timeline and owner_preferences")
     ap.add_argument("--reinforce-kind", default="preference")
     ap.add_argument("--reinforce-note", help="Append learned user preference or bug invariant")
     args = ap.parse_args()
@@ -169,8 +329,16 @@ def main() -> int:
     if args.reinforce_note:
         reinforce(args.reinforce_kind, args.reinforce_note)
         print(f"Reinforced [{args.reinforce_kind}]: {args.reinforce_note}")
-    if args.route:
+    if args.route and args.memory:
+        payload = route_prompt(args.route)
+        mem = get_memory_snapshot()
+        payload["owner_preferences"] = mem["owner_preferences"]
+        payload["owner_memory_timeline"] = mem["owner_memory_timeline"]
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    elif args.route:
         print(json.dumps(route_prompt(args.route), indent=2, ensure_ascii=False))
+    elif args.memory:
+        print(json.dumps(get_memory_snapshot(), indent=2, ensure_ascii=False))
     return 0
 
 

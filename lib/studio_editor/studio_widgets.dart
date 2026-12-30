@@ -3823,6 +3823,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             CanvaTopWorkspaceBar(ctrl: ctrl),
             CanvaResizePopover(ctrl: ctrl),
+            CanvaFocusedToolTray(ctrl: ctrl),
             CanvaContextualActionBar(
               ctrl: ctrl,
               onOpenCutout: (id) async {
@@ -4584,7 +4585,64 @@ class DebugInspectorOverlay extends StatelessWidget {
                       4.0,
                       math.max(4.0, screen.height - 72),
                     ),
-                    child: ctrl.enabled
+                    child: ctrl.enabled && ctrl.simpleCreativeMode
+                        ? CanvaLiquidGlassSurface(
+                            key: const ValueKey('studio-toolbar-glass'),
+                            borderRadius: 18,
+                            blurSigma: 18,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            child: SingleChildScrollView(
+                              key: const ValueKey(
+                                'studio-toolbar-control-rail',
+                              ),
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CanvaMiniChip(
+                                    label: 'Design',
+                                    active: ctrl.canvaRailIndex == 0,
+                                    onTap: () => ctrl.selectCanvaRailTab(0),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  CanvaMiniChip(
+                                    label: '+Elements',
+                                    active: ctrl.canvaRailIndex == 1,
+                                    onTap: () => ctrl.selectCanvaRailTab(1),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  CanvaMiniChip(
+                                    label: 'Text',
+                                    active: ctrl.canvaRailIndex == 2,
+                                    onTap: () => ctrl.selectCanvaRailTab(2),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  CanvaMiniChip(
+                                    label: 'Pin AI',
+                                    active: ctrl.pinterestPanelOpen,
+                                    onTap: ctrl.togglePinterestPanel,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  CanvaMiniChip(
+                                    label: 'Layers',
+                                    active: ctrl.canvaRailIndex == 5,
+                                    onTap: () => ctrl.selectCanvaRailTab(5),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  CanvaMiniChip(
+                                    label: 'Pro Tools',
+                                    active: false,
+                                    onTap: ctrl.toggleSimpleCreativeMode,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ctrl.enabled
                         ? Stack(
                             clipBehavior: Clip.none,
                             children: [

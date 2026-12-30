@@ -330,12 +330,21 @@ class AgentLiveRuntime {
   }
 
   /// Autonomous live whole-app probe suite verifying every Studio tool, rail tab,
-  /// slider property, shape layer, TextFX, Pinterest compare, and Undo/Redo.
+  /// slider property, shape layer, TextFX, Pinterest compare, and Undo/Redo
+  /// while preserving the user's open drawer / Studio session cleanly.
   Future<Map<String, dynamic>> runSelfTestAll({bool pumpFrames = false}) async {
     final sw = Stopwatch()..start();
     final ctrl = LayoutDebugController.instance;
     final errorsBefore = _recentErrors.length;
     final probes = <Map<String, dynamic>>[];
+
+    final wasEnabled = ctrl.enabled;
+    final wasRailIndex = ctrl.canvaRailIndex;
+    final wasSelected = ctrl.selectedId;
+    final origPassFrame = ctrl.overrideFor('PassFrame');
+    final origInfoName = ctrl.overrideFor('Info:Name');
+    final origZoom = ctrl.canvasZoomScale;
+    String? tempShapeId;
 
     Future<void> tick() async {
       if (pumpFrames) {
@@ -358,27 +367,29 @@ class AgentLiveRuntime {
       record('studio_enable', ctrl.enabled, 'enabled=${ctrl.enabled}');
 
       // Probe 2: Right Rail categories 0..7
+      if (ctrl.canvaRailIndex >= 0) {
+        ctrl.selectCanvaRailTab(ctrl.canvaRailIndex);
+      }
       var railOk = true;
       for (var i = 0; i <= 7; i++) {
         ctrl.selectCanvaRailTab(i);
         if (ctrl.canvaRailIndex != i) railOk = false;
-        ctrl.selectCanvaRailTab(i); // close
+        ctrl.selectCanvaRailTab(i);
       }
       await tick();
       record('canva_rail_tabs_0_7', railOk, '8 categories toggled cleanly');
 
       // Probe 3: PassFrame recolor & 1-1dp border/radius mutation
+      ctrl.endEditTransaction();
       ctrl.selectElement('PassFrame', openPanel: false);
       ctrl.updateElement(
         'PassFrame',
-        ctrl
-            .overrideFor('PassFrame')
-            .copyWith(
-              bgColorValue: 0x33EF4444,
-              borderRadius: 20.0,
-              borderWidth: 2.2,
-              frostBlur: 12.0,
-            ),
+        origPassFrame.copyWith(
+          bgColorValue: 0x33EF4444,
+          borderRadius: 20.0,
+          borderWidth: 2.2,
+          frostBlur: 12.0,
+        ),
       );
       final pf = ctrl.overrideFor('PassFrame');
       await tick();
@@ -388,55 +399,71 @@ class AgentLiveRuntime {
         'bg=0x33EF4444, R=20, Frost=12',
       );
 
-      // Probe 4: Canva TextFX 1..7 + Contrast
+      // Probe 4: Canva TextFX 1..7 + Contrast + Undo/Redo
+      ctrl.endEditTransaction();
       ctrl.updateElement(
         'Info:Name',
-        ctrl
-            .overrideFor('Info:Name')
-            .copyWith(textFxStyle: 7, imgContrast: 0.14, imgFlipH: true),
+        origInfoName.copyWith(
+          textFxStyle: 7,
+          imgContrast: 0.14,
+          imgFlipH: true,
+        ),
       );
       final tx = ctrl.overrideFor('Info:Name');
-      await tick();
-      record(
-        'text_fx_and_image_adjust',
-        tx.textFxStyle == 7 &&
-            tx.imgFlipH &&
-            (tx.imgContrast - 0.14).abs() < 0.01,
-        'textFx=7(Neon), contrast=0.14, flipH=true',
-      );
-
-      // Probe 5: Pinterest AI Extractor + Split-Compare
-      if (!ctrl.pinterestPanelOpen) ctrl.togglePinterestPanel();
-      ctrl.togglePinterestSplitCompare();
-      final pinOk = ctrl.pinterestPanelOpen && ctrl.pinterestSplitCompare;
-      ctrl.togglePinterestSplitCompare();
-      ctrl.togglePinterestPanel();
-      await tick();
-      record('pinterest_ai_and_split_compare', pinOk, 'drawer+split ok');
-
-      // Probe 6: Shape Spawn, Align & Undo/Redo
-      final beforeUndo = ctrl.shapes.length;
-      final shape = ctrl.addShape(StudioShapeKind.rect);
-      ctrl.alignElementToPage(shape.id, 'center');
-      final spawnedOk = ctrl.shapes.length == beforeUndo + 1;
       ctrl.undo();
-      final undoOk = ctrl.canRedo;
+      final undoWorked = ctrl.canRedo;
       ctrl.redo();
       await tick();
       record(
-        'shape_spawn_align_undo_redo',
-        spawnedOk && undoOk,
-        'shapes=$spawnedOk undo=$undoOk',
+        'text_fx_and_undo_redo',
+        tx.textFxStyle == 7 &&
+            tx.imgFlipH &&
+            (tx.imgContrast - 0.14).abs() < 0.01 &&
+            undoWorked,
+        'textFx=7(Neon), contrast=0.14, undo/redo=$undoWorked',
       );
 
-      // Probe 7: Canvas Zoom & Resize Viewports
+      // Probe 5: Pinterest AI Extractor + Split-Compare
+      final wasPinOpen = ctrl.pinterestPanelOpen;
+      if (!wasPinOpen) ctrl.togglePinterestPanel();
+      ctrl.togglePinterestSplitCompare();
+      final pinOk = ctrl.pinterestPanelOpen && ctrl.pinterestSplitCompare;
+      ctrl.togglePinterestSplitCompare();
+      if (!wasPinOpen && ctrl.pinterestPanelOpen) ctrl.togglePinterestPanel();
+      await tick();
+      record('pinterest_ai_and_split_compare', pinOk, 'drawer+split ok');
+
+      // Probe 6: Shape Spawn & Align
+      final beforeCount = ctrl.shapes.length;
+      final shape = ctrl.addShape(StudioShapeKind.rect);
+      tempShapeId = shape.id;
+      ctrl.alignElementToPage(shape.id, 'center');
+      final spawnedOk = ctrl.shapes.length == beforeCount + 1;
+      await tick();
+      record('shape_spawn_and_align', spawnedOk, 'shapes+1=$spawnedOk');
+
+      // Probe 7: Canvas Zoom & Restore
       ctrl.setCanvasZoomScale(0.75);
       final zOk = (ctrl.canvasZoomScale - 0.75).abs() < 0.01;
-      ctrl.setCanvasZoomScale(1.0);
+      ctrl.setCanvasZoomScale(origZoom);
       await tick();
-      record('canvas_zoom_and_restore', zOk, 'zoom=0.75->1.0 ok');
+      record('canvas_zoom_and_restore', zOk, 'zoom=0.75->$origZoom ok');
     } finally {
-      ctrl.resetAll();
+      if (tempShapeId != null) {
+        ctrl.deleteShape(tempShapeId);
+      }
+      ctrl.updateElement('PassFrame', origPassFrame);
+      ctrl.updateElement('Info:Name', origInfoName);
+      ctrl.setCanvasZoomScale(origZoom);
+      if (wasSelected != null) {
+        ctrl.selectElement(wasSelected, openPanel: false);
+      }
+      if (wasRailIndex >= 0 && ctrl.canvaRailIndex != wasRailIndex) {
+        ctrl.selectCanvaRailTab(wasRailIndex);
+      }
+      if (!wasEnabled && ctrl.enabled) {
+        ctrl.toggleEnabled();
+      }
       await tick();
     }
 

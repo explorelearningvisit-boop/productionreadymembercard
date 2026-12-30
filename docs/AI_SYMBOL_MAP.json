@@ -1,10 +1,12 @@
 {
-  "generated_at_epoch": 1798613027,
-  "files_indexed": 123,
-  "symbols_indexed": 2140,
-  "impact_edges_indexed": 326,
-  "value_keys_indexed": 1680,
+  "generated_at_epoch": 1798614810,
+  "files_indexed": 124,
+  "symbols_indexed": 2154,
+  "impact_edges_indexed": 329,
+  "value_keys_indexed": 1690,
   "assets_indexed": 467,
+  "assets_detailed_indexed": 467,
+  "owner_memory_entries": 25,
   "git_commits_indexed": 25,
   "slider_audit": {
     "total": 173,
@@ -29,18 +31,170 @@
     ],
     "unwired": []
   },
+  "top_asset_mappings": [
+    {
+      "path": "assets/material_pack/inbox/PulseVault/02_whey_protein_bundle_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "Pay+Promo, PromoGfx, CanvasLayer, StudioOverlayArt",
+      "ui_purpose": "Sponsored offer / nutrition promo artwork; Transparent cutout graphic for Studio canvas"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/03_purple_protein_product_bundle_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "Pay+Promo, PromoGfx, CanvasLayer, StudioOverlayArt",
+      "ui_purpose": "Sponsored offer / nutrition promo artwork; Transparent cutout graphic for Studio canvas"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/03_whey_protein_tub.webp",
+      "category": "shared_vault",
+      "used_in_elements": "Pay+Promo, PromoGfx",
+      "ui_purpose": "Sponsored offer / nutrition promo artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp",
+      "category": "shared_vault",
+      "used_in_elements": "KPI, Attendance, CampaignBanner",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Sponsored offer / nutrition promo artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/06_creatine_tub.webp",
+      "category": "shared_vault",
+      "used_in_elements": "Workout:Art, KPI",
+      "ui_purpose": "Workout KPI tile artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "Workout, KPI, CampaignBanner, StudioAssetTray",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Referenced in studio_models.dart"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/08_gold_profile_badge_panel.webp",
+      "category": "shared_vault",
+      "used_in_elements": "PassFrame",
+      "ui_purpose": "Member pass frame/header visual"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/08_purple_shaker_bottle_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "CheckIn:Art, Freeze:Art",
+      "ui_purpose": "Referenced in member_pass_widgets.dart | Transparent cutout graphic for Studio canvas"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/10_gold_photo_backplate.webp",
+      "category": "shared_vault",
+      "used_in_elements": "Hero:Art, Portrait",
+      "ui_purpose": "Member portrait / hero avatar artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "KPI, CampaignBanner",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Member portrait / hero avatar artwork; Transparent cutout graphic for Studio canvas"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "KPI, CampaignBanner, MemberDashboard, StudioAssetTray",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Referenced in member_dashboard_screen.dart | Referenced in studio_models.dart"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/13_blinkit_grocery_bag_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "Pay+Promo, PromoGfx, CanvasLayer, StudioOverlayArt",
+      "ui_purpose": "Sponsored offer / nutrition promo artwork; Transparent cutout graphic for Studio canvas"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png",
+      "category": "background",
+      "used_in_elements": "PassFrame, CheckIn, Freeze, Attend, Workout, Attendance, Membership, Payment",
+      "ui_purpose": "Referenced in studio_bridge_lint.dart | Referenced in member_pass_widgets.dart"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/21_gold_plan_badge_background.webp",
+      "category": "background",
+      "used_in_elements": "PassFrame",
+      "ui_purpose": "Member pass frame/header visual"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/25_calendar_graphic.webp",
+      "category": "shared_vault",
+      "used_in_elements": "Attend:Art, KPI",
+      "ui_purpose": "Attendance KPI tile artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/28_protinex_tub.webp",
+      "category": "shared_vault",
+      "used_in_elements": "Attend:Art, KPI",
+      "ui_purpose": "Attendance KPI tile artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/29_sbi_payment_card_graphic.webp",
+      "category": "shared_vault",
+      "used_in_elements": "PayKPI, Pay+Promo",
+      "ui_purpose": "Payment KPI / sponsor strip artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/amazon_parcel_box_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "KPI, CampaignBanner, DartAssetRef",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Referenced in studio_models.dart"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "CheckIn, Freeze, Hero:Art, Portrait, Portrait:Art, Attend, Workout, Body",
+      "ui_purpose": "Hero Cutout: Member portrait cutout + urgent check-in hero | Referenced in member_dashboard_screen.dart | Referenced in owner_asset_library.dart | Referenced in studio_bridge_lint.dart | Referenced in studio_models.dart | Referenced in memb"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/attendance_runners_3d_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "Attend:Art, KPI, CanvasLayer, StudioOverlayArt",
+      "ui_purpose": "Attendance KPI tile artwork; Transparent cutout graphic for Studio canvas"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/berry_frozen_treat_cutout.png",
+      "category": "cutout_png",
+      "used_in_elements": "KPI, CampaignBanner, StudioAssetTray",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Referenced in studio_models.dart"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/berry_ice_pop_campaign.png",
+      "category": "shared_vault",
+      "used_in_elements": "Pay+Promo, PromoGfx",
+      "ui_purpose": "Sponsored offer / nutrition promo artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/blinkit_attend_badge_owner.png",
+      "category": "shared_vault",
+      "used_in_elements": "KPI, Attendance, CampaignBanner",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Attendance KPI tile artwork; Sponsored offer / nutrition promo artwork"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/checkin_3d_popout_hero.png",
+      "category": "shared_vault",
+      "used_in_elements": "KPI, CampaignBanner, DartAssetRef",
+      "ui_purpose": "Referenced in dashboard_campaigns.dart | Referenced in studio_models.dart"
+    },
+    {
+      "path": "assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png",
+      "category": "shared_vault",
+      "used_in_elements": "CheckIn, Portrait, DartAssetRef",
+      "ui_purpose": "Emerald Biometric: Alternate green check-in shell art | Referenced in owner_asset_library.dart | Referenced in studio_models.dart"
+    }
+  ],
   "feature_areas": {
     "studio_core": {
       "files_count": 28,
-      "total_lines": 78881,
+      "total_lines": 78953,
       "top_files": [
         {
           "path": "lib/studio_editor/studio_widgets.dart",
-          "lines": 28491
+          "lines": 28549
         },
         {
           "path": "lib/studio_editor/studio_controller.dart",
-          "lines": 11850
+          "lines": 11864
         },
         {
           "path": "lib/studio_editor/ref_51_catalog.dart",

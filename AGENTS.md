@@ -43,7 +43,7 @@ Unslop for every UI audit. Motion references: animmaster-lib, skiper-ui, vengean
 ## Cross-chat continuity & Layered AI Context Boot (ALL AI tools)
 GitHub docs are durable project memory. Every AI tool (Codex, Claude, Gemini, AntiGem, OpenCode, Cursor, Copilot) MUST sync cleanly in order without reading stale archive bloat first:
 0. **Sync state first**: Run `python3 tool/ai_context_sync.py` (1-second snapshot of HEAD, `pubspec.yaml` version/deps, `/sdcard/Download/BADGYM_APP/BUILD_INFO.txt`, last worklog events, and active redesign stages).
-1. **Tier 1 (Latest compact truth — read first)**: `docs/AI_LIVING_CONTEXT.md`, tail of `docs/AI_WORK_LOG.md`, `DESIGN.md` (top 2026-12-24 owner override), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, and `docs/studio_audit/TOOL_REGISTRY.md`.
+1. **Tier 1 (Latest compact truth — read first)**: `docs/AI_LIVING_CONTEXT.md`, `docs/CANVA_ORCHESTRATOR_SWARM_PLAN.md`, tail of `docs/AI_WORK_LOG.md`, `DESIGN.md` (top 2026-12-24 owner override), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, and `docs/studio_audit/TOOL_REGISTRY.md`.
 2. **Tier 2 (Distilled knowledge — read if Tier 1 lacks invariants/history)**: `docs/AI_DISTILLED_KNOWLEDGE.md` (consolidated past bug fixes, phone/storage limits, OSS Studio libraries, and archive map).
 3. **Tier 3 (Deep archive — fallback ONLY if Tier 1 + Tier 2 miss a specific historical detail)**: `docs/IMPLEMENTATION_PROGRESS.md` (132 KB), `docs/CHAT_HANDOFF.md`, `AI_HANDOFF.md`, and pre-2026-12-24 visual specs.
 4. **Update & extract as you go**: Append meaningful requests, edits, test/CI results, and honest device states with `python3 tool/ai_worklog.py ...`, and distill any newly discovered permanent rule/root-cause into `docs/AI_DISTILLED_KNOWLEDGE.md`. Never claim conversational memory is permanent.

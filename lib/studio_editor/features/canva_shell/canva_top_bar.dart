@@ -94,6 +94,15 @@ class CanvaTopWorkspaceBar extends StatelessWidget {
                   onTap: ctrl.redo,
                 ),
                 _TopHeaderBtn(
+                  key: const ValueKey('canva-top-simple-btn'),
+                  icon: ctrl.simpleCreativeMode
+                      ? Icons.auto_awesome_outlined
+                      : Icons.tune_rounded,
+                  label: ctrl.simpleCreativeMode ? 'Clean' : 'Pro',
+                  active: ctrl.simpleCreativeMode,
+                  onTap: ctrl.toggleSimpleCreativeMode,
+                ),
+                _TopHeaderBtn(
                   key: const ValueKey('canva-top-pinai-btn'),
                   icon: Icons.auto_fix_high_rounded,
                   label: 'Pin',

@@ -16,9 +16,16 @@
         "topbar",
         "contextual",
         "resize",
-        "artboard"
+        "artboard",
+        "clean",
+        "tray",
+        "focused",
+        "dock",
+        "liquid",
+        "glass"
       ],
       "primary_files": [
+        "lib/studio_editor/features/canva_shell/canva_focused_tray.dart",
         "lib/studio_editor/features/canva_shell/",
         "lib/studio_editor/canva_studio_bar.dart"
       ],
@@ -103,6 +110,46 @@
       "test_files": [
         "test/layout_debug_inspector_test.dart"
       ]
+    },
+    "pinterest_ai": {
+      "keywords": [
+        "pinterest",
+        "pin",
+        "extract",
+        "superimpose",
+        "cutout",
+        "reconstruct",
+        "variation"
+      ],
+      "primary_files": [
+        "lib/studio_editor/features/pinterest_ai/",
+        "lib/studio_editor/mlkit_subject_segmenter.dart",
+        "tool/studio_bridge_server.py"
+      ],
+      "test_files": [
+        "test/canva_studio_bar_test.dart"
+      ]
+    },
+    "agent_runtime": {
+      "keywords": [
+        "embedded agent",
+        "self-test",
+        "dp-edit",
+        "8766",
+        "inspect",
+        "agent runtime",
+        "agent",
+        "live",
+        "runtime"
+      ],
+      "primary_files": [
+        "lib/studio_editor/features/agent_runtime/agent_live_runtime.dart",
+        "lib/studio_editor/features/agent_runtime/",
+        "tool/agent_app_ctl.py"
+      ],
+      "test_files": [
+        "test/canva_studio_bar_test.dart"
+      ]
     }
   },
   "learned_invariants": [
@@ -122,6 +169,11 @@
       "ts": "2026-12-30 11:16:14 IST",
       "kind": "preference",
       "note": "b278: Canva flow x Liquid Glass dock, non-blocking bottom Properties, Pinterest AI Reconstructor + live textFxStyle"
+    },
+    {
+      "ts": "2026-12-30 12:43:29 IST",
+      "kind": "preference",
+      "note": "Zero-bill GitHub Free guard active; Simple Clean Canva Liquid Glass dock + focused slider tray + Embedded Agent :8766 + 279 BADGYM naming"
     }
   ]
 }

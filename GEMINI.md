@@ -2,7 +2,7 @@
 
 Before making edits or starting design work, read `AGENTS.md` and execute the layered boot sequence:
 1. Run `python3 tool/ai_context_sync.py` for an instant verified snapshot (HEAD, `pubspec.yaml`, staged APK, recent ledger, `P0`–`P6` stages).
-2. Read **Tier 1**: `docs/AI_LIVING_CONTEXT.md`, tail of `docs/AI_WORK_LOG.md`, `DESIGN.md` (2026-12-24 Training Floor Graphite override), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, `docs/studio_audit/TOOL_REGISTRY.md`.
+2. Read **Tier 1**: `docs/AI_LIVING_CONTEXT.md`, `docs/CANVA_ORCHESTRATOR_SWARM_PLAN.md`, tail of `docs/AI_WORK_LOG.md`, `DESIGN.md` (2026-12-24 Training Floor Graphite override), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, `docs/studio_audit/TOOL_REGISTRY.md`.
 3. Read **Tier 2**: `docs/AI_DISTILLED_KNOWLEDGE.md` for extracted past bug fixes, device storage limits, and OSS package inventory.
 4. Read **Tier 3** deep archives (`docs/IMPLEMENTATION_PROGRESS.md`, `docs/CHAT_HANDOFF.md`, pre-2026-12-24 specs) only when Tier 1 + Tier 2 are insufficient.
 5. **AI-Native Feature Index & Harness**: Read `docs/AI_FEATURE_ARCHITECTURE.md`, route tasks with `python3 tool/ai_harness.py --route "<task>"`, query symbols/impact with `python3 tool/ai_repo_db.py --query <sym> --impact <file>`, and place new Studio code under `lib/studio_editor/features/<feature>/` (never append to legacy monoliths).

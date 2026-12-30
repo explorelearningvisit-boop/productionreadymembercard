@@ -107,6 +107,14 @@ class CanvaContextualActionBar extends StatelessWidget {
                       accent: const Color(0xFF0284C7),
                       onTap: () => ctrl.openInspectorForSelected(),
                     ),
+                    _CtxPill(
+                      key: const ValueKey('canva-ctx-style-tray-btn'),
+                      icon: Icons.blur_on_rounded,
+                      label: 'Glass·FX',
+                      accent: CanvaStudioTokens.headerViolet,
+                      active: ctrl.focusedToolTrayOpen,
+                      onTap: ctrl.toggleFocusedToolTray,
+                    ),
                     if (hasImg) ...[
                       _CtxPill(
                         key: const ValueKey('canva-ctx-autoadj-btn'),

@@ -3,9 +3,15 @@ name: BAD GYM Android APK
 on:
   push:
     branches: ['grok/purple-neon-member-dashboard', 'grok/reference-glass-layered-dashboard', 'user-member-app']
-    paths-ignore:
+paths-ignore:
       - 'runner_hud_android/**'
       - '.github/workflows/runner-hud-build.yml'
+      - 'docs/**'
+      - '*.md'
+      - 'tool/ai_repo_db.py'
+      - 'tool/ai_harness.py'
+      - 'tool/ai_worklog.py'
+      - 'tool/ai_context_sync.py'
   workflow_dispatch:
     inputs:
       fast_apk_only:
@@ -76,7 +82,7 @@ jobs:
             build/audits/pulsevault_asset_audit.json
             build/audits/pulsevault_asset_audit.md
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
       - name: Archive original PulseVault images for visual review
         if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
@@ -91,7 +97,7 @@ jobs:
           name: bad-gym-pulsevault-source-assets
           path: build/audits/pulsevault_source_assets.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 2
 
       - name: Format Dart sources in CI checkout
         run: dart format lib test
@@ -113,7 +119,7 @@ jobs:
           name: bad-gym-flutter-test-coverage
           path: coverage/lcov.info
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
       - name: Build optimized ARM64 release QA APK
         run: flutter build apk --release --target-platform android-arm64
@@ -181,7 +187,7 @@ jobs:
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/flutter-apk/app-release.apk.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
       - name: Publish direct-download APK on GitHub Releases
         if: ${{ success() && (github.ref == 'refs/heads/grok/purple-neon-member-dashboard' || github.ref == 'refs/heads/user-member-app') }}

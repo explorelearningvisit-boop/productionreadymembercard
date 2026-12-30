@@ -34,6 +34,7 @@ void main() {
                   const SizedBox.expand(),
                   CanvaTopWorkspaceBar(ctrl: ctrl),
                   CanvaResizePopover(ctrl: ctrl),
+                  CanvaFocusedToolTray(ctrl: ctrl),
                   CanvaContextualActionBar(
                     ctrl: ctrl,
                     onOpenCutout: (_) async {},
@@ -180,6 +181,18 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('canva-top-pinai-btn')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('canva-top-simple-btn')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('canva-ctx-style-tray-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('canva-ctx-style-tray-btn')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('canva-focused-tray')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('canva-focused-tray-close')));
+      await tester.pump();
       final selfTestBtn = find.byKey(
         const ValueKey('canva-agent-selftest-btn'),
       );

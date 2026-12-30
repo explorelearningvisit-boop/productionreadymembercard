@@ -1,0 +1,244 @@
+import 'package:flutter/material.dart';
+
+import '../../studio_controller.dart';
+import 'canva_theme.dart';
+
+/// Focused Canva-style slim Translucent Liquid Glass bottom slider tray
+/// (`~132dp` tall) letting users tweak **Fill, Border, Radius, Liquid Blur,
+/// Opacity, and Text FX** without covering the upper dashboard cards.
+class CanvaFocusedToolTray extends StatefulWidget {
+  const CanvaFocusedToolTray({super.key, required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<CanvaFocusedToolTray> createState() => _CanvaFocusedToolTrayState();
+}
+
+class _CanvaFocusedToolTrayState extends State<CanvaFocusedToolTray> {
+  int _tab = 0; // 0=Fill/Color, 1=Shape/Glass, 2=FX
+
+  static const _quickColors = <int>[
+    0xFF00C4CC,
+    0xFF7D2AE8,
+    0xFF22C55E,
+    0xFFEF4444,
+    0xFFF59E0B,
+    0xFF0F172A,
+    0xFFFFFFFF,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final id = ctrl.selectedId;
+    if (!ctrl.enabled || !ctrl.focusedToolTrayOpen || id == null) {
+      return const SizedBox.shrink();
+    }
+    final ov = ctrl.overrideFor(id);
+    final bottomPad = ctrl.toolBarHidden ? 52.0 : 76.0;
+
+    return Positioned(
+      left: 8,
+      right: 8,
+      bottom: bottomPad,
+      child: Material(
+        key: const ValueKey('canva-focused-tray'),
+        color: Colors.transparent,
+        child: CanvaLiquidGlassSurface(
+          borderRadius: 16,
+          blurSigma: 18,
+          padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    id.replaceFirst('Shape:', '⬡ '),
+                    style: const TextStyle(
+                      color: CanvaStudioTokens.inkPrimary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  for (final item in const [
+                    (0, 'Fill'),
+                    (1, 'Glass·R'),
+                    (2, 'TextFX'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: CanvaMiniChip(
+                        label: item.$2,
+                        active: _tab == item.$1,
+                        onTap: () => setState(() => _tab = item.$1),
+                      ),
+                    ),
+                  const Spacer(),
+                  InkWell(
+                    key: const ValueKey('canva-focused-tray-close'),
+                    onTap: ctrl.toggleFocusedToolTray,
+                    borderRadius: BorderRadius.circular(10),
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: CanvaStudioTokens.inkSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (_tab == 0)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      CanvaMiniChip(
+                        label: 'Clear',
+                        active: ov.bgColorValue == 0x00000000,
+                        onTap: () => ctrl.updateElement(
+                          id,
+                          ov.copyWith(bgColorValue: 0x00000000),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      for (final hex in _quickColors)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: GestureDetector(
+                            onTap: () => ctrl.updateElement(
+                              id,
+                              ov.copyWith(bgColorValue: hex, bgWash: true),
+                            ),
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: Color(hex),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: ov.bgColorValue == hex
+                                      ? CanvaStudioTokens.selectionViolet
+                                      : CanvaStudioTokens.borderSubtle,
+                                  width: ov.bgColorValue == hex ? 2.2 : 1.0,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              else if (_tab == 1)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _CompactGlassSlider(
+                      label: 'Radius ${(ov.borderRadius ?? 14).round()}',
+                      value: (ov.borderRadius ?? 14).clamp(0, 40),
+                      max: 40,
+                      onChanged: (v) =>
+                          ctrl.updateElement(id, ov.copyWith(borderRadius: v)),
+                    ),
+                    _CompactGlassSlider(
+                      label: 'Frost ${ov.frostBlur.round()}',
+                      value: ov.frostBlur.clamp(0, 28),
+                      max: 28,
+                      onChanged: (v) =>
+                          ctrl.updateElement(id, ov.copyWith(frostBlur: v)),
+                    ),
+                  ],
+                )
+              else
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final fx in const [
+                        (0, 'None'),
+                        (1, 'Shadow'),
+                        (2, 'Lift'),
+                        (3, 'Hollow'),
+                        (4, 'Splice'),
+                        (5, 'Echo'),
+                        (6, 'Glitch'),
+                        (7, 'Neon'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: CanvaMiniChip(
+                            label: fx.$2,
+                            active: ov.textFxStyle == fx.$1,
+                            onTap: () => ctrl.updateElement(
+                              id,
+                              ov.copyWith(textFxStyle: fx.$1),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactGlassSlider extends StatelessWidget {
+  const _CompactGlassSlider({
+    required this.label,
+    required this.value,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final double max;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 24,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 72,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: CanvaStudioTokens.inkPrimary,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 2.5,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              ),
+              child: Slider(
+                value: value,
+                min: 0,
+                max: max,
+                activeColor: CanvaStudioTokens.headerViolet,
+                onChanged: onChanged,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
