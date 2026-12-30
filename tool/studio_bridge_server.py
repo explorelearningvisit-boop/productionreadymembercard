@@ -1452,6 +1452,18 @@ class BridgeHandler(BaseHTTPRequestHandler):
             q = (qs.get("q") or [""])[0]
             self._send_json(200, {"ok": True, "procedures": _ard.find_learned_procedures(q)})
             return
+        if parsed.path == "/ecosystem/preferences":
+            import preference_memory as _pm
+
+            qs = urllib.parse.parse_qs(parsed.query)
+            cat = (qs.get("category") or [None])[0]
+            self._send_json(200, {"ok": True, "preferences": _pm.list_preferences(cat)})
+            return
+        if parsed.path == "/ecosystem/curiosity":
+            import curiosity_engine as _ce
+
+            self._send_json(200, {"ok": True, "candidates": _ce.generate_curiosity_candidates()})
+            return
         if parsed.path == "/swarm/status":
             import sqlite3 as _sq
             import swarm_manager as _sm
@@ -1705,6 +1717,87 @@ class BridgeHandler(BaseHTTPRequestHandler):
             agent_url = str(data.get("agentUrl") or _aer.DEFAULT_AGENT)
             res = _aer.run_autonomous_goal(goal, agent_url=agent_url, dry_run=bool(data.get("dryRun", False)))
             self._send_json(200 if res.get("ok") else 502, res)
+            return
+
+        if self.path == "/ecosystem/preferences":
+            import preference_memory as _pm
+
+            if data.get("action") == "forget":
+                res = _pm.forget_preference(str(data.get("id") or ""))
+            else:
+                res = _pm.store_preference(
+                    category=str(data.get("category") or "visual"),
+                    pref_key=str(data.get("prefKey") or ""),
+                    value_summary=str(data.get("valueSummary") or ""),
+                    evidence_ref=str(data.get("evidenceRef") or "bridge"),
+                    source=str(data.get("source") or "bridge"),
+                    confidence=float(data.get("confidence") or 0.75),
+                    is_private_browsing=bool(data.get("isPrivate", False)),
+                    approved=bool(data.get("approved", True)),
+                )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/ecosystem/observe":
+            import browser_observer as _bo
+
+            res = _bo.observe_event(
+                opt_in=bool(data.get("optIn", False)),
+                domain=str(data.get("domain") or ""),
+                item_title=str(data.get("itemTitle") or ""),
+                dwell_ms=int(data.get("dwellMs") or 0),
+                approved=bool(data.get("approved", False)),
+                is_private=bool(data.get("isPrivate", False)),
+                style_tags=list(data.get("styleTags") or []),
+            )
+            self._send_json(200 if res.get("ok") else 403, res)
+            return
+
+        if self.path == "/ecosystem/curiosity/answer":
+            import curiosity_engine as _ce
+
+            res = _ce.answer_curiosity_question(
+                str(data.get("dedupeKey") or ""),
+                str(data.get("reply") or ""),
+                by_voice=bool(data.get("byVoice", False)),
+            )
+            self._send_json(200 if res.get("ok") else 404, res)
+            return
+
+        if self.path == "/ecosystem/research":
+            import design_researcher as _dr
+
+            res = _dr.run_design_research(
+                feature_name=str(data.get("featureName") or ""),
+                domain=str(data.get("domain") or "flutter.dev"),
+                reference_title=str(data.get("referenceTitle") or "Reference"),
+                summary=str(data.get("summary") or "Research specification"),
+                license_id=str(data.get("license") or "MIT"),
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/ecosystem/dataset-export":
+            import dataset_exporter as _de
+
+            res = _de.export_curated_lora_dataset(
+                base_model=str(data.get("baseModel") or "Qwen/Qwen2.5-3B-Instruct"),
+                lora_rank=int(data.get("loraRank") or 8),
+                allow_training_export=bool(data.get("allowTrainingExport", False)),
+            )
+            self._send_json(200 if res.get("ok") else 403, res)
+            return
+
+        if self.path == "/ecosystem/reconstruct-verify":
+            import reference_reconstruct as _rr
+
+            res = _rr.compare_reference_to_design(
+                str(data.get("ref") or ""),
+                str(data.get("design") or ""),
+                expected_w=data.get("expectedW"),
+                expected_h=data.get("expectedH"),
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
             return
 
         if self.path == "/swarm/boss/run":

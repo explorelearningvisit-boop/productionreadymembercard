@@ -186,6 +186,11 @@ def init_db(conn: sqlite3.Connection) -> None:
         CREATE INDEX idx_slider_status ON slider_audit(status);
         """
     )
+    try:
+        import preference_memory as _pm
+        _pm.ensure_living_buckets(conn)
+    except Exception:
+        pass
 
 
 def _audit_element_override_sliders(

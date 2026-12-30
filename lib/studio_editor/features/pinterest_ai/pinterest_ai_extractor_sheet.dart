@@ -13,6 +13,7 @@ import '../../studio_ai_copilot.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
 import '../canva_shell/canva_theme.dart';
+import '../reference_tracing/reference_layer_stack.dart';
 
 /// Real-time **Pinterest -> AI Multi-Subject Asset Pack & Design Reconstructor**.
 ///
@@ -113,6 +114,7 @@ class _PinterestAiExtractorSheetState extends State<PinterestAiExtractorSheet> {
     });
     widget.ctrl.setTraceRefImage(path);
     widget.ctrl.setTraceRefVisible(true);
+    ReferenceLayerStack.instance.attachReference(path, ctrl: widget.ctrl);
   }
 
   Future<void> _pickPinFromGallery() async {

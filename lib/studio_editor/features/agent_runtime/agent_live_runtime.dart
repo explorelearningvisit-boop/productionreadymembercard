@@ -8,6 +8,10 @@ import 'package:flutter/material.dart';
 import '../../../app_edition.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
+import '../curiosity/companion_observer_client.dart';
+import '../curiosity/curiosity_engine.dart';
+import '../memory/preference_memory_models.dart';
+import '../memory/preference_memory_store.dart';
 import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
 import '../orchestrator/agent_lifecycle_models.dart';
@@ -17,6 +21,8 @@ import '../orchestrator/model_capability_registry.dart';
 import '../orchestrator/offline_task_queue.dart';
 import '../orchestrator/resource_budget_guard.dart';
 import '../orchestrator/wakeup_scheduler.dart';
+import '../reference_tracing/reconstruction_pipeline.dart';
+import '../reference_tracing/reference_layer_stack.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
 import 'studio_crawler_swarm.dart';
@@ -56,6 +62,7 @@ class AgentLiveRuntime {
     try {
       _hookFlutterErrors();
       await ResourceBudgetGuard.instance.loadFromFile();
+      await PreferenceMemoryStore.instance.loadFromFile();
       await MasterOrchestrator.instance.restoreCheckpointFromDisk();
       WakeUpScheduler.instance.startListening();
       _server = await HttpServer.bind(
@@ -303,6 +310,149 @@ class AgentLiveRuntime {
         await _sendJson(req, 200, <String, dynamic>{
           'ok': true,
           ...ResourceBudgetGuard.instance.toJson(),
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/ecosystem/full') {
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'budget': ResourceBudgetGuard.instance.toJson(),
+          'scheduler': WakeUpScheduler.instance.toJson(),
+          'memory': PreferenceMemoryStore.instance.toJson(),
+          'curiosity': <String, dynamic>{
+            'pendingCount': CuriosityEngine.instance.pendingQuestions.length,
+            'inbox': CuriosityEngine.instance.inbox
+                .map((q) => q.toJson())
+                .toList(growable: false),
+          },
+          'observer': <String, dynamic>{
+            'optIn': CompanionObserverClient.instance.optInEnabled,
+            'ignoredAccidental':
+                CompanionObserverClient.instance.ignoredAccidentalCount,
+            'blockedPrivacy':
+                CompanionObserverClient.instance.blockedPrivacyCount,
+            'recent': CompanionObserverClient.instance.history
+                .take(10)
+                .map((e) => e.toJson())
+                .toList(growable: false),
+          },
+          'referenceStack': ReferenceLayerStack.instance.toJson(),
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/curiosity/answer') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final ok = CuriosityEngine.instance.answerQuestion(
+          (data['id'] ?? '').toString(),
+          replyText: (data['reply'] ?? '').toString(),
+          fromVoice: data['fromVoice'] == true,
+        );
+        await _sendJson(req, ok ? 200 : 404, <String, dynamic>{
+          'ok': ok,
+          'memoryCount': PreferenceMemoryStore.instance.records.length,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/memory/forget') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        if (data['all'] == true) {
+          PreferenceMemoryStore.instance.clearAll();
+          await _sendJson(req, 200, <String, dynamic>{
+            'ok': true,
+            'remaining': 0,
+          });
+          return;
+        }
+        final ok = PreferenceMemoryStore.instance.forgetPreference(
+          (data['id'] ?? '').toString(),
+        );
+        await _sendJson(req, ok ? 200 : 404, <String, dynamic>{
+          'ok': ok,
+          'remaining': PreferenceMemoryStore.instance.records.length,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/reference/attach') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final p = (data['path'] ?? '').toString();
+        ReferenceLayerStack.instance.attachReference(
+          p,
+          width: (data['width'] as num?)?.toDouble() ?? 360.0,
+          height: (data['height'] as num?)?.toDouble() ?? 760.0,
+          ctrl: LayoutDebugController.instance,
+        );
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          ...ReferenceLayerStack.instance.toJson(),
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/reference/reconstruct') {
+        final res = await ReconstructionPipeline.reconstructFromReference(
+          LayoutDebugController.instance,
+          stepDelayMs: 90,
+          showControlLock: true,
+        );
+        await _sendJson(req, res['ok'] == true ? 200 : 400, res);
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/reference/approve') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final app = ReferenceLayerStack.instance.approveReconstruction(
+          skillName: data['skillName']?.toString(),
+        );
+        await _sendJson(req, app.ok ? 200 : 400, <String, dynamic>{
+          'ok': app.ok,
+          'reason': app.reason,
+          'memoryCount': PreferenceMemoryStore.instance.records.length,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/reference/remove') {
+        final rem = ReferenceLayerStack.instance.removeOriginalReference(
+          ctrl: LayoutDebugController.instance,
+        );
+        await _sendJson(req, rem.ok ? 200 : 409, <String, dynamic>{
+          'ok': rem.ok,
+          'reason': rem.reason,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/memory/record') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final catName = (data['category'] ?? 'visual').toString();
+        final cat = DesignPreferenceCategory.values.firstWhere(
+          (c) => c.name == catName,
+          orElse: () => DesignPreferenceCategory.visual,
+        );
+        final res = PreferenceMemoryStore.instance.recordPreference(
+          category: cat,
+          prefKey: (data['prefKey'] ?? '').toString(),
+          valueSummary: (data['valueSummary'] ?? '').toString(),
+          evidenceRef: (data['evidenceRef'] ?? 'http_api').toString(),
+          source: (data['source'] ?? 'api').toString(),
+          confidence: (data['confidence'] as num?)?.toDouble() ?? 0.75,
+          isPrivateBrowsing: data['isPrivateBrowsing'] == true,
+          approved: data['approved'] != false,
+        );
+        await _sendJson(req, res.saved ? 200 : 403, <String, dynamic>{
+          'ok': res.saved,
+          'reason': res.reason,
         });
         return;
       }

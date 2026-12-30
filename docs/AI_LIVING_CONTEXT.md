@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-31 00:28:45 IST
+- Last work-log update: 2026-12-31 00:40:11 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — Phase L1 implemented (293 BADGYM): EcosystemEventBus (10 typed triggers), WakeUpScheduler (cooldown dedup, permission guard, idle sleep & crash recovery), ResourceBudgetGuard (Low Power/Balanced/Advanced limits), persistent AgentRuntimeRecord (previousTask, wakeConditions, observationPermissions, checkpointData) & MasterOrchestrator auto-checkpointing + :8766 /agent/ecosystem/l1|mode routes.
+- Latest event: edit — Living AI Ecosystem L2-L6 implemented (294 BADGYM): L2 12-category PreferenceMemoryStore/Drawer + 5-bucket SQLite FTS5; L3-L4 Opt-In CompanionObserverClient + CuriosityEngine + voice/text answer loop; L5 7-layer ReferenceLayerStack (35% opacity, aspect lock, keep-until-approved) + 9-specialist ReconstructionPipeline + reference_reconstruct.py; L6 design_researcher.py + curated-only dataset_exporter.py + :8765/:8766 routes.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

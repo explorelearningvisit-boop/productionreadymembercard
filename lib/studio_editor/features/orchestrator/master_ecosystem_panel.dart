@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
+import '../curiosity/curiosity_inbox_card.dart';
+import '../memory/preference_memory_drawer.dart';
+import '../reference_tracing/reconstruction_pipeline.dart';
+import '../reference_tracing/reference_layer_stack.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import 'agent_lifecycle_models.dart';
 import 'ecosystem_event_bus.dart';
@@ -31,6 +35,7 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
   String? _savedCheckpointJson;
   String? _selectedAgentId;
   bool _running = false;
+  bool _showLivingHub = false;
 
   @override
   void dispose() {
@@ -317,8 +322,68 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                       label: 'Cancel',
                       onTap: orch.cancelWorkflow,
                     ),
+                  CanvaMiniChip(
+                    key: const ValueKey('eco-living-hub-toggle'),
+                    label: _showLivingHub ? 'Hub: ON' : 'Living Hub',
+                    active: _showLivingHub,
+                    onTap: () =>
+                        setState(() => _showLivingHub = !_showLivingHub),
+                  ),
                 ],
               ),
+              if (_showLivingHub) ...[
+                const SizedBox(height: 6),
+                ListenableBuilder(
+                  listenable: ReferenceLayerStack.instance,
+                  builder: (_, _) {
+                    final refStack = ReferenceLayerStack.instance;
+                    return Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [
+                        CanvaMiniChip(
+                          key: const ValueKey('eco-reconstruct-7l-btn'),
+                          label: 'Reconstruct 7L (${refStack.layers.length})',
+                          onTap: () async {
+                            if (refStack.refImagePath == null) {
+                              refStack.attachReference(
+                                'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
+                                ctrl: widget.ctrl,
+                              );
+                            }
+                            final res =
+                                await ReconstructionPipeline.reconstructFromReference(
+                                  widget.ctrl,
+                                  showControlLock: false,
+                                );
+                            if (mounted) {
+                              setState(
+                                () => _lastSummary =
+                                    '7L verify=${res['ok'] == true ? "PASS" : "FAIL"}',
+                              );
+                            }
+                          },
+                        ),
+                        if (refStack.verificationPassed &&
+                            !refStack.approvedByOwner)
+                          CanvaMiniChip(
+                            key: const ValueKey('eco-approve-ref-btn'),
+                            label: 'Approve Ref',
+                            active: true,
+                            onTap: () {
+                              final app = refStack.approveReconstruction();
+                              setState(() => _lastSummary = app.reason);
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 6),
+                CuriosityInboxCard(ctrl: widget.ctrl),
+                const SizedBox(height: 6),
+                const PreferenceMemoryDrawer(),
+              ],
               if (agents.isNotEmpty) ...[
                 const SizedBox(height: 5),
                 Wrap(

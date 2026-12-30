@@ -359,7 +359,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   // --- Reference Tracing Overlay ("Onion Skin"), Eyedropper & Smart BG Extract ---
   String? _traceRefImage;
-  double _traceRefOpacity = 0.38;
+  double _traceRefOpacity = 0.35;
   bool _traceRefVisible = true;
   bool _traceDrawMode = false;
   final List<Offset> _traceFreehandPoints = [];
@@ -11050,7 +11050,7 @@ class LayoutDebugController extends ChangeNotifier {
     _toolBarOffset = Offset.zero;
     _showHudBanner = true;
     _traceRefImage = null;
-    _traceRefOpacity = 0.38;
+    _traceRefOpacity = 0.35;
     _traceRefVisible = true;
     _traceDrawMode = false;
     _traceFreehandPoints.clear();

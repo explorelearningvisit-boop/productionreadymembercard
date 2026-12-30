@@ -49,6 +49,12 @@ BUILTIN_TOOLS: list[ToolRecord] = [
     ToolRecord("skill_scout_forge", "SPDX license check + modular Flutter feature blueprint generator", "python", "{name,license,source}", "json", "android,linux", ".md,.dart", "read_only", "python3", "python3 tool/skill_scout_forge.py", "free_local", "verified", "1.0"),
     ToolRecord("flutter_analyzer", "Fast targeted Dart static analysis (no heavy full build)", "flutter", "{paths}", "text", "android,linux", ".dart", "read_only", "flutter", "flutter analyze --no-pub <paths>", "free_local", "verified", "3.50.1"),
     ToolRecord("autonomous_ecosystem_runner", "Coordinates SQLite plans, :8766 orchestrator DAG, visual diff & learning", "python", "{goal,agentUrl,dryRun}", "json", "android,linux", "*", "canvas_edit", "python3", "python3 tool/autonomous_ecosystem_runner.py --goal <goal>", "free_local", "verified", "1.0"),
+    ToolRecord("preference_memory", "5-bucket SQLite + FTS5 personal design memory & model perf store", "python", "{category,prefKey,fts}", "json", "android,linux", "*", "read_only", "sqlite3", "python3 tool/preference_memory.py --list", "free_local", "verified", "1.0"),
+    ToolRecord("browser_observer", "Opt-in supported-site dwell & intentional vs accidental selection classifier", "python", "{optIn,domain,dwellMs}", "json", "android,linux", "runtime", "read_only", "sqlite3", "python3 tool/browser_observer.py", "free_local", "verified", "1.0"),
+    ToolRecord("curiosity_engine", "Curiosity scoring, deduplicated design questions & voice reply store", "python", "{dedupeKey,reply,byVoice}", "json", "android,linux", "*", "read_only", "sqlite3", "python3 tool/curiosity_engine.py", "free_local", "verified", "1.0"),
+    ToolRecord("reference_reconstruct", "6-metric quantitative reference-to-design SSIM/edge/color verifier", "python", "{ref,design}", "json", "android,linux", ".png,.jpg", "read_only", "Pillow", "python3 tool/reference_reconstruct.py", "free_local", "verified", "1.0"),
+    ToolRecord("design_researcher", "10-step authorized design research & blueprint draft workflow", "python", "{featureName,domain,summary}", "json", "android,linux", "*", "read_only", "python3", "python3 tool/design_researcher.py", "free_local", "verified", "1.0"),
+    ToolRecord("dataset_exporter", "Reviewed-only curated JSONL + Colab LoRA spec exporter", "python", "{baseModel,loraRank}", "json", "android,linux", ".jsonl", "read_only", "sqlite3", "python3 tool/dataset_exporter.py", "free_local", "verified", "1.0"),
 ]
 
 
