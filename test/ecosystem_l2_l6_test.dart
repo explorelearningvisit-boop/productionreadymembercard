@@ -218,15 +218,69 @@ void main() {
         findsOneWidget,
       );
       expect(
+        find.byKey(const ValueKey('reference-tracing-panel')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('design-research-panel')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('ecosystem-diagnostics-card')),
+        findsOneWidget,
+      );
+      expect(
         find.byKey(const ValueKey('preference-memory-drawer')),
         findsOneWidget,
       );
+
+      // Agent Debate (StyleBot vs PerfGuard) inside Curiosity Inbox
+      await tester.tap(find.byKey(const ValueKey('curiosity-run-debate-btn')));
+      await tester.pumpAndSettle();
+      expect(CuriosityEngine.instance.pendingQuestions.length, 1);
+
+      // Ghost Mode toggles reference layer visibility
+      await tester.tap(find.byKey(const ValueKey('ref-ghost-mode-btn')));
+      await tester.pump();
+
       await tester.tap(find.byKey(const ValueKey('eco-reconstruct-7l-btn')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('eco-approve-ref-btn')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('eco-approve-ref-btn')));
       await tester.pump();
       expect(ReferenceLayerStack.instance.approvedByOwner, isTrue);
+
+      // Stage P5 Missing-Asset Repair & Diagnostics
+      ctrl.registerElement('PassFrame');
+      ctrl.updateElement(
+        'PassFrame',
+        ctrl
+            .overrideFor('PassFrame')
+            .copyWith(imageSource: '/nonexistent/app_private/missing.png'),
+      );
+      final diagBefore = EcosystemDiagnosticsService.inspectDiagnostics(ctrl);
+      expect(diagBefore['missingAssetCount'], 1);
+      expect(EcosystemDiagnosticsService.repairMissingAssets(ctrl), 1);
+      final diagAfter = EcosystemDiagnosticsService.inspectDiagnostics(ctrl);
+      expect(diagAfter['missingAssetCount'], 0);
+
+      // Spatial 2.5D Orbit HUD renders and toggles yaw/pitch/2D cleanly
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(children: [SpatialOrbitHud(ctrl: ctrl)]),
+          ),
+        ),
+      );
+      SpatialSceneController.instance.setSpatialMode(true);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('spatial-orbit-hud')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spatial-yaw-right')));
+      await tester.pump();
+      expect(SpatialSceneController.instance.cameraYaw, greaterThan(0.06));
+      await tester.tap(find.byKey(const ValueKey('spatial-reset-2d')));
+      await tester.pump();
+      expect(SpatialSceneController.instance.spatialMode, isFalse);
     },
   );
 }

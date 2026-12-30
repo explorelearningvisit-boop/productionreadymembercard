@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../studio_ai_copilot.dart';
 import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
+import '../curiosity/companion_observer_client.dart';
+import '../curiosity/curiosity_engine.dart';
 import '../curiosity/curiosity_inbox_card.dart';
+import '../curiosity/design_research_panel.dart';
 import '../memory/preference_memory_drawer.dart';
+import '../reference_tracing/ecosystem_diagnostics_card.dart';
 import '../reference_tracing/reconstruction_pipeline.dart';
 import '../reference_tracing/reference_layer_stack.dart';
+import '../reference_tracing/reference_tracing_panel.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import 'agent_lifecycle_models.dart';
 import 'ecosystem_event_bus.dart';
@@ -139,6 +145,8 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
     final budget = ResourceBudgetGuard.instance;
     final scheduler = WakeUpScheduler.instance;
     final bus = EcosystemEventBus.instance;
+    final observer = CompanionObserverClient.instance;
+    final curiosity = CuriosityEngine.instance;
 
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -149,6 +157,8 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
         budget,
         scheduler,
         bus,
+        observer,
+        curiosity,
       ]),
       builder: (_, _) {
         final agents = orch.agents;
@@ -182,7 +192,7 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
-                      'Orchestrator · ${orch.workflowState.label} · $availCount/${reg.profiles.length} models',
+                      'Living AI · ${orch.workflowState.label} · $availCount/${reg.profiles.length} models',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -191,6 +201,19 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                  ),
+                  CanvaMiniChip(
+                    key: const ValueKey('eco-obs-shortcut-btn'),
+                    label: observer.optInEnabled ? 'Obs' : 'ObsOff',
+                    active: observer.optInEnabled,
+                    onTap: () => observer.setOptIn(!observer.optInEnabled),
+                  ),
+                  const SizedBox(width: 3),
+                  CanvaMiniChip(
+                    key: const ValueKey('eco-voice-shortcut-btn'),
+                    label: 'Voice',
+                    onTap: () => StudioAiCopilotEngine.instance
+                        .startVoiceCommand(widget.ctrl),
                   ),
                 ],
               ),
@@ -208,7 +231,7 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                   ],
                   Expanded(
                     child: Text(
-                      'Bus:${bus.recentEvents.length} · Wake:${scheduler.wakeLog.length}',
+                      'Cur:${curiosity.pendingQuestions.length} · Bus:${bus.recentEvents.length} · W:${scheduler.wakeLog.length}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
@@ -381,6 +404,12 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                 ),
                 const SizedBox(height: 6),
                 CuriosityInboxCard(ctrl: widget.ctrl),
+                const SizedBox(height: 6),
+                ReferenceTracingPanel(ctrl: widget.ctrl),
+                const SizedBox(height: 6),
+                DesignResearchPanel(ctrl: widget.ctrl),
+                const SizedBox(height: 6),
+                EcosystemDiagnosticsCard(ctrl: widget.ctrl),
                 const SizedBox(height: 6),
                 const PreferenceMemoryDrawer(),
               ],

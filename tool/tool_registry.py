@@ -55,6 +55,7 @@ BUILTIN_TOOLS: list[ToolRecord] = [
     ToolRecord("reference_reconstruct", "6-metric quantitative reference-to-design SSIM/edge/color verifier", "python", "{ref,design}", "json", "android,linux", ".png,.jpg", "read_only", "Pillow", "python3 tool/reference_reconstruct.py", "free_local", "verified", "1.0"),
     ToolRecord("design_researcher", "10-step authorized design research & blueprint draft workflow", "python", "{featureName,domain,summary}", "json", "android,linux", "*", "read_only", "python3", "python3 tool/design_researcher.py", "free_local", "verified", "1.0"),
     ToolRecord("dataset_exporter", "Reviewed-only curated JSONL + Colab LoRA spec exporter", "python", "{baseModel,loraRank}", "json", "android,linux", ".jsonl", "read_only", "sqlite3", "python3 tool/dataset_exporter.py", "free_local", "verified", "1.0"),
+    ToolRecord("local_rag_engine", "Offline-first SQLite FTS5 RAG context synthesizer across Buckets A-C", "python", "{goal,limit}", "json", "android,linux", "*", "read_only", "sqlite3", "python3 tool/local_rag_engine.py --goal <goal>", "free_local", "verified", "1.0"),
 ]
 
 

@@ -53,6 +53,24 @@ def run_design_research(
     fts_hits = pm.search_engineering_fts(feature_name.replace("_", " "), limit=5)
     matching_tools = tr.search_tools(feature_name.split("_")[0])
 
+    # Step 4.5: Reverse-engineered visible behaviour feature map
+    reverse_map = {
+        "feature": feature_name,
+        "reference": reference_title,
+        "components": ["container_shell", "surface_material", "layer_stack", "animation_curve"],
+        "layerHierarchy": [
+            "1. Original Reference",
+            "2. Geometry Guide",
+            "3. Layout Reconstruction",
+            "4. Vector Shapes",
+            "5. Typography",
+            "6. Material & Gradient",
+            "7. Final Design",
+        ],
+        "studioCompatibility": "high",
+        "reusableIn": "lib/studio_editor/features/",
+    }
+
     # Step 5-7: Create spec/blueprint awaiting explicit owner approval
     bp = ssf.draft_feature_blueprint(
         name=feature_name,
@@ -72,6 +90,7 @@ def run_design_research(
         "authorizedDomain": domain,
         "ftsMatches": len(fts_hits),
         "discoveredTools": [t["name"] for t in matching_tools[:5]],
+        "reverseFeatureMap": reverse_map,
         "blueprint": bp,
         "requiresApprovalToImplement": True,
     }

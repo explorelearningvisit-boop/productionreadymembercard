@@ -132,19 +132,28 @@ class StudioZoomCanvas extends StatelessWidget {
               Widget stage = childWidget!;
               if (sp.spatialMode) {
                 final reduced = MediaQuery.disableAnimationsOf(context);
-                stage = GestureDetector(
-                  onPanUpdate: (d) => sp.setCamera(
-                    yaw: sp.cameraYaw + d.delta.dx * 0.003,
-                    pitch: sp.cameraPitch - d.delta.dy * 0.003,
-                  ),
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: sp.buildMatrixFor(
-                      ctrl.selectedId ?? 'PassFrame',
-                      reducedMotion: reduced,
+                stage = Stack(
+                  children: [
+                    GestureDetector(
+                      onPanUpdate: (d) => sp.setCamera(
+                        yaw: sp.cameraYaw + d.delta.dx * 0.003,
+                        pitch: sp.cameraPitch - d.delta.dy * 0.003,
+                      ),
+                      child: Transform(
+                        alignment: Alignment.center,
+                        transform: sp.buildMatrixFor(
+                          ctrl.selectedId ?? 'PassFrame',
+                          reducedMotion: reduced,
+                        ),
+                        child: stage,
+                      ),
                     ),
-                    child: stage,
-                  ),
+                    Positioned(
+                      left: 10,
+                      bottom: 84,
+                      child: SpatialOrbitHud(ctrl: ctrl),
+                    ),
+                  ],
                 );
               }
               if (!orch.stage3dEnabled) return stage;

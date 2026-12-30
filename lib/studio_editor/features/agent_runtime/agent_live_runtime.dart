@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../app_edition.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
+import '../curiosity/agent_proposal_council.dart';
 import '../curiosity/companion_observer_client.dart';
 import '../curiosity/curiosity_engine.dart';
 import '../memory/preference_memory_models.dart';
@@ -21,6 +22,7 @@ import '../orchestrator/model_capability_registry.dart';
 import '../orchestrator/offline_task_queue.dart';
 import '../orchestrator/resource_budget_guard.dart';
 import '../orchestrator/wakeup_scheduler.dart';
+import '../reference_tracing/ecosystem_diagnostics_card.dart';
 import '../reference_tracing/reconstruction_pipeline.dart';
 import '../reference_tracing/reference_layer_stack.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
@@ -428,6 +430,41 @@ class AgentLiveRuntime {
         await _sendJson(req, rem.ok ? 200 : 409, <String, dynamic>{
           'ok': rem.ok,
           'reason': rem.reason,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/curiosity/debate') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final outcome = AgentProposalCouncil.evaluateSurfaceProposal(
+          LayoutDebugController.instance,
+          targetId: (data['targetId'] ?? 'PassFrame').toString(),
+          proposedBlur: (data['proposedBlur'] as num?)?.toDouble() ?? 16.0,
+          proposedRadius: (data['proposedRadius'] as num?)?.toDouble() ?? 20.0,
+        );
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          ...outcome.toJson(),
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/diagnostics') {
+        final doRepair = req.uri.queryParameters['repair'] == 'true';
+        final repairedCount = doRepair
+            ? EcosystemDiagnosticsService.repairMissingAssets(
+                LayoutDebugController.instance,
+              )
+            : 0;
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'repairedCount': repairedCount,
+          ...EcosystemDiagnosticsService.inspectDiagnostics(
+            LayoutDebugController.instance,
+          ),
         });
         return;
       }

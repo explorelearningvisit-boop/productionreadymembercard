@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../studio_ai_copilot.dart';
 import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
+import 'agent_proposal_council.dart';
 import 'companion_observer_client.dart';
 import 'curiosity_engine.dart';
 
@@ -82,6 +83,14 @@ class _CuriosityInboxCardState extends State<CuriosityInboxCard> {
                     ),
                   ),
                   CanvaMiniChip(
+                    key: const ValueKey('curiosity-run-debate-btn'),
+                    label: 'Debate',
+                    onTap: () => AgentProposalCouncil.evaluateSurfaceProposal(
+                      widget.ctrl,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  CanvaMiniChip(
                     key: const ValueKey('observer-optin-toggle'),
                     label: observer.optInEnabled ? 'Obs: ON' : 'Obs: OFF',
                     active: observer.optInEnabled,
@@ -109,6 +118,20 @@ class _CuriosityInboxCardState extends State<CuriosityInboxCard> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (topQ.discussion.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    topQ.discussion
+                        .map((d) => '${d.fromAgent}→${d.toAgent}: ${d.note}')
+                        .join(' | '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: CanvaStudioTokens.headerViolet,
+                      fontSize: 7.8,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Row(
                   children: [

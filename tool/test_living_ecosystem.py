@@ -16,6 +16,7 @@ import browser_observer as bo  # noqa: E402
 import curiosity_engine as ce  # noqa: E402
 import dataset_exporter as de  # noqa: E402
 import design_researcher as dr  # noqa: E402
+import local_rag_engine as lre  # noqa: E402
 import preference_memory as pm  # noqa: E402
 import reference_reconstruct as rr  # noqa: E402
 
@@ -115,7 +116,11 @@ class LivingEcosystemAcceptanceTests(unittest.TestCase):
         )
         self.assertTrue(res["ok"])
         self.assertEqual(res["status"], "AWAITING_OWNER_APPROVAL")
+        self.assertIn("reverseFeatureMap", res)
         self.assertGreaterEqual(len(pm.search_engineering_fts("liquid emerald")), 1)
+        rag = lre.retrieve_rag_context("liquid emerald")
+        self.assertTrue(rag["ok"])
+        self.assertGreaterEqual(rag["ftsDocsCount"], 1)
 
         cur_ok = de.submit_curated_sample(
             sample_id="cur_liquid_emerald_1",

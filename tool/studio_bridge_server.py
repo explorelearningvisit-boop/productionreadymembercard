@@ -1464,6 +1464,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             self._send_json(200, {"ok": True, "candidates": _ce.generate_curiosity_candidates()})
             return
+        if parsed.path == "/ecosystem/rag":
+            import local_rag_engine as _lre
+
+            qs = urllib.parse.parse_qs(parsed.query)
+            q = (qs.get("q") or ["PassFrame border contrast"])[0]
+            self._send_json(200, _lre.retrieve_rag_context(q))
+            return
         if parsed.path == "/swarm/status":
             import sqlite3 as _sq
             import swarm_manager as _sm
@@ -2021,6 +2028,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     if parsed and "ops" in parsed:
                         parsed["summary"] = f"[{chosen} · {model_id}] {parsed.get('summary', '')}".strip()
                         _record_and_compress_context(target_id, prompt, parsed["summary"], len(parsed.get("ops") or []))
+                        if reference_path:
+                            Path(reference_path).unlink(missing_ok=True)
+                            reference_path = None
                         self._send_json(200, parsed)
                         return
                     if reference_path:
