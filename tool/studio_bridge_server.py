@@ -1449,6 +1449,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             self._send_json(200, {"adapters": [_asdict(p) for p in _sca.probe_adapters()]})
             return
+        if parsed.path == "/swarm/hygiene":
+            import hygiene_guard as _hg
+
+            self._send_json(200, _hg.audit_hygiene())
+            return
         if parsed.path == "/pinterest-companion":
             import sqlite3 as _sq
             import pinterest_companion as _pc
