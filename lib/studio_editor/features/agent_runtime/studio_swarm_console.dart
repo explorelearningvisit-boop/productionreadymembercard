@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../studio_ai_copilot.dart';
 import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
+import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
 import 'agent_live_runtime.dart';
 import 'studio_crawler_swarm.dart';
 
@@ -123,6 +124,10 @@ class _StudioSwarmConsoleCardState extends State<StudioSwarmConsoleCard> {
           .timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         final d = jsonDecode(res.body) as Map<String, dynamic>;
+        final reports = d['reports'] as List? ?? const [];
+        if (reports.isNotEmpty) {
+          MultiCursorEventBridge.visualizeSwarmWakeReports(reports);
+        }
         if (!mounted) return;
         setState(() {
           _bridgeLive = true;

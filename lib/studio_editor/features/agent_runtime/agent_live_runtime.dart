@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import '../../../app_edition.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
+import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
+import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
 import 'studio_crawler_swarm.dart';
 
 /// Embedded **Live AI Agent Runtime** living *inside* the running BAD GYM Studio app
@@ -105,7 +107,30 @@ class AgentLiveRuntime {
         final body = await utf8.decoder.bind(req).join();
         final data = jsonDecode(body) as Map<String, dynamic>;
         final res = applyDpEditJson(data);
+        final targetId = (data['id'] ?? 'PassFrame').toString();
+        MultiCursorEventBridge.emitDpEdit(targetId, data);
         await _sendJson(req, 200, res);
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/cursor-event') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        MultiCursorEventBridge.emitFromJson(data);
+        await _sendJson(
+          req,
+          200,
+          MultiCursorOrchestrator.instance.buildSnapshot(),
+        );
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/cursor-snapshot') {
+        await _sendJson(
+          req,
+          200,
+          MultiCursorOrchestrator.instance.buildSnapshot(),
+        );
         return;
       }
 

@@ -3,14 +3,25 @@ import 'package:flutter/material.dart';
 import '../../studio_controller.dart';
 import 'canva_theme.dart';
 
-/// Canva-authentic clean light Right-Side Vertical Category Rail (`Design`,
-/// `Elements`, `Type`, `Uploads`, `Canvas`, `Stack`, `Animate`, `Apps`) with collapsible handle.
-class CanvaRightVerticalRail extends StatelessWidget {
+/// Canva-authentic translucent Liquid Glass **Draggable Vertical Category Rail**
+/// (`Design`, `Elements`, `Type`, `Uploads`, `Canvas`, `Stack`, `Animate`, `Apps`).
+/// Drag the top grip to float the rail vertically anywhere on screen (or tap
+/// collapse `>` to tuck it neatly out of the way).
+class CanvaRightVerticalRail extends StatefulWidget {
   const CanvaRightVerticalRail({super.key, required this.ctrl});
 
   final LayoutDebugController ctrl;
 
+  @override
+  State<CanvaRightVerticalRail> createState() => _CanvaRightVerticalRailState();
+}
+
+class _CanvaRightVerticalRailState extends State<CanvaRightVerticalRail> {
+  double _dragDx = 0.0;
+  double _dragDy = 0.0;
+
   bool get _shouldShow {
+    final ctrl = widget.ctrl;
     if (!ctrl.enabled || ctrl.toolBarHidden) return false;
     if (!ctrl.editMode && ctrl.canvaRailIndex < 0) return false;
     if (ctrl.panelExpanded ||
@@ -48,23 +59,31 @@ class CanvaRightVerticalRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
     if (!_shouldShow) return const SizedBox.shrink();
-    final topY = ctrl.selectedId != null ? 78.0 : 42.0;
+    final size = MediaQuery.sizeOf(context);
+    final baseTop = ctrl.selectedId != null ? 78.0 : 42.0;
+    final maxRight = (size.width - 58.0).clamp(4.0, size.width);
+    final rightPos = (4.0 - _dragDx).clamp(4.0, maxRight);
+    final topPos = (baseTop + _dragDy).clamp(
+      40.0,
+      (size.height - 200.0).clamp(44.0, size.height),
+    );
 
     if (ctrl.canvaRailCollapsed) {
       return Positioned(
         right: 4,
-        top: topY + 24,
+        top: topPos + 16,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             key: const ValueKey('canva-rail-expand-btn'),
             onTap: ctrl.toggleCanvaRailCollapsed,
             borderRadius: BorderRadius.circular(18),
-            child: CanvaLiquidGlassSurface(
+            child: const CanvaLiquidGlassSurface(
               borderRadius: 14,
-              blurSigma: 14,
-              child: const SizedBox(
+              blurSigma: 10,
+              child: SizedBox(
                 width: 28,
                 height: 44,
                 child: Icon(
@@ -80,8 +99,8 @@ class CanvaRightVerticalRail extends StatelessWidget {
     }
 
     return Positioned(
-      right: 4,
-      top: topY,
+      right: rightPos,
+      top: topPos,
       bottom: ctrl.toolBarMinimized ? 54 : 84,
       child: Align(
         alignment: Alignment.topRight,
@@ -90,28 +109,49 @@ class CanvaRightVerticalRail extends StatelessWidget {
           color: Colors.transparent,
           child: CanvaLiquidGlassSurface(
             borderRadius: 14,
-            blurSigma: 16,
+            blurSigma: 10,
             padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 3),
             child: SizedBox(
               width: 50,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  InkWell(
-                    key: const ValueKey('canva-rail-collapse-btn'),
-                    onTap: ctrl.toggleCanvaRailCollapsed,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      width: 46,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: CanvaStudioTokens.surfaceSoft,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 14,
-                        color: CanvaStudioTokens.inkSecondary,
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanUpdate: (d) => setState(() {
+                      _dragDx += d.delta.dx;
+                      _dragDy += d.delta.dy;
+                    }),
+                    onDoubleTap: () => setState(() {
+                      _dragDx = 0;
+                      _dragDy = 0;
+                    }),
+                    child: InkWell(
+                      key: const ValueKey('canva-rail-collapse-btn'),
+                      onTap: ctrl.toggleCanvaRailCollapsed,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 46,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: CanvaStudioTokens.surfaceSoft,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.drag_indicator_rounded,
+                              size: 11,
+                              color: CanvaStudioTokens.inkMuted,
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 13,
+                              color: CanvaStudioTokens.inkSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -171,7 +211,7 @@ class _RailCategoryButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          width: 50,
+          width: 48,
           padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
           decoration: BoxDecoration(
             gradient: active ? CanvaStudioTokens.brandGradient : null,
@@ -212,7 +252,7 @@ class _RailCategoryButton extends StatelessWidget {
                 softWrap: false,
                 style: TextStyle(
                   color: active ? Colors.white : CanvaStudioTokens.inkSecondary,
-                  fontSize: 7.8,
+                  fontSize: 8.2,
                   fontWeight: active ? FontWeight.w800 : FontWeight.w700,
                 ),
               ),

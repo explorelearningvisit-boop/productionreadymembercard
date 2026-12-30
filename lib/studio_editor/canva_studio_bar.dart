@@ -19,12 +19,20 @@ export 'features/canva_shell/canva_right_rail.dart';
 export 'features/canva_shell/canva_theme.dart';
 export 'features/canva_shell/canva_top_bar.dart';
 export 'features/layers_position/canva_position_panel.dart';
+export 'features/multi_cursor_stage/cursor_collision_solver.dart';
+export 'features/multi_cursor_stage/multi_cursor_controls.dart';
+export 'features/multi_cursor_stage/multi_cursor_demo_choreographer.dart';
+export 'features/multi_cursor_stage/multi_cursor_event_bridge.dart';
+export 'features/multi_cursor_stage/multi_cursor_models.dart';
+export 'features/multi_cursor_stage/multi_cursor_orchestrator.dart';
+export 'features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
 export 'features/pinterest_ai/pinterest_ai_extractor_sheet.dart';
 export 'features/uploads_assets/canva_uploads_drawer.dart';
 
-/// Canva-style expandable side drawer docked neatly beside [CanvaRightVerticalRail],
-/// routing each vertical rail category to its modular feature widget.
-class CanvaCategoryDrawer extends StatelessWidget {
+/// Canva-style compact, **draggable** floating sub-menu docked neatly beside
+/// [CanvaRightVerticalRail], routing each vertical rail category (including all
+/// integrated Drag Bar controls inside `Canvas`) to its modular feature widget.
+class CanvaCategoryDrawer extends StatefulWidget {
   const CanvaCategoryDrawer({
     super.key,
     required this.ctrl,
@@ -39,7 +47,18 @@ class CanvaCategoryDrawer extends StatelessWidget {
   final VoidCallback onOpenHub;
 
   @override
+  State<CanvaCategoryDrawer> createState() => _CanvaCategoryDrawerState();
+}
+
+class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
+  double _dragDx = 0.0;
+  double _dragDy = 0.0;
+
+  @override
   Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final onOpenPhotoLab = widget.onOpenPhotoLab;
+    final onOpenHub = widget.onOpenHub;
     final idx = ctrl.canvaRailIndex;
     if (!ctrl.enabled ||
         idx < 0 ||
@@ -49,23 +68,33 @@ class CanvaCategoryDrawer extends StatelessWidget {
         ctrl.panelMaximized) {
       return const SizedBox.shrink();
     }
-    final topY = ctrl.selectedId != null ? 82.0 : 44.0;
+    final size = MediaQuery.sizeOf(context);
+    final baseTop = ctrl.selectedId != null ? 82.0 : 44.0;
     final bottomY = ctrl.toolBarMinimized ? 54.0 : 84.0;
     const titles = <String>[
       'Design & Themes',
       'Elements & Shapes',
       'Type & Effects',
       'Uploads & Vault',
-      'Canvas & Resize',
+      'Canvas & Tools',
       'Stack & Position',
       'Motion & 3D',
-      'Apps & Stitch AI',
+      'Apps & AI Swarm',
     ];
-    final maxW = (MediaQuery.sizeOf(context).width - 68).clamp(186.0, 256.0);
+    // Compact width leaves live dashboard clearly visible on 360dp phones.
+    final maxW = (size.width - 68).clamp(176.0, 214.0);
+    final rightPos = (60.0 - _dragDx).clamp(
+      8.0,
+      (size.width - maxW - 8).clamp(8.0, size.width),
+    );
+    final topPos = (baseTop + _dragDy).clamp(
+      40.0,
+      (size.height - 180.0).clamp(44.0, size.height),
+    );
 
     return Positioned(
-      right: 60,
-      top: topY,
+      right: rightPos,
+      top: topPos,
       bottom: bottomY,
       width: maxW,
       child: Align(
@@ -75,50 +104,69 @@ class CanvaCategoryDrawer extends StatelessWidget {
           color: Colors.transparent,
           child: CanvaLiquidGlassSurface(
             borderRadius: 14,
-            blurSigma: 16,
+            blurSigma: 10,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(11, 8, 8, 7),
-                  decoration: const BoxDecoration(
-                    color: CanvaStudioTokens.surfaceSoft,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(13),
-                    ),
-                    border: Border(
-                      bottom: BorderSide(
-                        color: CanvaStudioTokens.borderLight,
-                        width: 0.7,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanUpdate: (d) => setState(() {
+                    _dragDx += d.delta.dx;
+                    _dragDy += d.delta.dy;
+                  }),
+                  onDoubleTap: () => setState(() {
+                    _dragDx = 0;
+                    _dragDy = 0;
+                  }),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 7),
+                    decoration: const BoxDecoration(
+                      color: CanvaStudioTokens.surfaceSoft,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(13),
                       ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          titles[idx.clamp(0, titles.length - 1)],
-                          style: const TextStyle(
-                            color: CanvaStudioTokens.inkPrimary,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: CanvaStudioTokens.borderSubtle,
+                          width: 0.7,
                         ),
                       ),
-                      InkWell(
-                        key: const ValueKey('canva-drawer-close-btn'),
-                        onTap: () => ctrl.selectCanvaRailTab(idx),
-                        borderRadius: BorderRadius.circular(10),
-                        child: const Padding(
-                          padding: EdgeInsets.all(2),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 16,
-                            color: CanvaStudioTokens.inkSecondary,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.drag_indicator_rounded,
+                          size: 13,
+                          color: CanvaStudioTokens.inkMuted,
+                        ),
+                        const SizedBox(width: 2),
+                        Expanded(
+                          child: Text(
+                            titles[idx.clamp(0, titles.length - 1)],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: CanvaStudioTokens.inkPrimary,
+                              fontSize: 11.0,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                        InkWell(
+                          key: const ValueKey('canva-drawer-close-btn'),
+                          onTap: () => ctrl.selectCanvaRailTab(idx),
+                          borderRadius: BorderRadius.circular(10),
+                          child: const Padding(
+                            padding: EdgeInsets.all(2),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: CanvaStudioTokens.inkSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Flexible(
@@ -349,7 +397,7 @@ class CanvaCategoryDrawer extends StatelessWidget {
             label: 'Cutout & BG Eraser Sheet',
             icon: Icons.content_cut_rounded,
             gradient: false,
-            onTap: () => onOpenCutout(ctrl.selectedId!),
+            onTap: () => widget.onOpenCutout(ctrl.selectedId!),
           ),
         ],
         const SizedBox(height: 8),
@@ -357,6 +405,28 @@ class CanvaCategoryDrawer extends StatelessWidget {
           spacing: 5,
           runSpacing: 5,
           children: [
+            CanvaMiniChip(
+              label: ctrl.editMode ? 'Editing ✓' : 'Pan/Tap',
+              active: ctrl.editMode,
+              onTap: ctrl.toggleEditMode,
+            ),
+            CanvaMiniChip(
+              label: 'Zoom −',
+              onTap: () => ctrl.setCanvasZoomScale(
+                (ctrl.canvasZoomScale - 0.15).clamp(0.45, 3.0),
+              ),
+            ),
+            CanvaMiniChip(
+              label: 'Zoom +',
+              onTap: () => ctrl.setCanvasZoomScale(
+                (ctrl.canvasZoomScale + 0.15).clamp(0.45, 3.0),
+              ),
+            ),
+            CanvaMiniChip(
+              label: '100%',
+              active: (ctrl.canvasZoomScale - 1.0).abs() < 0.02,
+              onTap: () => ctrl.setCanvasZoomScale(1.0),
+            ),
             CanvaMiniChip(
               label: ctrl.showGrid ? 'Grid: ON' : 'Grid: OFF',
               active: ctrl.showGrid,
@@ -366,6 +436,25 @@ class CanvaCategoryDrawer extends StatelessWidget {
               label: ctrl.showBounds ? 'Bounds: ON' : 'Bounds: OFF',
               active: ctrl.showBounds,
               onTap: ctrl.toggleBounds,
+            ),
+            CanvaMiniChip(label: 'Layers', onTap: ctrl.toggleLayersPanel),
+            CanvaMiniChip(
+              label: 'Tune/Style',
+              onTap: ctrl.toggleFocusedToolTray,
+            ),
+            CanvaMiniChip(
+              label: 'Rot / Blur',
+              active: ctrl.quickTransformDockOpen,
+              onTap: ctrl.toggleQuickTransformDock,
+            ),
+            CanvaMiniChip(
+              label: 'Skin: ${['Frost', 'Clear', 'Smoke'][ctrl.glassSkin % 3]}',
+              onTap: ctrl.cycleGlassSkin,
+            ),
+            CanvaMiniChip(
+              label: ctrl.simpleCreativeMode ? 'Simple' : 'Pro',
+              active: !ctrl.simpleCreativeMode,
+              onTap: ctrl.toggleSimpleCreativeMode,
             ),
             CanvaMiniChip(
               label: ctrl.outOfFrameGhostPreview
@@ -384,6 +473,14 @@ class CanvaCategoryDrawer extends StatelessWidget {
               onTap: ctrl.autoFixAllWcagContrast,
             ),
           ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Integrated Drag Bar tools live here — drag header to move anywhere.',
+          style: const TextStyle(
+            color: CanvaStudioTokens.inkMuted,
+            fontSize: 8.5,
+          ),
         ),
       ],
     );

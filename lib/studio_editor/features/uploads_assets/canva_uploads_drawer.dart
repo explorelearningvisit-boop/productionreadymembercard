@@ -6,6 +6,36 @@ import '../../studio_controller.dart';
 import '../../studio_models.dart';
 import '../canva_shell/canva_theme.dart';
 
+/// Deduplicates identical uploaded vault entries (e.g. `vault_1798625829630...`
+/// vs `1798625829630_3c6c...` sharing the same timestamp/file size).
+List<String> deduplicateUploadPaths(List<String> raw) {
+  final seenKeys = <String>{};
+  final seenSizes = <int>{};
+  final out = <String>[];
+  final tsRe = RegExp(r'(\d{12,14})');
+  for (final p in raw) {
+    final name = p.split('/').last.replaceFirst(RegExp(r'^vault_'), '');
+    final m = tsRe.firstMatch(name);
+    final tsKey = m != null ? 'ts:${m.group(1)}' : 'name:$name';
+    if (seenKeys.contains(tsKey)) continue;
+    if (p.startsWith('/')) {
+      try {
+        final f = File(p);
+        if (f.existsSync()) {
+          final sz = f.lengthSync();
+          if (sz > 1024 && seenSizes.contains(sz)) {
+            continue;
+          }
+          seenSizes.add(sz);
+        }
+      } catch (_) {}
+    }
+    seenKeys.add(tsKey);
+    out.add(p);
+  }
+  return out;
+}
+
 /// Canva-style Uploads Category Drawer featuring purple Upload CTA, animated
 /// progress bar, Gallery/PhotoLab links, and a scrollable 2-column asset grid.
 class CanvaUploadsDrawer extends StatelessWidget {
@@ -22,10 +52,10 @@ class CanvaUploadsDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final up = ctrl.uploadProgress;
     final status = ctrl.uploadStatusText;
-    final thumbs = <String>[
+    final thumbs = deduplicateUploadPaths(<String>[
       ...ctrl.uploadedImages,
       ...kBundledStudioAssets,
-    ].take(16).toList();
+    ]).take(16).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,6 +207,7 @@ class CanvaUploadsDrawer extends StatelessWidget {
                         child: src.startsWith('/')
                             ? Image.file(
                                 File(src),
+                                cacheWidth: 220,
                                 fit: BoxFit.contain,
                                 errorBuilder: (_, _, _) => const Icon(
                                   Icons.image_outlined,
@@ -185,6 +216,7 @@ class CanvaUploadsDrawer extends StatelessWidget {
                               )
                             : Image.asset(
                                 src,
+                                cacheWidth: 220,
                                 fit: BoxFit.contain,
                                 errorBuilder: (_, _, _) => const Icon(
                                   Icons.image_outlined,

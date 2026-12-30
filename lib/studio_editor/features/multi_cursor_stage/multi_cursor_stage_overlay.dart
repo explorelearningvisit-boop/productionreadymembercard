@@ -1,0 +1,481 @@
+import 'package:flutter/material.dart';
+
+import '../../studio_controller.dart';
+import 'cursor_collision_solver.dart';
+import 'multi_cursor_models.dart';
+import 'multi_cursor_orchestrator.dart';
+
+/// Sibling GPU-composited multi-cursor overlay mounted inside
+/// `DebugInspectorOverlay` without ever triggering dashboard rebuilds.
+///
+/// Zero `BackdropFilter` inside cursors for smooth 60/90/120fps on Xiaomi RAM.
+class MultiCursorStageOverlay extends StatefulWidget {
+  const MultiCursorStageOverlay({super.key, required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<MultiCursorStageOverlay> createState() =>
+      _MultiCursorStageOverlayState();
+}
+
+class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  final MultiCursorOrchestrator _orch = MultiCursorOrchestrator.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _orch.attachTicker(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _orch.detachTicker();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _orch.stopAll(includePreview: false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stageSize = Size(constraints.maxWidth, constraints.maxHeight);
+          final reduced = MediaQuery.disableAnimationsOf(context);
+          final rightChrome =
+              widget.ctrl.enabled && !widget.ctrl.canvaRailCollapsed
+              ? 56.0
+              : 0.0;
+          final bottomChrome = widget.ctrl.enabled ? 78.0 : 20.0;
+          final topChrome = widget.ctrl.enabled ? 50.0 : 28.0;
+
+          _orch.configureStage(
+            stageSize: stageSize,
+            topChrome: topChrome,
+            bottomChrome: bottomChrome,
+            rightChrome: rightChrome,
+            reducedMotion: reduced,
+            rectResolver: (elementId, slotIndex) {
+              final raw = widget.ctrl.rectFor(elementId);
+              if (raw == null || raw.isEmpty) return null;
+              final box = context.findRenderObject() as RenderBox?;
+              final localTopLeft = box != null && box.hasSize
+                  ? box.globalToLocal(raw.topLeft)
+                  : raw.topLeft;
+              final localRect = localTopLeft & raw.size;
+              return CursorCollisionSolver.perimeterAnchor(
+                localRect,
+                slotIndex: slotIndex,
+                stageSize: stageSize,
+                topChrome: topChrome,
+                bottomChrome: bottomChrome,
+              );
+            },
+          );
+
+          return RepaintBoundary(
+            child: ListenableBuilder(
+              listenable: _orch,
+              builder: (_, _) {
+                final cursors = _orch.activeCursors;
+                if (cursors.isEmpty) return const SizedBox.shrink();
+                final selectedId = _orch.selectedBotId;
+                final selectedBot = selectedId == null
+                    ? null
+                    : cursors.cast<AgentCursorState?>().firstWhere(
+                        (c) => c?.id == selectedId,
+                        orElse: () => null,
+                      );
+
+                return Stack(
+                  key: const ValueKey('multi-cursor-stage-overlay'),
+                  clipBehavior: Clip.none,
+                  children: [
+                    // 1. Trails, leader lines, spotlight dots & handoff arcs
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _MultiCursorEffectsPainter(
+                            orch: _orch,
+                            repaint: _orch.trailPaintTick,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // 2. Pooled Transform.translate pointer tips + clickable pills
+                    for (final c in cursors)
+                      _SingleBotCursorView(
+                        key: ValueKey('bot-cursor-${c.id}'),
+                        cursor: c,
+                        poseListenable: _orch.poseNotifierFor(c.id),
+                        selected: c.id == selectedId,
+                        onTap: () => _orch.selectBot(c.id),
+                      ),
+                    // 3. Inline per-bot lifecycle control popover when tapped
+                    if (selectedBot != null)
+                      _BotControlPopover(
+                        bot: selectedBot,
+                        stageSize: stageSize,
+                        rightChrome: rightChrome,
+                        onPauseToggle: () =>
+                            _orch.togglePauseBot(selectedBot.id),
+                        onKill: () => _orch.killBot(
+                          selectedBot.id,
+                          reason: 'Stopped by owner',
+                        ),
+                        onClose: () => _orch.selectBot(null),
+                      ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MultiCursorEffectsPainter extends CustomPainter {
+  _MultiCursorEffectsPainter({required this.orch, required Listenable repaint})
+    : super(repaint: repaint);
+
+  final MultiCursorOrchestrator orch;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..isAntiAlias = true;
+    for (final c in orch.activeCursors) {
+      // Smooth fading trail ribbon
+      if (c.trail.length >= 2) {
+        for (int i = 1; i < c.trail.length; i++) {
+          final frac = i / c.trail.length;
+          paint
+            ..color = c.accentColor.withValues(alpha: frac * 0.28)
+            ..strokeWidth = 1.0 + frac * 1.6
+            ..style = PaintingStyle.stroke;
+          canvas.drawLine(c.trail[i - 1], c.trail[i], paint);
+        }
+      }
+      // Subtle active ring around tip when inspecting / mutating / verifying
+      if (c.phase == AgentCursorPhase.mutating ||
+          c.phase == AgentCursorPhase.inspecting ||
+          c.phase == AgentCursorPhase.verifying) {
+        paint
+          ..color = c.accentColor.withValues(alpha: 0.30)
+          ..strokeWidth = 1.4
+          ..style = PaintingStyle.stroke;
+        canvas.drawCircle(c.position, 11.0, paint);
+      }
+      // Thin leader line when collision solver displaced pill away from tip
+      if (c.pillOffset.distance > 18.0) {
+        final pillEdge =
+            c.position + c.pillOffset + Offset(6, c.pillSize.height / 2);
+        paint
+          ..color = c.accentColor.withValues(alpha: 0.45)
+          ..strokeWidth = 0.9
+          ..style = PaintingStyle.stroke;
+        canvas.drawLine(c.position, pillEdge, paint);
+      }
+      // Handoff arc to next bot
+      final pose = orch.poseNotifierFor(c.id)?.value;
+      if (pose?.handoffTargetTip != null) {
+        paint
+          ..color = c.accentColor.withValues(alpha: 0.72)
+          ..strokeWidth = 1.6
+          ..style = PaintingStyle.stroke;
+        final a = c.position;
+        final b = pose!.handoffTargetTip!;
+        final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2 - 22);
+        final path = Path()
+          ..moveTo(a.dx, a.dy)
+          ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy);
+        canvas.drawPath(path, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MultiCursorEffectsPainter oldDelegate) => false;
+}
+
+class _SingleBotCursorView extends StatelessWidget {
+  const _SingleBotCursorView({
+    super.key,
+    required this.cursor,
+    required this.poseListenable,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AgentCursorState cursor;
+  final ValueNotifier<CursorFramePose>? poseListenable;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (poseListenable == null) return const SizedBox.shrink();
+    return ValueListenableBuilder<CursorFramePose>(
+      valueListenable: poseListenable!,
+      builder: (_, pose, _) {
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Pointer arrow tip (non-interactive)
+            IgnorePointer(
+              child: Transform.translate(
+                offset: pose.tip,
+                child: Opacity(
+                  opacity: pose.opacity,
+                  child: CustomPaint(
+                    size: const Size(15, 19),
+                    painter: _CursorArrowPainter(color: cursor.accentColor),
+                  ),
+                ),
+              ),
+            ),
+            // Clickable dynamic intention badge pill
+            Transform.translate(
+              offset: pose.tip + pose.pillOffset,
+              child: Opacity(
+                opacity: pose.opacity,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTap,
+                  child: Container(
+                    width: pose.pillSize.width,
+                    height: pose.pillSize.height,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xF00F172A),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: selected
+                            ? Colors.white
+                            : (cursor.isPreview
+                                  ? const Color(0xFFF59E0B)
+                                  : cursor.accentColor),
+                        width: selected ? 1.6 : 1.0,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: cursor.paused
+                                ? const Color(0xFFF59E0B)
+                                : cursor.accentColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            cursor.badgeLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.4,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          cursor.phase.shortTag,
+                          style: TextStyle(
+                            color: cursor.accentColor,
+                            fontSize: 6.8,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CursorArrowPainter extends CustomPainter {
+  const _CursorArrowPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(0, 15.5)
+      ..lineTo(4.2, 12.0)
+      ..lineTo(7.4, 17.5)
+      ..lineTo(9.8, 16.2)
+      ..lineTo(6.6, 10.9)
+      ..lineTo(12.2, 10.4)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CursorArrowPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _BotControlPopover extends StatelessWidget {
+  const _BotControlPopover({
+    required this.bot,
+    required this.stageSize,
+    required this.rightChrome,
+    required this.onPauseToggle,
+    required this.onKill,
+    required this.onClose,
+  });
+
+  final AgentCursorState bot;
+  final Size stageSize;
+  final double rightChrome;
+  final VoidCallback onPauseToggle;
+  final VoidCallback onKill;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxW = (stageSize.width - rightChrome - 20).clamp(180.0, 236.0);
+    return Positioned(
+      left: 10,
+      top: 56,
+      width: maxW,
+      child: Material(
+        key: const ValueKey('multi-cursor-bot-popover'),
+        color: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xF2F8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: bot.accentColor, width: 1.2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x260F172A),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: bot.accentColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${bot.modelSlot} · ${bot.botName}',
+                      style: const TextStyle(
+                        color: Color(0xFF0F172A),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: onClose,
+                    child: const Icon(
+                      Icons.close_rounded,
+                      size: 16,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${bot.phase.shortTag} · ${bot.intentTitle}${bot.actionDetail.isNotEmpty ? '\n${bot.actionDetail}' : ''}${bot.isPreview ? '\n(PREVIEW · Simulated)' : ''}',
+                style: const TextStyle(
+                  color: Color(0xFF334155),
+                  fontSize: 9.8,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onPauseToggle,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                      child: Text(
+                        bot.paused ? 'Resume' : 'Pause',
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: onKill,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFB91C1C),
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                      child: const Text(
+                        'Sleep Bot',
+                        style: TextStyle(fontSize: 10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,187 @@
+import 'dart:async';
+
+import 'multi_cursor_models.dart';
+import 'multi_cursor_orchestrator.dart';
+
+/// Translates real Studio runtime mutations (`:8766`), `StudioCrawlerSwarm`
+/// bots, and `:8765/swarm/wake` DAG reports into live visible cursor lifecycles.
+class MultiCursorEventBridge {
+  MultiCursorEventBridge._();
+
+  static void emitDpEdit(String elementId, Map<String, dynamic> fields) {
+    final orch = MultiCursorOrchestrator.instance;
+    if (fields.containsKey('borderWidth') ||
+        fields.containsKey('borderRadius') ||
+        fields.containsKey('borderColorValue')) {
+      orch.emitEvent(
+        AgentCursorEvent(
+          botId: 'live_stroke',
+          role: AgentBotRole.stroke,
+          modelSlot: ':8766',
+          intentTitle: 'Tuning border/radius',
+          actionDetail: fields.keys.take(2).join(', '),
+          phase: AgentCursorPhase.mutating,
+          targetElementId: elementId,
+          ttlSec: 5.5,
+          source: 'runtime_8766',
+        ),
+      );
+    }
+    if (fields.containsKey('textFxStyle') ||
+        fields.containsKey('fontSizeDelta') ||
+        fields.containsKey('letterSpacingDelta') ||
+        fields.containsKey('textOverride')) {
+      orch.emitEvent(
+        AgentCursorEvent(
+          botId: 'live_type',
+          role: AgentBotRole.type,
+          modelSlot: ':8766',
+          intentTitle: 'Editing typography',
+          actionDetail: fields.keys.take(2).join(', '),
+          phase: AgentCursorPhase.mutating,
+          targetElementId: elementId,
+          ttlSec: 5.5,
+          source: 'runtime_8766',
+        ),
+      );
+    }
+    if (fields.containsKey('bgColorValue') ||
+        fields.containsKey('frostBlur') ||
+        fields.containsKey('bgOpacity')) {
+      orch.emitEvent(
+        AgentCursorEvent(
+          botId: 'live_palette',
+          role: AgentBotRole.palette,
+          modelSlot: ':8766',
+          intentTitle: 'Updating glass/fill',
+          actionDetail: fields.keys.take(2).join(', '),
+          phase: AgentCursorPhase.mutating,
+          targetElementId: elementId,
+          ttlSec: 5.5,
+          source: 'runtime_8766',
+        ),
+      );
+    }
+    if (fields.containsKey('dx') ||
+        fields.containsKey('dy') ||
+        fields.containsKey('scale') ||
+        fields.containsKey('layoutSizing')) {
+      orch.emitEvent(
+        AgentCursorEvent(
+          botId: 'live_layout',
+          role: AgentBotRole.layout,
+          modelSlot: ':8766',
+          intentTitle: 'Aligning geometry',
+          actionDetail: fields.keys.take(2).join(', '),
+          phase: AgentCursorPhase.mutating,
+          targetElementId: elementId,
+          ttlSec: 5.5,
+          source: 'runtime_8766',
+        ),
+      );
+    }
+  }
+
+  /// Visualizes real `POST :8765/swarm/wake` `reports[]` as staggered handoffs.
+  static void visualizeSwarmWakeReports(List<dynamic> reports) {
+    final orch = MultiCursorOrchestrator.instance;
+    for (int i = 0; i < reports.length; i++) {
+      final raw = reports[i];
+      if (raw is! Map) continue;
+      final identity = raw['identity'] is Map
+          ? raw['identity'] as Map
+          : const {};
+      final result = raw['result'] is Map ? raw['result'] as Map : const {};
+      final botId = (identity['bot_id'] ?? 'swarm_$i').toString();
+      final task = (identity['task'] ?? 'Swarm task').toString();
+      final provider = (result['provider_used'] ?? '0-tok').toString();
+      final role = _roleFromBotId(botId);
+      final target = switch (role) {
+        AgentBotRole.pin => 'Attend',
+        AgentBotRole.graphic => 'Attend',
+        AgentBotRole.crop => 'Hero:Art',
+        AgentBotRole.type => 'Workout',
+        AgentBotRole.palette => 'CheckIn',
+        AgentBotRole.layout => 'PassFrame',
+        _ => 'PassFrame',
+      };
+      final modelLabel = _shortSlot(provider);
+      final shortIntent = task.length > 26 ? '${task.substring(0, 24)}…' : task;
+      Timer(Duration(milliseconds: i * 420), () {
+        orch.emitEvent(
+          AgentCursorEvent(
+            botId: 'swarm_$botId',
+            role: role,
+            modelSlot: modelLabel,
+            intentTitle: shortIntent,
+            actionDetail: result['ok'] == true ? '✓ done' : 'handoff',
+            phase: i == reports.length - 1
+                ? AgentCursorPhase.verifying
+                : AgentCursorPhase.inspecting,
+            targetElementId: target,
+            ttlSec: 7.0,
+            source: 'swarm_8765',
+          ),
+        );
+      });
+    }
+  }
+
+  static void emitFromJson(Map<String, dynamic> data) {
+    final roleName = (data['role'] ?? 'manager').toString().toLowerCase();
+    final phaseName = (data['phase'] ?? 'inspecting').toString().toLowerCase();
+    final role = AgentBotRole.values.firstWhere(
+      (r) => r.name == roleName,
+      orElse: () => AgentBotRole.manager,
+    );
+    final phase = AgentCursorPhase.values.firstWhere(
+      (p) => p.name == phaseName,
+      orElse: () => AgentCursorPhase.inspecting,
+    );
+    MultiCursorOrchestrator.instance.emitEvent(
+      AgentCursorEvent(
+        botId: (data['botId'] ?? 'ext_${role.name}').toString(),
+        role: role,
+        modelSlot: (data['modelSlot'] ?? 'CLI').toString(),
+        intentTitle: (data['intent'] ?? 'Working').toString(),
+        actionDetail: (data['detail'] ?? '').toString(),
+        phase: phase,
+        targetElementId: data['target']?.toString(),
+        handoffToBotId: data['handoffTo']?.toString(),
+        handoffMessage: data['message']?.toString(),
+        ttlSec: ((data['ttlSec'] as num?)?.toDouble() ?? 8.0).clamp(1.0, 60.0),
+        isPreview: data['isPreview'] == true,
+        source: (data['source'] ?? 'external_cli').toString(),
+      ),
+    );
+  }
+
+  static AgentBotRole _roleFromBotId(String id) {
+    final s = id.toLowerCase();
+    if (s.contains('pin')) return AgentBotRole.pin;
+    if (s.contains('subject') || s.contains('graphic')) {
+      return AgentBotRole.graphic;
+    }
+    if (s.contains('asset') || s.contains('crop')) return AgentBotRole.crop;
+    if (s.contains('font') || s.contains('type')) return AgentBotRole.type;
+    if (s.contains('style') || s.contains('palette')) {
+      return AgentBotRole.palette;
+    }
+    if (s.contains('motion')) return AgentBotRole.motion;
+    if (s.contains('layout')) return AgentBotRole.layout;
+    if (s.contains('qa') || s.contains('hygiene')) return AgentBotRole.qa;
+    return AgentBotRole.manager;
+  }
+
+  static String _shortSlot(String provider) {
+    final p = provider.toLowerCase();
+    if (p.contains('slot_1')) return 'AGY#1';
+    if (p.contains('slot_2')) return 'Claude';
+    if (p.contains('slot_3')) return 'Codex';
+    if (p.contains('opencode')) return 'OpenCode';
+    if (p.contains('openrouter')) return 'Router';
+    if (p.contains('colab')) return 'Colab';
+    if (p.contains('local')) return '0-Tok';
+    return provider;
+  }
+}

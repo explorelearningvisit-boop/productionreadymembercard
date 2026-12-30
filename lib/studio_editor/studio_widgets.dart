@@ -80,7 +80,8 @@ class StudioZoomCanvas extends StatelessWidget {
         if (ctrl.wireframeMode) {
           out = ColorFiltered(colorFilter: _grayscaleFilter, child: out);
         }
-        if ((ctrl.canvasZoomScale - 1.0).abs() > 0.01) {
+        if ((ctrl.canvasZoomScale - 1.0).abs() > 0.01 &&
+            !ctrl.canvasZoomEnabled) {
           out = Transform.scale(scale: ctrl.canvasZoomScale, child: out);
         }
         if (ctrl.enabled &&
@@ -3869,6 +3870,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             ),
             CanvaFocusedToolTray(ctrl: ctrl),
+            MultiCursorStageOverlay(ctrl: ctrl),
             _AiLiveCursorOverlay(ctrl: ctrl),
             _AiFloatingProgressPill(ctrl: ctrl),
             if (ctrl.multiMode &&

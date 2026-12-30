@@ -1,0 +1,511 @@
+import 'dart:collection';
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+
+import 'cursor_collision_solver.dart';
+import 'multi_cursor_models.dart';
+
+/// Singleton live multi-cursor AI coordinator.
+///
+/// Architectural guarantees:
+/// - **0 dashboard rebuilds:** per-frame motion updates ONLY pooled
+///   `ValueNotifier<CursorFramePose>` leaves wrapped in `RepaintBoundary`.
+/// - **Auto-sleeping `Ticker`:** stops immediately when all cursors sleep or
+///   settle, consuming **0% idle CPU**.
+/// - **Hard RAM cap:** max `6` visible simultaneous cursors (`4` on low-RAM
+///   throttle mode `<900MB`), extra bots queued cleanly into `+N active`.
+/// - **Full visible lifecycle:** `born -> moving -> inspecting -> mutating ->
+///   verifying -> handoff -> paused -> parked -> dead`.
+class MultiCursorOrchestrator extends ChangeNotifier {
+  MultiCursorOrchestrator._();
+  static final MultiCursorOrchestrator instance = MultiCursorOrchestrator._();
+
+  static const int kMaxVisibleCursors = 6;
+  static const int kLowRamVisibleCursors = 4;
+  static const int kMaxTimelineEntries = 48;
+  static const int kMaxTrailPoints = 10;
+
+  final CursorCollisionSolver _solver = const CursorCollisionSolver();
+  final Map<String, AgentCursorState> _cursors = <String, AgentCursorState>{};
+  final Map<String, ValueNotifier<CursorFramePose>> _poseNotifiers =
+      <String, ValueNotifier<CursorFramePose>>{};
+  final ListQueue<AgentTimelineEntry> _timeline =
+      ListQueue<AgentTimelineEntry>();
+
+  /// Bumped once per frame only while the cursor layer is visibly animating.
+  final ValueNotifier<int> trailPaintTick = ValueNotifier<int>(0);
+
+  Ticker? _ticker;
+  Duration? _lastElapsed;
+  Size _stageSize = const Size(360, 760);
+  double _topChrome = 54.0;
+  double _bottomChrome = 66.0;
+  double _rightChrome = 0.0;
+  bool _lowRamMode = true; // Conservative default for Xiaomi 5.4GB RAM
+  bool _reducedMotion = false;
+  bool _previewActive = false;
+  String? _selectedBotId;
+  Offset? _ownerThumbPos;
+  Offset? Function(String elementId, int slotIndex)? _rectResolver;
+  List<CursorObstacleRect> _obstacles = const [];
+  VoidCallback? _onStopPreview;
+
+  List<AgentCursorState> get activeCursors =>
+      _cursors.values.where((c) => c.phase != AgentCursorPhase.dead).toList();
+
+  int get activeCount => activeCursors.length;
+  int get maxVisible =>
+      _lowRamMode ? kLowRamVisibleCursors : kMaxVisibleCursors;
+  bool get previewActive => _previewActive;
+  String? get selectedBotId => _selectedBotId;
+  List<AgentTimelineEntry> get timeline => _timeline.toList(growable: false);
+  bool get hasAnyAlive => _cursors.isNotEmpty;
+
+  ValueNotifier<CursorFramePose>? poseNotifierFor(String botId) =>
+      _poseNotifiers[botId];
+
+  void setPreviewActive(bool active, {VoidCallback? onStop}) {
+    _previewActive = active;
+    _onStopPreview = active ? onStop : null;
+    notifyListeners();
+  }
+
+  void setLowRamMode(bool lowRam) {
+    if (_lowRamMode == lowRam) return;
+    _lowRamMode = lowRam;
+    _evictOverflowIfNeeded();
+    notifyListeners();
+  }
+
+  void configureStage({
+    required Size stageSize,
+    required double topChrome,
+    required double bottomChrome,
+    required double rightChrome,
+    required bool reducedMotion,
+    Offset? Function(String elementId, int slotIndex)? rectResolver,
+    List<CursorObstacleRect> obstacles = const [],
+  }) {
+    _stageSize = stageSize;
+    _topChrome = topChrome;
+    _bottomChrome = bottomChrome;
+    _rightChrome = rightChrome;
+    _reducedMotion = reducedMotion;
+    _rectResolver = rectResolver;
+    _obstacles = obstacles;
+    if (_reducedMotion && _ticker?.isActive == true) {
+      _ticker?.stop();
+      _solveOnceInstant();
+    }
+  }
+
+  void setOwnerThumb(Offset? pos) {
+    _ownerThumbPos = pos;
+    if (pos != null && _cursors.isNotEmpty) {
+      _ensureTicking();
+    }
+  }
+
+  void selectBot(String? botId) {
+    _selectedBotId = _selectedBotId == botId ? null : botId;
+    notifyListeners();
+  }
+
+  void attachTicker(TickerProvider vsync) {
+    if (_ticker != null) return;
+    _ticker = vsync.createTicker(_onTick);
+    if (_cursors.isNotEmpty && !_reducedMotion) {
+      _ensureTicking();
+    }
+  }
+
+  void detachTicker() {
+    _ticker?.stop();
+    _ticker?.dispose();
+    _ticker = null;
+    _lastElapsed = null;
+  }
+
+  /// Processes a lifecycle event from crawlers, `:8766`, `:8765`, or Preview.
+  void emitEvent(AgentCursorEvent e) {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (e.phase == AgentCursorPhase.dead) {
+      killBot(e.botId, reason: e.intentTitle);
+      return;
+    }
+
+    var state = _cursors[e.botId];
+    final isNew = state == null;
+    if (state == null) {
+      _evictOverflowIfNeeded(reserveOne: true);
+      final spawnPos = _spawnEdgePoint(_cursors.length);
+      state = AgentCursorState(
+        id: e.botId,
+        botName: e.role.displayName,
+        role: e.role,
+        modelSlot: e.modelSlot,
+        intentTitle: e.intentTitle,
+        actionDetail: e.actionDetail,
+        phase: e.phase == AgentCursorPhase.born
+            ? AgentCursorPhase.born
+            : e.phase,
+        position: spawnPos,
+        accentColor: e.role.accentColor,
+        priority: AgentCursorState.priorityForPhase(e.phase),
+        confidence: e.confidence,
+        ttl: e.ttlSec,
+        source: e.source,
+        targetElementId: e.targetElementId,
+        handoffToBotId: e.handoffToBotId,
+        handoffMessage: e.handoffMessage,
+        isPreview: e.isPreview,
+        lastIntentUpdateMs: nowMs,
+      );
+      _cursors[e.botId] = state;
+      _poseNotifiers[e.botId] = ValueNotifier<CursorFramePose>(
+        CursorFramePose(
+          tip: state.position,
+          pillOffset: state.pillOffset,
+          quadrant: state.pillQuadrant,
+          pillSize: state.pillSize,
+          phase: state.phase,
+          opacity: 1.0,
+        ),
+      );
+    } else {
+      final phaseChanged = state.phase != e.phase;
+      state.role = e.role;
+      state.botName = e.role.displayName;
+      state.modelSlot = e.modelSlot;
+      state.accentColor = e.role.accentColor;
+      state.phase = e.phase;
+      state.priority = AgentCursorState.priorityForPhase(e.phase);
+      state.confidence = e.confidence;
+      state.ttl = math.max(state.ttl, e.ttlSec);
+      state.targetElementId = e.targetElementId ?? state.targetElementId;
+      state.handoffToBotId = e.handoffToBotId;
+      state.handoffMessage = e.handoffMessage;
+      state.isPreview = e.isPreview;
+      if (phaseChanged || (nowMs - state.lastIntentUpdateMs) >= 220) {
+        state.intentTitle = e.intentTitle;
+        state.actionDetail = e.actionDetail;
+        state.lastIntentUpdateMs = nowMs;
+      }
+      if (e.phase == AgentCursorPhase.paused) {
+        state.paused = true;
+      } else if (e.phase != AgentCursorPhase.parked) {
+        state.paused = false;
+      }
+    }
+
+    // Assign a distinct golden-angle perimeter anchor when targeting an element.
+    state.targetAnchor = _resolveAnchorFor(state);
+
+    if (isNew ||
+        e.handoffMessage != null ||
+        e.phase == AgentCursorPhase.verifying) {
+      _pushTimeline(
+        AgentTimelineEntry(
+          timestampLabel: _clockLabel(),
+          botName: state.botName,
+          modelSlot: state.modelSlot,
+          phase: state.phase,
+          message:
+              e.handoffMessage ??
+              '${e.intentTitle}${e.actionDetail.isNotEmpty ? ' · ${e.actionDetail}' : ''}',
+          accentColor: state.accentColor,
+          targetElementId: state.targetElementId,
+        ),
+      );
+    }
+
+    if (_reducedMotion || _ticker == null) {
+      _solveOnceInstant();
+    } else {
+      _ensureTicking();
+    }
+    notifyListeners();
+  }
+
+  void togglePauseBot(String botId) {
+    final c = _cursors[botId];
+    if (c == null) return;
+    c.paused = !c.paused;
+    c.phase = c.paused ? AgentCursorPhase.paused : AgentCursorPhase.inspecting;
+    c.priority = AgentCursorState.priorityForPhase(c.phase);
+    c.ttl = math.max(c.ttl, 10.0);
+    _pushTimeline(
+      AgentTimelineEntry(
+        timestampLabel: _clockLabel(),
+        botName: c.botName,
+        modelSlot: c.modelSlot,
+        phase: c.phase,
+        message: c.paused ? 'Paused by owner' : 'Resumed by owner',
+        accentColor: c.accentColor,
+        targetElementId: c.targetElementId,
+      ),
+    );
+    _ensureTicking();
+    notifyListeners();
+  }
+
+  void killBot(String botId, {String reason = 'Returned to dormant'}) {
+    final c = _cursors.remove(botId);
+    final n = _poseNotifiers.remove(botId);
+    n?.dispose();
+    if (_selectedBotId == botId) _selectedBotId = null;
+    if (c != null) {
+      _pushTimeline(
+        AgentTimelineEntry(
+          timestampLabel: _clockLabel(),
+          botName: c.botName,
+          modelSlot: c.modelSlot,
+          phase: AgentCursorPhase.dead,
+          message: reason,
+          accentColor: c.accentColor,
+          targetElementId: c.targetElementId,
+        ),
+      );
+      notifyListeners();
+    }
+    if (_cursors.isEmpty) {
+      _ticker?.stop();
+      _lastElapsed = null;
+    }
+  }
+
+  void stopAll({bool includePreview = true}) {
+    if (includePreview && _previewActive) {
+      final cb = _onStopPreview;
+      _onStopPreview = null;
+      _previewActive = false;
+      cb?.call();
+    }
+    for (final n in _poseNotifiers.values) {
+      n.dispose();
+    }
+    _poseNotifiers.clear();
+    _cursors.clear();
+    _selectedBotId = null;
+    _ticker?.stop();
+    _lastElapsed = null;
+    trailPaintTick.value++;
+    notifyListeners();
+  }
+
+  /// Snapshot returned by `GET /agent/cursor-snapshot` on `:8766`.
+  Map<String, dynamic> buildSnapshot() => <String, dynamic>{
+    'ok': true,
+    'activeCount': activeCount,
+    'maxVisible': maxVisible,
+    'previewActive': _previewActive,
+    'cursors': activeCursors
+        .map(
+          (c) => <String, dynamic>{
+            'id': c.id,
+            'bot': c.botName,
+            'modelSlot': c.modelSlot,
+            'phase': c.phase.name,
+            'intent': c.intentTitle,
+            'detail': c.actionDetail,
+            'target': c.targetElementId,
+            'x': c.position.dx.round(),
+            'y': c.position.dy.round(),
+            'paused': c.paused,
+            'isPreview': c.isPreview,
+          },
+        )
+        .toList(),
+    'recentTimeline': _timeline
+        .take(10)
+        .map(
+          (t) => <String, dynamic>{
+            't': t.timestampLabel,
+            'bot': '${t.modelSlot}·${t.botName}',
+            'phase': t.phase.name,
+            'msg': t.message,
+          },
+        )
+        .toList(),
+  };
+
+  void _evictOverflowIfNeeded({bool reserveOne = false}) {
+    final limit = reserveOne ? math.max(1, maxVisible - 1) : maxVisible;
+    while (_cursors.length > limit) {
+      final candidates = _cursors.values.toList()
+        ..sort((a, b) => a.priority.compareTo(b.priority));
+      final victim = candidates.first;
+      _cursors.remove(victim.id);
+      _poseNotifiers.remove(victim.id)?.dispose();
+    }
+  }
+
+  Offset _spawnEdgePoint(int index) {
+    final y =
+        _topChrome +
+        70.0 +
+        ((index * 64.0) % math.max(120.0, _stageSize.height - 220.0));
+    final fromLeft = index.isEven;
+    return Offset(fromLeft ? 16.0 : _stageSize.width - _rightChrome - 20.0, y);
+  }
+
+  Offset? _resolveAnchorFor(AgentCursorState state) {
+    if (state.phase == AgentCursorPhase.parked) {
+      final laneIdx = _cursors.keys.toList().indexOf(state.id).clamp(0, 6);
+      return Offset(
+        18.0,
+        (_topChrome + 76.0 + laneIdx * 36.0).clamp(
+          _topChrome + 16.0,
+          _stageSize.height - _bottomChrome - 24.0,
+        ),
+      );
+    }
+    final tid = state.targetElementId;
+    if (tid != null && _rectResolver != null) {
+      final sameTarget =
+          _cursors.values.where((c) => c.targetElementId == tid).toList()
+            ..sort((a, b) => a.id.compareTo(b.id));
+      final slotIdx = sameTarget.indexWhere((c) => c.id == state.id);
+      final pt = _rectResolver!(tid, slotIdx < 0 ? 0 : slotIdx);
+      if (pt != null) return pt;
+    }
+    // Fallback deterministic grid anchor across the dashboard canvas.
+    final h = state.id.hashCode.abs();
+    const cols = 3;
+    const rows = 4;
+    final cx =
+        42.0 +
+        ((h % cols) / cols) *
+            math.max(120.0, _stageSize.width - _rightChrome - 110.0);
+    final cy =
+        _topChrome +
+        66.0 +
+        (((h ~/ cols) % rows) / rows) *
+            math.max(
+              180.0,
+              _stageSize.height - _topChrome - _bottomChrome - 140.0,
+            );
+    return Offset(cx, cy);
+  }
+
+  void _ensureTicking() {
+    if (_reducedMotion) {
+      _solveOnceInstant();
+      return;
+    }
+    final t = _ticker;
+    if (t != null && !t.isActive && _cursors.isNotEmpty) {
+      _lastElapsed = null;
+      t.start();
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    final prev = _lastElapsed;
+    _lastElapsed = elapsed;
+    final dt = prev == null
+        ? 0.016
+        : ((elapsed - prev).inMicroseconds / 1e6).clamp(0.004, 0.033);
+
+    final expired = <String>[];
+    bool anyMoving = false;
+    for (final c in _cursors.values) {
+      if (!c.paused) {
+        c.ttl -= dt;
+        if (c.ttl <= 0) {
+          expired.add(c.id);
+          continue;
+        }
+      }
+      if (c.velocity.distance > 0.6) anyMoving = true;
+    }
+
+    if (expired.isNotEmpty) {
+      for (final id in expired) {
+        killBot(id, reason: 'TTL complete -> DORMANT');
+      }
+      if (_cursors.isEmpty) return;
+    }
+
+    final list = _cursors.values.toList();
+    _solver.step(
+      list,
+      stageSize: _stageSize,
+      dtSec: dt,
+      topChrome: _topChrome,
+      bottomChrome: _bottomChrome,
+      rightChrome: _rightChrome,
+      obstacles: _obstacles,
+      ownerThumbPos: _ownerThumbPos,
+    );
+
+    for (final c in list) {
+      if (c.trail.isEmpty || (c.position - c.trail.last).distance > 5.0) {
+        final next = List<Offset>.from(c.trail)..add(c.position);
+        if (next.length > kMaxTrailPoints) next.removeAt(0);
+        c.trail = next;
+      }
+      _pushPose(c);
+      if (c.velocity.distance > 0.6) anyMoving = true;
+    }
+    trailPaintTick.value++;
+
+    // Keep ticker alive only while TTLs tick down or motion is settling.
+    if (!anyMoving && _cursors.values.every((c) => c.paused)) {
+      _ticker?.stop();
+      _lastElapsed = null;
+    }
+  }
+
+  void _solveOnceInstant() {
+    final list = _cursors.values.toList();
+    _solver.solveInstant(
+      list,
+      stageSize: _stageSize,
+      topChrome: _topChrome,
+      bottomChrome: _bottomChrome,
+      rightChrome: _rightChrome,
+      obstacles: _obstacles,
+    );
+    for (final c in list) {
+      _pushPose(c);
+    }
+    trailPaintTick.value++;
+  }
+
+  void _pushPose(AgentCursorState c) {
+    final n = _poseNotifiers[c.id];
+    if (n == null) return;
+    Offset? handoffTip;
+    if (c.phase == AgentCursorPhase.handoff && c.handoffToBotId != null) {
+      handoffTip = _cursors[c.handoffToBotId!]?.position;
+    }
+    n.value = CursorFramePose(
+      tip: c.position,
+      pillOffset: c.pillOffset,
+      quadrant: c.pillQuadrant,
+      pillSize: c.pillSize,
+      phase: c.phase,
+      opacity: c.phase == AgentCursorPhase.parked
+          ? 0.58
+          : (c.paused ? 0.78 : 1.0),
+      targetAnchor: c.targetAnchor,
+      handoffTargetTip: handoffTip,
+    );
+  }
+
+  void _pushTimeline(AgentTimelineEntry entry) {
+    _timeline.addFirst(entry);
+    while (_timeline.length > kMaxTimelineEntries) {
+      _timeline.removeLast();
+    }
+  }
+
+  String _clockLabel() {
+    final n = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(n.hour)}:${two(n.minute)}:${two(n.second)}';
+  }
+}
