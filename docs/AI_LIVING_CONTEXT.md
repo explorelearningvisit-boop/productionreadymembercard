@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 16:25:54 IST
+- Last work-log update: 2026-12-30 16:59:57 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: VERIFY — 283 BADGYM LIVE on phone: deleted setup APK (5.3G free). Live multi-cursor Ninja H2R swarm director ran 8/8 dp-edits (0 failed), bound true-alpha ninja_h2r_bike_cutout.png (695x350) to Attend:Art, Carbon #070D06 + Supercharged Lime #4CE028 theme across PassFrame/CheckIn/Freeze/Attend/Workout/PayKPI/Body, 5/5 crawlers PASS, 7/7 self-test PASS.
+- Latest event: BUILD — 284 BADGYM CI 52737885204 (8e3329c) PASSED (all checks/tests/ARM64 APK GREEN, SHA matched daf1b35a...f357). Staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (5.1G free). Opened installer cleanly via termux-open if ADB detached.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

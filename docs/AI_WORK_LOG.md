@@ -199,3 +199,9 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-30 16:25:17 IST] actor: antigravity; model: gemini-4-hydrogen; kind: SWARM | summary: Extracted real Ninja H2R bike cutout PNG (695x350, 303KB) + palette DNA to shared_vault/. Built live_swarm_director.py + :8765 /swarm/director/h2r. App :8766 currently paused behind AntiGem so director is watching cleanly to execute live the second 283 BADGYM returns to foreground. | device: not checked
 
 - [2026-12-30 16:25:54 IST] actor: antigravity; model: gemini-4-hydrogen; kind: VERIFY | summary: 283 BADGYM LIVE on phone: deleted setup APK (5.3G free). Live multi-cursor Ninja H2R swarm director ran 8/8 dp-edits (0 failed), bound true-alpha ninja_h2r_bike_cutout.png (695x350) to Attend:Art, Carbon #070D06 + Supercharged Lime #4CE028 theme across PassFrame/CheckIn/Freeze/Attend/Workout/PayKPI/Body, 5/5 crawlers PASS, 7/7 self-test PASS. | device: not checked
+
+- [2026-12-30 16:39:49 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52736715058 (5079d0e) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52736715058` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 16:59:21 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52737885204 (8e3329c) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52737885204` | result: CI success; sha256=daf1b35a900ca65078d77582a82640787e470f1d93f497dff4bcc61ec38ef357; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)
+
+- [2026-12-30 16:59:57 IST] actor: antigravity; model: gemini-4-hydrogen; kind: BUILD | summary: 284 BADGYM CI 52737885204 (8e3329c) PASSED (all checks/tests/ARM64 APK GREEN, SHA matched daf1b35a...f357). Staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (5.1G free). Opened installer cleanly via termux-open if ADB detached. | device: not checked
