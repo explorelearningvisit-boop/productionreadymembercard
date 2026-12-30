@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 23:26:09 IST
+- Last work-log update: 2026-12-31 00:09:28 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: verify — 289 BADGYM (b535deb, CI 52804597319) verified live on Xiaomi (localhost:41485, versionCode=289, +154 CI tests 1m43s, 320.9MB APK, setup APK auto-deleted 3.7G free). Live value-audit 8/8+9/9+4/4+7/7(5ms)+5/5 PASS (Futuristic Ice Glass contrast 5.95:1 PASS). Screenshot verified FIT 0.70x flat workspace, left AgentWorkRail, Green Task Strip cursors, Image-1 CurvedQuotaEdgeDock (76/88/92/95%), Image-2 CurvedNotchBottomNav. Minor spot for 290: hide CurvedQuotaEdgeDock when Canva drawer is open so X button stays clear.
+- Latest event: device — 291 BADGYM (4d1738d, CI 52811831559) installed & verified live on Xiaomi (localhost:41485, versionCode=291, +159 CI tests, 321.0MB APK, staged APK auto-deleted). Live :8766 health, /agent/orchestrator (8 models), /agent/spatial toggle, /agent/control/start->stop (amber glow border & clean restore screenshots verified), Apps drawer collapsed Agent Pools & AI Council verified, studio_value_auditor 8/8 tabs + 9/9 dp-edit + 4/4 widths + 7/7 (6ms) self-test + 5/5 crawlers PASS, 0 Flutter errors.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
