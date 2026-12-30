@@ -27,7 +27,7 @@ class CanvaTopWorkspaceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!ctrl.enabled || ctrl.toolBarHidden || ctrl.showHudBanner) {
+    if (!ctrl.enabled || ctrl.toolBarHidden) {
       return const SizedBox.shrink();
     }
     final frameLabel = ctrl.previewWidth <= 0
