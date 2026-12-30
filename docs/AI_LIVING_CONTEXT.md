@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 19:23:46 IST
+- Last work-log update: 2026-12-30 20:03:15 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: VERIFY — 100% programmatic (0 screenshots) 6-robot full studio audit completed in 18.31s on 285 BADGYM: 8/8 Canva rail tabs, 4/4 widths (320/360/390/Auto), 7/7 border width+alpha tests, 5/5 glass fill+frost tests, 5/5 TextFX tests, 5/5 crawlers PASS, 7/7 self-test PASS (5ms), 0 errors, 2 blueprints drafted, SQLite bot_scorecard updated.
+- Latest event: CI — Fixed 6GB Gradle+NDK cache bust in android-build.yml: removed pubspec.yaml (version bumps wasted 102s restore + 82s re-upload = 184s every push!) and split immutable NDK static cache vs slim Gradle v2 cache (modules-2/jars/wrapper).
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

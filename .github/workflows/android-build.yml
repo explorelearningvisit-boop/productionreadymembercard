@@ -44,18 +44,25 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Cache Gradle and Android NDK
+      - name: Cache Android NDK (immutable static key - zero re-upload on version bumps)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.ANDROID_HOME }}/ndk
+          key: ${{ runner.os }}-ndk-static-v1-${{ hashFiles('android/app/build.gradle.kts', 'android/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-ndk-static-v1-
+
+      - name: Cache Gradle wrapper & dependency jars (key excludes pubspec.yaml version)
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/jars-*
             ~/.gradle/wrapper
             ~/.android/build-cache
-            ${{ env.ANDROID_HOME }}/ndk
-          key: ${{ runner.os }}-gradle-ndk-${{ hashFiles('pubspec.yaml', 'android/**/gradle-wrapper.properties', 'android/**/*.gradle*', 'android/**/*.gradle.kts') }}
+          key: ${{ runner.os }}-gradle-v2-${{ hashFiles('pubspec.lock', 'android/**/gradle-wrapper.properties', 'android/**/*.gradle', 'android/**/*.gradle.kts') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-ndk-
-            ${{ runner.os }}-gradle-
+            ${{ runner.os }}-gradle-v2-
 
       - name: Resolve Flutter dependencies
         run: flutter pub get
