@@ -1272,6 +1272,20 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: out,
       );
     }
+    if (ctrl.enabled && SpatialSceneController.instance.spatialMode) {
+      final reduced = MediaQuery.disableAnimationsOf(context);
+      final parallax = SpatialSceneController.instance.buildElementParallax(
+        widget.label,
+        reducedMotion: reduced,
+      );
+      if (!parallax.isIdentity()) {
+        out = Transform(
+          alignment: Alignment.center,
+          transform: parallax,
+          child: out,
+        );
+      }
+    }
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
     }

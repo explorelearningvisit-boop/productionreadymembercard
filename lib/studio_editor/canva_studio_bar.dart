@@ -41,6 +41,7 @@ export 'features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
 export 'features/multi_cursor_stage/robot_avatar_painter.dart';
 export 'features/multi_cursor_stage/studio_command_omnibar.dart';
 export 'features/orchestrator/agent_lifecycle_models.dart';
+export 'features/orchestrator/goal_task_decomposer.dart';
 export 'features/orchestrator/master_ecosystem_panel.dart';
 export 'features/orchestrator/master_orchestrator.dart';
 export 'features/orchestrator/model_capability_registry.dart';

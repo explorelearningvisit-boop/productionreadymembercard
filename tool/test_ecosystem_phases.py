@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_repo_db as ard  # noqa: E402
+import autonomous_ecosystem_runner as aer  # noqa: E402
 import sandbox_tool_runner as strun  # noqa: E402
 import tool_registry as tr  # noqa: E402
 import vision_region_diff as vrd  # noqa: E402
@@ -79,6 +81,13 @@ class EcosystemPhasesTests(unittest.TestCase):
             diff_rep = vrd.compare_regions(c1, c2)
             self.assertTrue(diff_rep["changed"])
             self.assertGreater(diff_rep["mean_channel_delta"], 50.0)
+
+    def test_autonomous_ecosystem_dry_run_and_sqlite_learning(self) -> None:
+        res = aer.run_autonomous_goal("Refine PassFrame contrast and 360dp fit", dry_run=True)
+        self.assertTrue(res["ok"])
+        self.assertGreaterEqual(res["plan"]["availableToolCount"], 8)
+        recalled = ard.find_learned_procedures("PassFrame contrast", limit=3)
+        self.assertTrue(any("passframe" in item["goal_norm"] for item in recalled))
 
 
 if __name__ == "__main__":

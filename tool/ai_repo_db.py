@@ -162,6 +162,19 @@ def init_db(conn: sqlite3.Connection) -> None:
             files_changed TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS learned_procedures (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            goal_norm TEXT NOT NULL,
+            goal_raw TEXT NOT NULL,
+            tool_chain TEXT NOT NULL,
+            plan_json TEXT NOT NULL,
+            success_count INTEGER NOT NULL DEFAULT 0,
+            failure_count INTEGER NOT NULL DEFAULT 0,
+            avg_duration_ms INTEGER NOT NULL DEFAULT 0,
+            last_note TEXT NOT NULL DEFAULT '',
+            updated_at REAL NOT NULL
+        );
+
         CREATE INDEX idx_sym_name ON symbols(name);
         CREATE INDEX idx_imp_target ON impact_edges(target_file);
         CREATE INDEX idx_imp_source ON impact_edges(source_file);
@@ -922,6 +935,91 @@ def query_impact(target: str) -> None:
     conn.close()
 
 
+def ensure_learned_table(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS learned_procedures (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            goal_norm TEXT NOT NULL,
+            goal_raw TEXT NOT NULL,
+            tool_chain TEXT NOT NULL,
+            plan_json TEXT NOT NULL,
+            success_count INTEGER NOT NULL DEFAULT 0,
+            failure_count INTEGER NOT NULL DEFAULT 0,
+            avg_duration_ms INTEGER NOT NULL DEFAULT 0,
+            last_note TEXT NOT NULL DEFAULT '',
+            updated_at REAL NOT NULL
+        )
+        """
+    )
+
+
+def record_procedure_outcome(
+    goal: str,
+    *,
+    tool_chain: str,
+    plan_json: str,
+    ok: bool,
+    duration_ms: int = 0,
+    note: str = "",
+) -> dict:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    norm = re.sub(r"\s+", " ", goal.strip().lower())[:180]
+    now = time.time()
+    with sqlite3.connect(DB_PATH) as conn:
+        ensure_learned_table(conn)
+        row = conn.execute(
+            "SELECT id, success_count, failure_count, avg_duration_ms FROM learned_procedures WHERE goal_norm = ?",
+            (norm,),
+        ).fetchone()
+        if row:
+            pid, succ, fail, avg_ms = row
+            succ_n = succ + (1 if ok else 0)
+            fail_n = fail + (0 if ok else 1)
+            total = max(1, succ_n + fail_n)
+            new_avg = int(((avg_ms * max(0, total - 1)) + duration_ms) / total)
+            conn.execute(
+                """
+                UPDATE learned_procedures
+                SET goal_raw=?, tool_chain=?, plan_json=?, success_count=?, failure_count=?, avg_duration_ms=?, last_note=?, updated_at=?
+                WHERE id=?
+                """,
+                (goal[:240], tool_chain[:240], plan_json[:2000], succ_n, fail_n, new_avg, note[:240], now, pid),
+            )
+            return {"ok": True, "id": pid, "successCount": succ_n, "failureCount": fail_n, "avgDurationMs": new_avg}
+        cur = conn.execute(
+            """
+            INSERT INTO learned_procedures (goal_norm, goal_raw, tool_chain, plan_json, success_count, failure_count, avg_duration_ms, last_note, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (norm, goal[:240], tool_chain[:240], plan_json[:2000], 1 if ok else 0, 0 if ok else 1, duration_ms, note[:240], now),
+        )
+        return {"ok": True, "id": cur.lastrowid, "successCount": 1 if ok else 0, "failureCount": 0 if ok else 1, "avgDurationMs": duration_ms}
+
+
+def find_learned_procedures(goal: str, limit: int = 5) -> list[dict]:
+    if not DB_PATH.exists():
+        return []
+    tokens = [t for t in re.findall(r"[a-z0-9_]+", goal.lower()) if len(t) >= 3]
+    with sqlite3.connect(DB_PATH) as conn:
+        ensure_learned_table(conn)
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT * FROM learned_procedures ORDER BY success_count DESC, updated_at DESC LIMIT 40"
+        ).fetchall()
+    scored = []
+    for r in rows:
+        item = dict(r)
+        hay = f"{item['goal_norm']} {item['tool_chain']} {item['last_note']}"
+        overlap = sum(1 for t in tokens if t in hay)
+        if not tokens or overlap > 0:
+            score = overlap * 10 + item["success_count"] * 2 - item["failure_count"]
+            item["matchScore"] = score
+            scored.append(item)
+    scored.sort(key=lambda x: x["matchScore"], reverse=True)
+    return scored[:limit]
+
+
 def query_assets(term: str) -> None:
     if not DB_PATH.exists():
         build_db()
@@ -950,9 +1048,10 @@ def main() -> int:
     ap.add_argument("--query", help="Search files, symbols, and ValueKeys")
     ap.add_argument("--impact", help="Show cross-file dependency / blast radius")
     ap.add_argument("--asset", help="Search categorized assets & cutouts")
+    ap.add_argument("--recall", help="Recall learned successful procedure plans")
     args = ap.parse_args()
 
-    if args.build or (not args.query and not args.impact and not args.asset):
+    if args.build or (not args.query and not args.impact and not args.asset and not args.recall):
         s = build_db()
         print(json.dumps(s, indent=2))
     if args.query:
@@ -961,6 +1060,8 @@ def main() -> int:
         query_impact(args.impact)
     if args.asset:
         query_assets(args.asset)
+    if args.recall:
+        print(json.dumps({"ok": True, "procedures": find_learned_procedures(args.recall)}, indent=2))
     return 0
 
 

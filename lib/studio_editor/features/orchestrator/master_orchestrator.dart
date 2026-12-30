@@ -1,13 +1,16 @@
 import 'dart:convert';
-import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../studio_bridge_lint.dart';
 import '../../studio_controller.dart';
 import '../multi_cursor_stage/multi_cursor_models.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
+import '../spatial_stage/canvas_coordinate_mapper.dart';
+import '../spatial_stage/spatial_scene_layer.dart';
+import '../vision_diff/element_diff_engine.dart';
 import 'agent_lifecycle_models.dart';
+import 'goal_task_decomposer.dart';
 import 'model_capability_registry.dart';
 import 'offline_task_queue.dart';
 
@@ -19,11 +22,11 @@ typedef OrchestratorTaskExecutor =
 
 /// Unified Master Orchestrator coordinating:
 /// - Persistent [AgentRuntimeRecord] identities & 12-state FSM transitions
-/// - DAG dependency ordering (`dependsOn`) and concurrency limits
+/// - Natural-language goal decomposition & DAG dependency scheduling
 /// - Single-writer [TargetEditLock] preventing conflicting concurrent writes
-/// - Provider capability routing + automatic quota fallback
-/// - Truthful failure propagation (never reports `completed` on failed worker)
-/// - Session checkpoint export/restore (`exportSessionJson` / `restoreSessionJson`)
+/// - Canvas coordinate navigation + optional 2.5D spatial focus
+/// - Pre/Post [ElementVisualDiffEngine] verification + regression rollback
+/// - Quota fallback, offline queueing, cancellation, & resumable sessions
 class MasterOrchestrator extends ChangeNotifier {
   MasterOrchestrator._();
   static final MasterOrchestrator instance = MasterOrchestrator._();
@@ -33,6 +36,8 @@ class MasterOrchestrator extends ChangeNotifier {
   final Map<String, TargetEditLock> _locks = <String, TargetEditLock>{};
   final List<OrchestratorTaskNode> _tasks = <OrchestratorTaskNode>[];
   final List<String> _auditLog = <String>[];
+  final Map<String, Map<String, dynamic>> _lastDiffs =
+      <String, Map<String, dynamic>>{};
 
   String _sessionId = '';
   String _workflowGoal = '';
@@ -47,12 +52,25 @@ class MasterOrchestrator extends ChangeNotifier {
   List<OrchestratorTaskNode> get tasks => List.unmodifiable(_tasks);
   List<String> get auditLog => List.unmodifiable(_auditLog);
   Map<String, TargetEditLock> get activeLocks => Map.unmodifiable(_locks);
+  Map<String, Map<String, dynamic>> get lastDiffs =>
+      Map.unmodifiable(_lastDiffs);
+
+  static bool get _isTestBinding {
+    try {
+      return WidgetsBinding.instance.runtimeType.toString().contains(
+        'TestWidgetsFlutterBinding',
+      );
+    } catch (_) {
+      return true;
+    }
+  }
 
   void resetForTest() {
     _agents.clear();
     _locks.clear();
     _tasks.clear();
     _auditLog.clear();
+    _lastDiffs.clear();
     _sessionId = '';
     _workflowGoal = '';
     _workflowState = AgentLifecycleState.idle;
@@ -131,6 +149,28 @@ class MasterOrchestrator extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Decomposes a natural-language owner goal and runs the multi-agent DAG.
+  Future<({bool ok, AgentLifecycleState state, String summary})> runNaturalGoal(
+    String goal, {
+    LayoutDebugController? ctrl,
+    int? stepDelayMs,
+    bool showControlLock = true,
+    bool includeVisionVerify = false,
+  }) {
+    final nodes = GoalTaskDecomposer.decompose(
+      goal,
+      ctrl: ctrl,
+      includeVisionVerify: includeVisionVerify,
+    );
+    return runWorkflow(
+      goal: goal,
+      taskNodes: nodes,
+      ctrl: ctrl,
+      stepDelayMs: stepDelayMs,
+      showControlLock: showControlLock,
+    );
+  }
+
   /// Decomposes and schedules [taskNodes] with dependency DAG, single-writer
   /// target locking, offline queueing, quota fallback, and post-edit inspect.
   Future<({bool ok, AgentLifecycleState state, String summary})> runWorkflow({
@@ -139,6 +179,7 @@ class MasterOrchestrator extends ChangeNotifier {
     LayoutDebugController? ctrl,
     OrchestratorTaskExecutor? executor,
     int maxConcurrent = 3,
+    int? stepDelayMs,
     bool showControlLock = true,
   }) async {
     _sessionId = 'wf_${DateTime.now().millisecondsSinceEpoch}';
@@ -146,6 +187,7 @@ class MasterOrchestrator extends ChangeNotifier {
     _workflowState = AgentLifecycleState.planning;
     _cancelled = false;
     _maxConcurrent = maxConcurrent.clamp(1, 6);
+    _lastDiffs.clear();
     _tasks
       ..clear()
       ..addAll(taskNodes);
@@ -157,6 +199,8 @@ class MasterOrchestrator extends ChangeNotifier {
         autoReleaseSec: 30.0,
       );
     }
+
+    final liveDelayMs = stepDelayMs ?? (_isTestBinding ? 0 : 240);
 
     try {
       final byId = <String, OrchestratorTaskNode>{
@@ -179,7 +223,12 @@ class MasterOrchestrator extends ChangeNotifier {
         progress = true;
         await Future.wait(
           ready.map(
-            (task) => _executeSingleTask(task, ctrl: ctrl, executor: executor),
+            (task) => _executeSingleTask(
+              task,
+              ctrl: ctrl,
+              executor: executor,
+              stepDelayMs: liveDelayMs,
+            ),
           ),
         );
       }
@@ -232,10 +281,17 @@ class MasterOrchestrator extends ChangeNotifier {
     }
   }
 
+  Future<void> _pauseStep(int ms) async {
+    if (ms > 0) {
+      await Future<void>.delayed(Duration(milliseconds: ms));
+    }
+  }
+
   Future<void> _executeSingleTask(
     OrchestratorTaskNode task, {
     LayoutDebugController? ctrl,
     OrchestratorTaskExecutor? executor,
+    int stepDelayMs = 0,
   }) async {
     if (_cancelled) {
       task.status = AgentLifecycleState.cancelled;
@@ -276,13 +332,31 @@ class MasterOrchestrator extends ChangeNotifier {
     final rect = (ctrl != null && targetId != null)
         ? ctrl.rectFor(targetId)
         : null;
+    final mapper = ctrl != null
+        ? CanvasCoordinateMapper(
+            viewportSize: ctrl.viewportSize.isEmpty
+                ? const Size(360, 760)
+                : ctrl.viewportSize,
+            zoomScale: ctrl.canvasZoomScale,
+            workspaceFitMode: MultiCursorOrchestrator.instance.stage3dEnabled,
+          )
+        : null;
+    final mappedCoords = (rect != null && mapper != null)
+        ? mapper.targetPoint(rect)
+        : rect?.center;
+
     _transitionAgent(
       agent,
       AgentLifecycleState.observing,
       targetId: targetId,
-      cursorCoords: rect?.center,
+      cursorCoords: mappedCoords,
       note: 'Observing ${targetId ?? "canvas"}',
     );
+    await _pauseStep(stepDelayMs);
+    if (_cancelled) {
+      task.status = AgentLifecycleState.cancelled;
+      return;
+    }
 
     if (targetId != null && !acquireTargetLock(targetId, agentId)) {
       task.status = AgentLifecycleState.blocked;
@@ -297,13 +371,27 @@ class MasterOrchestrator extends ChangeNotifier {
     }
 
     try {
+      if (SpatialSceneController.instance.spatialMode && targetId != null) {
+        SpatialSceneController.instance.focusObject(
+          targetId,
+          bounds: rect,
+          viewport: ctrl?.viewportSize,
+        );
+      }
+
       _transitionAgent(
         agent,
         AgentLifecycleState.navigating,
         targetId: targetId,
-        cursorCoords: rect?.center,
-        note: 'Navigating to ${targetId ?? "target"}',
+        cursorCoords: mappedCoords,
+        note: 'Moving to ${targetId ?? "target"}',
       );
+      await _pauseStep(stepDelayMs);
+      if (_cancelled) {
+        task.status = AgentLifecycleState.cancelled;
+        return;
+      }
+
       task.status = AgentLifecycleState.executing;
       _transitionAgent(
         agent,
@@ -315,13 +403,16 @@ class MasterOrchestrator extends ChangeNotifier {
       bool ok = false;
       String summary = '';
       int tokens = 0;
+      ElementGeometrySnapshot? beforeSnap;
+      if (ctrl != null && targetId != null && task.patchOp != null) {
+        beforeSnap = ElementGeometrySnapshot.capture(ctrl, targetId);
+      }
 
       if (executor != null) {
         final res = await executor(task, agent);
         ok = res.ok;
         summary = res.summary;
         tokens = res.tokensUsed;
-        // Single bounded fallback retry on quota / transient failure if alternate model exists
         if (!ok &&
             summary.toLowerCase().contains('quota') &&
             task.retryCount == 0) {
@@ -340,6 +431,7 @@ class MasterOrchestrator extends ChangeNotifier {
           tokens += fbRes.tokensUsed;
         }
       } else if (ctrl != null && task.patchOp != null) {
+        if (!ctrl.enabled) ctrl.toggleEnabled();
         final patchRes = StudioBridgeEngine.applyPatch(ctrl, [task.patchOp!]);
         final applied = (patchRes['appliedCount'] as num?)?.toInt() ?? 0;
         ok = applied > 0;
@@ -369,11 +461,41 @@ class MasterOrchestrator extends ChangeNotifier {
         agent,
         AgentLifecycleState.verifying,
         targetId: targetId,
-        note: 'Verifying state',
+        note: 'Verifying diff & contrast',
       );
+      await _pauseStep(stepDelayMs ~/ 2);
+
       if (ctrl != null && targetId != null) {
         final lint = StudioLintEngine.audit(ctrl);
-        agent.recordEvent('Verified lint score=${lint.score}');
+        if (beforeSnap != null) {
+          final afterSnap = ElementGeometrySnapshot.capture(ctrl, targetId);
+          final diff = ElementVisualDiffEngine.compare(
+            before: beforeSnap,
+            after: afterSnap,
+            ctrl: ctrl,
+          );
+          _lastDiffs[task.taskId] = diff;
+          if (diff['contrastPass'] == false && ctrl.canUndo) {
+            ctrl.undo();
+            task.status = AgentLifecycleState.failed;
+            task.errorMessage =
+                'Rolled back $targetId: contrast ${diff['contrastRatio']}:1 < 4.5:1';
+            _log('ROLLBACK ${task.taskId}: ${task.errorMessage}');
+            _transitionAgent(
+              agent,
+              AgentLifecycleState.failed,
+              targetId: targetId,
+              note: task.errorMessage,
+            );
+            return;
+          }
+          final deltaKeys = (diff['deltas'] as Map).keys.join(',');
+          summary =
+              '$summary (deltas=${deltaKeys.isEmpty ? "none" : deltaKeys}, lint=${lint.score})';
+          agent.recordEvent('Verified diff=$deltaKeys lint=${lint.score}');
+        } else {
+          agent.recordEvent('Verified lint score=${lint.score}');
+        }
       }
 
       task.status = AgentLifecycleState.completed;
@@ -412,6 +534,7 @@ class MasterOrchestrator extends ChangeNotifier {
     'workflowState': _workflowState.name,
     'tasks': _tasks.map((t) => t.toJson()).toList(),
     'agents': _agents.values.map((a) => a.toJson()).toList(),
+    'diffs': _lastDiffs,
     'auditLog': _auditLog,
   });
 

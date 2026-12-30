@@ -230,7 +230,75 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('eco-spatial-25d-btn')));
       await tester.pump();
       expect(SpatialSceneController.instance.spatialMode, isTrue);
+      expect(SpatialSceneController.instance.nodes, isNotEmpty);
+
+      // Save & Resume checkpoint inside MasterEcosystemPanel
+      await tester.tap(find.byKey(const ValueKey('eco-save-session-btn')));
+      await tester.pump();
+      MasterOrchestrator.instance.resetForTest();
+      expect(MasterOrchestrator.instance.tasks, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('eco-resume-session-btn')));
+      await tester.pump();
+      expect(MasterOrchestrator.instance.tasks.length, 3);
+
+      // Natural-language goal planning via GoalTaskDecomposer
+      await tester.enterText(
+        find.byKey(const ValueKey('eco-goal-input')),
+        'Refine PayKPI glass and PassFrame border',
+      );
+      await tester.tap(find.byKey(const ValueKey('eco-dispatch-goal-btn')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('COMPLETED: 4/4'), findsOneWidget);
+
       SpatialSceneController.instance.reset();
+    },
+  );
+
+  test(
+    'ElementVisualDiffEngine, dp-edit shorthand aliases & ModelCapabilityRegistry sync',
+    () {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      final before = ElementGeometrySnapshot.capture(ctrl, 'PassFrame');
+      final editRes = AgentLiveRuntime.instance
+          .applyDpEditJson(<String, dynamic>{
+            'id': 'PassFrame',
+            'r': 24.0,
+            'bw': 2.2,
+            'blur': 10.0,
+            'bg': '#4410B981',
+            'dx': 4.0,
+          });
+      expect(editRes['ok'], isTrue);
+      final after = ElementGeometrySnapshot.capture(ctrl, 'PassFrame');
+      final diff = ElementVisualDiffEngine.compare(
+        before: before,
+        after: after,
+        ctrl: ctrl,
+      );
+      expect(diff['changed'], isTrue);
+      final deltas = diff['deltas'] as Map<String, dynamic>;
+      expect(deltas.containsKey('borderRadius'), isTrue);
+      expect(deltas.containsKey('borderWidth'), isTrue);
+      expect(deltas.containsKey('frostBlur'), isTrue);
+      expect(deltas.containsKey('bgColorValue'), isTrue);
+      expect(deltas.containsKey('dx'), isTrue);
+
+      final reg = ModelCapabilityRegistry.instance;
+      reg.syncFromBridgeState(bridgeOnline: false);
+      expect(
+        reg.profiles.where((p) => !p.isLocal).every((p) => !p.available),
+        isTrue,
+      );
+      expect(
+        reg.selectBestModel(AgentCapability.coding).modelId,
+        'local-dart-coordinator',
+      );
+      reg.syncFromBridgeState(
+        bridgeOnline: true,
+        cliTools: const {'codex': true, 'opencode': true},
+        authReady: const {'codex': true},
+      );
+      expect(reg.selectBestModel(AgentCapability.coding).modelId, 'gpt-6-luna');
     },
   );
 }

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../services/ai_alert_service.dart';
+import 'features/orchestrator/model_capability_registry.dart';
 import 'studio_bridge_lint.dart';
 import 'studio_collab.dart';
 import 'studio_controller.dart';
@@ -610,9 +611,15 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       }
       _bridgeOnline = ok;
       _bridgeCliTools = parsedTools;
+      ModelCapabilityRegistry.instance.syncFromBridgeState(
+        bridgeOnline: ok,
+        cliTools: parsedTools,
+        authReady: _authReady,
+      );
       return ok;
     } catch (_) {
       _bridgeOnline = false;
+      ModelCapabilityRegistry.instance.syncFromBridgeState(bridgeOnline: false);
       return false;
     } finally {
       _bridgeProbing = false;

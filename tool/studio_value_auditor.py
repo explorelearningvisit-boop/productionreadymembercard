@@ -45,7 +45,7 @@ def _emit_cursor(base: str, *, bot_id: str, role: str, slot: str, mood: str, tho
                 "intentTitle": thought[:40],
                 "targetElementId": target,
                 "phase": phase,
-                "ttl": 20,
+                "ttl": 4,
             },
         )
     except Exception:
@@ -104,6 +104,7 @@ def run_value_audit(base_url: str = DEFAULT_AGENT, delay_s: float = 0.35) -> dic
 
     # Reset cleanly so user canvas isn't left messy
     _req(base_url, "POST", "/agent/ui-action", {"op": "reset_all"})
+    _req(base_url, "POST", "/agent/control/stop", {})
     snap = _req(base_url, "GET", "/agent/inspect")
 
     report = {

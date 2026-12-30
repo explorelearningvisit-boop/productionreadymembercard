@@ -48,6 +48,7 @@ BUILTIN_TOOLS: list[ToolRecord] = [
     ToolRecord("vision_region_diff", "Crops bbox region using /agent/inspect & computes delta", "python", "{image,rect}", "json", "android,linux", ".png,.jpg", "read_only", "Pillow", "python3 tool/vision_region_diff.py", "free_local", "verified", "1.0"),
     ToolRecord("skill_scout_forge", "SPDX license check + modular Flutter feature blueprint generator", "python", "{name,license,source}", "json", "android,linux", ".md,.dart", "read_only", "python3", "python3 tool/skill_scout_forge.py", "free_local", "verified", "1.0"),
     ToolRecord("flutter_analyzer", "Fast targeted Dart static analysis (no heavy full build)", "flutter", "{paths}", "text", "android,linux", ".dart", "read_only", "flutter", "flutter analyze --no-pub <paths>", "free_local", "verified", "3.50.1"),
+    ToolRecord("autonomous_ecosystem_runner", "Coordinates SQLite plans, :8766 orchestrator DAG, visual diff & learning", "python", "{goal,agentUrl,dryRun}", "json", "android,linux", "*", "canvas_edit", "python3", "python3 tool/autonomous_ecosystem_runner.py --goal <goal>", "free_local", "verified", "1.0"),
 ]
 
 

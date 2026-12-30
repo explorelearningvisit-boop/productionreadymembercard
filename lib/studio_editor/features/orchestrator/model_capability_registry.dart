@@ -175,7 +175,47 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     ),
   ];
 
+  String _lastSyncSource = 'default';
+  int _lastSyncMs = 0;
+
   List<ModelCapabilityProfile> get profiles => List.unmodifiable(_profiles);
+  String get lastSyncSource => _lastSyncSource;
+  int get lastSyncMs => _lastSyncMs;
+
+  /// Syncs genuine local/bridge CLI & auth readiness from Termux Bridge `:8765`.
+  /// Never marks offline or unauthenticated cloud CLIs as available once synced.
+  void syncFromBridgeState({
+    required bool bridgeOnline,
+    Map<String, bool> cliTools = const {},
+    Map<String, bool> authReady = const {},
+  }) {
+    _lastSyncMs = DateTime.now().millisecondsSinceEpoch;
+    _lastSyncSource = bridgeOnline ? 'bridge_live' : 'bridge_offline';
+
+    for (final p in _profiles) {
+      if (p.isLocal) {
+        p.available = true;
+        continue;
+      }
+      if (!bridgeOnline) {
+        p.available = false;
+        continue;
+      }
+      final ok = switch (p.provider) {
+        'codex' => (cliTools['codex'] ?? false) && (authReady['codex'] ?? true),
+        'claude' =>
+          (cliTools['claude'] ?? false) && (authReady['claude'] ?? true),
+        'opencode' => cliTools['opencode'] ?? false,
+        'antigravity' =>
+          (cliTools['agy'] ?? false) || (authReady['antigravity'] ?? false),
+        'openrouter' => authReady['openrouter'] ?? false,
+        'stitch' => authReady['stitch'] ?? false,
+        _ => false,
+      };
+      p.available = ok;
+    }
+    notifyListeners();
+  }
 
   void setAvailability(
     String modelId, {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../studio_controller.dart';
 import '../canva_shell/agent_pill_layout_guard.dart';
 import '../canva_shell/curved_quota_edge_dock.dart';
+import '../spatial_stage/canvas_coordinate_mapper.dart';
 import 'cursor_collision_solver.dart';
 import 'cursor_tool_painters.dart';
 import 'crowd_swarm_painter.dart';
@@ -88,8 +89,14 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                   ? box.globalToLocal(raw.topLeft)
                   : raw.topLeft;
               final localRect = localTopLeft & raw.size;
+              final mapper = CanvasCoordinateMapper(
+                viewportSize: stageSize,
+                zoomScale: widget.ctrl.canvasZoomScale,
+                workspaceFitMode: _orch.stage3dEnabled,
+              );
+              final mappedRect = mapper.rectCanvasToScreen(localRect);
               return CursorCollisionSolver.perimeterAnchor(
-                localRect,
+                mappedRect,
                 slotIndex: slotIndex,
                 stageSize: stageSize,
                 topChrome: topChrome,

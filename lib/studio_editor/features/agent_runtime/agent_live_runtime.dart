@@ -10,8 +10,10 @@ import '../../studio_controller.dart';
 import '../../studio_models.dart';
 import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
+import '../orchestrator/agent_lifecycle_models.dart';
 import '../orchestrator/master_orchestrator.dart';
 import '../orchestrator/model_capability_registry.dart';
+import '../orchestrator/offline_task_queue.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
 import 'studio_crawler_swarm.dart';
@@ -158,16 +160,98 @@ class AgentLiveRuntime {
 
       if (req.method == 'GET' && path == '/agent/orchestrator') {
         final orch = MasterOrchestrator.instance;
+        final offline = OfflineTaskQueue.instance;
+        final reg = ModelCapabilityRegistry.instance;
+        final sp = SpatialSceneController.instance;
         await _sendJson(req, 200, <String, dynamic>{
           'ok': true,
           'sessionId': orch.sessionId,
+          'workflowGoal': orch.workflowGoal,
           'workflowState': orch.workflowState.name,
+          'online': offline.isOnline,
+          'queuedCloudCount': offline.queuedCloudTasks.length,
+          'registrySyncSource': reg.lastSyncSource,
           'agents': orch.agents.map((a) => a.toJson()).toList(),
+          'tasks': orch.tasks.map((t) => t.toJson()).toList(),
           'locks': orch.activeLocks.keys.toList(),
-          'models': ModelCapabilityRegistry.instance.profiles
-              .map((p) => p.toJson())
-              .toList(),
-          'spatialMode': SpatialSceneController.instance.spatialMode,
+          'diffs': orch.lastDiffs,
+          'auditLog': orch.auditLog.take(12).toList(growable: false),
+          'models': reg.profiles.map((p) => p.toJson()).toList(),
+          'spatialMode': sp.spatialMode,
+          'spatialNodes': sp.nodes.map((n) => n.toJson()).toList(),
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/orchestrator/run') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final goal = (data['goal'] ?? 'Refine PassFrame & PayKPI styling')
+            .toString();
+        final rawTasks = data['tasks'] as List?;
+        final stepDelay = (data['stepDelayMs'] as num?)?.toInt() ?? 140;
+        final ctrl = LayoutDebugController.instance;
+        final orch = MasterOrchestrator.instance;
+        final res = (rawTasks != null && rawTasks.isNotEmpty)
+            ? await orch.runWorkflow(
+                goal: goal,
+                ctrl: ctrl,
+                stepDelayMs: stepDelay,
+                taskNodes: rawTasks
+                    .whereType<Map>()
+                    .map(
+                      (m) => OrchestratorTaskNode.fromJson(
+                        m.cast<String, dynamic>(),
+                      ),
+                    )
+                    .toList(),
+              )
+            : await orch.runNaturalGoal(
+                goal,
+                ctrl: ctrl,
+                stepDelayMs: stepDelay,
+              );
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': res.ok,
+          'state': res.state.name,
+          'summary': res.summary,
+          'sessionId': orch.sessionId,
+          'agents': orch.agents.map((a) => a.toJson()).toList(),
+          'diffs': orch.lastDiffs,
+          'auditLog': orch.auditLog.take(8).toList(growable: false),
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/orchestrator/cancel') {
+        MasterOrchestrator.instance.cancelWorkflow();
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'workflowState': MasterOrchestrator.instance.workflowState.name,
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/orchestrator/export') {
+        await _sendJson(
+          req,
+          200,
+          jsonDecode(MasterOrchestrator.instance.exportSessionJson())
+              as Map<String, dynamic>,
+        );
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/orchestrator/restore') {
+        final body = await utf8.decoder.bind(req).join();
+        MasterOrchestrator.instance.restoreSessionJson(body);
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'sessionId': MasterOrchestrator.instance.sessionId,
+          'workflowState': MasterOrchestrator.instance.workflowState.name,
+          'taskCount': MasterOrchestrator.instance.tasks.length,
         });
         return;
       }
@@ -177,7 +261,13 @@ class AgentLiveRuntime {
         final data = jsonDecode(body) as Map<String, dynamic>;
         final sp = SpatialSceneController.instance;
         if (data.containsKey('enabled')) {
-          sp.setSpatialMode(data['enabled'] == true);
+          final en = data['enabled'] == true;
+          sp.setSpatialMode(en);
+          if (en) {
+            sp.populateSemanticHierarchy(
+              LayoutDebugController.instance.registeredIds,
+            );
+          }
         }
         if (data.containsKey('id') && data.containsKey('zDepth')) {
           sp.setLayerDepth(
@@ -185,16 +275,26 @@ class AgentLiveRuntime {
             (data['zDepth'] as num).toDouble(),
           );
         }
-        if (data.containsKey('yaw') || data.containsKey('pitch')) {
+        if (data.containsKey('yaw') ||
+            data.containsKey('pitch') ||
+            data.containsKey('zoom')) {
           sp.setCamera(
             yaw: (data['yaw'] as num?)?.toDouble(),
             pitch: (data['pitch'] as num?)?.toDouble(),
+            zoom: (data['zoom'] as num?)?.toDouble(),
+          );
+        }
+        if (data['focusId'] != null) {
+          final fid = data['focusId'].toString();
+          sp.focusObject(
+            fid,
+            bounds: LayoutDebugController.instance.rectFor(fid),
+            viewport: LayoutDebugController.instance.viewportSize,
           );
         }
         await _sendJson(req, 200, <String, dynamic>{
           'ok': true,
-          'spatialMode': sp.spatialMode,
-          'nodes': sp.nodes.map((n) => n.toJson()).toList(),
+          ...sp.toJson(),
         });
         return;
       }
@@ -407,22 +507,32 @@ class AgentLiveRuntime {
 
     for (final id in ids) {
       final cur = ctrl.overrideFor(id);
-      final bgCol = parseColor(data['bgColorValue'] ?? data['bgColor']);
-      final bdCol = parseColor(data['borderColorValue'] ?? data['borderColor']);
-      final txtCol = parseColor(data['textColorValue'] ?? data['textColor']);
+      final bgCol = parseColor(
+        data['bgColorValue'] ?? data['bgColor'] ?? data['bg'],
+      );
+      final bdCol = parseColor(
+        data['borderColorValue'] ?? data['borderColor'] ?? data['bc'],
+      );
+      final txtCol = parseColor(
+        data['textColorValue'] ?? data['textColor'] ?? data['tc'],
+      );
       final next = cur.copyWith(
         dx: (data['dx'] as num?)?.toDouble(),
         dy: (data['dy'] as num?)?.toDouble(),
         scale: (data['scale'] as num?)?.toDouble(),
         widthScale: (data['widthScale'] as num?)?.toDouble(),
         heightScale: (data['heightScale'] as num?)?.toDouble(),
-        borderWidth: (data['borderWidth'] as num?)?.toDouble(),
-        borderRadius: (data['borderRadius'] as num?)?.toDouble(),
-        frostBlur: (data['frostBlur'] as num?)?.toDouble(),
+        borderWidth: ((data['borderWidth'] ?? data['bw']) as num?)?.toDouble(),
+        borderRadius: ((data['borderRadius'] ?? data['r']) as num?)?.toDouble(),
+        frostBlur: ((data['frostBlur'] ?? data['blur']) as num?)?.toDouble(),
+        shadowBlur: (data['shadowBlur'] as num?)?.toDouble(),
+        rotationDeg: (data['rotationDeg'] as num?)?.toDouble(),
+        opacity: ((data['opacity'] ?? data['op'] ?? data['alpha']) as num?)
+            ?.toDouble(),
         glassOpacity: (data['glassOpacity'] as num?)?.toDouble(),
         fontSizeDelta: (data['fontSizeDelta'] as num?)?.toDouble(),
         letterSpacingDelta: (data['letterSpacingDelta'] as num?)?.toDouble(),
-        textFxStyle: (data['textFxStyle'] as num?)?.toInt(),
+        textFxStyle: ((data['textFxStyle'] ?? data['textFx']) as num?)?.toInt(),
         textOverride: data['textOverride'] as String?,
         bgColorValue: bgCol,
         borderColorValue: bdCol,

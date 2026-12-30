@@ -9,7 +9,8 @@ import 'model_capability_registry.dart';
 import 'offline_task_queue.dart';
 
 /// Compact Ecosystem Inspector showing Master Orchestrator FSM states,
-/// 2.5D spatial scene switch, offline queue toggle, and a real 3-agent E2E run.
+/// natural-language goal planner, 2.5D spatial scene switch, offline queue,
+/// resumable session checkpoint, and expandable selected-agent trace.
 class MasterEcosystemPanel extends StatefulWidget {
   const MasterEcosystemPanel({super.key, required this.ctrl});
 
@@ -20,8 +21,19 @@ class MasterEcosystemPanel extends StatefulWidget {
 }
 
 class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
+  final TextEditingController _goalCtrl = TextEditingController(
+    text: 'Polish PassFrame rim & PayKPI radius safely',
+  );
   String _lastSummary = 'Ready · 0 active locks';
+  String? _savedCheckpointJson;
+  String? _selectedAgentId;
   bool _running = false;
+
+  @override
+  void dispose() {
+    _goalCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _runRealWorkflow() async {
     if (_running) return;
@@ -74,6 +86,42 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
     });
   }
 
+  Future<void> _runNaturalGoal() async {
+    final goal = _goalCtrl.text.trim();
+    if (_running || goal.isEmpty) return;
+    setState(() {
+      _running = true;
+      _lastSummary = 'Planning "$goal"...';
+    });
+    final res = await MasterOrchestrator.instance.runNaturalGoal(
+      goal,
+      ctrl: widget.ctrl,
+    );
+    if (!mounted) return;
+    setState(() {
+      _running = false;
+      _lastSummary = res.summary;
+    });
+  }
+
+  void _saveCheckpoint() {
+    _savedCheckpointJson = MasterOrchestrator.instance.exportSessionJson();
+    setState(
+      () => _lastSummary =
+          'Checkpoint saved (${MasterOrchestrator.instance.tasks.length} tasks)',
+    );
+  }
+
+  void _resumeCheckpoint() {
+    final raw = _savedCheckpointJson;
+    if (raw == null || raw.isEmpty) return;
+    MasterOrchestrator.instance.restoreSessionJson(raw);
+    setState(
+      () => _lastSummary =
+          'Resumed session (${MasterOrchestrator.instance.tasks.length} tasks)',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final orch = MasterOrchestrator.instance;
@@ -85,6 +133,13 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
       listenable: Listenable.merge([orch, spatial, offline, reg]),
       builder: (_, _) {
         final agents = orch.agents;
+        final selectedAgent = _selectedAgentId == null
+            ? null
+            : agents.cast<AgentRuntimeRecord?>().firstWhere(
+                (a) => a?.agentId == _selectedAgentId,
+                orElse: () => null,
+              );
+        final availCount = reg.profiles.where((p) => p.available).length;
         return Container(
           key: const ValueKey('master-ecosystem-panel'),
           padding: const EdgeInsets.all(8),
@@ -108,10 +163,12 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
-                      'Master Orchestrator · ${orch.workflowState.label}',
+                      'Orchestrator · ${orch.workflowState.label} · $availCount/${reg.profiles.length} models',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: CanvaStudioTokens.inkPrimary,
-                        fontSize: 9.8,
+                        fontSize: 9.4,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -125,8 +182,47 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: CanvaStudioTokens.inkSecondary,
-                  fontSize: 8.6,
+                  fontSize: 8.5,
                 ),
+              ),
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 28,
+                      child: TextField(
+                        key: const ValueKey('eco-goal-input'),
+                        controller: _goalCtrl,
+                        style: const TextStyle(
+                          fontSize: 9.2,
+                          color: CanvaStudioTokens.inkPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          hintText: 'Goal (e.g. Boost PayKPI contrast)...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(
+                              color: CanvaStudioTokens.borderSubtle,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  CanvaMiniChip(
+                    key: const ValueKey('eco-dispatch-goal-btn'),
+                    label: _running ? '...' : 'Plan',
+                    active: true,
+                    onTap: _runNaturalGoal,
+                  ),
+                ],
               ),
               const SizedBox(height: 5),
               Wrap(
@@ -141,16 +237,39 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
                   ),
                   CanvaMiniChip(
                     key: const ValueKey('eco-spatial-25d-btn'),
-                    label: spatial.spatialMode ? '2.5D: ON' : '2.5D Depth',
+                    label: spatial.spatialMode
+                        ? '2.5D: ON (${spatial.nodes.length})'
+                        : '2.5D Depth',
                     active: spatial.spatialMode,
-                    onTap: () => spatial.setSpatialMode(!spatial.spatialMode),
+                    onTap: () {
+                      final next = !spatial.spatialMode;
+                      spatial.setSpatialMode(next);
+                      if (next) {
+                        spatial.populateSemanticHierarchy(
+                          widget.ctrl.registeredIds,
+                        );
+                      }
+                    },
                   ),
                   CanvaMiniChip(
                     key: const ValueKey('eco-offline-toggle-btn'),
-                    label: offline.isOnline ? 'Net: Online' : 'Net: Offline',
+                    label: offline.isOnline
+                        ? 'Net: Online'
+                        : 'Offline (${offline.queuedCloudTasks.length}Q)',
                     active: !offline.isOnline,
                     onTap: () => offline.setOnline(!offline.isOnline),
                   ),
+                  CanvaMiniChip(
+                    key: const ValueKey('eco-save-session-btn'),
+                    label: 'Save',
+                    onTap: _saveCheckpoint,
+                  ),
+                  if (_savedCheckpointJson != null)
+                    CanvaMiniChip(
+                      key: const ValueKey('eco-resume-session-btn'),
+                      label: 'Resume',
+                      onTap: _resumeCheckpoint,
+                    ),
                   if (_running)
                     CanvaMiniChip(
                       key: const ValueKey('eco-cancel-workflow-btn'),
@@ -161,20 +280,65 @@ class _MasterEcosystemPanelState extends State<MasterEcosystemPanel> {
               ),
               if (agents.isNotEmpty) ...[
                 const SizedBox(height: 5),
-                for (final a in agents.take(3))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 3,
+                  children: [
+                    for (final a in agents.take(4))
+                      GestureDetector(
+                        onTap: () => setState(
+                          () => _selectedAgentId = _selectedAgentId == a.agentId
+                              ? null
+                              : a.agentId,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _selectedAgentId == a.agentId
+                                ? CanvaStudioTokens.headerViolet.withValues(
+                                    alpha: 0.14,
+                                  )
+                                : Colors.white.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: CanvaStudioTokens.borderSubtle,
+                            ),
+                          ),
+                          child: Text(
+                            '${a.displayName} · ${a.status.label}',
+                            style: const TextStyle(
+                              color: CanvaStudioTokens.inkPrimary,
+                              fontSize: 8.0,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (selectedAgent != null) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: CanvaStudioTokens.borderSubtle),
+                    ),
                     child: Text(
-                      '${a.displayName} [${a.modelId}] → ${a.status.label}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      '${selectedAgent.modelProvider}/${selectedAgent.modelId} · target=${selectedAgent.activeTargetId ?? "canvas"} · tok=${selectedAgent.tokensUsed}\n'
+                      '${selectedAgent.executionHistory.take(2).join(" | ")}',
                       style: const TextStyle(
-                        color: CanvaStudioTokens.inkPrimary,
-                        fontSize: 8.2,
-                        fontWeight: FontWeight.w600,
+                        color: CanvaStudioTokens.inkSecondary,
+                        fontSize: 8.0,
                       ),
                     ),
                   ),
+                ],
               ],
             ],
           ),

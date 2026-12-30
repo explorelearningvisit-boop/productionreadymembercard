@@ -1438,6 +1438,20 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/pinterest-inbox":
             self._send_json(200, {"images": _scan_pinterest_inbox()})
             return
+        if parsed.path == "/ecosystem/tools":
+            import tool_registry as _tr
+
+            qs = urllib.parse.parse_qs(parsed.query)
+            q = (qs.get("q") or [""])[0]
+            self._send_json(200, {"ok": True, "tools": _tr.search_tools(q)})
+            return
+        if parsed.path == "/ecosystem/memory":
+            import ai_repo_db as _ard
+
+            qs = urllib.parse.parse_qs(parsed.query)
+            q = (qs.get("q") or [""])[0]
+            self._send_json(200, {"ok": True, "procedures": _ard.find_learned_procedures(q)})
+            return
         if parsed.path == "/swarm/status":
             import sqlite3 as _sq
             import swarm_manager as _sm
@@ -1632,6 +1646,65 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 daemon=True,
             ).start()
             self._send_json(202, {"ok": True, "started": True, "mode": "programmatic_zero_screenshot"})
+            return
+
+        if self.path == "/ecosystem/tools/sandbox":
+            import sandbox_tool_runner as _str
+
+            res = _str.validate_in_sandbox(
+                name=str(data.get("name") or ""),
+                code=str(data.get("code") or ""),
+                test_code=str(data.get("testCode") or ""),
+                license_id=str(data.get("license") or "MIT"),
+                permissions=str(data.get("permissions") or "read_only"),
+                owner_approved=bool(data.get("ownerApproved", False)),
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/ecosystem/vision-diff":
+            import vision_region_diff as _vrd
+
+            mode = str(data.get("mode") or "crop")
+            if mode == "compare":
+                res = _vrd.compare_regions(str(data.get("before") or ""), str(data.get("after") or ""))
+            else:
+                res = _vrd.crop_region(
+                    str(data.get("image") or ""),
+                    str(data.get("out") or ""),
+                    x=int(data.get("x") or 0),
+                    y=int(data.get("y") or 0),
+                    w=int(data.get("w") or 100),
+                    h=int(data.get("h") or 100),
+                    dpr=float(data.get("dpr") or 3.0),
+                )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/ecosystem/memory/learn":
+            import ai_repo_db as _ard
+
+            res = _ard.record_procedure_outcome(
+                str(data.get("goal") or ""),
+                tool_chain=str(data.get("toolChain") or ""),
+                plan_json=json.dumps(data.get("plan") or {}),
+                ok=bool(data.get("ok", True)),
+                duration_ms=int(data.get("durationMs") or 0),
+                note=str(data.get("note") or ""),
+            )
+            self._send_json(200, res)
+            return
+
+        if self.path == "/ecosystem/run":
+            import autonomous_ecosystem_runner as _aer
+
+            goal = str(data.get("goal") or "").strip()
+            if not goal:
+                self._send_json(400, {"ok": False, "error": "Provide 'goal'"})
+                return
+            agent_url = str(data.get("agentUrl") or _aer.DEFAULT_AGENT)
+            res = _aer.run_autonomous_goal(goal, agent_url=agent_url, dry_run=bool(data.get("dryRun", False)))
+            self._send_json(200 if res.get("ok") else 502, res)
             return
 
         if self.path == "/swarm/boss/run":
