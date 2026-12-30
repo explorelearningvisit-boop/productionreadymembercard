@@ -423,6 +423,37 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
         child: out,
       );
     }
+    if (ov.layoutSizing != 0) {
+      final mode = ov.layoutSizing;
+      out = LayoutBuilder(
+        builder: (context, constraints) {
+          if (mode == 1) {
+            // Hug: shrink-wrap intrinsic child without overflowing tight bounds.
+            return Align(
+              alignment: Alignment.center,
+              widthFactor: 1.0,
+              heightFactor: 1.0,
+              child: out,
+            );
+          }
+          if (mode == 2 && constraints.hasBoundedWidth) {
+            // Fill: expand safely to bounded parent width.
+            return SizedBox(width: constraints.maxWidth, child: out);
+          }
+          if (mode == 3 &&
+              constraints.hasBoundedWidth &&
+              constraints.hasBoundedHeight) {
+            // Fixed: lock rendered footprint to current bounded box.
+            return SizedBox(
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+              child: out,
+            );
+          }
+          return out;
+        },
+      );
+    }
 
     if (hasBgImg ||
         hasFrontImg ||

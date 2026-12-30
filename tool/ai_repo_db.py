@@ -216,7 +216,7 @@ def _audit_element_override_sliders(
     m_counts = Counter(word_rx.findall(raw))
     c_counts = Counter(word_rx.findall(ctrl_raw))
     core_render_counts = Counter(dot_rx.findall(studio_widgets_raw + runtime_fx_raw + runtime_renderer_raw))
-    all_render_counts = core_render_counts + Counter(dot_rx.findall(img_fx_raw))
+    all_render_counts = core_render_counts + Counter(dot_rx.findall(img_fx_raw + ctrl_raw))
     d_counts = Counter(dot_rx.findall(dash_text))
 
     rows = []

@@ -3823,7 +3823,6 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             CanvaTopWorkspaceBar(ctrl: ctrl),
             CanvaResizePopover(ctrl: ctrl),
-            CanvaFocusedToolTray(ctrl: ctrl),
             CanvaContextualActionBar(
               ctrl: ctrl,
               onOpenCutout: (id) async {
@@ -3869,6 +3868,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                 builder: (_) => ExternalEcosystemHubSheet(ctrl: ctrl),
               ),
             ),
+            CanvaFocusedToolTray(ctrl: ctrl),
             _AiLiveCursorOverlay(ctrl: ctrl),
             _AiFloatingProgressPill(ctrl: ctrl),
             if (ctrl.multiMode &&

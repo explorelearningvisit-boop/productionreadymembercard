@@ -34,7 +34,6 @@ void main() {
                   const SizedBox.expand(),
                   CanvaTopWorkspaceBar(ctrl: ctrl),
                   CanvaResizePopover(ctrl: ctrl),
-                  CanvaFocusedToolTray(ctrl: ctrl),
                   CanvaContextualActionBar(
                     ctrl: ctrl,
                     onOpenCutout: (_) async {},
@@ -46,6 +45,7 @@ void main() {
                     onOpenPhotoLab: () {},
                     onOpenHub: () {},
                   ),
+                  CanvaFocusedToolTray(ctrl: ctrl),
                   if (ctrl.positionPanelOpen)
                     Positioned(
                       top: 80,
@@ -212,6 +212,13 @@ void main() {
         find.byKey(const ValueKey('swarm-wake-pinterest-btn')),
         findsOneWidget,
       );
+      expect(find.byKey(const ValueKey('swarm-scan-pins-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('swarm-blueprint-btn')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('swarm-dispatch-input')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('swarm-dispatch-btn')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
