@@ -83,6 +83,33 @@ class StudioZoomCanvas extends StatelessWidget {
         if ((ctrl.canvasZoomScale - 1.0).abs() > 0.01) {
           out = Transform.scale(scale: ctrl.canvasZoomScale, child: out);
         }
+        if (ctrl.enabled &&
+            ((ctrl.canvasZoomScale - 1.0).abs() > 0.01 ||
+                ctrl.previewWidth > 0)) {
+          out = Container(
+            key: const ValueKey('canva-artboard-stage'),
+            color: const Color(0xFF131824),
+            child: Stack(
+              clipBehavior: ctrl.outOfFrameGhostPreview
+                  ? Clip.none
+                  : Clip.hardEdge,
+              fit: StackFit.expand,
+              children: [
+                out,
+                IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: const Color(0xFF7D2AE8).withValues(alpha: 0.55),
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         if (ctrl.canvasZoomEnabled) {
           out = InteractiveViewer(
             minScale: 1.0,
@@ -3425,7 +3452,7 @@ class DebugInspectorOverlay extends StatelessWidget {
             final left = (screen.width - w - 6.0 + ctrl.panelOffset.dx)
                 .clamp(0.0, math.max(0.0, screen.width - w))
                 .toDouble();
-            final top = (72.0 + ctrl.panelOffset.dy)
+            final top = (78.0 + ctrl.panelOffset.dy)
                 .clamp(8.0, math.max(8.0, screen.height - baseBottom - 110.0))
                 .toDouble();
             final maxH = math
@@ -3796,6 +3823,8 @@ class DebugInspectorOverlay extends StatelessWidget {
             _AiLiveCursorOverlay(ctrl: ctrl),
             _AiFloatingProgressPill(ctrl: ctrl),
             StudioTelemetryHudRibbon(ctrl: ctrl),
+            CanvaTopWorkspaceBar(ctrl: ctrl),
+            CanvaResizePopover(ctrl: ctrl),
             CanvaContextualActionBar(
               ctrl: ctrl,
               onOpenCutout: (id) async {
@@ -3814,6 +3843,32 @@ class DebugInspectorOverlay extends StatelessWidget {
                   asBackground: asBg,
                 );
               },
+            ),
+            CanvaRightVerticalRail(ctrl: ctrl),
+            CanvaCategoryDrawer(
+              ctrl: ctrl,
+              onOpenCutout: (id) async {
+                final ov = ctrl.overrideFor(id);
+                final asBg =
+                    ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
+                final src = asBg
+                    ? ov.bgImageSource!
+                    : (ctrl.effectiveImage(id, null) ??
+                          'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png');
+                await _openStudioImageEditor(
+                  context,
+                  ctrl,
+                  source: src,
+                  targetId: id,
+                  asBackground: asBg,
+                );
+              },
+              onOpenPhotoLab: () => _openQuickPhotoLab(context, ctrl),
+              onOpenHub: () => showDialog<void>(
+                context: context,
+                barrierColor: Colors.transparent,
+                builder: (_) => ExternalEcosystemHubSheet(ctrl: ctrl),
+              ),
             ),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
@@ -4042,6 +4097,38 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
+                          label: ctrl.showGrid ? 'Grid' : 'NoGrid',
+                          active: ctrl.showGrid,
+                          onTap: ctrl.toggleGrid,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Box',
+                          active: ctrl.showBounds,
+                          onTap: ctrl.toggleBounds,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Layers',
+                          active: ctrl.layersPanelOpen,
+                          onTap: ctrl.toggleLayersPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.panelExpanded ? 'Hide' : 'Tune',
+                          active: ctrl.panelExpanded,
+                          onTap: ctrl.togglePanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.previewWidth == 0
+                              ? 'W:Auto'
+                              : 'W:${ctrl.previewWidth.toInt()}',
+                          active: ctrl.previewWidth > 0,
+                          onTap: ctrl.cyclePreviewWidth,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
                           key: const ValueKey('toolbar-rot-toggle-btn'),
                           label: ctrl.quickTransformDockOpen
                               ? 'Rot/Blur ✓'
@@ -4071,12 +4158,6 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
-                          label: 'Layers',
-                          active: ctrl.layersPanelOpen,
-                          onTap: ctrl.toggleLayersPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
                           key: const ValueKey('toolbar-position-btn'),
                           label: 'Position',
                           active: ctrl.positionPanelOpen,
@@ -4084,29 +4165,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
-                          label: ctrl.showGrid ? 'Grid' : 'NoGrid',
-                          active: ctrl.showGrid,
-                          onTap: ctrl.toggleGrid,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Box',
-                          active: ctrl.showBounds,
-                          onTap: ctrl.toggleBounds,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
                           label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
                           active: ctrl.showAllTags,
                           onTap: ctrl.toggleShowAllTags,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.previewWidth == 0
-                              ? 'W:Auto'
-                              : 'W:${ctrl.previewWidth.toInt()}',
-                          active: ctrl.previewWidth > 0,
-                          onTap: ctrl.cyclePreviewWidth,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(

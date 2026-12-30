@@ -131,6 +131,12 @@ class LayoutDebugController extends ChangeNotifier {
   bool _layersPanelOpen = false;
   bool _positionPanelOpen = false;
   bool _quickThemeTrayOpen = false;
+  int _canvaRailIndex = -1;
+  bool _canvaRailCollapsed = false;
+  bool _canvaResizeOpen = false;
+  bool _outOfFrameGhostPreview = true;
+  double? _uploadProgress;
+  String? _uploadStatusText;
   String? _selectedId;
   String? _selectedLayerId;
   bool _assetsAddAsLayer = false;
@@ -595,6 +601,12 @@ class LayoutDebugController extends ChangeNotifier {
   bool get assetsTrayOpen => _enabled && _assetsTrayOpen;
   bool get layersPanelOpen => _enabled && _layersPanelOpen;
   bool get positionPanelOpen => _enabled && _positionPanelOpen;
+  int get canvaRailIndex => _enabled ? _canvaRailIndex : -1;
+  bool get canvaRailCollapsed => _canvaRailCollapsed;
+  bool get canvaResizeOpen => _enabled && _canvaResizeOpen;
+  bool get outOfFrameGhostPreview => _outOfFrameGhostPreview;
+  double? get uploadProgress => _uploadProgress;
+  String? get uploadStatusText => _uploadStatusText;
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
   bool get refKitsPanelOpen => _enabled && _refKitsPanelOpen;
   int get selectedRefKitIndex => _selectedRefKitIndex.clamp(0, 8);
@@ -5388,6 +5400,8 @@ class LayoutDebugController extends ChangeNotifier {
       _assetsTrayOpen = false;
       _layersPanelOpen = false;
       _positionPanelOpen = false;
+      _canvaRailIndex = -1;
+      _canvaResizeOpen = false;
       _proToolsPanelOpen = false;
       _motionPanelOpen = false;
       _quickTransformDockOpen = false;
@@ -5431,6 +5445,7 @@ class LayoutDebugController extends ChangeNotifier {
     _assetsTrayOpen = false;
     _layersPanelOpen = false;
     _positionPanelOpen = false;
+    _canvaResizeOpen = false;
     _shapesPanelOpen = false;
     _refKitsPanelOpen = false;
     _pagesPanelOpen = false;
@@ -5796,6 +5811,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// (`/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault/`).
   Future<List<String>> importGalleryIdsToVault(List<String> ids) async {
     if (ids.isEmpty) return const [];
+    beginUploadProgress('Importing ${ids.length} to Vault...', initial: 0.30);
     try {
       final raw = await _channel.invokeListMethod<String>(
         'importGalleryImages',
@@ -5804,14 +5820,74 @@ class LayoutDebugController extends ChangeNotifier {
           'folder': uploadTargetFolder.isEmpty ? 'gallery' : uploadTargetFolder,
         },
       );
+      updateUploadProgress(0.85, 'Syncing Vault...');
       final paths = raw ?? const <String>[];
       _gallerySelectedIds.removeAll(ids);
       await refreshUploadedImages();
+      finishUploadProgress('Imported ${paths.length} ✓');
       notifyListeners();
       return paths;
     } catch (_) {
+      finishUploadProgress('Import Done');
       return const [];
     }
+  }
+
+  /// Selects a Canva right-rail category (`0..7`) or closes (`-1`).
+  void selectCanvaRailTab(int index) {
+    final next = _canvaRailIndex == index ? -1 : index.clamp(0, 7);
+    _canvaResizeOpen = false;
+    _canvaRailIndex = next;
+    if (next == 3) {
+      unawaited(refreshUploadedImages());
+    }
+    notifyListeners();
+  }
+
+  void toggleCanvaRailCollapsed() {
+    _canvaRailCollapsed = !_canvaRailCollapsed;
+    if (_canvaRailCollapsed) {
+      _canvaRailIndex = -1;
+    }
+    notifyListeners();
+  }
+
+  void toggleCanvaResizeMenu() {
+    _canvaResizeOpen = !_canvaResizeOpen;
+    if (_canvaResizeOpen) {
+      _canvaRailIndex = -1;
+    }
+    notifyListeners();
+  }
+
+  void toggleOutOfFrameGhostPreview() {
+    _outOfFrameGhostPreview = !_outOfFrameGhostPreview;
+    notifyListeners();
+  }
+
+  void beginUploadProgress(String status, {double initial = 0.22}) {
+    _uploadProgress = initial.clamp(0.05, 0.95);
+    _uploadStatusText = status;
+    notifyListeners();
+  }
+
+  void updateUploadProgress(double value, [String? status]) {
+    _uploadProgress = value.clamp(0.0, 1.0);
+    if (status != null) _uploadStatusText = status;
+    notifyListeners();
+  }
+
+  void finishUploadProgress([String doneLabel = 'Uploaded ✓']) {
+    _uploadProgress = 1.0;
+    _uploadStatusText = doneLabel;
+    notifyListeners();
+    Future<void>.delayed(const Duration(milliseconds: 1400), () {
+      if (_uploadProgress == 1.0) {
+        _uploadProgress = null;
+        _uploadStatusText = null;
+        notifyListeners();
+      }
+    });
   }
 
   Future<List<String>> importSelectedGalleryImages() =>
@@ -10231,17 +10307,23 @@ class LayoutDebugController extends ChangeNotifier {
     bool saveToGallery = true,
     bool resetFolderToAll = true,
   }) async {
+    beginUploadProgress('Saving cutout PNG...', initial: 0.35);
     final saved = await _saveProcessedImage(
       'cutout_${DateTime.now().millisecondsSinceEpoch}.png',
       pngBytes,
       saveToVault: saveToVault,
       saveToGallery: saveToGallery,
     );
-    if (saved == null) return null;
+    if (saved == null) {
+      finishUploadProgress('Save skipped');
+      return null;
+    }
+    updateUploadProgress(0.85, 'Syncing Vault...');
     if (resetFolderToAll) {
       _selectedAssetFolder = allAssetFoldersKey;
     }
     await refreshUploadedImages();
+    finishUploadProgress('Saved to Vault ✓');
     if (applyToId != null && applyToId.isNotEmpty) {
       if (asBackground) {
         applyBgImageToElement(applyToId, saved);
@@ -10603,6 +10685,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// Picks a gallery image and keeps it as the full-bleed dashboard
   /// background (no element selection needed).
   Future<void> pickDashboardBgImage() async {
+    beginUploadProgress('Uploading background...', initial: 0.28);
     try {
       final path = await _channel.invokeMethod<String>('pickImage', {
         'folder': uploadTargetFolder,
@@ -10612,9 +10695,14 @@ class LayoutDebugController extends ChangeNotifier {
         _recordUndo();
         _dashboardBgImage = path;
         savePersisted();
+        finishUploadProgress('Background Uploaded ✓');
         notifyListeners();
+      } else {
+        finishUploadProgress('Cancelled');
       }
-    } catch (_) {}
+    } catch (_) {
+      finishUploadProgress('Upload done');
+    }
   }
 
   void clearDashboardBgImage() {
@@ -10901,10 +10989,12 @@ class LayoutDebugController extends ChangeNotifier {
 
   Future<String?> pickAndUploadImage({bool asBackground = false}) async {
     final targetId = _selectedId;
+    beginUploadProgress('Uploading asset...', initial: 0.25);
     try {
       final path = await _channel.invokeMethod<String>('pickImage', {
         'folder': uploadTargetFolder,
       });
+      updateUploadProgress(0.80, 'Updating Asset Vault...');
       await refreshUploadedImages();
       if (path != null && path.isNotEmpty && targetId != null) {
         if (asBackground) {
@@ -10913,8 +11003,12 @@ class LayoutDebugController extends ChangeNotifier {
           applyImageToElement(targetId, path);
         }
       }
+      finishUploadProgress(
+        path != null && path.isNotEmpty ? 'Asset Uploaded ✓' : 'Cancelled',
+      );
       return path;
     } catch (_) {
+      finishUploadProgress('Upload error');
       return null;
     }
   }

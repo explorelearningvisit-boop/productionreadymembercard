@@ -7,7 +7,7 @@ import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
 
 void main() {
   testWidgets(
-    'CanvaContextualActionBar shows Canva image tools, Auto-Adj, Flip, Radius, Opacity & Position without overflow at 360dp',
+    'CanvaTopWorkspaceBar, CanvaContextualActionBar & CanvaRightVerticalRail work smoothly without overflow at 360dp',
     (tester) async {
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
@@ -31,13 +31,22 @@ void main() {
               listenable: ctrl,
               builder: (_, _) => Stack(
                 children: [
+                  CanvaTopWorkspaceBar(ctrl: ctrl),
+                  CanvaResizePopover(ctrl: ctrl),
                   CanvaContextualActionBar(
                     ctrl: ctrl,
                     onOpenCutout: (_) async {},
                   ),
+                  CanvaRightVerticalRail(ctrl: ctrl),
+                  CanvaCategoryDrawer(
+                    ctrl: ctrl,
+                    onOpenCutout: (_) async {},
+                    onOpenPhotoLab: () {},
+                    onOpenHub: () {},
+                  ),
                   if (ctrl.positionPanelOpen)
                     Positioned(
-                      top: 60,
+                      top: 80,
                       left: 8,
                       right: 8,
                       child: Material(
@@ -56,45 +65,86 @@ void main() {
       );
 
       expect(
+        find.byKey(const ValueKey('canva-top-workspace-bar')),
+        findsOneWidget,
+      );
+      expect(
         find.byKey(const ValueKey('canva-contextual-action-bar')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('canva-ctx-autoadj-btn')),
+        find.byKey(const ValueKey('canva-right-vertical-rail')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const ValueKey('canva-ctx-bgremove-btn')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('canva-ctx-fliph-btn')), findsOneWidget);
 
       // Tap Auto-Adj -> sets balanced tonal adjustment
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('canva-ctx-autoadj-btn')),
+      );
       await tester.tap(find.byKey(const ValueKey('canva-ctx-autoadj-btn')));
       await tester.pump();
       expect(ctrl.overrideFor('Hero:Art').imgContrast, closeTo(0.14, 0.01));
 
-      // Tap Flip H -> toggles horizontal flip
+      // Scroll contextual bar & tap Flip H -> toggles horizontal flip
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('canva-ctx-fliph-btn')),
+      );
       await tester.tap(find.byKey(const ValueKey('canva-ctx-fliph-btn')));
       await tester.pump();
       expect(ctrl.overrideFor('Hero:Art').imgFlipH, isTrue);
 
-      // Tap Radius -> cycles borderRadius to 8dp
+      // Tap Radius & Opacity
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('canva-ctx-corner-btn')),
+      );
       await tester.tap(find.byKey(const ValueKey('canva-ctx-corner-btn')));
       await tester.pump();
       expect(ctrl.overrideFor('Hero:Art').borderRadius, closeTo(8.0, 0.1));
 
-      // Tap Opacity -> cycles opacity from 1.0 to 0.80
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('canva-ctx-opacity-btn')),
+      );
       await tester.tap(find.byKey(const ValueKey('canva-ctx-opacity-btn')));
       await tester.pump();
       expect(ctrl.overrideFor('Hero:Art').opacity, closeTo(0.80, 0.02));
 
-      // Scroll bar and tap Position -> opens CanvaPositionPanel (Arrange | Layers)
-      await tester.drag(
-        find.byType(SingleChildScrollView).first,
-        const Offset(-220, 0),
-      );
+      // Tap Uploads rail item -> opens Uploads Category Drawer with Progress Bar
+      await tester.tap(find.byKey(const ValueKey('canva-rail-tab-3')));
       await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canva-category-drawer')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('canva-drawer-upload-btn')),
+        findsOneWidget,
+      );
+
+      ctrl.beginUploadProgress('Uploading whey.png...', initial: 0.65);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canva-upload-progress-card')),
+        findsOneWidget,
+      );
+      expect(find.text('65%'), findsOneWidget);
+
+      // Open Resize popover & switch to Phone 360dp
+      await tester.tap(find.byKey(const ValueKey('canva-top-resize-btn')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canva-resize-popover')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('canva-resize-w-360')));
+      await tester.pump();
+      expect(ctrl.previewWidth, closeTo(360.0, 0.5));
+      await tester.tap(find.byKey(const ValueKey('canva-top-resize-btn')));
+      await tester.pump();
+
+      // Open Position panel from Contextual Bar -> Arrange | Layers
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('canva-ctx-position-btn')),
+      );
       await tester.tap(find.byKey(const ValueKey('canva-ctx-position-btn')));
       await tester.pump();
       expect(ctrl.positionPanelOpen, isTrue);
@@ -103,12 +153,10 @@ void main() {
         findsOneWidget,
       );
 
-      // Tap Forward inside Position -> increments zLayer
       await tester.tap(find.byKey(const ValueKey('canva-pos-forward-btn')));
       await tester.pump();
       expect(ctrl.overrideFor('Hero:Art').zLayer, 1);
 
-      // Switch to Layers tab inside CanvaPositionPanel
       await tester.tap(find.byKey(const ValueKey('canva-pos-tab-layers')));
       await tester.pump();
       expect(
