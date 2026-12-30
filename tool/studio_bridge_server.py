@@ -1466,6 +1466,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+        if parsed.path == "/swarm/council/status":
+            import ai_council as _ac
+
+            qs = urllib.parse.parse_qs(parsed.query)
+            sid = (qs.get("session_id") or [None])[0]
+            self._send_json(200, _ac.get_session_status(sid))
+            return
         if parsed.path == "/pinterest-companion":
             import sqlite3 as _sq
             import pinterest_companion as _pc
@@ -1660,6 +1667,38 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 daemon=True,
             ).start()
             self._send_json(202, {"ok": True, "started": True, "mode": "live", "boss": "chatgpt_codex"})
+            return
+
+        if self.path == "/swarm/council/start":
+            import ai_council as _ac
+
+            goal = str(data.get("goal") or "").strip()
+            if not goal:
+                self._send_json(400, {"ok": False, "error": "Provide 'goal'"})
+                return
+            head = str(data.get("head") or "codex").strip().lower()
+            workers = data.get("workers") or ["agy", "opencode", "local"]
+            if isinstance(workers, str):
+                workers = [w.strip() for w in workers.split(",") if w.strip()]
+            live = bool(data.get("live", False))
+            kwargs = {
+                "goal": goal,
+                "head": head,
+                "workers": workers,
+                "head_model": str(data.get("head_model") or ""),
+                "agy_model": str(data.get("agy_model") or ""),
+                "opencode_model": str(data.get("opencode_model") or ""),
+                "effort": str(data.get("effort") or "medium"),
+                "max_rounds": int(data.get("max_rounds") or 3),
+                "live": live,
+                "read_only": not bool(data.get("allow_edits", False)),
+                "agent_url": str(data.get("agentUrl") or "http://127.0.0.1:8766"),
+            }
+            if not live:
+                self._send_json(200, _ac.run_council(**kwargs))
+                return
+            threading.Thread(target=_ac.run_council, kwargs=kwargs, daemon=True).start()
+            self._send_json(202, {"ok": True, "started": True, "mode": "live", "head": head, "workers": workers})
             return
 
         if self.path == "/pinterest-extract":
