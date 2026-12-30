@@ -1581,6 +1581,22 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(200 if res.get("ok") else 400, res)
             return
 
+        if self.path == "/swarm/director/h2r":
+            import live_swarm_director as _lsd
+
+            target_url = str(data.get("agentUrl") or _lsd.DEFAULT_AGENT)
+            h = _lsd._is_app_live(target_url)
+            if h is None:
+                self._send_json(503, {"ok": False, "error": "Open 283 BADGYM so :8766 is live first."})
+                return
+            threading.Thread(
+                target=_lsd.apply_ninja_h2r_live,
+                args=(target_url,),
+                daemon=True,
+            ).start()
+            self._send_json(202, {"ok": True, "started": True, "theme": "Ninja H2R"})
+            return
+
         if self.path == "/pinterest-extract":
             job_id = f"pin_{int(time.time() * 1000)}"
             _set_job(
