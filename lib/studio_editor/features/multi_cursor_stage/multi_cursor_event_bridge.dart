@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
+import 'robot_avatar_painter.dart';
 
 /// Translates real Studio runtime mutations (`:8766`), `StudioCrawlerSwarm`
 /// bots, and `:8765/swarm/wake` DAG reports into live visible cursor lifecycles.
@@ -138,11 +139,27 @@ class MultiCursorEventBridge {
       (p) => p.name == phaseName,
       orElse: () => AgentCursorPhase.inspecting,
     );
+    final effortName = (data['effort'] ?? 'med').toString().toLowerCase();
+    final effort = EffortLevel.values.firstWhere(
+      (e) => e.name == effortName,
+      orElse: () => EffortLevel.med,
+    );
+    final moodName = data['mood']?.toString().toLowerCase();
+    final mood = moodName == null
+        ? null
+        : RobotMood.values.cast<RobotMood?>().firstWhere(
+            (m) => m?.name == moodName,
+            orElse: () => null,
+          );
     MultiCursorOrchestrator.instance.emitEvent(
       AgentCursorEvent(
         botId: (data['botId'] ?? 'ext_${role.name}').toString(),
         role: role,
         modelSlot: (data['modelSlot'] ?? 'CLI').toString(),
+        accountAlias: (data['accountAlias'] ?? '').toString(),
+        effort: effort,
+        mood: mood,
+        thought: (data['thought'] ?? '').toString(),
         intentTitle: (data['intent'] ?? 'Working').toString(),
         actionDetail: (data['detail'] ?? '').toString(),
         phase: phase,

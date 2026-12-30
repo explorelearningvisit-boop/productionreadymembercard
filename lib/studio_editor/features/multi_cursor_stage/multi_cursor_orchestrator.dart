@@ -39,6 +39,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
 
   Ticker? _ticker;
   Duration? _lastElapsed;
+  double _animClock = 0.0; // Continuous 0..1 loop for robot blink/visor/bounce
   Size _stageSize = const Size(360, 760);
   double _topChrome = 54.0;
   double _bottomChrome = 66.0;
@@ -187,6 +188,10 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         botName: e.role.displayName,
         role: e.role,
         modelSlot: e.modelSlot,
+        accountAlias: e.accountAlias,
+        effort: e.effort,
+        mood: e.mood ?? e.phase.defaultMood,
+        thought: e.thought,
         intentTitle: e.intentTitle,
         actionDetail: e.actionDetail,
         phase: e.phase == AgentCursorPhase.born
@@ -213,6 +218,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
           pillSize: state.pillSize,
           phase: state.phase,
           opacity: 1.0,
+          animPhase: _animClock,
         ),
       );
     } else {
@@ -220,6 +226,12 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       state.role = e.role;
       state.botName = e.role.displayName;
       state.modelSlot = e.modelSlot;
+      state.accountAlias = e.accountAlias;
+      state.effort = e.effort;
+      state.mood = e.mood ?? e.phase.defaultMood;
+      if (e.thought.isNotEmpty) {
+        state.thought = e.thought;
+      }
       state.accentColor = e.role.accentColor;
       state.phase = e.phase;
       state.priority = AgentCursorState.priorityForPhase(e.phase);
@@ -255,8 +267,11 @@ class MultiCursorOrchestrator extends ChangeNotifier {
           phase: state.phase,
           message:
               e.handoffMessage ??
-              '${e.intentTitle}${e.actionDetail.isNotEmpty ? ' · ${e.actionDetail}' : ''}',
+              (e.thought.isNotEmpty
+                  ? e.thought
+                  : '${e.intentTitle}${e.actionDetail.isNotEmpty ? ' · ${e.actionDetail}' : ''}'),
           accentColor: state.accentColor,
+          effort: state.effort,
           targetElementId: state.targetElementId,
         ),
       );
@@ -459,6 +474,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     final dt = prev == null
         ? 0.016
         : ((elapsed - prev).inMicroseconds / 1e6).clamp(0.004, 0.033);
+    _animClock = (_animClock + dt * 0.48) % 1.0;
 
     final expired = <String>[];
     bool anyMoving = false;
@@ -562,8 +578,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       pillSize: c.pillSize,
       phase: c.phase,
       opacity: c.phase == AgentCursorPhase.parked
-          ? 0.58
-          : (c.paused ? 0.78 : 1.0),
+          ? 0.72
+          : (c.paused ? 0.85 : 1.0),
+      animPhase: _animClock,
       targetAnchor: c.targetAnchor,
       handoffTargetTip: handoffTip,
     );

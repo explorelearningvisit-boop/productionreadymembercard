@@ -222,4 +222,44 @@ void main() {
       orch.toggleStage3d();
     },
   );
+
+  test(
+    'Expressive robot moods, accountAlias & effort badges format cleanly',
+    () {
+      const ev = AgentCursorEvent(
+        botId: 'robot_test',
+        role: AgentBotRole.graphic,
+        modelSlot: 'AGY·Hydrogen',
+        accountAlias: '#1',
+        effort: EffortLevel.high,
+        mood: RobotMood.happy,
+        thought: 'Cutout looks awesome!',
+        intentTitle: 'Cropping H2R',
+      );
+      final st = AgentCursorState(
+        id: ev.botId,
+        botName: ev.role.displayName,
+        role: ev.role,
+        modelSlot: ev.modelSlot,
+        accountAlias: ev.accountAlias,
+        effort: ev.effort,
+        mood: ev.mood!,
+        thought: ev.thought,
+        intentTitle: ev.intentTitle,
+        actionDetail: '',
+        phase: AgentCursorPhase.mutating,
+        position: Offset.zero,
+        accentColor: ev.role.accentColor,
+        priority: 80,
+        confidence: 0.95,
+        ttl: 10,
+        source: 'test',
+      );
+      expect(st.identityLine, 'AGY·Hydrogen (#1) · GraphicBot');
+      expect(st.effort.label, 'HIGH');
+      expect(st.effort.bars, 3);
+      expect(st.mood, RobotMood.happy);
+      expect(RobotMood.values.length, 8);
+    },
+  );
 }

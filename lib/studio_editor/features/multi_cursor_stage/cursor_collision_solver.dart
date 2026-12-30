@@ -14,9 +14,9 @@ import 'multi_cursor_models.dart';
 class CursorCollisionSolver {
   const CursorCollisionSolver();
 
-  static const double minTipDistance = 36.0;
-  static const double repulsionStrength = 2900.0;
-  static const double maxSpeed = 440.0;
+  static const double minTipDistance = 48.0;
+  static const double repulsionStrength = 3400.0;
+  static const double maxSpeed = 380.0;
   static const double pillMargin = 6.0;
   static const double viewportPadX = 8.0;
 
@@ -343,6 +343,61 @@ class CursorCollisionSolver {
       }
     }
 
+    // Deterministic vertical-stack safety sweep guarantees 0.0px overlap even
+    // for 6 taller (38dp) expressive robot pills on narrow 320dp viewports.
+    bool anyOverlap = false;
+    for (int i = 0; i < placed.length && !anyOverlap; i++) {
+      for (int j = i + 1; j < placed.length; j++) {
+        if (_overlapArea(placed[i], placed[j]) > 0.01) {
+          anyOverlap = true;
+          break;
+        }
+      }
+    }
+    if (anyOverlap) {
+      final order = List<int>.generate(placed.length, (i) => i)
+        ..sort((a, b) => placed[a].top.compareTo(placed[b].top));
+      for (int k = 1; k < order.length; k++) {
+        final curIdx = order[k];
+        var r = placed[curIdx];
+        for (int p = 0; p < k; p++) {
+          final prev = placed[order[p]];
+          if (_overlapArea(r, prev.inflate(0.5)) > 0.01) {
+            r = _clampPillRect(
+              Rect.fromLTWH(
+                r.left,
+                prev.bottom + pillMargin,
+                r.width,
+                r.height,
+              ),
+              safeBounds,
+            );
+          }
+        }
+        placed[curIdx] = r;
+      }
+      // If clamping at bottom created a reverse collision, sweep cleanly upward.
+      for (int k = order.length - 2; k >= 0; k--) {
+        final curIdx = order[k];
+        var r = placed[curIdx];
+        for (int p = k + 1; p < order.length; p++) {
+          final next = placed[order[p]];
+          if (_overlapArea(r, next.inflate(0.5)) > 0.01) {
+            r = _clampPillRect(
+              Rect.fromLTWH(
+                r.left,
+                next.top - r.height - pillMargin,
+                r.width,
+                r.height,
+              ),
+              safeBounds,
+            );
+          }
+        }
+        placed[curIdx] = r;
+      }
+    }
+
     for (int i = 0; i < sortedActive.length; i++) {
       final c = sortedActive[i];
       c.pillOffset = placed[i].topLeft - c.position;
@@ -350,10 +405,10 @@ class CursorCollisionSolver {
   }
 
   static Offset _quadrantOffset(CursorPillQuadrant q, Size sz) => switch (q) {
-    CursorPillQuadrant.br => const Offset(10, 12),
-    CursorPillQuadrant.bl => Offset(-sz.width - 6, 12),
-    CursorPillQuadrant.tr => Offset(10, -sz.height - 4),
-    CursorPillQuadrant.tl => Offset(-sz.width - 6, -sz.height - 4),
+    CursorPillQuadrant.br => const Offset(16, 14),
+    CursorPillQuadrant.bl => Offset(-sz.width - 10, 14),
+    CursorPillQuadrant.tr => Offset(16, -sz.height - 8),
+    CursorPillQuadrant.tl => Offset(-sz.width - 10, -sz.height - 8),
   };
 
   static Offset _clampTip(

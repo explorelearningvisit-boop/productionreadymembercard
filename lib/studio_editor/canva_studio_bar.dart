@@ -28,6 +28,7 @@ export 'features/multi_cursor_stage/multi_cursor_event_bridge.dart';
 export 'features/multi_cursor_stage/multi_cursor_models.dart';
 export 'features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 export 'features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
+export 'features/multi_cursor_stage/robot_avatar_painter.dart';
 export 'features/multi_cursor_stage/studio_command_omnibar.dart';
 export 'features/pinterest_ai/pinterest_ai_extractor_sheet.dart';
 export 'features/uploads_assets/canva_uploads_drawer.dart';

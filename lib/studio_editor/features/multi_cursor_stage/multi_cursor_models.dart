@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'robot_avatar_painter.dart';
+
 /// Lifecycle of an autonomous AI agent cursor on the Studio canvas.
-/// Every visible cursor transitions visibly through these states — never stuck
-/// as a static icon — and unmounts cleanly once it reaches [dead].
 enum AgentCursorPhase {
   born,
   moving,
@@ -50,14 +50,14 @@ extension AgentBotRoleStyle on AgentBotRole {
     AgentBotRole.layout => const Color(0xFFF59E0B),
     AgentBotRole.graphic => const Color(0xFF0EA5E9),
     AgentBotRole.crop => const Color(0xFF06B6D4),
-    AgentBotRole.stroke => const Color(0xFF7C3AED),
+    AgentBotRole.stroke => const Color(0xFF8B5CF6),
     AgentBotRole.palette => const Color(0xFF10B981),
     AgentBotRole.type => const Color(0xFFEC4899),
     AgentBotRole.qa => const Color(0xFF22C55E),
     AgentBotRole.motion => const Color(0xFF6366F1),
     AgentBotRole.pin => const Color(0xFFF97316),
-    AgentBotRole.tools => const Color(0xFF64748B),
-    AgentBotRole.manager => const Color(0xFF4F46E5),
+    AgentBotRole.tools => const Color(0xFF38BDF8),
+    AgentBotRole.manager => const Color(0xFF6366F1),
   };
 }
 
@@ -68,15 +68,27 @@ extension AgentCursorPhaseLabel on AgentCursorPhase {
     AgentCursorPhase.inspecting => 'SCAN',
     AgentCursorPhase.mutating => 'EDIT',
     AgentCursorPhase.verifying => 'TEST',
-    AgentCursorPhase.handoff => 'SYNC',
+    AgentCursorPhase.handoff => 'TALK',
     AgentCursorPhase.paused => 'PAUSE',
-    AgentCursorPhase.parked => 'IDLE',
+    AgentCursorPhase.parked => 'CHILL',
     AgentCursorPhase.dead => 'SLEEP',
+  };
+
+  RobotMood get defaultMood => switch (this) {
+    AgentCursorPhase.born => RobotMood.happy,
+    AgentCursorPhase.moving => RobotMood.thinking,
+    AgentCursorPhase.inspecting => RobotMood.scanning,
+    AgentCursorPhase.mutating => RobotMood.editing,
+    AgentCursorPhase.verifying => RobotMood.happy,
+    AgentCursorPhase.handoff => RobotMood.talking,
+    AgentCursorPhase.paused => RobotMood.idle,
+    AgentCursorPhase.parked => RobotMood.sleeping,
+    AgentCursorPhase.dead => RobotMood.sleeping,
   };
 }
 
-/// Event pushed by `:8766`, `StudioCrawlerSwarm`, `:8765/swarm/wake`, or Demo
-/// Choreography to wake, steer, talk, hand off, pause, or sleep a bot cursor.
+/// Event pushed by `:8766`, `StudioCrawlerSwarm`, `:8765/swarm/wake`, or
+/// Autonomous Team Choreography.
 @immutable
 class AgentCursorEvent {
   const AgentCursorEvent({
@@ -84,13 +96,17 @@ class AgentCursorEvent {
     required this.role,
     required this.modelSlot,
     required this.intentTitle,
+    this.accountAlias = '',
+    this.effort = EffortLevel.med,
+    this.mood,
+    this.thought = '',
     this.actionDetail = '',
     this.phase = AgentCursorPhase.moving,
     this.targetElementId,
     this.handoffToBotId,
     this.handoffMessage,
     this.confidence = 0.92,
-    this.ttlSec = 8.0,
+    this.ttlSec = 10.0,
     this.isPreview = false,
     this.source = 'live',
   });
@@ -98,7 +114,12 @@ class AgentCursorEvent {
   final String botId;
   final AgentBotRole role;
   final String
-  modelSlot; // e.g. 'AGY#1', 'Claude', 'Codex', 'OpenCode', '0-Tok'
+  modelSlot; // e.g. 'AGY#1 · Hydrogen', 'Claude', 'Codex', 'OpenCode', '0-Tok'
+  final String
+  accountAlias; // optional owner-configured display alias e.g. '#1' or '6699'
+  final EffortLevel effort;
+  final RobotMood? mood;
+  final String thought; // shown inside floating thought bubble above robot
   final String intentTitle;
   final String actionDetail;
   final AgentCursorPhase phase;
@@ -111,8 +132,6 @@ class AgentCursorEvent {
   final String source;
 }
 
-/// Mutable-free pose pushed every tick to a single cursor's `ValueNotifier`
-/// so only the tiny GPU `Transform.translate` layer moves (0 dashboard rebuild!).
 @immutable
 class CursorFramePose {
   const CursorFramePose({
@@ -122,6 +141,7 @@ class CursorFramePose {
     required this.pillSize,
     required this.phase,
     required this.opacity,
+    required this.animPhase,
     this.targetAnchor,
     this.handoffTargetTip,
   });
@@ -132,11 +152,12 @@ class CursorFramePose {
   final Size pillSize;
   final AgentCursorPhase phase;
   final double opacity;
+  final double animPhase;
   final Offset? targetAnchor;
   final Offset? handoffTargetTip;
 }
 
-/// Full metadata state for an active AI cursor on the canvas.
+/// Full metadata state for a living mini-robot AI cursor on the canvas.
 class AgentCursorState {
   AgentCursorState({
     required this.id,
@@ -152,6 +173,10 @@ class AgentCursorState {
     required this.confidence,
     required this.ttl,
     required this.source,
+    this.accountAlias = '',
+    this.effort = EffortLevel.med,
+    this.mood = RobotMood.thinking,
+    this.thought = '',
     this.targetElementId,
     this.targetAnchor,
     this.handoffToBotId,
@@ -160,8 +185,8 @@ class AgentCursorState {
     this.paused = false,
     this.velocity = Offset.zero,
     this.pillQuadrant = CursorPillQuadrant.br,
-    this.pillSize = const Size(134, 26),
-    this.pillOffset = const Offset(10, 12),
+    this.pillSize = const Size(156, 38),
+    this.pillOffset = const Offset(14, 14),
     this.lastIntentUpdateMs = 0,
     this.trail = const <Offset>[],
   });
@@ -170,6 +195,10 @@ class AgentCursorState {
   String botName;
   AgentBotRole role;
   String modelSlot;
+  String accountAlias;
+  EffortLevel effort;
+  RobotMood mood;
+  String thought;
   String intentTitle;
   String actionDetail;
   AgentCursorPhase phase;
@@ -192,8 +221,13 @@ class AgentCursorState {
   int lastIntentUpdateMs;
   List<Offset> trail;
 
-  /// Dynamic label shown right beside the gliding pointer.
-  String get badgeLabel => '$modelSlot·$botName · $intentTitle';
+  /// Top identity line: account + model + bot name (never silently hides model!).
+  String get identityLine => accountAlias.isNotEmpty
+      ? '$modelSlot ($accountAlias) · $botName'
+      : '$modelSlot · $botName';
+
+  /// Bottom action line: current live task / intention.
+  String get badgeLabel => '$identityLine · $intentTitle';
 
   static int priorityForPhase(AgentCursorPhase p) => switch (p) {
     AgentCursorPhase.mutating => 92,
@@ -207,14 +241,14 @@ class AgentCursorState {
     AgentCursorPhase.dead => 0,
   };
 
+  /// Reserves clean space for the expressive mini-robot avatar + 2-line badge.
   static Size estimatePillSize(String text, {bool compact = false}) {
-    final maxW = compact ? 118.0 : 172.0;
-    final estimated = (text.length * 4.9 + 34.0).clamp(92.0, maxW);
-    return Size(estimated, 25.0);
+    final maxW = compact ? 132.0 : 168.0;
+    final estimated = (text.length * 3.8 + 56.0).clamp(112.0, maxW);
+    return Size(estimated, 38.0);
   }
 }
 
-/// Obstacle rectangle for tip/pill avoidance (chrome bars, text areas, thumb).
 @immutable
 class CursorObstacleRect {
   const CursorObstacleRect({
@@ -228,7 +262,6 @@ class CursorObstacleRect {
   final int priority;
 }
 
-/// Entry in the causal multi-bot handoff & lifecycle timeline rail.
 @immutable
 class AgentTimelineEntry {
   const AgentTimelineEntry({
@@ -238,6 +271,7 @@ class AgentTimelineEntry {
     required this.phase,
     required this.message,
     required this.accentColor,
+    this.effort = EffortLevel.med,
     this.targetElementId,
   });
 
@@ -247,5 +281,6 @@ class AgentTimelineEntry {
   final AgentCursorPhase phase;
   final String message;
   final Color accentColor;
+  final EffortLevel effort;
   final String? targetElementId;
 }
