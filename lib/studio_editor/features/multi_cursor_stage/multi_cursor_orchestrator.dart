@@ -48,7 +48,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   bool _reducedMotion = false;
   bool _previewActive = false;
   bool _stage3dEnabled = false;
-  bool _omnibarExpanded = true;
+  bool _omnibarExpanded =
+      false; // Sleek AI+Mic pill orb by default; 1-tap expands full bar
   double _stage3dYaw = -0.14;
   double _stage3dPitch = 0.16;
   String? _selectedBotId;

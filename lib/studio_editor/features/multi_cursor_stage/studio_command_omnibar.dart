@@ -176,7 +176,17 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
-    if (!ctrl.enabled) return const SizedBox.shrink();
+    if (!ctrl.enabled ||
+        ctrl.panelExpanded ||
+        ctrl.panelMaximized ||
+        ctrl.teamPanelOpen ||
+        ctrl.aiPanelOpen ||
+        ctrl.layersPanelOpen ||
+        ctrl.pagesPanelOpen ||
+        ctrl.assetsTrayOpen ||
+        ctrl.pinterestPanelOpen) {
+      return const SizedBox.shrink();
+    }
 
     return ListenableBuilder(
       listenable: Listenable.merge([_orch, StudioAiCopilotEngine.instance]),
