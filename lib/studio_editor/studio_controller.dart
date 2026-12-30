@@ -5402,6 +5402,8 @@ class LayoutDebugController extends ChangeNotifier {
       _positionPanelOpen = false;
       _canvaRailIndex = -1;
       _canvaResizeOpen = false;
+      _uploadProgress = null;
+      _uploadStatusText = null;
       _proToolsPanelOpen = false;
       _motionPanelOpen = false;
       _quickTransformDockOpen = false;
@@ -5881,13 +5883,13 @@ class LayoutDebugController extends ChangeNotifier {
     _uploadProgress = 1.0;
     _uploadStatusText = doneLabel;
     notifyListeners();
-    Future<void>.delayed(const Duration(milliseconds: 1400), () {
-      if (_uploadProgress == 1.0) {
-        _uploadProgress = null;
-        _uploadStatusText = null;
-        notifyListeners();
-      }
-    });
+  }
+
+  void clearUploadProgress() {
+    if (_uploadProgress == null && _uploadStatusText == null) return;
+    _uploadProgress = null;
+    _uploadStatusText = null;
+    notifyListeners();
   }
 
   Future<List<String>> importSelectedGalleryImages() =>

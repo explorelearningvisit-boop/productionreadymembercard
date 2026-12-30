@@ -31,6 +31,7 @@ void main() {
               listenable: ctrl,
               builder: (_, _) => Stack(
                 children: [
+                  const SizedBox.expand(),
                   CanvaTopWorkspaceBar(ctrl: ctrl),
                   CanvaResizePopover(ctrl: ctrl),
                   CanvaContextualActionBar(

@@ -3820,9 +3820,6 @@ class DebugInspectorOverlay extends StatelessWidget {
                 title:
                     'Team Collab & Decide · ${StudioCollabEngine.instance.pendingCount} pending',
               ),
-            _AiLiveCursorOverlay(ctrl: ctrl),
-            _AiFloatingProgressPill(ctrl: ctrl),
-            StudioTelemetryHudRibbon(ctrl: ctrl),
             CanvaTopWorkspaceBar(ctrl: ctrl),
             CanvaResizePopover(ctrl: ctrl),
             CanvaContextualActionBar(
@@ -3870,6 +3867,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                 builder: (_) => ExternalEcosystemHubSheet(ctrl: ctrl),
               ),
             ),
+            _AiLiveCursorOverlay(ctrl: ctrl),
+            _AiFloatingProgressPill(ctrl: ctrl),
+            StudioTelemetryHudRibbon(ctrl: ctrl),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
@@ -4350,12 +4350,6 @@ class DebugInspectorOverlay extends StatelessWidget {
                           onTap: () {
                             if (ctrl.canRedo) ctrl.redo();
                           },
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.panelExpanded ? 'Hide' : 'Tune',
-                          active: ctrl.panelExpanded,
-                          onTap: ctrl.togglePanel,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(

@@ -27,7 +27,9 @@ class CanvaTopWorkspaceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!ctrl.enabled || ctrl.toolBarHidden) return const SizedBox.shrink();
+    if (!ctrl.enabled || ctrl.toolBarHidden || ctrl.showHudBanner) {
+      return const SizedBox.shrink();
+    }
     final frameLabel = ctrl.previewWidth <= 0
         ? 'Auto'
         : '${ctrl.previewWidth.toInt()}dp';
@@ -275,15 +277,17 @@ class CanvaResizePopover extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Text(
-                    'Resize & Canvas Artboard',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                  const Expanded(
+                    child: Text(
+                      'Resize & Canvas Artboard',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   InkWell(
                     onTap: ctrl.toggleCanvaResizeMenu,
                     child: const Icon(
@@ -353,24 +357,24 @@ class CanvaResizePopover extends StatelessWidget {
                   onChanged: (v) => ctrl.setCanvasZoomScale(v),
                 ),
               ),
-              Row(
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   _PosMiniChip(
                     label: '55%',
                     onTap: () => ctrl.setCanvasZoomScale(0.55),
                   ),
-                  const SizedBox(width: 4),
                   _PosMiniChip(
                     label: '80%',
                     onTap: () => ctrl.setCanvasZoomScale(0.80),
                   ),
-                  const SizedBox(width: 4),
                   _PosMiniChip(
                     label: '100%',
                     active: (ctrl.canvasZoomScale - 1.0).abs() < 0.03,
                     onTap: () => ctrl.setCanvasZoomScale(1.0),
                   ),
-                  const Spacer(),
                   _PosMiniChip(
                     key: const ValueKey('canva-ghost-overflow-toggle'),
                     label: ctrl.outOfFrameGhostPreview
@@ -704,6 +708,7 @@ class CanvaRightVerticalRail extends StatelessWidget {
 
   bool get _shouldShow {
     if (!ctrl.enabled || ctrl.toolBarHidden) return false;
+    if (!ctrl.editMode && ctrl.canvaRailIndex < 0) return false;
     if (ctrl.panelExpanded ||
         ctrl.panelMaximized ||
         ctrl.layersPanelOpen ||
