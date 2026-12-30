@@ -1432,6 +1432,17 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/pinterest-inbox":
             self._send_json(200, {"images": _scan_pinterest_inbox()})
             return
+        if parsed.path == "/swarm/status":
+            import sqlite3 as _sq
+            import swarm_manager as _sm
+
+            _sm.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _conn = _sq.connect(_sm.DB_PATH)
+            try:
+                self._send_json(200, _sm.get_swarm_status(_conn))
+            finally:
+                _conn.close()
+            return
         if parsed.path.startswith("/job/"):
             job_id = parsed.path.split("/job/", 1)[1]
             with _JOBS_LOCK:
@@ -1476,6 +1487,42 @@ class BridgeHandler(BaseHTTPRequestHandler):
             _set_job(job_id, progress=0.05, status="queued", message="Queued in AntiGem Termux...", cli_tool=cli_tool, model_id=model_id, effort=effort)
             threading.Thread(target=_execute_code_job, args=(job_id, prompt, cli_tool, model_id, effort, turbo, full_access, auto_push), daemon=True).start()
             self._send_json(202, {"jobId": job_id, "cliTool": cli_tool, "modelId": model_id})
+            return
+
+        if self.path == "/swarm/wake":
+            import sqlite3 as _sq
+            import swarm_manager as _sm
+
+            goal = (data.get("goal") or "audit studio").strip()
+            _sm.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _conn = _sq.connect(_sm.DB_PATH)
+            try:
+                self._send_json(200, _sm.wake_swarm_for_goal(_conn, goal))
+            finally:
+                _conn.close()
+            return
+
+        if self.path == "/swarm/taste":
+            import sqlite3 as _sq
+            import swarm_manager as _sm
+
+            _sm.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _conn = _sq.connect(_sm.DB_PATH)
+            try:
+                tags = data.get("tags") or []
+                if isinstance(tags, str):
+                    tags = [t.strip() for t in tags.split(",") if t.strip()]
+                self._send_json(
+                    200,
+                    _sm.record_taste_feedback(
+                        _conn,
+                        str(data.get("itemRef") or "pin"),
+                        str(data.get("action") or "apply"),
+                        tags,
+                    ),
+                )
+            finally:
+                _conn.close()
             return
 
         if self.path == "/pinterest-extract":
