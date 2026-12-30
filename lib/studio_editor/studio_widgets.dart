@@ -3603,18 +3603,39 @@ class DebugInspectorOverlay extends StatelessWidget {
                               errorBuilder: (_, __, ___) =>
                                   const SizedBox.shrink(),
                             );
-                      final faded = Opacity(
-                        opacity: ctrl.traceRefOpacity.clamp(0.05, 0.95),
-                        child: imgWidget,
+                      final guided = Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Opacity(
+                            opacity: ctrl.traceRefOpacity.clamp(0.05, 0.95),
+                            child: imgWidget,
+                          ),
+                          ListenableBuilder(
+                            listenable: ReferenceLayerStack.instance,
+                            builder: (_, _) => CustomPaint(
+                              painter: ReferenceGuideOverlayPainter(
+                                showGuides: ReferenceLayerStack
+                                    .instance
+                                    .alignmentGuidesVisible,
+                                showGrid: ReferenceLayerStack
+                                    .instance
+                                    .gridOverlayVisible,
+                                refWidth: ReferenceLayerStack.instance.refWidth,
+                                refHeight:
+                                    ReferenceLayerStack.instance.refHeight,
+                              ),
+                            ),
+                          ),
+                        ],
                       );
-                      if (!ctrl.pinterestSplitCompare) return faded;
+                      if (!ctrl.pinterestSplitCompare) return guided;
                       final splitX = overlayBox.maxWidth * 0.52;
                       return Stack(
                         fit: StackFit.expand,
                         children: [
                           ClipRect(
                             clipper: _LeftHalfRectClipper(splitX),
-                            child: faded,
+                            child: guided,
                           ),
                           Positioned(
                             left: splitX - 1,

@@ -123,6 +123,7 @@ class AiAlertService extends ChangeNotifier {
   ValueChanged<int?>? onVoiceError;
   ValueChanged<double>? onVoiceRms;
   ValueChanged<bool>? onVoiceState;
+  void Function(Map<Object?, Object?>)? onCompanionBrowserEvent;
 
   AiAlertSettings get settings => _settings;
   List<AiAlertItem> get alerts => _alerts;
@@ -148,6 +149,9 @@ class AiAlertService extends ChangeNotifier {
         } else if (call.method == 'onVoiceState') {
           final active = call.arguments as bool?;
           if (active != null) onVoiceState?.call(active);
+        } else if (call.method == 'onCompanionBrowserEvent') {
+          final raw = call.arguments as Map?;
+          if (raw != null) onCompanionBrowserEvent?.call(raw);
         }
       });
     }

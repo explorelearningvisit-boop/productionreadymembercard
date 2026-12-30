@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../services/ai_alert_service.dart';
 import '../memory/preference_memory_models.dart';
 import '../memory/preference_memory_store.dart';
 import '../orchestrator/ecosystem_event_bus.dart';
@@ -64,15 +65,39 @@ class CompanionObserverClient extends ChangeNotifier {
   };
 
   bool _optInEnabled = false;
+  bool _channelBound = false;
   final List<CompanionObservation> _history = <CompanionObservation>[];
   final Map<String, int> _tagRepeats = <String, int>{};
   int _ignoredAccidentalCount = 0;
   int _blockedPrivacyCount = 0;
 
   bool get optInEnabled => _optInEnabled;
+  bool get isChannelBound => _channelBound;
   List<CompanionObservation> get history => List.unmodifiable(_history);
   int get ignoredAccidentalCount => _ignoredAccidentalCount;
   int get blockedPrivacyCount => _blockedPrivacyCount;
+
+  /// Binds native Android Companion WebView events arriving via `bad_gym/asset_picker`.
+  void bindAlertChannel() {
+    if (_channelBound) return;
+    _channelBound = true;
+    AiAlertService.instance.onCompanionBrowserEvent = (raw) {
+      final domain = (raw['domain'] ?? '').toString();
+      final title = (raw['itemTitle'] ?? '').toString();
+      final dwell = (raw['dwellMs'] as num?)?.toInt() ?? 0;
+      final approved = raw['userApprovedDownload'] == true;
+      final tags = (raw['styleTags'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(growable: false);
+      recordBrowserEvent(
+        domain: domain,
+        itemTitle: title,
+        dwellMs: dwell,
+        userApprovedDownload: approved,
+        styleTags: tags,
+      );
+    };
+  }
 
   void resetForTest() {
     _optInEnabled = false;

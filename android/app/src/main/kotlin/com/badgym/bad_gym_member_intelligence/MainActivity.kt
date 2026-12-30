@@ -120,6 +120,10 @@ class MainActivity : FlutterActivity() {
     }
     val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
     assetChannel = channel
+    flutterEngine.platformViewsController.registry.registerViewFactory(
+      "bad_gym/companion_webview",
+      CompanionWebViewFactory(flutterEngine.dartExecutor.binaryMessenger, channel),
+    )
     val syncChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bad_gym/live_sync")
     liveSyncChannel = syncChannel
     syncChannel.setMethodCallHandler { call, result ->

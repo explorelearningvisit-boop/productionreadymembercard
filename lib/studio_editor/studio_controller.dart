@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'image_studio_editor.dart';
+import 'features/orchestrator/ecosystem_event_bus.dart';
 import 'pro_ecosystem_engines.dart';
 import 'pro_studio_engines.dart';
 import 'ref_51_catalog.dart';
@@ -741,6 +742,14 @@ class LayoutDebugController extends ChangeNotifier {
     if (_traceRefImage == src) return;
     _traceRefImage = src;
     _traceRefVisible = src != null && src.isNotEmpty;
+    if (src != null && src.isNotEmpty) {
+      EcosystemEventBus.instance.publish(
+        EcosystemEventType.imageSelected,
+        source: 'trace_ref',
+        targetId: src,
+        summary: 'Attached reference image',
+      );
+    }
     if (_cachedTraceRgbaSrc != src) {
       _cachedTraceRgbaSrc = null;
       _cachedTraceRgba = null;
@@ -6036,6 +6045,12 @@ class LayoutDebugController extends ChangeNotifier {
     _selectedId = id;
     _selectedSize = id == null ? null : _measuredSizes[id];
     if (id != null) {
+      EcosystemEventBus.instance.publish(
+        EcosystemEventType.userInteraction,
+        source: 'canvas_tap',
+        targetId: id,
+        summary: 'Selected $id',
+      );
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
       _pagesPanelOpen = false;
@@ -7188,6 +7203,12 @@ class LayoutDebugController extends ChangeNotifier {
       _overrides[id] = next;
     }
     savePersisted();
+    EcosystemEventBus.instance.publish(
+      EcosystemEventType.canvasMutation,
+      source: 'studio_controller',
+      targetId: id,
+      summary: 'Updated $id',
+    );
     notifyListeners();
   }
 

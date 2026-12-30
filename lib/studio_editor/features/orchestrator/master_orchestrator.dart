@@ -49,6 +49,10 @@ class MasterOrchestrator extends ChangeNotifier {
   AgentLifecycleState _workflowState = AgentLifecycleState.idle;
   bool _cancelled = false;
   int _maxConcurrent = 3;
+  bool bridgeDispatchEnabled = true;
+  String bridgeUrl = 'http://127.0.0.1:8765';
+
+  bool get isTestBinding => _isTestBinding;
 
   String get sessionId => _sessionId;
   String get workflowGoal => _workflowGoal;
@@ -475,6 +479,13 @@ class MasterOrchestrator extends ChangeNotifier {
         summary = ok
             ? 'Applied $applied op(s) cleanly'
             : 'No patch ops applied';
+      } else if (bridgeDispatchEnabled &&
+          !_isTestBinding &&
+          OfflineTaskQueue.instance.isOnline &&
+          task.capability != AgentCapability.coordination) {
+        final remote = await dispatchBridgeTask(task);
+        ok = remote.ok;
+        summary = remote.summary;
       } else {
         ok = true;
         summary = 'Coordinated locally';
@@ -613,6 +624,57 @@ class MasterOrchestrator extends ChangeNotifier {
         (decoded['auditLog'] as List? ?? const []).map((e) => e.toString()),
       );
     notifyListeners();
+  }
+
+  /// Dispatches an un-patched specialist task to Termux Bridge `:8765/swarm/dispatch`
+  /// when Bridge + network are reachable, falling back gracefully when offline.
+  Future<({bool ok, String summary, String? adapter})> dispatchBridgeTask(
+    OrchestratorTaskNode task, {
+    String? overrideBridgeUrl,
+    bool bypassTestGuard = false,
+  }) async {
+    if (!bridgeDispatchEnabled || (_isTestBinding && !bypassTestGuard)) {
+      return (ok: true, summary: 'Coordinated locally', adapter: null);
+    }
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(milliseconds: 1200);
+    try {
+      final base = overrideBridgeUrl ?? bridgeUrl;
+      final req = await client
+          .postUrl(Uri.parse('$base/swarm/dispatch'))
+          .timeout(const Duration(seconds: 3));
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode(<String, dynamic>{
+          'taskId': task.taskId,
+          'goal': task.goal,
+          'cap': task.capability.name,
+          'live': false,
+        }),
+      );
+      final resp = await req.close().timeout(const Duration(seconds: 3));
+      final body = await utf8.decodeStream(resp);
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        final m = jsonDecode(body) as Map<String, dynamic>;
+        final adapter = (m['adapter'] ?? m['provider'] ?? 'bridge_swarm')
+            .toString();
+        final ok = m['ok'] != false;
+        return (ok: ok, summary: 'Dispatched via $adapter', adapter: adapter);
+      }
+      return (
+        ok: true,
+        summary: 'Coordinated locally (bridge HTTP ${resp.statusCode})',
+        adapter: null,
+      );
+    } catch (_) {
+      return (
+        ok: true,
+        summary: 'Coordinated locally (bridge unreachable)',
+        adapter: null,
+      );
+    } finally {
+      client.close(force: true);
+    }
   }
 
   Future<File?> _resolveCheckpointFile([File? override]) async {

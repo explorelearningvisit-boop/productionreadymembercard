@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import '../../studio_bridge_lint.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
@@ -33,6 +36,9 @@ class ReconstructionPipeline {
     LayoutDebugController ctrl, {
     int? stepDelayMs,
     bool showControlLock = true,
+    String? screenshotPath,
+    String bridgeUrl = 'http://127.0.0.1:8765',
+    bool bypassTestGuard = false,
   }) async {
     final stack = ReferenceLayerStack.instance;
     if (stack.refImagePath == null || stack.refImagePath!.isEmpty) {
@@ -176,16 +182,40 @@ class ReconstructionPipeline {
         guideShape.width <= stack.refWidth &&
         vectorCard.width <= stack.refWidth;
     final textOk = lint.contrastWarnings == 0;
-    final structuralSim = double.parse(
+    var structuralSim = double.parse(
       ((res.ok ? 0.84 : 0.42) + (textOk ? 0.08 : 0.0)).toStringAsFixed(2),
     );
     final edgeAlign = bboxPass ? 0.92 : 0.45;
     final spatialScore = double.parse((lint.score / 100.0).toStringAsFixed(2));
-    final colorDiff = (diff['contrastDelta'] as num?)?.abs().toDouble() ?? 0.0;
+    var colorDiff = (diff['contrastDelta'] as num?)?.abs().toDouble() ?? 0.0;
+    var verificationMode = 'geometry_lint';
+    Map<String, dynamic>? bridgePixelMetrics;
+
+    if (screenshotPath != null &&
+        screenshotPath.isNotEmpty &&
+        (!MasterOrchestrator.instance.isTestBinding || bypassTestGuard)) {
+      bridgePixelMetrics = await _verifyPixelsWithBridge(
+        refPath: stack.refImagePath!,
+        designPath: screenshotPath,
+        expectedW: stack.refWidth.round(),
+        expectedH: stack.refHeight.round(),
+        bridgeUrl: bridgeUrl,
+      );
+      if (bridgePixelMetrics != null && bridgePixelMetrics['ok'] == true) {
+        verificationMode = 'pixel_bridge';
+        final pSim = (bridgePixelMetrics['similarity'] as num?)?.toDouble();
+        if (pSim != null) structuralSim = double.parse(pSim.toStringAsFixed(2));
+        final pDiff = (bridgePixelMetrics['meanColorDiff'] as num?)?.toDouble();
+        if (pDiff != null) colorDiff = double.parse(pDiff.toStringAsFixed(2));
+      }
+    }
+
     final passed = res.ok && bboxPass && textOk && structuralSim >= 0.80;
 
     final report = <String, dynamic>{
       'passed': passed,
+      'verificationMode': verificationMode,
+      if (bridgePixelMetrics != null) 'bridgePixelMetrics': bridgePixelMetrics,
       'specialists': specialistRoles,
       'createdShapeIds': [guideShape.id, vectorCard.id],
       'metrics': <String, dynamic>{
@@ -218,5 +248,39 @@ class ReconstructionPipeline {
       'report': report,
       'stack': stack.toJson(),
     };
+  }
+
+  static Future<Map<String, dynamic>?> _verifyPixelsWithBridge({
+    required String refPath,
+    required String designPath,
+    required int expectedW,
+    required int expectedH,
+    required String bridgeUrl,
+  }) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(milliseconds: 1200);
+    try {
+      final req = await client
+          .postUrl(Uri.parse('$bridgeUrl/ecosystem/reconstruct-verify'))
+          .timeout(const Duration(seconds: 2));
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode(<String, dynamic>{
+          'ref': refPath,
+          'design': designPath,
+          'expectedW': expectedW,
+          'expectedH': expectedH,
+        }),
+      );
+      final resp = await req.close().timeout(const Duration(seconds: 2));
+      if (resp.statusCode != 200) return null;
+      final body = await utf8.decodeStream(resp);
+      final m = jsonDecode(body);
+      return m is Map<String, dynamic> ? m : null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
   }
 }

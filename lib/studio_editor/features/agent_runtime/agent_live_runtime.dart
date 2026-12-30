@@ -65,8 +65,10 @@ class AgentLiveRuntime {
       _hookFlutterErrors();
       await ResourceBudgetGuard.instance.loadFromFile();
       await PreferenceMemoryStore.instance.loadFromFile();
+      unawaited(PreferenceMemoryStore.instance.pullFromBridge());
       await MasterOrchestrator.instance.restoreCheckpointFromDisk();
       WakeUpScheduler.instance.startListening();
+      CompanionObserverClient.instance.bindAlertChannel();
       _server = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
         port,

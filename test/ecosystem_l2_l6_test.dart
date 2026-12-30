@@ -1,10 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/canva_studio_bar.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
+
+class _LoopbackHttpOverrides extends HttpOverrides {}
 
 void main() {
   test(
@@ -273,14 +277,256 @@ void main() {
         ),
       );
       SpatialSceneController.instance.setSpatialMode(true);
+      SpatialSceneController.instance.focusObject('PassFrame');
       await tester.pump();
       expect(find.byKey(const ValueKey('spatial-orbit-hud')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('spatial-yaw-right')));
       await tester.pump();
       expect(SpatialSceneController.instance.cameraYaw, greaterThan(0.06));
+      await tester.tap(find.byKey(const ValueKey('spatial-z-up')));
+      await tester.pump();
+      final zAfterUp = SpatialSceneController.instance
+          .nodeFor('PassFrame')
+          .zDepth;
+      expect(zAfterUp, closeTo(16.0, 0.01));
+      await tester.tap(find.byKey(const ValueKey('spatial-z-down')));
+      await tester.pump();
+      expect(
+        SpatialSceneController.instance.nodeFor('PassFrame').zDepth,
+        closeTo(8.0, 0.01),
+      );
       await tester.tap(find.byKey(const ValueKey('spatial-reset-2d')));
       await tester.pump();
       expect(SpatialSceneController.instance.spatialMode, isFalse);
+    },
+  );
+
+  test(
+    'Phase L7 (296): Live controller->bus wiring, AiAlert companion channel, bridge HTTP sync & honest verify mode',
+    () async {
+      final bus = EcosystemEventBus.instance..resetForTest();
+      final ctrl = LayoutDebugController.instance..resetAll();
+      final mem = PreferenceMemoryStore.instance..resetForTest();
+      final obs = CompanionObserverClient.instance..resetForTest();
+      final cur = CuriosityEngine.instance..resetForTest();
+      final stack = ReferenceLayerStack.instance..resetForTest();
+      MasterOrchestrator.instance.resetForTest();
+
+      // 1. Human canvas gestures & edits publish straight onto EcosystemEventBus
+      ctrl.selectElement('PayKPI');
+      ctrl.updateElement(
+        'PayKPI',
+        ctrl.overrideFor('PayKPI').copyWith(borderRadius: 22),
+      );
+      ctrl.setTraceRefImage(
+        'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
+      );
+      final busTypes = bus.recentEvents.map((e) => e.type).toSet();
+      expect(busTypes, contains(EcosystemEventType.userInteraction));
+      expect(busTypes, contains(EcosystemEventType.canvasMutation));
+      expect(busTypes, contains(EcosystemEventType.imageSelected));
+
+      // 2. Native Companion WebView event bridge -> CompanionObserverClient -> CuriosityEngine
+      obs.bindAlertChannel();
+      obs.setOptIn(true);
+      expect(obs.isChannelBound, isTrue);
+      expect(AiAlertService.instance.onCompanionBrowserEvent, isNotNull);
+      AiAlertService.instance.onCompanionBrowserEvent!.call({
+        'domain': 'pinterest.com',
+        'itemTitle': 'Glass Pin A',
+        'dwellMs': 6000,
+        'userApprovedDownload': false,
+        'styleTags': ['frosted_glass'],
+      });
+      AiAlertService.instance.onCompanionBrowserEvent!.call({
+        'domain': 'pinterest.com',
+        'itemTitle': 'Glass Pin B',
+        'dwellMs': 6400,
+        'userApprovedDownload': false,
+        'styleTags': ['frosted_glass'],
+      });
+      expect(obs.history.length, 2);
+      expect(cur.pendingQuestions.length, 1);
+
+      // 3. Spin up ephemeral loopback HTTP server to verify Preference sync,
+      //    MasterOrchestrator bridge dispatch & pixel reconstruction verification.
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        try {
+          final baseUrl = 'http://127.0.0.1:${server.port}';
+          final pushedBodies = <Map<String, dynamic>>[];
+
+          server.listen((req) async {
+            final raw = await utf8.decodeStream(req);
+            if (req.method == 'POST' &&
+                req.uri.path == '/ecosystem/preferences') {
+              pushedBodies.add(jsonDecode(raw) as Map<String, dynamic>);
+              req.response
+                ..statusCode = 200
+                ..write('{"ok":true}');
+            } else if (req.method == 'GET' &&
+                req.uri.path == '/ecosystem/preferences') {
+              req.response
+                ..statusCode = 200
+                ..write(
+                  jsonEncode({
+                    'ok': true,
+                    'preferences': [
+                      {
+                        'id': 'colour::sqlite_lime',
+                        'category': 'colour',
+                        'pref_key': 'sqlite_lime',
+                        'value_summary': '#C8FF2E Electric Lime from SQLite',
+                        'confidence': 0.91,
+                        'evidence_ref': 'sqlite_seed',
+                        'source': 'bridge_sqlite',
+                        'evidence_count': 3,
+                        'corrected_by_owner': 0,
+                      },
+                    ],
+                  }),
+                );
+            } else if (req.method == 'POST' &&
+                req.uri.path == '/swarm/dispatch') {
+              req.response
+                ..statusCode = 200
+                ..write('{"ok":true,"adapter":"local_test_adapter"}');
+            } else if (req.method == 'POST' &&
+                req.uri.path == '/ecosystem/reconstruct-verify') {
+              req.response
+                ..statusCode = 200
+                ..write(
+                  jsonEncode({
+                    'ok': true,
+                    'similarity': 0.93,
+                    'meanColorDiff': 4.2,
+                  }),
+                );
+            } else {
+              req.response.statusCode = 404;
+            }
+            await req.response.close();
+          });
+
+          final localRec = mem.recordPreference(
+            category: DesignPreferenceCategory.colour,
+            prefKey: 'graphite_base',
+            valueSummary: '#12151B Graphite',
+            evidenceRef: 'unit_test',
+            source: 'manual',
+          );
+          expect(localRec.record, isNotNull);
+          expect(
+            await mem.syncRecordToBridge(
+              localRec.record!,
+              bridgeUrl: baseUrl,
+              bypassTestGuard: true,
+            ),
+            isTrue,
+          );
+          expect(pushedBodies.length, 1);
+          expect(
+            await mem.pullFromBridge(bridgeUrl: baseUrl, bypassTestGuard: true),
+            1,
+          );
+          expect(mem.records.any((r) => r.id == 'colour::sqlite_lime'), isTrue);
+
+          final dispatchRes = await MasterOrchestrator.instance
+              .dispatchBridgeTask(
+                OrchestratorTaskNode(
+                  taskId: 't_bridge',
+                  title: 'Remote Audit',
+                  goal: 'Check glass border contrast',
+                  capability: AgentCapability.qa,
+                ),
+                overrideBridgeUrl: baseUrl,
+                bypassTestGuard: true,
+              );
+          expect(dispatchRes.ok, isTrue);
+          expect(dispatchRes.adapter, 'local_test_adapter');
+
+          stack.attachReference(
+            'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
+            width: 360,
+            height: 720,
+            ctrl: ctrl,
+          );
+          final recGeo = await ReconstructionPipeline.reconstructFromReference(
+            ctrl,
+            showControlLock: false,
+          );
+          expect(recGeo['report']['verificationMode'], 'geometry_lint');
+
+          final recPix = await ReconstructionPipeline.reconstructFromReference(
+            ctrl,
+            showControlLock: false,
+            screenshotPath:
+                'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
+            bridgeUrl: baseUrl,
+            bypassTestGuard: true,
+          );
+          expect(recPix['report']['verificationMode'], 'pixel_bridge');
+          expect(recPix['report']['metrics']['structuralSimilarity'], 0.93);
+        } finally {
+          await server.close(force: true);
+        }
+      }, _LoopbackHttpOverrides());
+    },
+  );
+
+  testWidgets(
+    'Phase L7 (296): CompanionBrowserSheet opens from CuriosityInboxCard & ReferenceGuideOverlayPainter paints cleanly at 320dp',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      CompanionObserverClient.instance.resetForTest();
+      CuriosityEngine.instance.resetForTest();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                CuriosityInboxCard(ctrl: ctrl),
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: ReferenceGuideOverlayPainter(
+                        showGuides: true,
+                        showGrid: true,
+                        refWidth: 360,
+                        refHeight: 720,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byKey(const ValueKey('curiosity-open-browser-btn')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('curiosity-open-browser-btn')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('companion-browser-sheet')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('browser-sheet-optin-btn')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('browser-sheet-optin-btn')));
+      await tester.pump();
+      expect(CompanionObserverClient.instance.optInEnabled, isTrue);
     },
   );
 }

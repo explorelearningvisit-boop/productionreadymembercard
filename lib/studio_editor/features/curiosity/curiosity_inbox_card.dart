@@ -4,6 +4,7 @@ import '../../studio_ai_copilot.dart';
 import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
 import 'agent_proposal_council.dart';
+import 'companion_browser_sheet.dart';
 import 'companion_observer_client.dart';
 import 'curiosity_engine.dart';
 
@@ -87,6 +88,16 @@ class _CuriosityInboxCardState extends State<CuriosityInboxCard> {
                     label: 'Debate',
                     onTap: () => AgentProposalCouncil.evaluateSurfaceProposal(
                       widget.ctrl,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  CanvaMiniChip(
+                    key: const ValueKey('curiosity-open-browser-btn'),
+                    label: 'Browse',
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => const CompanionBrowserSheet(),
                     ),
                   ),
                   const SizedBox(width: 4),

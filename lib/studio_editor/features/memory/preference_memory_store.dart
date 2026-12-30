@@ -16,6 +16,9 @@ class PreferenceMemoryStore extends ChangeNotifier {
       <String, DesignPreferenceRecord>{};
   final List<String> _privacyRejections = <String>[];
 
+  static const String defaultBridgeUrl = 'http://127.0.0.1:8765';
+  bool bridgeSyncEnabled = true;
+
   List<DesignPreferenceRecord> get records {
     final list = _records.values.toList(growable: false);
     list.sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
@@ -82,6 +85,7 @@ class PreferenceMemoryStore extends ChangeNotifier {
       existing.updatedAtMs = now;
       notifyListeners();
       saveToFile();
+      syncRecordToBridge(existing);
       return (
         saved: true,
         reason: 'Reinforced existing preference',
@@ -102,6 +106,7 @@ class PreferenceMemoryStore extends ChangeNotifier {
     _records[compositeId] = created;
     notifyListeners();
     saveToFile();
+    syncRecordToBridge(created);
     return (saved: true, reason: 'Stored preference', record: created);
   }
 
@@ -125,6 +130,7 @@ class PreferenceMemoryStore extends ChangeNotifier {
     rec.updatedAtMs = DateTime.now().millisecondsSinceEpoch;
     notifyListeners();
     saveToFile();
+    syncRecordToBridge(rec);
     return true;
   }
 
@@ -133,6 +139,7 @@ class PreferenceMemoryStore extends ChangeNotifier {
     if (removed) {
       notifyListeners();
       saveToFile();
+      forgetOnBridge(id);
     }
     return removed;
   }
@@ -190,6 +197,138 @@ class PreferenceMemoryStore extends ChangeNotifier {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Pushes a verified preference entry to Termux Bridge `:8765/ecosystem/preferences`.
+  Future<bool> syncRecordToBridge(
+    DesignPreferenceRecord rec, {
+    String bridgeUrl = defaultBridgeUrl,
+    bool bypassTestGuard = false,
+  }) async {
+    if (!bridgeSyncEnabled || (_isTestBinding && !bypassTestGuard)) {
+      return false;
+    }
+    return _postBridgeJson(
+      '$bridgeUrl/ecosystem/preferences',
+      <String, dynamic>{
+        'category': rec.category.name,
+        'prefKey': rec.prefKey,
+        'valueSummary': rec.valueSummary,
+        'evidenceRef': rec.evidenceRef,
+        'source': rec.source,
+        'confidence': rec.confidence,
+        'approved': true,
+      },
+    );
+  }
+
+  Future<bool> forgetOnBridge(
+    String id, {
+    String bridgeUrl = defaultBridgeUrl,
+    bool bypassTestGuard = false,
+  }) async {
+    if (!bridgeSyncEnabled || (_isTestBinding && !bypassTestGuard)) {
+      return false;
+    }
+    return _postBridgeJson(
+      '$bridgeUrl/ecosystem/preferences',
+      <String, dynamic>{'action': 'forget', 'id': id},
+    );
+  }
+
+  /// Pulls SQLite preference records from Termux Bridge `:8765/ecosystem/preferences`
+  /// and merges any new or fresher records without clobbering owner corrections.
+  Future<int> pullFromBridge({
+    String bridgeUrl = defaultBridgeUrl,
+    bool bypassTestGuard = false,
+  }) async {
+    if (!bridgeSyncEnabled || (_isTestBinding && !bypassTestGuard)) return 0;
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(milliseconds: 1400);
+    try {
+      final req = await client
+          .getUrl(Uri.parse('$bridgeUrl/ecosystem/preferences'))
+          .timeout(const Duration(seconds: 2));
+      final resp = await req.close().timeout(const Duration(seconds: 2));
+      if (resp.statusCode != 200) return 0;
+      final body = await utf8.decodeStream(resp);
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) return 0;
+      final rawList = decoded['preferences'] as List? ?? const [];
+      var merged = 0;
+      for (final raw in rawList.whereType<Map>()) {
+        final m = raw.cast<String, dynamic>();
+        final catName = (m['category'] ?? 'visual').toString();
+        final cat = DesignPreferenceCategory.values.firstWhere(
+          (c) => c.name == catName,
+          orElse: () => DesignPreferenceCategory.visual,
+        );
+        final prefKey = (m['pref_key'] ?? m['prefKey'] ?? '').toString().trim();
+        if (prefKey.isEmpty) continue;
+        final id = (m['id'] ?? '${cat.name}::$prefKey').toString();
+        final existing = _records[id];
+        if (existing != null && existing.correctedByOwner) continue;
+        final updatedSec = (m['updated_at'] as num?)?.toDouble();
+        final updatedMs =
+            (m['updatedAtMs'] as num?)?.toInt() ??
+            (updatedSec != null
+                ? (updatedSec * 1000).round()
+                : DateTime.now().millisecondsSinceEpoch);
+        final rec = DesignPreferenceRecord(
+          id: id,
+          category: cat,
+          prefKey: prefKey,
+          valueSummary: (m['value_summary'] ?? m['valueSummary'] ?? '')
+              .toString(),
+          confidence: ((m['confidence'] as num?)?.toDouble() ?? 0.7).clamp(
+            0.0,
+            1.0,
+          ),
+          evidenceRef: (m['evidence_ref'] ?? m['evidenceRef'] ?? 'bridge')
+              .toString(),
+          source: (m['source'] ?? 'bridge').toString(),
+          evidenceCount:
+              (m['evidence_count'] ?? m['evidenceCount'] as num?)?.toInt() ?? 1,
+          updatedAtMs: updatedMs,
+          correctedByOwner:
+              m['corrected_by_owner'] == 1 ||
+              m['corrected_by_owner'] == true ||
+              m['correctedByOwner'] == true,
+        );
+        if (existing == null || rec.updatedAtMs > existing.updatedAtMs) {
+          _records[id] = rec;
+          merged++;
+        }
+      }
+      if (merged > 0) {
+        notifyListeners();
+        saveToFile();
+      }
+      return merged;
+    } catch (_) {
+      return 0;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<bool> _postBridgeJson(String url, Map<String, dynamic> payload) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(milliseconds: 1200);
+    try {
+      final req = await client
+          .postUrl(Uri.parse(url))
+          .timeout(const Duration(seconds: 2));
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(payload));
+      final resp = await req.close().timeout(const Duration(seconds: 2));
+      await resp.drain<void>();
+      return resp.statusCode >= 200 && resp.statusCode < 300;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
     }
   }
 }

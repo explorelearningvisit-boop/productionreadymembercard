@@ -84,6 +84,18 @@ class SpatialOrbitHud extends StatelessWidget {
                   },
                 ),
                 _HudPillBtn(
+                  key: const ValueKey('spatial-z-up'),
+                  label: '+Z',
+                  onTap: () =>
+                      sp.setLayerDepth(focus, ((zDepth ?? 16) + 8).toDouble()),
+                ),
+                _HudPillBtn(
+                  key: const ValueKey('spatial-z-down'),
+                  label: '-Z',
+                  onTap: () =>
+                      sp.setLayerDepth(focus, ((zDepth ?? 16) - 8).toDouble()),
+                ),
+                _HudPillBtn(
                   key: const ValueKey('spatial-reset-2d'),
                   label: '2D',
                   onTap: () => sp.setSpatialMode(false),
