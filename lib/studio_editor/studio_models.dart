@@ -4061,7 +4061,7 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     tokenSetName: 'Neumorph Ice',
     canvasTop: 0xFFEAF2FF,
     canvasBottom: 0xFFD4E4FF,
-    accentPrimary: 0xFF1E88FF,
+    accentPrimary: 0xFF1D4ED8,
     accentSecondary: 0xFF7C3AED,
     accentBadge: 0xFF4F46E5,
     cardSurfaceTop: 0xFFF9FCFF,

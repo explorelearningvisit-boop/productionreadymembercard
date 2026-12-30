@@ -301,4 +301,58 @@ void main() {
       expect(orch.crowdCount, 0);
     },
   );
+
+  testWidgets(
+    'AiCouncilDrawerCard & omnibar quick 3D+Team trigger render cleanly without overflow at 320dp',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      final orch = MultiCursorOrchestrator.instance;
+      orch.stopAll(includePreview: true);
+      if (orch.omnibarExpanded) orch.toggleOmnibarExpanded();
+      if (orch.stage3dEnabled) orch.toggleStage3d();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                const SingleChildScrollView(child: AiCouncilDrawerCard()),
+                StudioCommandOmnibar(ctrl: ctrl),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('ai-council-drawer-card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('council-forward-luna-btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('council-wake-audit-btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('omnibar-quick-3d-team-btn')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('omnibar-quick-3d-team-btn')));
+      await tester.pump();
+      expect(orch.stage3dEnabled, isTrue);
+      expect(orch.activeCount, greaterThanOrEqualTo(2));
+      expect(orch.crowdCount, 12);
+
+      orch.stopAll(includePreview: true);
+      if (orch.stage3dEnabled) orch.toggleStage3d();
+    },
+  );
 }

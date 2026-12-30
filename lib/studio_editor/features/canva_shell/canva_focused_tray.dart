@@ -36,7 +36,7 @@ class _CanvaFocusedToolTrayState extends State<CanvaFocusedToolTray> {
       return const SizedBox.shrink();
     }
     final ov = ctrl.overrideFor(id);
-    final bottomPad = ctrl.toolBarHidden ? 52.0 : 76.0;
+    final bottomPad = ctrl.toolBarHidden ? 52.0 : 94.0;
     final rightPad = ctrl.canvaRailCollapsed ? 38.0 : 64.0;
 
     return Positioned(
@@ -152,18 +152,27 @@ class _CanvaFocusedToolTrayState extends State<CanvaFocusedToolTray> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _CompactGlassSlider(
-                      label: 'Radius ${(ov.borderRadius ?? 14).round()}',
+                      label: 'R:${(ov.borderRadius ?? 14).round()} [0-40]',
                       value: (ov.borderRadius ?? 14).clamp(0, 40),
                       max: 40,
                       onChanged: (v) =>
                           ctrl.updateElement(id, ov.copyWith(borderRadius: v)),
                     ),
                     _CompactGlassSlider(
-                      label: 'Frost ${ov.frostBlur.round()}',
+                      label: 'Frost:${ov.frostBlur.round()} [0-28]',
                       value: ov.frostBlur.clamp(0, 28),
                       max: 28,
                       onChanged: (v) =>
                           ctrl.updateElement(id, ov.copyWith(frostBlur: v)),
+                    ),
+                    _CompactGlassSlider(
+                      label: 'Alpha:${(ov.opacity * 100).round()}%',
+                      value: (ov.opacity * 100).clamp(10, 100),
+                      max: 100,
+                      onChanged: (v) => ctrl.updateElement(
+                        id,
+                        ov.copyWith(opacity: (v / 100).clamp(0.10, 1.0)),
+                      ),
                     ),
                   ],
                 )
@@ -224,7 +233,7 @@ class _CompactGlassSlider extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 72,
+            width: 84,
             child: Text(
               label,
               style: const TextStyle(

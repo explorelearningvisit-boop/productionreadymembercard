@@ -204,7 +204,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
           return Positioned(
             left: (10.0 + _dragDx).clamp(
               6.0,
-              (size.width - 108.0).clamp(6.0, size.width),
+              (size.width - 150.0).clamp(6.0, size.width),
             ),
             bottom: (bottomPad + _dragDy).clamp(
               10.0,
@@ -252,6 +252,41 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                         ),
                       ),
                       const SizedBox(width: 6),
+                      InkWell(
+                        key: const ValueKey('omnibar-quick-3d-team-btn'),
+                        onTap: () {
+                          if (!_orch.stage3dEnabled) _orch.toggleStage3d();
+                          if (_orch.previewActive && _orch.crowdCount > 0) {
+                            _orch.stopAll(includePreview: true);
+                          } else {
+                            MultiCursorDemoChoreographer.instance.start();
+                            if (_orch.crowdCount == 0) _orch.setCrowdCount(12);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _orch.stage3dEnabled
+                                ? CanvaStudioTokens.headerTeal
+                                : CanvaStudioTokens.surfaceMuted,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            _orch.stage3dEnabled ? '3D·ON' : '3D',
+                            style: TextStyle(
+                              color: _orch.stage3dEnabled
+                                  ? Colors.white
+                                  : CanvaStudioTokens.inkPrimary,
+                              fontSize: 9.2,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
                       InkWell(
                         key: const ValueKey('omnibar-voice-mini-btn'),
                         onTap: _tapVoice,

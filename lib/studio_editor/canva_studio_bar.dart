@@ -23,6 +23,7 @@ export 'features/canva_shell/canva_top_bar.dart';
 export 'features/layers_position/canva_position_panel.dart';
 export 'features/multi_cursor_stage/agent_pool_ledger.dart';
 export 'features/multi_cursor_stage/agent_pool_picker_sheet.dart';
+export 'features/multi_cursor_stage/ai_council_drawer.dart';
 export 'features/multi_cursor_stage/crowd_swarm_painter.dart';
 export 'features/multi_cursor_stage/cursor_collision_solver.dart';
 export 'features/multi_cursor_stage/cursor_tool_painters.dart';
