@@ -1701,6 +1701,36 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(202, {"ok": True, "started": True, "mode": "live", "head": head, "workers": workers})
             return
 
+        if self.path == "/swarm/boss/forward":
+            import ai_council as _ac
+
+            prompt = str(data.get("prompt") or data.get("goal") or "").strip()
+            if not prompt:
+                self._send_json(400, {"ok": False, "error": "Provide 'prompt'"})
+                return
+            model = str(data.get("model") or _ac.DEFAULT_CODEX_MODEL)
+            force_new = bool(data.get("new_chat", False))
+            res = _ac.forward_prompt_to_chatgpt(
+                prompt,
+                model=model,
+                read_only=not bool(data.get("allow_edits", False)),
+                force_new_chat=force_new,
+            )
+            self._send_json(200 if res["ok"] else 502, res)
+            return
+
+        if self.path == "/swarm/value-audit":
+            import studio_value_auditor as _sva
+
+            target_url = str(data.get("agentUrl") or _sva.DEFAULT_AGENT)
+            threading.Thread(
+                target=_sva.run_value_audit,
+                kwargs={"base_url": target_url, "delay_s": float(data.get("delay", 0.35))},
+                daemon=True,
+            ).start()
+            self._send_json(202, {"ok": True, "started": True})
+            return
+
         if self.path == "/pinterest-extract":
             job_id = f"pin_{int(time.time() * 1000)}"
             _set_job(
