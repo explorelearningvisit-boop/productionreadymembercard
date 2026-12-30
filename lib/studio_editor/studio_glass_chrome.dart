@@ -113,14 +113,17 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
       );
     }
 
+    final tbBottom = ctrl.toolBarHidden
+        ? 46.0
+        : ctrl.toolBarMinimized
+        ? 44.0
+        : ((ctrl.toolBarSize?.height.clamp(46.0, 320.0) ?? 52.0) +
+              ctrl.toolBarOffset.dy +
+              10.0);
     return Positioned(
       left: 8,
       right: 8,
-      bottom: ctrl.toolBarHidden
-          ? 44
-          : ctrl.toolBarMinimized
-          ? 42
-          : 54,
+      bottom: tbBottom.clamp(44.0, 380.0),
       child: Center(
         child: ClipRRect(
           key: const ValueKey('studio-telemetry-hud'),
