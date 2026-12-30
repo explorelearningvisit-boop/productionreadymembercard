@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 20:03:15 IST
+- Last work-log update: 2026-12-30 20:07:32 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: CI — Fixed 6GB Gradle+NDK cache bust in android-build.yml: removed pubspec.yaml (version bumps wasted 102s restore + 82s re-upload = 184s every push!) and split immutable NDK static cache vs slim Gradle v2 cache (modules-2/jars/wrapper).
+- Latest event: CI — Unified caching across android-build.yml & cloud-workstation-build.yml: aligned Flutter 3.50.1 (stopped duplicate 1.6GB SDK cache), shared immutable NDK + slim Gradle v2 caches, added persistent badgym-main-debug-keystore-v1 cache to prevent UPDATE_INCOMPATIBLE signing drift.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

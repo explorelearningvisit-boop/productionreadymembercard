@@ -44,6 +44,12 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Cache persistent debug keystore (avoids signing drift across CI runs)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: badgym-main-debug-keystore-v1
+
       - name: Cache Android NDK (immutable static key - zero re-upload on version bumps)
         uses: actions/cache@v4
         with:
