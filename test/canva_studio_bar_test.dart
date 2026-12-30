@@ -165,13 +165,21 @@ void main() {
         findsOneWidget,
       );
 
-      // Tap Apps rail tab -> renders Google Stitch AI Design bridge card cleanly
+      // Close Position sheet so Right Vertical Rail is visible again, then open Apps
+      ctrl.togglePositionPanel();
+      await tester.pump();
+
       await tester.tap(find.byKey(const ValueKey('canva-rail-tab-7')));
       await tester.pump();
       expect(
         find.byKey(const ValueKey('canva-stitch-bridge-card')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey('canva-pinterest-rebuilder-btn')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('canva-top-pinai-btn')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

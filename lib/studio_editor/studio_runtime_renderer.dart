@@ -333,6 +333,16 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
             child: content,
           );
         }
+        if (ov.textFxStyle > 0) {
+          content = wrapStudioTextFxLayer(
+            fxStyle: ov.textFxStyle,
+            accent: Color(ctrl.effectiveDesignTheme.accentPrimary),
+            textColor: ov.textColorValue != null
+                ? Color(ov.textColorValue!)
+                : null,
+            child: content,
+          );
+        }
         if (ov.cropTop > 0 ||
             ov.cropBottom > 0 ||
             ov.cropLeft > 0 ||
@@ -553,7 +563,6 @@ class _StudioRuntimeElementShellState extends State<StudioRuntimeElementShell> {
     final shouldPaintTint =
         hasVisibleBgColor &&
         !isVectorShape &&
-        widget.label != 'PassFrame' &&
         (ov.bgWash || !ctrl.rendersOwnBgImage(widget.label));
     if (shouldPaintTint) {
       final r2 = ov.borderRadius ?? widget.radius ?? 0.0;

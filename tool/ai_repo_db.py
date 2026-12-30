@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import time
 from pathlib import Path
 
@@ -82,6 +83,8 @@ def init_db(conn: sqlite3.Connection) -> None:
         DROP TABLE IF EXISTS impact_edges;
         DROP TABLE IF EXISTS value_keys;
         DROP TABLE IF EXISTS assets;
+        DROP TABLE IF EXISTS slider_audit;
+        DROP TABLE IF EXISTS git_history;
 
         CREATE TABLE files (
             path TEXT PRIMARY KEY,
@@ -122,13 +125,112 @@ def init_db(conn: sqlite3.Connection) -> None:
             size_kb REAL NOT NULL
         );
 
+        CREATE TABLE slider_audit (
+            prop_name TEXT PRIMARY KEY,
+            model_refs INTEGER NOT NULL,
+            ctrl_refs INTEGER NOT NULL,
+            renderer_refs INTEGER NOT NULL,
+            dashboard_refs INTEGER NOT NULL,
+            status TEXT NOT NULL
+        );
+
+        CREATE TABLE git_history (
+            commit_sha TEXT PRIMARY KEY,
+            committed_at TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            files_changed TEXT NOT NULL
+        );
+
         CREATE INDEX idx_sym_name ON symbols(name);
         CREATE INDEX idx_imp_target ON impact_edges(target_file);
         CREATE INDEX idx_imp_source ON impact_edges(source_file);
         CREATE INDEX idx_vkey_name ON value_keys(key_name);
         CREATE INDEX idx_asset_cat ON assets(category);
+        CREATE INDEX idx_slider_status ON slider_audit(status);
         """
     )
+
+
+def _audit_element_override_sliders(conn: sqlite3.Connection) -> dict:
+    models_p = ROOT / "lib" / "studio_editor" / "studio_models.dart"
+    if not models_p.exists():
+        return {"total": 0, "live": 0, "partial": 0, "unwired": 0}
+    raw = models_p.read_text(encoding="utf-8", errors="ignore")
+    m = re.search(r"class ElementOverride\s*\{(.*?)\n\}", raw, re.S)
+    if not m:
+        return {"total": 0, "live": 0, "partial": 0, "unwired": 0}
+    fields = re.findall(r"\bfinal\s+[\w<>?\s]+?\s+(\w+);", m.group(1))
+    ctrl_raw = (ROOT / "lib" / "studio_editor" / "studio_controller.dart").read_text(encoding="utf-8", errors="ignore")
+    studio_widgets_raw = (ROOT / "lib" / "studio_editor" / "studio_widgets.dart").read_text(encoding="utf-8", errors="ignore")
+    runtime_fx_raw = (ROOT / "lib" / "studio_editor" / "studio_live_fx_renderer.dart").read_text(encoding="utf-8", errors="ignore")
+    runtime_renderer_raw = (ROOT / "lib" / "studio_editor" / "studio_runtime_renderer.dart").read_text(encoding="utf-8", errors="ignore")
+    img_fx_raw = (ROOT / "lib" / "studio_editor" / "studio_image_fx.dart").read_text(encoding="utf-8", errors="ignore")
+    all_render_raw = studio_widgets_raw + runtime_fx_raw + runtime_renderer_raw + img_fx_raw
+    dash_text = ""
+    for folder in ("lib/screens", "lib/widgets"):
+        fp = ROOT / folder
+        if fp.exists():
+            for df in fp.rglob("*.dart"):
+                dash_text += df.read_text(encoding="utf-8", errors="ignore") + "\n"
+
+    rows = []
+    counts = {"live": 0, "partial": 0, "unwired": 0}
+    for f in fields:
+        if f in {"dx", "dy", "hidden", "locked"}:
+            status = "LIVE_CORE"
+            c_cnt = len(re.findall(rf"\b{re.escape(f)}\b", ctrl_raw))
+            r_cnt = len(re.findall(rf"\.{re.escape(f)}\b", studio_widgets_raw + runtime_fx_raw + runtime_renderer_raw))
+            d_cnt = len(re.findall(rf"\.{re.escape(f)}\b", dash_text))
+            counts["live"] += 1
+        else:
+            m_cnt = len(re.findall(rf"\b{re.escape(f)}\b", raw))
+            c_cnt = len(re.findall(rf"\b{re.escape(f)}\b", ctrl_raw))
+            r_cnt = len(re.findall(rf"\.{re.escape(f)}\b", all_render_raw))
+            d_cnt = len(re.findall(rf"\.{re.escape(f)}\b", dash_text))
+            if r_cnt >= 2 or d_cnt >= 1:
+                status = "LIVE_WIRED"
+                counts["live"] += 1
+            elif r_cnt == 1:
+                status = "PARTIAL"
+                counts["partial"] += 1
+            else:
+                status = "UNWIRED"
+                counts["unwired"] += 1
+        m_cnt = len(re.findall(rf"\b{re.escape(f)}\b", raw))
+        rows.append((f, m_cnt, c_cnt, r_cnt, d_cnt, status))
+    conn.executemany("INSERT OR REPLACE INTO slider_audit VALUES (?, ?, ?, ?, ?, ?)", rows)
+    return {"total": len(rows), **counts}
+
+
+def _index_git_history(conn: sqlite3.Connection) -> int:
+    try:
+        out = subprocess.check_output(
+            ["git", "log", "-n", "25", "--date=short", "--pretty=format:%h|%ad|%s"],
+            cwd=str(ROOT),
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        return 0
+    rows = []
+    for line in out.splitlines():
+        parts = line.split("|", 2)
+        if len(parts) != 3:
+            continue
+        sha, dt, subj = parts
+        try:
+            files = subprocess.check_output(
+                ["git", "show", "--name-only", "--pretty=format:", sha],
+                cwd=str(ROOT),
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip().splitlines()
+            files_csv = ", ".join([x for x in files if x][:10])
+        except Exception:
+            files_csv = ""
+        rows.append((sha, dt, subj, files_csv))
+    conn.executemany("INSERT OR REPLACE INTO git_history VALUES (?, ?, ?, ?)", rows)
+    return len(rows)
 
 
 def build_db() -> dict:
@@ -216,6 +318,8 @@ def build_db() -> dict:
     conn.executemany("INSERT INTO impact_edges(source_file, target_file, relation, line_no) VALUES (?, ?, ?, ?)", edge_rows)
     conn.executemany("INSERT INTO value_keys(key_name, file_path, line_no) VALUES (?, ?, ?)", vkey_rows)
     conn.executemany("INSERT INTO assets VALUES (?, ?, ?, ?)", asset_rows)
+    audit_stats = _audit_element_override_sliders(conn)
+    git_cnt = _index_git_history(conn)
     conn.commit()
 
     # Build compact GitHub JSON summary per feature area
@@ -233,6 +337,14 @@ def build_db() -> dict:
         ]
         areas[area] = {"files_count": cnt, "total_lines": total_lines, "top_files": top_files}
 
+    unwired_list = [
+        r[0]
+        for r in cur.execute("SELECT prop_name FROM slider_audit WHERE status='UNWIRED' ORDER BY prop_name")
+    ]
+    partial_list = [
+        r[0]
+        for r in cur.execute("SELECT prop_name FROM slider_audit WHERE status='PARTIAL' ORDER BY prop_name")
+    ]
     summary = {
         "generated_at_epoch": int(time.time()),
         "files_indexed": len(file_rows),
@@ -240,6 +352,8 @@ def build_db() -> dict:
         "impact_edges_indexed": len(edge_rows),
         "value_keys_indexed": len(vkey_rows),
         "assets_indexed": len(asset_rows),
+        "git_commits_indexed": git_cnt,
+        "slider_audit": {**audit_stats, "unwired": unwired_list, "partial": partial_list},
         "feature_areas": areas,
     }
     JSON_OUT.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

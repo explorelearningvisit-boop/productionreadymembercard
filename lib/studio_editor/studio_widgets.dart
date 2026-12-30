@@ -112,7 +112,7 @@ class StudioZoomCanvas extends StatelessWidget {
         }
         if (ctrl.canvasZoomEnabled) {
           out = InteractiveViewer(
-            minScale: 1.0,
+            minScale: 0.45,
             maxScale: 3.5,
             panEnabled: true,
             scaleEnabled: true,
@@ -574,7 +574,6 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     final shouldPaintTint =
         hasVisibleBgColor &&
         !isVectorShape &&
-        widget.label != 'PassFrame' &&
         (ov.bgWash || !ctrl.rendersOwnBgImage(widget.label));
     if (shouldPaintTint) {
       final r2 = ov.borderRadius ?? widget.radius ?? 0.0;
@@ -1367,6 +1366,16 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             child: content,
           );
         }
+        if (ov.textFxStyle > 0) {
+          content = wrapStudioTextFxLayer(
+            fxStyle: ov.textFxStyle,
+            accent: Color(ctrl.effectiveDesignTheme.accentPrimary),
+            textColor: ov.textColorValue != null
+                ? Color(ov.textColorValue!)
+                : null,
+            child: content,
+          );
+        }
         if (ov.cropTop > 0 ||
             ov.cropBottom > 0 ||
             ov.cropLeft > 0 ||
@@ -1516,8 +1525,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       ),
                     ),
                   if (isSelected || ctrl.isMultiSelected(widget.label)) ...[
-                    // Canva-signature crisp #8B3DFF violet selection outline
-                    // with 4 clean white-filled violet-ringed corner handles.
+                    // Canva-signature crisp #8B3DFF violet selection outline;
+                    // corner & edge handles below render matching white/violet rings.
                     Positioned.fill(
                       child: IgnorePointer(
                         child: Container(
@@ -1530,35 +1539,6 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                         ),
                       ),
                     ),
-                    if (isSelected && ctrl.editMode)
-                      for (final pos in const [
-                        Alignment.topLeft,
-                        Alignment.topRight,
-                        Alignment.bottomLeft,
-                        Alignment.bottomRight,
-                      ])
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: Align(
-                              alignment: pos,
-                              child: Transform.translate(
-                                offset: Offset(pos.x * 3.5, pos.y * 3.5),
-                                child: Container(
-                                  width: 7.5,
-                                  height: 7.5,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0xFF8B3DFF),
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
                   ],
                   if (showTagPill)
                     Positioned(
@@ -1889,17 +1869,14 @@ class _StudioResizeHandle extends StatelessWidget {
         height: 24,
         child: Center(
           child: Container(
-            width: 7.5,
-            height: 7.5,
+            width: 8.5,
+            height: 8.5,
             decoration: BoxDecoration(
-              color: const Color(0xFF38BDF8).withValues(alpha: 0.38),
+              color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.62),
-                width: 1.0,
-              ),
+              border: Border.all(color: const Color(0xFF8B3DFF), width: 1.6),
               boxShadow: const [
-                BoxShadow(color: Color(0x28000000), blurRadius: 2),
+                BoxShadow(color: Color(0x33000000), blurRadius: 3),
               ],
             ),
           ),
@@ -3380,15 +3357,6 @@ class DebugInspectorOverlay extends StatelessWidget {
           final size = ctrl.panelSize;
           final minimized = ctrl.panelMinimized;
           final maximized = ctrl.panelMaximized && !minimized;
-          // On phones, keep the selected-element inspector docked to the
-          // right edge so the user can keep the canvas context visible while
-          // editing. Other drawers remain freely movable as before.
-          final dockInspectorRight =
-              screen.width <= 480 &&
-              ctrl.enabled &&
-              title.startsWith('Properties ·') &&
-              !maximized &&
-              !minimized;
           final spec = StudioGlassSpec.resolve(
             ctrl.glassSkin,
             ctrl.panelOpacity,
@@ -3403,9 +3371,7 @@ class DebugInspectorOverlay extends StatelessWidget {
           final maxPanelW = (screen.width - 4) < 136.0
               ? 136.0
               : (screen.width - 4);
-          final w = dockInspectorRight
-              ? (size?.width ?? screen.width - 12).clamp(136.0, maxPanelW)
-              : maximized
+          final w = maximized
               ? maxPanelW
               : (size?.width ??
                         (screen.width > 480 ? 440.0 : screen.width - 16))
@@ -3460,27 +3426,6 @@ class DebugInspectorOverlay extends StatelessWidget {
               top: 38,
               bottom: baseBottom,
               child: decorated,
-            );
-          }
-          if (dockInspectorRight) {
-            final left = (screen.width - w - 6.0 + ctrl.panelOffset.dx)
-                .clamp(0.0, math.max(0.0, screen.width - w))
-                .toDouble();
-            final top = (78.0 + ctrl.panelOffset.dy)
-                .clamp(8.0, math.max(8.0, screen.height - baseBottom - 110.0))
-                .toDouble();
-            final maxH = math
-                .max(110.0, screen.height - top - baseBottom)
-                .toDouble();
-            return Positioned(
-              left: left,
-              top: top,
-              width: w,
-              height: size?.height.clamp(110.0, maxH).toDouble(),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: maxH),
-                child: decorated,
-              ),
             );
           }
           if (size == null || minimized) {
@@ -3560,21 +3505,44 @@ class DebugInspectorOverlay extends StatelessWidget {
               Positioned.fill(
                 key: const ValueKey('canvas-trace-ref-overlay'),
                 child: IgnorePointer(
-                  child: Opacity(
-                    opacity: ctrl.traceRefOpacity.clamp(0.05, 0.95),
-                    child: ctrl.traceRefImage!.startsWith('/')
-                        ? Image.file(
-                            File(ctrl.traceRefImage!),
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) =>
-                                const SizedBox.shrink(),
-                          )
-                        : Image.asset(
-                            ctrl.traceRefImage!,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) =>
-                                const SizedBox.shrink(),
+                  child: LayoutBuilder(
+                    builder: (_, overlayBox) {
+                      final imgWidget = ctrl.traceRefImage!.startsWith('/')
+                          ? Image.file(
+                              File(ctrl.traceRefImage!),
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) =>
+                                  const SizedBox.shrink(),
+                            )
+                          : Image.asset(
+                              ctrl.traceRefImage!,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) =>
+                                  const SizedBox.shrink(),
+                            );
+                      final faded = Opacity(
+                        opacity: ctrl.traceRefOpacity.clamp(0.05, 0.95),
+                        child: imgWidget,
+                      );
+                      if (!ctrl.pinterestSplitCompare) return faded;
+                      final splitX = overlayBox.maxWidth * 0.52;
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ClipRect(
+                            clipper: _LeftHalfRectClipper(splitX),
+                            child: faded,
                           ),
+                          Positioned(
+                            left: splitX - 1,
+                            top: 0,
+                            bottom: 0,
+                            width: 2.2,
+                            child: Container(color: const Color(0xFF00C4CC)),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -3824,6 +3792,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                   ctrl: ctrl,
                 ),
                 title: 'AI Copilot · ${ctrl.selectedId ?? "Canvas"}',
+              ),
+            if (ctrl.pinterestPanelOpen)
+              floatingPanel(
+                PinterestAiExtractorSheet(
+                  key: const ValueKey('pinterest-ai-drawer'),
+                  ctrl: ctrl,
+                ),
+                title: 'Pinterest AI Extractor',
               ),
             if (ctrl.teamPanelOpen)
               floatingPanel(
@@ -12128,8 +12104,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               _tabIndex == 1 ||
                               _showLayerTree) &&
                           selectedId != null)
-                      ? 368
-                      : 300,
+                      ? 248
+                      : 215,
                 )
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -28489,4 +28465,17 @@ class _CornerFlaresOverlayPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _CornerFlaresOverlayPainter oldDelegate) =>
       oldDelegate.accent != accent;
+}
+
+class _LeftHalfRectClipper extends CustomClipper<Rect> {
+  const _LeftHalfRectClipper(this.width);
+
+  final double width;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(0, 0, width, size.height);
+
+  @override
+  bool shouldReclip(_LeftHalfRectClipper oldClipper) =>
+      (oldClipper.width - width).abs() > 0.5;
 }

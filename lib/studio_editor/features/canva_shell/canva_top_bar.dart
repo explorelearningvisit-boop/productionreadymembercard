@@ -94,6 +94,13 @@ class CanvaTopWorkspaceBar extends StatelessWidget {
                   onTap: ctrl.redo,
                 ),
                 _TopHeaderBtn(
+                  key: const ValueKey('canva-top-pinai-btn'),
+                  icon: Icons.auto_fix_high_rounded,
+                  label: 'Pin',
+                  active: ctrl.pinterestPanelOpen,
+                  onTap: ctrl.togglePinterestPanel,
+                ),
+                _TopHeaderBtn(
                   key: const ValueKey('canva-top-ai-btn'),
                   icon: Icons.auto_awesome_rounded,
                   label: 'AI',

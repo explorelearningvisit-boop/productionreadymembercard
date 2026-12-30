@@ -21,6 +21,13 @@ class CanvaStitchAppsDrawer extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        CanvaDrawerPrimaryCta(
+          key: const ValueKey('canva-pinterest-rebuilder-btn'),
+          label: 'Pinterest AI Extractor & Rebuilder',
+          icon: Icons.auto_fix_high_rounded,
+          onTap: ctrl.togglePinterestPanel,
+        ),
+        const SizedBox(height: 6),
         Container(
           key: const ValueKey('canva-stitch-bridge-card'),
           padding: const EdgeInsets.all(8),

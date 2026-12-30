@@ -757,19 +757,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                         ),
                       ),
-                    ListenableBuilder(
-                      listenable: LayoutDebugController.instance,
-                      builder: (_, _) {
-                        if (!widget.userEdition &&
-                            LayoutDebugController.instance.enabled) {
-                          return const SizedBox.shrink();
-                        }
-                        return Positioned(
-                          top: 2,
-                          right: 6,
-                          child: SafeArea(
-                            child: IgnorePointer(
-                              child: Container(
+                    Positioned(
+                      top: 2,
+                      right: 6,
+                      child: SafeArea(
+                        child: IgnorePointer(
+                          child: ListenableBuilder(
+                            listenable: LayoutDebugController.instance,
+                            builder: (_, _) {
+                              if (!widget.userEdition &&
+                                  LayoutDebugController.instance.enabled) {
+                                return const SizedBox.shrink();
+                              }
+                              return Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 7,
                                   vertical: 2,
@@ -793,11 +793,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     letterSpacing: 0.2,
                                   ),
                                 ),
-                              ),
-                            ),
+                              );
+                            },
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -1578,7 +1578,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       return SizedBox(
                         key: const ValueKey('navigation-rail'),
                         width: railWidth,
-                        height: contentHeight - 4,
+                        height: (contentHeight - 4).clamp(0.0, double.infinity),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 160),
                           decoration: dragHovering

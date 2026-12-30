@@ -205,3 +205,130 @@ class StudioElementFxWrapper extends StatelessWidget {
     }
   }
 }
+
+/// Shared Canva-authentic typography & label effect layer (`fxStyle 1..7`)
+/// rendered uniformly across Studio preview boxes and User Edition runtime.
+///
+/// `1 = Shadow, 2 = Lift, 3 = Hollow Outline, 4 = Splice Offset,
+///  5 = Echo Layered, 6 = Glitch Cyan/Magenta, 7 = Neon Glow`.
+Widget wrapStudioTextFxLayer({
+  required int fxStyle,
+  required Color accent,
+  Color? textColor,
+  required Widget child,
+}) {
+  if (fxStyle <= 0) return child;
+  final baseCol = textColor ?? accent;
+  return switch (fxStyle) {
+    1 => DecoratedBox(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.48),
+            blurRadius: 6,
+            offset: const Offset(2, 3),
+          ),
+        ],
+      ),
+      child: child,
+    ),
+    2 => DecoratedBox(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.55),
+            blurRadius: 14,
+            spreadRadius: 1,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: child,
+    ),
+    3 => DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: baseCol.withValues(alpha: 0.85), width: 1.4),
+      ),
+      child: Opacity(opacity: 0.86, child: child),
+    ),
+    4 => Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Transform.translate(
+          offset: const Offset(2.5, 2.5),
+          child: Opacity(
+            opacity: 0.42,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(accent, BlendMode.srcATop),
+              child: child,
+            ),
+          ),
+        ),
+        child,
+      ],
+    ),
+    5 => Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Transform.translate(
+          offset: const Offset(-2.5, 2.5),
+          child: Opacity(opacity: 0.28, child: child),
+        ),
+        Transform.translate(
+          offset: const Offset(-1.2, 1.2),
+          child: Opacity(opacity: 0.52, child: child),
+        ),
+        child,
+      ],
+    ),
+    6 => Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Transform.translate(
+          offset: const Offset(-2.0, 0.0),
+          child: ColorFiltered(
+            colorFilter: const ColorFilter.mode(
+              Color(0x8800F0FF),
+              BlendMode.srcATop,
+            ),
+            child: child,
+          ),
+        ),
+        Transform.translate(
+          offset: const Offset(2.0, 0.0),
+          child: ColorFiltered(
+            colorFilter: const ColorFilter.mode(
+              Color(0x88FF007F),
+              BlendMode.srcATop,
+            ),
+            child: child,
+          ),
+        ),
+        child,
+      ],
+    ),
+    7 => DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: baseCol.withValues(alpha: 0.78),
+            blurRadius: 12,
+            spreadRadius: 1.0,
+          ),
+          BoxShadow(
+            color: accent.withValues(alpha: 0.42),
+            blurRadius: 20,
+            spreadRadius: 2.0,
+          ),
+        ],
+      ),
+      child: child,
+    ),
+    _ => child,
+  };
+}

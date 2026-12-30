@@ -69,6 +69,15 @@ DEFAULT_PROFILE = {
                 "tool/studio_bridge_server.py"
             ],
             "test_files": ["test/layout_debug_inspector_test.dart"]
+        },
+        "pinterest_ai": {
+            "keywords": ["pinterest", "pin", "extract", "superimpose", "cutout", "reconstruct", "variation"],
+            "primary_files": [
+                "lib/studio_editor/features/pinterest_ai/",
+                "lib/studio_editor/mlkit_subject_segmenter.dart",
+                "tool/studio_bridge_server.py"
+            ],
+            "test_files": ["test/canva_studio_bar_test.dart"]
         }
     },
     "learned_invariants": [

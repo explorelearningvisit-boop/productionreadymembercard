@@ -588,6 +588,15 @@ class MainActivity : FlutterActivity() {
             val f = File(filesDir, "ai_copilot_config.json")
             result.success(if (f.exists()) f.readText() else null)
           }
+          "openUrl" -> {
+            val url = call.argument<String>("url") ?: ""
+            val ok = runCatching {
+              val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+              intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+              startActivity(intent)
+            }.isSuccess
+            result.success(ok)
+          }
           "requestRequiredPermissions" -> {
             val missing = ArrayList<String>()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

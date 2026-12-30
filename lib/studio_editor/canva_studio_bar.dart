@@ -15,6 +15,7 @@ export 'features/canva_shell/canva_right_rail.dart';
 export 'features/canva_shell/canva_theme.dart';
 export 'features/canva_shell/canva_top_bar.dart';
 export 'features/layers_position/canva_position_panel.dart';
+export 'features/pinterest_ai/pinterest_ai_extractor_sheet.dart';
 export 'features/uploads_assets/canva_uploads_drawer.dart';
 
 /// Canva-style expandable side drawer docked neatly beside [CanvaRightVerticalRail],
@@ -68,16 +69,9 @@ class CanvaCategoryDrawer extends StatelessWidget {
         child: Material(
           key: const ValueKey('canva-category-drawer'),
           color: Colors.transparent,
-          child: Container(
-            decoration: BoxDecoration(
-              color: CanvaStudioTokens.surfaceWhite,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: CanvaStudioTokens.borderLight,
-                width: 1.0,
-              ),
-              boxShadow: CanvaStudioTokens.floatingShadow,
-            ),
+          child: CanvaLiquidGlassSurface(
+            borderRadius: 14,
+            blurSigma: 16,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

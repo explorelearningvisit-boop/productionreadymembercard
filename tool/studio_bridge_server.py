@@ -968,6 +968,223 @@ def _execute_code_job(
         _set_job(job_id, progress=1.0, status="error", message=f"Code task error: {exc}", cli_tool=cli_tool, model_id=model_id, effort=effort)
 
 
+def _scan_pinterest_inbox(limit: int = 24) -> list[dict]:
+    """Scans Android Pinterest, Studio, and Download inbox folders for recent images."""
+    scan_dirs = [
+        Path("/sdcard/Pictures/Pinterest"),
+        Path("/sdcard/Pictures/BADGYM_Studio"),
+        Path("/sdcard/Download/BADGYM_ASSETS_INBOX/drop_here"),
+        Path("/sdcard/Download/BADGYM_ASSETS_INBOX/from_chat"),
+        Path("/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault"),
+        Path("/sdcard/Download"),
+        REPO_ROOT / "assets" / "material_pack" / "inbox" / "PulseVault" / "shared_vault",
+    ]
+    exts = {".png", ".jpg", ".jpeg", ".webp"}
+    found = []
+    seen = set()
+    for folder in scan_dirs:
+        if not folder.exists() or not folder.is_dir():
+            continue
+        try:
+            for p in folder.iterdir():
+                if not p.is_file() or p.suffix.lower() not in exts:
+                    continue
+                rp = str(p.resolve())
+                if rp in seen:
+                    continue
+                seen.add(rp)
+                st = p.stat()
+                found.append((st.st_mtime, p, st.st_size))
+        except Exception:
+            continue
+    found.sort(key=lambda x: -x[0])
+    out = []
+    for mtime, p, sz in found[:limit]:
+        out.append({
+            "path": str(p),
+            "name": p.name,
+            "sizeKb": round(sz / 1024.0, 1),
+            "mtime": int(mtime),
+        })
+    return out
+
+
+def _execute_pinterest_job(
+    job_id: str,
+    image_path: str,
+    image_url: str,
+    image_b64: str,
+    prompt: str,
+    generate_missing_body: bool,
+    cli_tool: str,
+    model_id: str,
+    effort: str,
+) -> None:
+    import base64
+    import colorsys
+    import io
+    import urllib.request
+
+    try:
+        _set_job(job_id, progress=0.14, status="running", message="Loading Pinterest reference pin...", cli_tool=cli_tool, model_id=model_id, effort=effort)
+        from PIL import Image, ImageEnhance, ImageFilter  # type: ignore
+
+        vault_dir = REPO_ROOT / "assets" / "material_pack" / "inbox" / "PulseVault" / "shared_vault"
+        vault_dir.mkdir(parents=True, exist_ok=True)
+        ts = int(time.time())
+
+        src_img = None
+        if image_b64:
+            raw_b = base64.b64decode(image_b64.split(",")[-1])
+            src_img = Image.open(io.BytesIO(raw_b)).convert("RGBA")
+        elif image_path and Path(image_path).exists():
+            src_img = Image.open(image_path).convert("RGBA")
+        elif image_url.startswith(("http://", "https://")):
+            req = urllib.request.Request(image_url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                src_img = Image.open(io.BytesIO(resp.read())).convert("RGBA")
+
+        if src_img is None:
+            _set_job(job_id, progress=1.0, status="error", message="No valid image source supplied for Pinterest extraction.", cli_tool=cli_tool)
+            return
+
+        _set_job(job_id, progress=0.32, status="running", message="Upscaling pin & extracting palette / border DNA...", cli_tool=cli_tool, model_id=model_id, effort=effort)
+        w, h = src_img.size
+        if max(w, h) < 1080:
+            scale = min(2.0, 1280.0 / max(1, max(w, h)))
+            src_img = src_img.resize((max(64, int(w * scale)), max(64, int(h * scale))), Image.Resampling.LANCZOS)
+            src_img = ImageEnhance.Sharpness(src_img).enhance(1.18)
+
+        upscaled_path = vault_dir / f"pin_ref_{ts}.png"
+        src_img.save(upscaled_path, "PNG")
+
+        # Extract border/canvas gradient + vibrant accent colors cleanly via PIL
+        small = src_img.convert("RGB").resize((64, 64), Image.Resampling.BILINEAR)
+        px = list(small.getdata())
+        top_band = px[: 64 * 10]
+        bot_band = px[-64 * 10 :]
+
+        def _avg_rgb(pts: list[tuple[int, int, int]]) -> tuple[int, int, int]:
+            n = max(1, len(pts))
+            return (
+                sum(c[0] for c in pts) // n,
+                sum(c[1] for c in pts) // n,
+                sum(c[2] for c in pts) // n,
+            )
+
+        def _to_argb(rgb: tuple[int, int, int], alpha: int = 0xFF) -> int:
+            return ((alpha & 0xFF) << 24) | ((rgb[0] & 0xFF) << 16) | ((rgb[1] & 0xFF) << 8) | (rgb[2] & 0xFF)
+
+        top_rgb = _avg_rgb(top_band)
+        bot_rgb = _avg_rgb(bot_band)
+        vibrant = sorted(
+            px,
+            key=lambda c: colorsys.rgb_to_hsv(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)[1] * (0.4 + colorsys.rgb_to_hsv(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)[2]),
+            reverse=True,
+        )
+        accent1 = vibrant[0] if vibrant else (0x00, 0xC4, 0xCC)
+        accent2 = vibrant[min(len(vibrant) - 1, len(vibrant) // 8)] if vibrant else (0x7D, 0x2A, 0xE8)
+        bg_lum = (0.299 * top_rgb[0] + 0.587 * top_rgb[1] + 0.114 * top_rgb[2]) / 255.0
+        is_dark = bg_lum < 0.45
+
+        _set_job(job_id, progress=0.58, status="running", message="Segmenting multi-subject transparent PNG cutouts...", cli_tool=cli_tool, model_id=model_id, effort=effort)
+
+        # Background-distance flood-fill subject cutout (up to 3 zones: full hero + left/right crops)
+        sw, sh = src_img.size
+        corner_samples = [
+            src_img.getpixel((4, 4))[:3],
+            src_img.getpixel((sw - 5, 4))[:3],
+            src_img.getpixel((4, sh - 5))[:3],
+            src_img.getpixel((sw - 5, sh - 5))[:3],
+        ]
+        bg_ref = _avg_rgb(corner_samples)
+        cutout = src_img.copy()
+        rgba_data = list(cutout.getdata())
+        new_rgba = []
+        thresh_sq = 46 * 46
+        for r, g, b, a in rgba_data:
+            dist_sq = (r - bg_ref[0]) ** 2 + (g - bg_ref[1]) ** 2 + (b - bg_ref[2]) ** 2
+            if dist_sq < thresh_sq:
+                fade = int(max(0, min(255, (dist_sq / thresh_sq) * 90)))
+                new_rgba.append((r, g, b, fade if dist_sq > thresh_sq * 0.6 else 0))
+            else:
+                new_rgba.append((r, g, b, a))
+        cutout.putdata(new_rgba)
+        alpha = cutout.split()[3].filter(ImageFilter.GaussianBlur(radius=1.0))
+        cutout.putalpha(alpha)
+        bbox = cutout.getbbox()
+        asset_pack = []
+        if bbox:
+            hero_cut = cutout.crop(bbox)
+            hero_path = vault_dir / f"pin_subject_hero_{ts}.png"
+            hero_cut.save(hero_path, "PNG")
+            asset_pack.append(str(hero_path))
+            # Extract secondary floating zone cutout (top-right / accent element) if distinct
+            mid_x = sw // 2
+            mid_y = sh // 2
+            sub_zones = [
+                cutout.crop((0, 0, mid_x, mid_y)),
+                cutout.crop((mid_x, 0, sw, mid_y)),
+                cutout.crop((mid_x, mid_y, sw, sh)),
+            ]
+            for idx, z in enumerate(sub_zones, 1):
+                zb = z.getbbox()
+                if zb and (zb[2] - zb[0]) > 48 and (zb[3] - zb[1]) > 48:
+                    sub_p = vault_dir / f"pin_layer_{idx}_{ts}.png"
+                    z.crop(zb).save(sub_p, "PNG")
+                    asset_pack.append(str(sub_p))
+        if not asset_pack:
+            asset_pack.append(str(upscaled_path))
+
+        # Optional generative AI completion via Termux CLI (half-body / drops / missing background)
+        ai_note = "PIL multi-layer cutout + palette extraction completed."
+        if generate_missing_body and cli_tool != "local":
+            _set_job(job_id, progress=0.78, status="running", message="Running generative AI asset refinement in Termux...", cli_tool=cli_tool, model_id=model_id, effort=effort)
+            cli_prompt = (
+                f"Pinterest reference asset reconstruction for '{upscaled_path.name}'. "
+                f"User goal: {prompt or 'Extract subject PNGs & match colors/borders'}. "
+                f"Extracted cutouts: {asset_pack}. "
+                "Report crisp theme swatch & edge completion tips concisely."
+            )
+            rc, chosen, out = _run_cli_prompt(cli_tool, cli_prompt, model_id=model_id, effort=effort, full_access=True, timeout=60)
+            if rc == 0 and out.strip():
+                ai_note = out.strip()[-240:]
+
+        theme_dna = {
+            "name": f"Pinterest Match #{ts % 1000}",
+            "canvasTop": _to_argb(top_rgb),
+            "canvasBottom": _to_argb(bot_rgb),
+            "accentPrimary": _to_argb(accent1),
+            "accentSecondary": _to_argb(accent2),
+            "isDark": is_dark,
+            "cardSurfaceTop": _to_argb((24, 34, 58), 232) if is_dark else _to_argb((255, 255, 255), 235),
+            "cardSurfaceBottom": _to_argb((15, 23, 42), 216) if is_dark else _to_argb((241, 245, 249), 220),
+            "cardBorder": _to_argb(accent1, 150),
+            "variations": [
+                {"id": "exact", "label": "Exact Pin Match", "glass": False, "radiusDelta": 2.0, "borderWidth": 1.4},
+                {"id": "liquid_glass", "label": "Liquid Glass FX", "glass": True, "radiusDelta": 6.0, "borderWidth": 1.2},
+                {"id": "neon_gym", "label": "High-Contrast Glow", "glass": True, "radiusDelta": 4.0, "borderWidth": 2.0},
+            ],
+            "assetPack": asset_pack,
+            "referencePath": str(upscaled_path),
+            "aiNote": ai_note,
+        }
+        _record_and_compress_context("Pinterest", prompt or "Extract & Rebuild", f"{len(asset_pack)} cutouts ready", 1)
+        _set_job(
+            job_id,
+            progress=1.0,
+            status="done",
+            message=f"Your design is ready! ({len(asset_pack)} PNG layers + 3 variations)",
+            cli_tool=cli_tool,
+            model_id=model_id,
+            effort=effort,
+            asset_path=asset_pack[0],
+            result=theme_dna,
+        )
+    except Exception as exc:
+        _set_job(job_id, progress=1.0, status="error", message=f"Pinterest extract failed: {exc}", cli_tool=cli_tool)
+
+
 def _execute_image_job(
     job_id: str,
     prompt: str,
@@ -1212,6 +1429,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+        if parsed.path == "/pinterest-inbox":
+            self._send_json(200, {"images": _scan_pinterest_inbox()})
+            return
         if parsed.path.startswith("/job/"):
             job_id = parsed.path.split("/job/", 1)[1]
             with _JOBS_LOCK:
@@ -1256,6 +1476,35 @@ class BridgeHandler(BaseHTTPRequestHandler):
             _set_job(job_id, progress=0.05, status="queued", message="Queued in AntiGem Termux...", cli_tool=cli_tool, model_id=model_id, effort=effort)
             threading.Thread(target=_execute_code_job, args=(job_id, prompt, cli_tool, model_id, effort, turbo, full_access, auto_push), daemon=True).start()
             self._send_json(202, {"jobId": job_id, "cliTool": cli_tool, "modelId": model_id})
+            return
+
+        if self.path == "/pinterest-extract":
+            job_id = f"pin_{int(time.time() * 1000)}"
+            _set_job(
+                job_id,
+                progress=0.06,
+                status="queued",
+                message="Queued Pinterest multi-subject extraction...",
+                cli_tool=data.get("cliTool", "local"),
+                model_id=data.get("modelId", "google/gemini-4-hydrogen"),
+                effort=data.get("effort", "medium"),
+            )
+            threading.Thread(
+                target=_execute_pinterest_job,
+                args=(
+                    job_id,
+                    data.get("imagePath", ""),
+                    data.get("imageUrl", ""),
+                    data.get("imageBase64", ""),
+                    data.get("prompt", ""),
+                    bool(data.get("generateMissingBody", False)),
+                    data.get("cliTool", "local"),
+                    data.get("modelId", "google/gemini-4-hydrogen"),
+                    data.get("effort", "medium"),
+                ),
+                daemon=True,
+            ).start()
+            self._send_json(202, {"jobId": job_id})
             return
 
         if self.path == "/image-task":

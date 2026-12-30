@@ -162,6 +162,9 @@ class LayoutDebugController extends ChangeNotifier {
   bool _proToolsPanelOpen = false;
   bool _codePanelOpen = false;
   bool _aiPanelOpen = false;
+  bool _pinterestPanelOpen = false;
+  bool _pinterestSplitCompare = false;
+  final List<String> _pinterestExtractedAssets = [];
   bool _teamPanelOpen = false;
   bool _toolBarHidden = false;
   bool _snapToGrid = false;
@@ -680,6 +683,8 @@ class LayoutDebugController extends ChangeNotifier {
         _codePanelOpen = true;
       case 'ai':
         _aiPanelOpen = true;
+      case 'pinterest':
+        _pinterestPanelOpen = true;
       case 'team':
         _teamPanelOpen = true;
       case 'themes':
@@ -728,6 +733,12 @@ class LayoutDebugController extends ChangeNotifier {
 
   void toggleTraceRefVisible() {
     _traceRefVisible = !_traceRefVisible;
+    notifyListeners();
+  }
+
+  void setTraceRefVisible(bool visible) {
+    if (_traceRefVisible == visible) return;
+    _traceRefVisible = visible;
     notifyListeners();
   }
 
@@ -1983,8 +1994,44 @@ class LayoutDebugController extends ChangeNotifier {
   bool get proToolsPanelOpen => _proToolsPanelOpen;
   bool get codePanelOpen => _enabled && _codePanelOpen;
   bool get aiPanelOpen => _enabled && _aiPanelOpen;
+  bool get pinterestPanelOpen => _enabled && _pinterestPanelOpen;
+  bool get pinterestSplitCompare => _pinterestSplitCompare;
+  List<String> get pinterestExtractedAssets =>
+      List.unmodifiable(_pinterestExtractedAssets);
   bool get teamPanelOpen => _enabled && _teamPanelOpen;
   bool get keepAssetsDrawerOpen => _keepAssetsDrawerOpen;
+
+  Future<bool> openExternalUrl(String url) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('openUrl', {'url': url});
+      return ok == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void togglePinterestPanel() {
+    _pinterestPanelOpen = !_pinterestPanelOpen;
+    if (_pinterestPanelOpen) {
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('pinterest');
+      _pinterestPanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  void togglePinterestSplitCompare() {
+    _pinterestSplitCompare = !_pinterestSplitCompare;
+    if (_pinterestSplitCompare) _traceRefVisible = true;
+    notifyListeners();
+  }
+
+  void setPinterestExtractedAssets(List<String> assets) {
+    _pinterestExtractedAssets
+      ..clear()
+      ..addAll(assets.where((e) => e.trim().isNotEmpty));
+    notifyListeners();
+  }
 
   void openAiPanel() {
     if (!_enabled) _enabled = true;
@@ -5455,6 +5502,7 @@ class LayoutDebugController extends ChangeNotifier {
     _proToolsPanelOpen = false;
     _codePanelOpen = false;
     _aiPanelOpen = false;
+    _pinterestPanelOpen = false;
     _teamPanelOpen = false;
     _motionPanelOpen = false;
     _menuPanelOpen = false;

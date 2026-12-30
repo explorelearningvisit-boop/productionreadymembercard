@@ -24,6 +24,7 @@ class CanvaRightVerticalRail extends StatelessWidget {
         ctrl.proToolsPanelOpen ||
         ctrl.codePanelOpen ||
         ctrl.aiPanelOpen ||
+        ctrl.pinterestPanelOpen ||
         ctrl.teamPanelOpen ||
         ctrl.motionPanelOpen ||
         ctrl.menuPanelOpen ||
@@ -60,21 +61,17 @@ class CanvaRightVerticalRail extends StatelessWidget {
             key: const ValueKey('canva-rail-expand-btn'),
             onTap: ctrl.toggleCanvaRailCollapsed,
             borderRadius: BorderRadius.circular(18),
-            child: Container(
-              width: 28,
-              height: 44,
-              decoration: BoxDecoration(
-                color: CanvaStudioTokens.surfaceWhite,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: CanvaStudioTokens.headerViolet.withValues(alpha: 0.65),
+            child: CanvaLiquidGlassSurface(
+              borderRadius: 14,
+              blurSigma: 14,
+              child: const SizedBox(
+                width: 28,
+                height: 44,
+                child: Icon(
+                  Icons.chevron_left_rounded,
+                  color: CanvaStudioTokens.headerViolet,
+                  size: 18,
                 ),
-                boxShadow: CanvaStudioTokens.floatingShadow,
-              ),
-              child: const Icon(
-                Icons.chevron_left_rounded,
-                color: CanvaStudioTokens.headerViolet,
-                size: 18,
               ),
             ),
           ),
