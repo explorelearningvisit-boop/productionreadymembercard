@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 17:01:16 IST
+- Last work-log update: 2026-12-30 17:26:11 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: VERIFY — 284 BADGYM live verified on Xiaomi via ADB localhost:34435 (versionCode=284, setup APK auto-deleted -> 5.1G free): 5 simultaneous multi-model cursors visibly rendered across CheckIn/PassFrame/Workout/Attend/Body with curved handoff arc + glowing data-packet bead, draggable Liquid Glass right rail, AI·5+Mic floating Omnibar orb, 7/7 self-test PASS (22ms), 0 Flutter errors.
+- Latest event: BUILD — 285 BADGYM CI 52742250549 (cbd8f65) PASSED (analyze 0 in 13.9s, +150 tests PASS, 320.8MB ARM64 APK, SHA matched f54b34fe...7a42). Staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (5.0G free). ADB pm install returned INSTALL_FAILED_USER_RESTRICTED; preserved 284 and opened installer via termux-open (no retry loop).
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
