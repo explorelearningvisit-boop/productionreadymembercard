@@ -4585,7 +4585,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                       4.0,
                       math.max(4.0, screen.height - 72),
                     ),
-                    child: ctrl.enabled && ctrl.simpleCreativeMode
+                    child: ctrl.enabled && ctrl.canvaDockOnly
                         ? CanvaLiquidGlassSurface(
                             key: const ValueKey('studio-toolbar-glass'),
                             borderRadius: 18,
@@ -4636,7 +4636,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                                   CanvaMiniChip(
                                     label: 'Pro Tools',
                                     active: false,
-                                    onTap: ctrl.toggleSimpleCreativeMode,
+                                    onTap: ctrl.toggleCanvaDockOnly,
                                   ),
                                 ],
                               ),

@@ -380,7 +380,7 @@ class AgentLiveRuntime {
       record('canva_rail_tabs_0_7', railOk, '8 categories toggled cleanly');
 
       // Probe 3: PassFrame recolor & 1-1dp border/radius mutation
-      ctrl.endEditTransaction();
+      ctrl.clearUndoThrottleForProbe();
       ctrl.selectElement('PassFrame', openPanel: false);
       ctrl.updateElement(
         'PassFrame',
@@ -400,7 +400,7 @@ class AgentLiveRuntime {
       );
 
       // Probe 4: Canva TextFX 1..7 + Contrast + Undo/Redo
-      ctrl.endEditTransaction();
+      ctrl.clearUndoThrottleForProbe();
       ctrl.updateElement(
         'Info:Name',
         origInfoName.copyWith(

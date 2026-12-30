@@ -164,6 +164,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _aiPanelOpen = false;
   bool _pinterestPanelOpen = false;
   bool _focusedToolTrayOpen = false;
+  bool _canvaDockOnly = false;
   bool _pinterestSplitCompare = false;
   final List<String> _pinterestExtractedAssets = [];
   bool _teamPanelOpen = false;
@@ -591,7 +592,6 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleSimpleCreativeMode() {
     _simpleCreativeMode = !_simpleCreativeMode;
     if (_simpleCreativeMode) {
-      _panelExpanded = false;
       _proToolsPanelOpen = false;
       _codePanelOpen = false;
       _teamPanelOpen = false;
@@ -600,6 +600,17 @@ class LayoutDebugController extends ChangeNotifier {
       _shapesPanelOpen = false;
     }
     savePersisted();
+    notifyListeners();
+  }
+
+  bool get canvaDockOnly => _enabled && _canvaDockOnly;
+
+  void toggleCanvaDockOnly() {
+    if (!_enabled) _enabled = true;
+    _canvaDockOnly = !_canvaDockOnly;
+    if (_canvaDockOnly) {
+      _panelExpanded = false;
+    }
     notifyListeners();
   }
 
@@ -2727,7 +2738,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// expecting its properties right in front of them ("direct open ho
   /// jaye"), including KPI tiles in the lower third the old 62% rule
   /// skipped. No test asserts a panel stays closed on select.
-  bool shouldOpenPanelFor(Offset tap, String id) => !_simpleCreativeMode;
+  bool shouldOpenPanelFor(Offset tap, String id) => !_canvaDockOnly;
 
   List<String> get registeredIds => List.unmodifiable(_registeredIds);
   bool get canUndo => _undoHistory.isNotEmpty;
@@ -4744,6 +4755,11 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void endEditTransaction() => _editTransactionOpen = false;
+
+  void clearUndoThrottleForProbe() {
+    _editTransactionOpen = false;
+    _lastUndoAt = null;
+  }
 
   void undo() {
     endEditTransaction();

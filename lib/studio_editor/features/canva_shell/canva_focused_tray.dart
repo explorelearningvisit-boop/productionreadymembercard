@@ -37,10 +37,11 @@ class _CanvaFocusedToolTrayState extends State<CanvaFocusedToolTray> {
     }
     final ov = ctrl.overrideFor(id);
     final bottomPad = ctrl.toolBarHidden ? 52.0 : 76.0;
+    final rightPad = ctrl.canvaRailCollapsed ? 38.0 : 64.0;
 
     return Positioned(
       left: 8,
-      right: 8,
+      right: rightPad,
       bottom: bottomPad,
       child: Material(
         key: const ValueKey('canva-focused-tray'),
