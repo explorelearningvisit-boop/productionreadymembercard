@@ -3362,11 +3362,14 @@ class DebugInspectorOverlay extends StatelessWidget {
             ctrl.panelOpacity,
           );
           final baseBottom = ctrl.enabled
-              ? (ctrl.toolBarHidden
-                    ? 74.0
-                    : ctrl.toolBarMinimized
-                    ? 58.0
-                    : 124.0)
+              ? (ctrl.toolBarHidden || ctrl.toolBarMinimized
+                    ? 78.0
+                    : math.max(
+                        126.0,
+                        (ctrl.toolBarSize?.height.clamp(46.0, 320.0) ?? 76.0) +
+                            ctrl.toolBarOffset.dy +
+                            42.0,
+                      ))
               : 48.0;
           final maxPanelW = (screen.width - 4) < 136.0
               ? 136.0
