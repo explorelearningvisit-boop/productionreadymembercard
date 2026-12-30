@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 15:19:29 IST
+- Last work-log update: 2026-12-30 16:17:24 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: VERIFY — 282 BADGYM live verified on Xiaomi 21091116I (versionCode=282, setup APK auto-deleted -> 5.1G free); screenshot visually verified green Swarm Manager 1032 Bots (6/7 CLIs ready, intrinsic Liquid Glass rail, 0 overflow); :8766 self-test 7/7 PASS (16ms), 5/5 crawlers PASS (15ms); :8765 /swarm/hygiene live (173 total, 0 unwired, 0 cleanable)
+- Latest event: BUILD — 283 BADGYM CI 52731404544 (937571c) PASSED (analyze 0, +147 tests PASS, 320.8MB ARM64 APK, SHA matched). Staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk; ADB/Shizuku off so opened installer via termux-open; device install & auto-delete setup APK pending owner tap.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
