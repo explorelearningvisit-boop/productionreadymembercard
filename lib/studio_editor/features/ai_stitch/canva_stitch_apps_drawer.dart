@@ -7,6 +7,7 @@ import '../agent_runtime/studio_crawler_swarm.dart';
 import '../agent_runtime/studio_swarm_console.dart';
 import '../multi_cursor_stage/ai_council_drawer.dart';
 import '../multi_cursor_stage/multi_cursor_controls.dart';
+import '../orchestrator/master_ecosystem_panel.dart';
 import '../canva_shell/canva_theme.dart';
 
 /// Canva-style Apps & AI Studio drawer integrating Google Stitch AI Design,
@@ -254,6 +255,8 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
           onTap: () => setState(() => _showDevPools = !_showDevPools),
         ),
         if (_showDevPools) ...[
+          const SizedBox(height: 6),
+          MasterEcosystemPanel(ctrl: ctrl),
           const SizedBox(height: 6),
           const MultiCursorControlCard(),
           const SizedBox(height: 6),

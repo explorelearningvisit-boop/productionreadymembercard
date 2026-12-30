@@ -40,8 +40,16 @@ export 'features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 export 'features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
 export 'features/multi_cursor_stage/robot_avatar_painter.dart';
 export 'features/multi_cursor_stage/studio_command_omnibar.dart';
+export 'features/orchestrator/agent_lifecycle_models.dart';
+export 'features/orchestrator/master_ecosystem_panel.dart';
+export 'features/orchestrator/master_orchestrator.dart';
+export 'features/orchestrator/model_capability_registry.dart';
+export 'features/orchestrator/offline_task_queue.dart';
 export 'features/pinterest_ai/pinterest_ai_extractor_sheet.dart';
+export 'features/spatial_stage/canvas_coordinate_mapper.dart';
+export 'features/spatial_stage/spatial_scene_layer.dart';
 export 'features/uploads_assets/canva_uploads_drawer.dart';
+export 'features/vision_diff/element_diff_engine.dart';
 
 /// Canva-style compact, **draggable** floating sub-menu docked neatly beside
 /// [CanvaRightVerticalRail], routing each vertical rail category (including all

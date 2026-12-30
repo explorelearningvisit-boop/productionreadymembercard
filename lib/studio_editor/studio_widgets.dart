@@ -122,10 +122,32 @@ class StudioZoomCanvas extends StatelessWidget {
         }
         if (ctrl.enabled) {
           out = ListenableBuilder(
-            listenable: MultiCursorOrchestrator.instance,
+            listenable: Listenable.merge([
+              MultiCursorOrchestrator.instance,
+              SpatialSceneController.instance,
+            ]),
             builder: (_, childWidget) {
               final orch = MultiCursorOrchestrator.instance;
-              if (!orch.stage3dEnabled) return childWidget!;
+              final sp = SpatialSceneController.instance;
+              Widget stage = childWidget!;
+              if (sp.spatialMode) {
+                final reduced = MediaQuery.disableAnimationsOf(context);
+                stage = GestureDetector(
+                  onPanUpdate: (d) => sp.setCamera(
+                    yaw: sp.cameraYaw + d.delta.dx * 0.003,
+                    pitch: sp.cameraPitch - d.delta.dy * 0.003,
+                  ),
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: sp.buildMatrixFor(
+                      ctrl.selectedId ?? 'PassFrame',
+                      reducedMotion: reduced,
+                    ),
+                    child: stage,
+                  ),
+                );
+              }
+              if (!orch.stage3dEnabled) return stage;
               final viewportWidth = MediaQuery.sizeOf(context).width;
               final fitScale = ((viewportWidth - 110) / viewportWidth).clamp(
                 0.68,
@@ -140,7 +162,7 @@ class StudioZoomCanvas extends StatelessWidget {
                       ? Duration.zero
                       : const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
-                  child: childWidget,
+                  child: stage,
                 ),
               );
             },

@@ -1,0 +1,253 @@
+import 'package:flutter/foundation.dart';
+
+import 'agent_lifecycle_models.dart';
+
+/// Auth & capability metadata for one model/provider adapter (Part 3).
+/// Stores ONLY non-secret capability/quota metadata (zero API keys or cookies).
+class ModelCapabilityProfile {
+  ModelCapabilityProfile({
+    required this.provider,
+    required this.modelId,
+    required this.displayName,
+    required this.visionSupport,
+    required this.codingAbility,
+    required this.reasoningAbility,
+    required this.toolCallingSupport,
+    required this.contextCapacity,
+    required this.streamingCapability,
+    required this.authMethod,
+    this.quotaRemainingPct = 1.0,
+    this.rateLimitRpm = 30,
+    this.estimatedCostTier = 1, // 0=free/local, 1=included CLI, 2=metered API
+    this.isLocal = false,
+    this.available = true,
+  });
+
+  final String provider;
+  final String modelId;
+  final String displayName;
+  final bool visionSupport;
+  final int codingAbility; // 0..100
+  final int reasoningAbility; // 0..100
+  final bool toolCallingSupport;
+  final int contextCapacity;
+  final bool streamingCapability;
+  final String
+  authMethod; // cli_oauth | bridge_env | local_runtime | mcp_header
+  double quotaRemainingPct;
+  int rateLimitRpm;
+  final int estimatedCostTier;
+  final bool isLocal;
+  bool available;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'provider': provider,
+    'modelId': modelId,
+    'displayName': displayName,
+    'visionSupport': visionSupport,
+    'codingAbility': codingAbility,
+    'reasoningAbility': reasoningAbility,
+    'toolCallingSupport': toolCallingSupport,
+    'contextCapacity': contextCapacity,
+    'streamingCapability': streamingCapability,
+    'authMethod': authMethod,
+    'quotaRemainingPct': quotaRemainingPct,
+    'rateLimitRpm': rateLimitRpm,
+    'estimatedCostTier': estimatedCostTier,
+    'isLocal': isLocal,
+    'available': available,
+  };
+}
+
+/// Capability-aware router selecting the right authorized model per subtask
+/// instead of blasting every request to every cloud model (Part 3 & Part 12).
+class ModelCapabilityRegistry extends ChangeNotifier {
+  ModelCapabilityRegistry._();
+  static final ModelCapabilityRegistry instance = ModelCapabilityRegistry._();
+
+  final List<ModelCapabilityProfile> _profiles = <ModelCapabilityProfile>[
+    ModelCapabilityProfile(
+      provider: 'local',
+      modelId: 'local-dart-coordinator',
+      displayName: '0-Tok Local Coordinator',
+      visionSupport: false,
+      codingAbility: 45,
+      reasoningAbility: 40,
+      toolCallingSupport: true,
+      contextCapacity: 32000,
+      streamingCapability: false,
+      authMethod: 'local_runtime',
+      estimatedCostTier: 0,
+      isLocal: true,
+    ),
+    ModelCapabilityProfile(
+      provider: 'codex',
+      modelId: 'gpt-6-luna',
+      displayName: 'OpenAI Codex (Luna)',
+      visionSupport: true,
+      codingAbility: 98,
+      reasoningAbility: 98,
+      toolCallingSupport: true,
+      contextCapacity: 200000,
+      streamingCapability: true,
+      authMethod: 'cli_oauth',
+      estimatedCostTier: 1,
+    ),
+    ModelCapabilityProfile(
+      provider: 'antigravity',
+      modelId: 'gemini-4-hydrogen',
+      displayName: 'Google Gemini Hydrogen',
+      visionSupport: true,
+      codingAbility: 97,
+      reasoningAbility: 97,
+      toolCallingSupport: true,
+      contextCapacity: 1000000,
+      streamingCapability: true,
+      authMethod: 'cli_oauth',
+      estimatedCostTier: 1,
+    ),
+    ModelCapabilityProfile(
+      provider: 'antigravity',
+      modelId: 'gemini-helium',
+      displayName: 'Google Gemini Helium',
+      visionSupport: true,
+      codingAbility: 92,
+      reasoningAbility: 93,
+      toolCallingSupport: true,
+      contextCapacity: 1000000,
+      streamingCapability: true,
+      authMethod: 'cli_oauth',
+      estimatedCostTier: 1,
+    ),
+    ModelCapabilityProfile(
+      provider: 'opencode',
+      modelId: 'opencode/muse-ember-1.1-free',
+      displayName: 'OpenCode Muse Ember',
+      visionSupport: true,
+      codingAbility: 84,
+      reasoningAbility: 82,
+      toolCallingSupport: true,
+      contextCapacity: 128000,
+      streamingCapability: true,
+      authMethod: 'cli_oauth',
+      estimatedCostTier: 0,
+    ),
+    ModelCapabilityProfile(
+      provider: 'claude',
+      modelId: 'claude-sonnet',
+      displayName: 'Claude CLI',
+      visionSupport: true,
+      codingAbility: 96,
+      reasoningAbility: 95,
+      toolCallingSupport: true,
+      contextCapacity: 200000,
+      streamingCapability: true,
+      authMethod: 'cli_oauth',
+      estimatedCostTier: 1,
+    ),
+    ModelCapabilityProfile(
+      provider: 'openrouter',
+      modelId: 'openrouter-multi',
+      displayName: 'OpenRouter Pool',
+      visionSupport: true,
+      codingAbility: 88,
+      reasoningAbility: 88,
+      toolCallingSupport: true,
+      contextCapacity: 128000,
+      streamingCapability: true,
+      authMethod: 'bridge_env',
+      estimatedCostTier: 2,
+      available: false, // Enabled only when bridge env key is configured
+    ),
+    ModelCapabilityProfile(
+      provider: 'stitch',
+      modelId: 'stitch-mcp',
+      displayName: 'Google Stitch MCP',
+      visionSupport: true,
+      codingAbility: 60,
+      reasoningAbility: 80,
+      toolCallingSupport: true,
+      contextCapacity: 128000,
+      streamingCapability: false,
+      authMethod: 'mcp_header',
+      estimatedCostTier: 1,
+      available: false,
+    ),
+  ];
+
+  List<ModelCapabilityProfile> get profiles => List.unmodifiable(_profiles);
+
+  void setAvailability(
+    String modelId, {
+    required bool available,
+    double? quotaRemainingPct,
+  }) {
+    for (final p in _profiles) {
+      if (p.modelId == modelId || p.provider == modelId) {
+        p.available = available;
+        if (quotaRemainingPct != null) {
+          p.quotaRemainingPct = quotaRemainingPct.clamp(0.0, 1.0);
+        }
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  /// Selects the best authorized, in-quota model matching [capability].
+  ModelCapabilityProfile selectBestModel(
+    AgentCapability capability, {
+    bool requiresVision = false,
+    bool offlineOnly = false,
+    String? preferredModelId,
+    Set<String> excludeModelIds = const <String>{},
+  }) {
+    if (preferredModelId != null && preferredModelId.isNotEmpty) {
+      for (final p in _profiles) {
+        if (p.modelId == preferredModelId &&
+            p.available &&
+            p.quotaRemainingPct > 0.02 &&
+            (!offlineOnly || p.isLocal) &&
+            !excludeModelIds.contains(p.modelId)) {
+          return p;
+        }
+      }
+    }
+
+    final candidates = _profiles.where((p) {
+      if (!p.available || p.quotaRemainingPct <= 0.02) return false;
+      if (offlineOnly && !p.isLocal) return false;
+      if (requiresVision && !p.visionSupport) return false;
+      if (excludeModelIds.contains(p.modelId)) return false;
+      return true;
+    }).toList();
+
+    if (candidates.isEmpty) {
+      return _profiles.first; // Safe deterministic 0-Tok Local Coordinator
+    }
+
+    candidates.sort(
+      (a, b) => _score(b, capability).compareTo(_score(a, capability)),
+    );
+    return candidates.first;
+  }
+
+  double _score(ModelCapabilityProfile p, AgentCapability cap) {
+    final quotaBonus = p.quotaRemainingPct * 25.0;
+    final costPenalty = p.estimatedCostTier * 6.0;
+    final base = switch (cap) {
+      AgentCapability.coordination => p.isLocal ? 120.0 : 40.0,
+      AgentCapability.qa =>
+        (p.isLocal ? 85.0 : 60.0) + p.reasoningAbility * 0.4,
+      AgentCapability.vision =>
+        (p.visionSupport ? 50.0 : -100.0) + p.reasoningAbility * 0.5,
+      AgentCapability.coding => p.codingAbility.toDouble(),
+      AgentCapability.design =>
+        p.reasoningAbility * 0.7 + (p.visionSupport ? 25.0 : 0.0),
+      AgentCapability.research => p.reasoningAbility * 0.8,
+      AgentCapability.tooling =>
+        p.codingAbility * 0.7 + (p.toolCallingSupport ? 20.0 : 0.0),
+    };
+    return base + quotaBonus - costPenalty;
+  }
+}

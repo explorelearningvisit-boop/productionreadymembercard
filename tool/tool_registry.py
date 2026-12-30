@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Schema-Validated Tool Registry for BAD GYM Ecosystem (Phase 5 / Part 8).
+
+Persists discoverable tools across MCP, CLI, Python utilities, Flutter helpers,
+image processors, and code analyzers inside `.antigem/repo_knowledge.db`
+(`tool_registry` table) with permission & approval gates.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sqlite3
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = REPO_ROOT / ".antigem" / "repo_knowledge.db"
+
+
+@dataclass
+class ToolRecord:
+    name: str
+    description: str
+    category: str           # cli | python | runtime | mcp | flutter
+    input_schema: str
+    output_schema: str
+    supported_os: str
+    file_types: str
+    permissions: str        # read_only | canvas_edit | device_adb | privileged
+    dependencies: str
+    execution_method: str
+    cost_tier: str          # free_local | included_cli | metered_api
+    test_status: str        # verified | partial | pending_approval
+    version: str
+    approved: int = 1
+
+
+BUILTIN_TOOLS: list[ToolRecord] = [
+    ToolRecord("ai_context_sync", "Instant verified repo HEAD, version & APK snapshot", "python", "{}", "json", "android,linux", ".py,.yaml", "read_only", "python3", "python3 tool/ai_context_sync.py", "free_local", "verified", "1.0"),
+    ToolRecord("ai_repo_db", "SQLite symbol/key/impact/asset graph search", "python", "{query,impact,asset}", "json", "android,linux", ".dart,.py,.kt", "read_only", "sqlite3", "python3 tool/ai_repo_db.py --query <term>", "free_local", "verified", "1.0"),
+    ToolRecord("ai_harness", "Task router & preference/invariant reinforcement", "python", "{route,memory}", "json", "android,linux", "*", "read_only", "python3", "python3 tool/ai_harness.py --route <goal>", "free_local", "verified", "1.0"),
+    ToolRecord("agent_live_runtime", "In-app :8766 inspect, dp-edit, ui-action, control lock", "runtime", "{id,op,fields}", "json", "android", "runtime", "canvas_edit", "flutter", "HTTP 127.0.0.1:8766/agent/*", "free_local", "verified", "290"),
+    ToolRecord("studio_value_auditor", "Live value-by-value audit across tabs, dp bounds & contrast", "python", "{agentUrl,delay}", "json", "android,linux", "runtime", "canvas_edit", "python3", "python3 tool/studio_value_auditor.py", "free_local", "verified", "1.0"),
+    ToolRecord("ui_spatial_graph", "Validates spatial route ValueKeys against Dart sources", "python", "{}", "json", "android,linux", ".dart", "read_only", "python3", "python3 tool/ui_spatial_graph.py", "free_local", "verified", "1.0"),
+    ToolRecord("ai_council", "Persistent-thread two-way Head <-> Worker AI orchestrator", "python", "{goal,head,workers}", "json", "android,linux", "*", "read_only", "codex,agy,opencode", "python3 tool/ai_council.py --goal <goal>", "included_cli", "verified", "2.0"),
+    ToolRecord("vision_region_diff", "Crops bbox region using /agent/inspect & computes delta", "python", "{image,rect}", "json", "android,linux", ".png,.jpg", "read_only", "Pillow", "python3 tool/vision_region_diff.py", "free_local", "verified", "1.0"),
+    ToolRecord("skill_scout_forge", "SPDX license check + modular Flutter feature blueprint generator", "python", "{name,license,source}", "json", "android,linux", ".md,.dart", "read_only", "python3", "python3 tool/skill_scout_forge.py", "free_local", "verified", "1.0"),
+    ToolRecord("flutter_analyzer", "Fast targeted Dart static analysis (no heavy full build)", "flutter", "{paths}", "text", "android,linux", ".dart", "read_only", "flutter", "flutter analyze --no-pub <paths>", "free_local", "verified", "3.50.1"),
+]
+
+
+def _init_table(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS tool_registry (
+            name TEXT PRIMARY KEY,
+            description TEXT,
+            category TEXT,
+            input_schema TEXT,
+            output_schema TEXT,
+            supported_os TEXT,
+            file_types TEXT,
+            permissions TEXT,
+            dependencies TEXT,
+            execution_method TEXT,
+            cost_tier TEXT,
+            test_status TEXT,
+            version TEXT,
+            approved INTEGER DEFAULT 0,
+            updated_at REAL
+        )
+        """
+    )
+
+
+def sync_registry() -> dict:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    now = time.time()
+    with sqlite3.connect(DB_PATH) as conn:
+        _init_table(conn)
+        for t in BUILTIN_TOOLS:
+            conn.execute(
+                """
+                INSERT INTO tool_registry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(name) DO UPDATE SET
+                    description=excluded.description,
+                    category=excluded.category,
+                    test_status=excluded.test_status,
+                    version=excluded.version,
+                    updated_at=excluded.updated_at
+                """,
+                (*asdict(t).values(), now),
+            )
+        count = conn.execute("SELECT COUNT(*) FROM tool_registry").fetchone()[0]
+    return {"ok": True, "registered": count}
+
+
+def register_sandboxed_tool(record: ToolRecord, *, owner_approved: bool = False) -> dict:
+    if record.permissions == "privileged" and not owner_approved:
+        record.approved = 0
+        record.test_status = "pending_approval"
+    with sqlite3.connect(DB_PATH) as conn:
+        _init_table(conn)
+        conn.execute(
+            "INSERT OR REPLACE INTO tool_registry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (*asdict(record).values(), time.time()),
+        )
+    return {"ok": True, "tool": record.name, "approved": bool(record.approved), "status": record.test_status}
+
+
+def search_tools(query: str = "") -> list[dict]:
+    sync_registry()
+    q = f"%{query.strip().lower()}%"
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT * FROM tool_registry WHERE lower(name) LIKE ? OR lower(description) LIKE ? OR lower(category) LIKE ? ORDER BY approved DESC, name ASC",
+            (q, q, q),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Schema-validated Tool Registry")
+    ap.add_argument("--sync", action="store_true")
+    ap.add_argument("--search", default="")
+    args = ap.parse_args()
+    if args.sync:
+        print(json.dumps(sync_registry(), indent=2))
+        return 0
+    print(json.dumps({"ok": True, "tools": search_tools(args.search)}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

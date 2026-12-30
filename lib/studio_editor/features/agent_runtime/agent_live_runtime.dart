@@ -10,6 +10,10 @@ import '../../studio_controller.dart';
 import '../../studio_models.dart';
 import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
+import '../orchestrator/master_orchestrator.dart';
+import '../orchestrator/model_capability_registry.dart';
+import '../spatial_stage/spatial_scene_layer.dart';
+import '../vision_diff/element_diff_engine.dart';
 import 'studio_crawler_swarm.dart';
 
 /// Embedded **Live AI Agent Runtime** living *inside* the running BAD GYM Studio app
@@ -134,13 +138,64 @@ class AgentLiveRuntime {
       if (req.method == 'POST' && path == '/agent/dp-edit') {
         final body = await utf8.decoder.bind(req).join();
         final data = jsonDecode(body) as Map<String, dynamic>;
-        final res = applyDpEditJson(data);
         final targetId = (data['id'] ?? 'PassFrame').toString();
+        final ctrl = LayoutDebugController.instance;
+        final before = ElementGeometrySnapshot.capture(ctrl, targetId);
+        final res = applyDpEditJson(data);
+        final after = ElementGeometrySnapshot.capture(ctrl, targetId);
+        res['diff'] = ElementVisualDiffEngine.compare(
+          before: before,
+          after: after,
+          ctrl: ctrl,
+        );
         MultiCursorOrchestrator.instance.touchAiControl(
           task: 'Editing $targetId',
         );
         MultiCursorEventBridge.emitDpEdit(targetId, data);
         await _sendJson(req, 200, res);
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/orchestrator') {
+        final orch = MasterOrchestrator.instance;
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'sessionId': orch.sessionId,
+          'workflowState': orch.workflowState.name,
+          'agents': orch.agents.map((a) => a.toJson()).toList(),
+          'locks': orch.activeLocks.keys.toList(),
+          'models': ModelCapabilityRegistry.instance.profiles
+              .map((p) => p.toJson())
+              .toList(),
+          'spatialMode': SpatialSceneController.instance.spatialMode,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/spatial') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final sp = SpatialSceneController.instance;
+        if (data.containsKey('enabled')) {
+          sp.setSpatialMode(data['enabled'] == true);
+        }
+        if (data.containsKey('id') && data.containsKey('zDepth')) {
+          sp.setLayerDepth(
+            data['id'].toString(),
+            (data['zDepth'] as num).toDouble(),
+          );
+        }
+        if (data.containsKey('yaw') || data.containsKey('pitch')) {
+          sp.setCamera(
+            yaw: (data['yaw'] as num?)?.toDouble(),
+            pitch: (data['pitch'] as num?)?.toDouble(),
+          );
+        }
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'spatialMode': sp.spatialMode,
+          'nodes': sp.nodes.map((n) => n.toJson()).toList(),
+        });
         return;
       }
 
