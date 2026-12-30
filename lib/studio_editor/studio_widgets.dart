@@ -12104,8 +12104,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               _tabIndex == 1 ||
                               _showLayerTree) &&
                           selectedId != null)
-                      ? 248
-                      : 215,
+                      ? 368
+                      : 300,
                 )
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
