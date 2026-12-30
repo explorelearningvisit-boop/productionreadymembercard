@@ -180,7 +180,53 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('canva-top-pinai-btn')), findsOneWidget);
+      final selfTestBtn = find.byKey(
+        const ValueKey('canva-agent-selftest-btn'),
+      );
+      expect(selfTestBtn, findsOneWidget);
+      await tester.ensureVisible(selfTestBtn);
+      await tester.tap(selfTestBtn);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('canva-agent-selftest-result')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'AgentLiveRuntime applies 1-dp mutations, inspects snapshot, and runs self-test probes',
+    () async {
+      final agent = AgentLiveRuntime.instance;
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      final editRes = agent.applyDpEditJson(<String, dynamic>{
+        'id': 'PassFrame',
+        'dx': 3.0,
+        'dy': -2.0,
+        'borderWidth': 2.5,
+        'borderRadius': 19.0,
+        'bgColor': '#2200C4CC',
+        'textFxStyle': 7,
+        'save': false,
+      });
+      expect(editRes['ok'], isTrue);
+      final pf = ctrl.overrideFor('PassFrame');
+      expect(pf.dx, 3.0);
+      expect(pf.dy, -2.0);
+      expect(pf.borderWidth, 2.5);
+      expect(pf.borderRadius, 19.0);
+      expect(pf.textFxStyle, 7);
+
+      final snap = agent.buildInspectSnapshot();
+      expect(snap['studioEnabled'], isTrue);
+      expect((snap['elements'] as Map).containsKey('PassFrame'), isTrue);
+
+      final report = await agent.runSelfTestAll();
+      expect(report['ok'], isTrue);
+      expect(report['passed'], report['total']);
     },
   );
 

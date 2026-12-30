@@ -13,6 +13,7 @@ import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../services/ai_alert_service.dart';
 import '../services/fleet_sync_service.dart';
+import '../studio_editor/features/agent_runtime/agent_live_runtime.dart';
 import '../studio_editor/studio_live_fx_renderer.dart';
 import '../studio_editor/studio_menu_presets.dart';
 import '../theme/member_theme.dart';
@@ -83,6 +84,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         },
       ),
     );
+    if (!widget.userEdition &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      unawaited(AgentLiveRuntime.instance.startIfSupported());
+    }
     if (widget.userEdition) {
       unawaited(LayoutDebugController.instance.checkLiveSyncFromStudio());
       if (!Platform.environment.containsKey('FLUTTER_TEST')) {

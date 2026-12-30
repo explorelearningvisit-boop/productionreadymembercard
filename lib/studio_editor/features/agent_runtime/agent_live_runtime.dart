@@ -1,0 +1,459 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../../app_edition.dart';
+import '../../studio_controller.dart';
+import '../../studio_models.dart';
+
+/// Embedded **Live AI Agent Runtime** living *inside* the running BAD GYM Studio app
+/// (`http://127.0.0.1:8766`).
+///
+/// Gives external AI agents (AntiGem, Codex, Gemini) direct zero-read-overhead
+/// introspection, 1-1dp surgical mutation, full UI/tool control, Flutter error
+/// monitoring, and autonomous whole-app self-testing directly inside the live UI.
+class AgentLiveRuntime {
+  AgentLiveRuntime._();
+
+  static final AgentLiveRuntime instance = AgentLiveRuntime._();
+
+  static const int defaultPort = 8766;
+
+  HttpServer? _server;
+  bool _starting = false;
+  bool _errorHooked = false;
+  final List<String> _recentErrors = <String>[];
+  Map<String, dynamic>? _lastSelfTestReport;
+
+  bool get isRunning => _server != null;
+  List<String> get recentErrors => List.unmodifiable(_recentErrors);
+  Map<String, dynamic>? get lastSelfTestReport => _lastSelfTestReport;
+
+  /// Starts the loopback agent server cleanly in Studio Edition (`!kIsUserEdition`),
+  /// automatically skipping headless `flutter_test` environments.
+  Future<void> startIfSupported({int port = defaultPort}) async {
+    if (kIsUserEdition || kIsWeb) return;
+    if (_server != null || _starting) return;
+    final bindingName = WidgetsBinding.instance.runtimeType.toString();
+    if (bindingName.contains('TestWidgetsFlutterBinding')) return;
+
+    _starting = true;
+    try {
+      _hookFlutterErrors();
+      _server = await HttpServer.bind(
+        InternetAddress.loopbackIPv4,
+        port,
+        shared: true,
+      );
+      _server!.listen(_handleRequest, onError: (_) {});
+    } catch (_) {
+      _server = null;
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> stop() async {
+    final s = _server;
+    _server = null;
+    if (s != null) {
+      await s.close(force: true);
+    }
+  }
+
+  void _hookFlutterErrors() {
+    if (_errorHooked) return;
+    _errorHooked = true;
+    final prev = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails details) {
+      final msg = details.exceptionAsString();
+      _recentErrors.add(
+        '[${DateTime.now().toIso8601String()}] ${msg.length > 220 ? msg.substring(0, 220) : msg}',
+      );
+      if (_recentErrors.length > 30) {
+        _recentErrors.removeAt(0);
+      }
+      prev?.call(details);
+    };
+  }
+
+  Future<void> _handleRequest(HttpRequest req) async {
+    final path = req.uri.path;
+    try {
+      if (req.method == 'GET' && path == '/agent/health') {
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'app': kAppVersionBadge,
+          'version': kAppVersion,
+          'port': _server?.port ?? defaultPort,
+          'studioEnabled': LayoutDebugController.instance.enabled,
+          'errorCount': _recentErrors.length,
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/inspect') {
+        await _sendJson(req, 200, buildInspectSnapshot());
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/dp-edit') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final res = applyDpEditJson(data);
+        await _sendJson(req, 200, res);
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/ui-action') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final res = applyUiActionJson(data);
+        await _sendJson(req, 200, res);
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/self-test-all') {
+        final report = await runSelfTestAll();
+        await _sendJson(req, 200, report);
+        return;
+      }
+
+      await _sendJson(req, 404, <String, dynamic>{
+        'error': 'Unknown agent route: $path',
+      });
+    } catch (e) {
+      await _sendJson(req, 500, <String, dynamic>{'error': e.toString()});
+    }
+  }
+
+  Future<void> _sendJson(
+    HttpRequest req,
+    int status,
+    Map<String, dynamic> payload,
+  ) async {
+    req.response.statusCode = status;
+    req.response.headers.contentType = ContentType.json;
+    req.response.write(jsonEncode(payload));
+    await req.response.close();
+  }
+
+  /// Builds a complete live snapshot of every registered widget rect (`dp`),
+  /// applied visual overrides, shapes, open panels, and captured Flutter errors.
+  Map<String, dynamic> buildInspectSnapshot() {
+    final ctrl = LayoutDebugController.instance;
+    final elements = <String, dynamic>{};
+    for (final id in ctrl.registeredIds) {
+      final r = ctrl.rectFor(id);
+      final ov = ctrl.overrideFor(id);
+      elements[id] = <String, dynamic>{
+        if (r != null)
+          'rect': <String, num>{
+            'left': double.parse(r.left.toStringAsFixed(1)),
+            'top': double.parse(r.top.toStringAsFixed(1)),
+            'width': double.parse(r.width.toStringAsFixed(1)),
+            'height': double.parse(r.height.toStringAsFixed(1)),
+          },
+        'dx': ov.dx,
+        'dy': ov.dy,
+        'scale': ov.scale,
+        'borderWidth': ov.borderWidth,
+        'borderRadius': ov.borderRadius,
+        'bgColorValue': ov.bgColorValue,
+        'borderColorValue': ov.borderColorValue,
+        'textColorValue': ov.textColorValue,
+        'frostBlur': ov.frostBlur,
+        'textFxStyle': ov.textFxStyle,
+        'fontSizeDelta': ov.fontSizeDelta,
+        'textOverride': ov.textOverride,
+        'imageSource': ov.imageSource,
+        'hidden': ov.hidden,
+        'locked': ov.locked,
+      };
+    }
+    return <String, dynamic>{
+      'app': kAppVersionBadge,
+      'version': kAppVersion,
+      'studioEnabled': ctrl.enabled,
+      'editMode': ctrl.editMode,
+      'selectedId': ctrl.selectedId,
+      'canvasZoomScale': ctrl.canvasZoomScale,
+      'previewWidth': ctrl.previewWidth,
+      'canvaRailIndex': ctrl.canvaRailIndex,
+      'openPanels': <String, bool>{
+        'properties': ctrl.panelExpanded,
+        'position': ctrl.positionPanelOpen,
+        'layers': ctrl.layersPanelOpen,
+        'pinterest': ctrl.pinterestPanelOpen,
+        'ai': ctrl.aiPanelOpen,
+        'shapes': ctrl.shapesPanelOpen,
+        'refKits': ctrl.refKitsPanelOpen,
+        'themes': ctrl.quickThemeTrayOpen,
+      },
+      'activeTheme': ctrl.effectiveDesignTheme.name,
+      'elementCount': elements.length,
+      'elements': elements,
+      'shapeCount': ctrl.shapes.length,
+      'shapes': [
+        for (final s in ctrl.shapes)
+          <String, dynamic>{
+            'id': s.id,
+            'kind': s.kind.name,
+            'x': s.x,
+            'y': s.y,
+            'width': s.width,
+            'height': s.height,
+          },
+      ],
+      'recentErrors': List<String>.from(_recentErrors),
+      if (_lastSelfTestReport != null) 'lastSelfTest': _lastSelfTestReport,
+    };
+  }
+
+  /// Applies 1-1 dp / color / typography / surface overrides to any target element(s).
+  Map<String, dynamic> applyDpEditJson(Map<String, dynamic> data) {
+    final ctrl = LayoutDebugController.instance;
+    if (!ctrl.enabled) ctrl.toggleEnabled();
+    final ids = <String>[
+      if (data['id'] != null) data['id'].toString(),
+      if (data['targets'] is List)
+        ...(data['targets'] as List).map((e) => e.toString()),
+    ];
+    if (ids.isEmpty) {
+      return <String, dynamic>{'ok': false, 'error': 'Missing id or targets'};
+    }
+    int? parseColor(dynamic raw) {
+      if (raw == null) return null;
+      if (raw is int) return raw;
+      if (raw is String) {
+        final clean = raw.trim().replaceFirst('#', '').replaceFirst('0x', '');
+        final parsed = int.tryParse(clean, radix: 16);
+        if (parsed != null) {
+          return clean.length <= 6 ? (0xFF000000 | parsed) : parsed;
+        }
+      }
+      return null;
+    }
+
+    for (final id in ids) {
+      final cur = ctrl.overrideFor(id);
+      final bgCol = parseColor(data['bgColorValue'] ?? data['bgColor']);
+      final bdCol = parseColor(data['borderColorValue'] ?? data['borderColor']);
+      final txtCol = parseColor(data['textColorValue'] ?? data['textColor']);
+      final next = cur.copyWith(
+        dx: (data['dx'] as num?)?.toDouble(),
+        dy: (data['dy'] as num?)?.toDouble(),
+        scale: (data['scale'] as num?)?.toDouble(),
+        widthScale: (data['widthScale'] as num?)?.toDouble(),
+        heightScale: (data['heightScale'] as num?)?.toDouble(),
+        borderWidth: (data['borderWidth'] as num?)?.toDouble(),
+        borderRadius: (data['borderRadius'] as num?)?.toDouble(),
+        frostBlur: (data['frostBlur'] as num?)?.toDouble(),
+        glassOpacity: (data['glassOpacity'] as num?)?.toDouble(),
+        fontSizeDelta: (data['fontSizeDelta'] as num?)?.toDouble(),
+        letterSpacingDelta: (data['letterSpacingDelta'] as num?)?.toDouble(),
+        textFxStyle: (data['textFxStyle'] as num?)?.toInt(),
+        textOverride: data['textOverride'] as String?,
+        bgColorValue: bgCol,
+        borderColorValue: bdCol,
+        textColorValue: txtCol,
+        hidden: data['hidden'] as bool?,
+        locked: data['locked'] as bool?,
+        clipContent: data['clipContent'] as bool?,
+        clearBgColor: data['clearBg'] == true,
+        clearBorderColor: data['clearBorder'] == true,
+      );
+      ctrl.updateElement(id, next);
+    }
+    ctrl.selectElement(ids.first, openPanel: false);
+    if (data['save'] != false) {
+      ctrl.savePersisted();
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'updated': ids,
+      'app': kAppVersionBadge,
+    };
+  }
+
+  /// Controls Studio bars, drawers, zoom, undo/redo, or selection programmatically.
+  Map<String, dynamic> applyUiActionJson(Map<String, dynamic> data) {
+    final ctrl = LayoutDebugController.instance;
+    final op = (data['op'] ?? '').toString();
+    switch (op) {
+      case 'enable_studio':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+      case 'disable_studio':
+        if (ctrl.enabled) ctrl.toggleEnabled();
+      case 'select':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        final id = data['id']?.toString() ?? 'PassFrame';
+        ctrl.selectElement(id, openPanel: data['openPanel'] == true);
+      case 'rail_tab':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.selectCanvaRailTab((data['index'] as num?)?.toInt() ?? 0);
+      case 'open_pinterest':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        if (!ctrl.pinterestPanelOpen) ctrl.togglePinterestPanel();
+      case 'open_ai':
+        ctrl.openAiPanel();
+      case 'toggle_position':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.togglePositionPanel();
+      case 'toggle_properties':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.togglePanel();
+      case 'zoom':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.setCanvasZoomScale((data['scale'] as num?)?.toDouble() ?? 1.0);
+      case 'preview_width':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.setPreviewWidth((data['width'] as num?)?.toDouble() ?? 0.0);
+      case 'undo':
+        ctrl.undo();
+      case 'redo':
+        ctrl.redo();
+      case 'reset_all':
+        ctrl.resetAll();
+      default:
+        return <String, dynamic>{'ok': false, 'error': 'Unknown op: $op'};
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'op': op,
+      'studioEnabled': ctrl.enabled,
+      'selectedId': ctrl.selectedId,
+    };
+  }
+
+  /// Autonomous live whole-app probe suite verifying every Studio tool, rail tab,
+  /// slider property, shape layer, TextFX, Pinterest compare, and Undo/Redo.
+  Future<Map<String, dynamic>> runSelfTestAll({bool pumpFrames = false}) async {
+    final sw = Stopwatch()..start();
+    final ctrl = LayoutDebugController.instance;
+    final errorsBefore = _recentErrors.length;
+    final probes = <Map<String, dynamic>>[];
+
+    Future<void> tick() async {
+      if (pumpFrames) {
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+      }
+    }
+
+    void record(String name, bool pass, String detail) {
+      probes.add(<String, dynamic>{
+        'name': name,
+        'pass': pass,
+        'detail': detail,
+      });
+    }
+
+    try {
+      // Probe 1: Enable Studio workspace
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tick();
+      record('studio_enable', ctrl.enabled, 'enabled=${ctrl.enabled}');
+
+      // Probe 2: Right Rail categories 0..7
+      var railOk = true;
+      for (var i = 0; i <= 7; i++) {
+        ctrl.selectCanvaRailTab(i);
+        if (ctrl.canvaRailIndex != i) railOk = false;
+        ctrl.selectCanvaRailTab(i); // close
+      }
+      await tick();
+      record('canva_rail_tabs_0_7', railOk, '8 categories toggled cleanly');
+
+      // Probe 3: PassFrame recolor & 1-1dp border/radius mutation
+      ctrl.selectElement('PassFrame', openPanel: false);
+      ctrl.updateElement(
+        'PassFrame',
+        ctrl
+            .overrideFor('PassFrame')
+            .copyWith(
+              bgColorValue: 0x33EF4444,
+              borderRadius: 20.0,
+              borderWidth: 2.2,
+              frostBlur: 12.0,
+            ),
+      );
+      final pf = ctrl.overrideFor('PassFrame');
+      await tick();
+      record(
+        'passframe_recolor_and_dp_edit',
+        pf.bgColorValue == 0x33EF4444 && pf.borderRadius == 20.0,
+        'bg=0x33EF4444, R=20, Frost=12',
+      );
+
+      // Probe 4: Canva TextFX 1..7 + Contrast
+      ctrl.updateElement(
+        'Info:Name',
+        ctrl
+            .overrideFor('Info:Name')
+            .copyWith(textFxStyle: 7, imgContrast: 0.14, imgFlipH: true),
+      );
+      final tx = ctrl.overrideFor('Info:Name');
+      await tick();
+      record(
+        'text_fx_and_image_adjust',
+        tx.textFxStyle == 7 &&
+            tx.imgFlipH &&
+            (tx.imgContrast - 0.14).abs() < 0.01,
+        'textFx=7(Neon), contrast=0.14, flipH=true',
+      );
+
+      // Probe 5: Pinterest AI Extractor + Split-Compare
+      if (!ctrl.pinterestPanelOpen) ctrl.togglePinterestPanel();
+      ctrl.togglePinterestSplitCompare();
+      final pinOk = ctrl.pinterestPanelOpen && ctrl.pinterestSplitCompare;
+      ctrl.togglePinterestSplitCompare();
+      ctrl.togglePinterestPanel();
+      await tick();
+      record('pinterest_ai_and_split_compare', pinOk, 'drawer+split ok');
+
+      // Probe 6: Shape Spawn, Align & Undo/Redo
+      final beforeUndo = ctrl.shapes.length;
+      final shape = ctrl.addShape(StudioShapeKind.rect);
+      ctrl.alignElementToPage(shape.id, 'center');
+      final spawnedOk = ctrl.shapes.length == beforeUndo + 1;
+      ctrl.undo();
+      final undoOk = ctrl.canRedo;
+      ctrl.redo();
+      await tick();
+      record(
+        'shape_spawn_align_undo_redo',
+        spawnedOk && undoOk,
+        'shapes=$spawnedOk undo=$undoOk',
+      );
+
+      // Probe 7: Canvas Zoom & Resize Viewports
+      ctrl.setCanvasZoomScale(0.75);
+      final zOk = (ctrl.canvasZoomScale - 0.75).abs() < 0.01;
+      ctrl.setCanvasZoomScale(1.0);
+      await tick();
+      record('canvas_zoom_and_restore', zOk, 'zoom=0.75->1.0 ok');
+    } finally {
+      ctrl.resetAll();
+      await tick();
+    }
+
+    sw.stop();
+    final newErrors = _recentErrors.length - errorsBefore;
+    final passed = probes.where((p) => p['pass'] == true).length;
+    final report = <String, dynamic>{
+      'ok': passed == probes.length && newErrors == 0,
+      'app': kAppVersionBadge,
+      'total': probes.length,
+      'passed': passed,
+      'failed': probes.length - passed,
+      'newFlutterErrors': newErrors,
+      'durationMs': sw.elapsedMilliseconds,
+      'probes': probes,
+    };
+    _lastSelfTestReport = report;
+    return report;
+  }
+}

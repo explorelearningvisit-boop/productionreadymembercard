@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 10:36:33 IST
+- Last work-log update: 2026-12-30 12:03:28 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: CI — CI run 52681818781 (4164c45) succeeded; APK staged with SHA-256 verified
+- Latest event: APK — b278 CI passed (+142 tests, 0 analyze issues) and APK staged; ADB pm install hit INSTALL_FAILED_USER_RESTRICTED -> opened via termux-open for user tap confirmation
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

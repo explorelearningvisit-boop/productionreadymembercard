@@ -78,6 +78,14 @@ DEFAULT_PROFILE = {
                 "tool/studio_bridge_server.py"
             ],
             "test_files": ["test/canva_studio_bar_test.dart"]
+        },
+        "agent_runtime": {
+            "keywords": ["embedded agent", "self-test", "dp-edit", "8766", "inspect", "agent runtime"],
+            "primary_files": [
+                "lib/studio_editor/features/agent_runtime/",
+                "tool/agent_app_ctl.py"
+            ],
+            "test_files": ["test/canva_studio_bar_test.dart"]
         }
     },
     "learned_invariants": [

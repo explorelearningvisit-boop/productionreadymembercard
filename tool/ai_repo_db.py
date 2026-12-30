@@ -39,7 +39,7 @@ def classify_feature(rel: str) -> str:
         return "image_editing"
     if "motion" in low or "3d" in low or "menu_presets" in low:
         return "motion_3d"
-    if "copilot" in low or "collab" in low or "bridge" in low or "stitch" in low or "harness" in low:
+    if "copilot" in low or "collab" in low or "bridge" in low or "stitch" in low or "harness" in low or "agent_runtime" in low:
         return "ai_copilot"
     if "runner_hud" in low or "monitoring" in low or "codespace" in low:
         return "cloud_workstation"
