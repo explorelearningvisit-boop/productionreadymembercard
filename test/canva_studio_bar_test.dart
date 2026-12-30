@@ -164,6 +164,14 @@ void main() {
         find.byKey(const ValueKey('canva-layers-overlap-btn')),
         findsOneWidget,
       );
+
+      // Tap Apps rail tab -> renders Google Stitch AI Design bridge card cleanly
+      await tester.tap(find.byKey(const ValueKey('canva-rail-tab-7')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canva-stitch-bridge-card')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

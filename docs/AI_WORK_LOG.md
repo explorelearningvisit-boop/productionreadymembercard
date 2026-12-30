@@ -145,3 +145,11 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-29 22:45:14 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52570058108 (cb3ce8d) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52570058108` | result: build Flutter widget tests with coverage 2026-12-29T17:06:22.1490725Z 01:50 +140: All tests passed!; sha256=16b75208212cd71c6b61b922ed420eb16e95988abac6ac40470b3fb2f66b549a; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)
 
 - [2026-12-29 22:47:09 IST] actor: Antigravity; model: gemini-3.5-pro; kind: DeviceVerify | summary: v3.1.0 (#20) BAD GYM Cloud Studio & v1.0.5+275 (b275) BAD GYM Studio dynamic corner, pill, and launcher version badges verified live via Shizuku (rish) | result: PASS: HUD CI 52570058222 + Flutter CI 52570058108 (140 widget tests + 306MB SHA-256 verified); in-place install Success on Xiaomi | device: Xiaomi Android (rish)
+
+- [2026-12-30 09:59:53 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52678612973 (1fcddf8) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52678612973` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 10:10:47 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52679949143 (0fbf60c) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52679949143` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 10:17:37 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52681035477 (076c7e8) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52681035477` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 10:36:33 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52681818781 (4164c45) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52681818781` | result: build Flutter widget tests with coverage 2026-12-30T04:54:39.3276229Z 02:07 +142: All tests passed!; sha256=2ca0b5a5d25c325e00d851af88deb574c171383e495d00fbc66293eb4c153569; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)

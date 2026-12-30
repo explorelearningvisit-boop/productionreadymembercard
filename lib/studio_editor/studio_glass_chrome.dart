@@ -117,7 +117,7 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
         ? 46.0
         : ctrl.toolBarMinimized
         ? 44.0
-        : ((ctrl.toolBarSize?.height.clamp(46.0, 320.0) ?? 52.0) +
+        : ((ctrl.toolBarSize?.height.clamp(46.0, 320.0) ?? 76.0) +
               ctrl.toolBarOffset.dy +
               10.0);
     return Positioned(

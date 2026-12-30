@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "owner_preferences": {
+    "language": "Hindi (Devanagari) + beginner-friendly teacher & senior-engineer explanations",
+    "primary_studio_benchmark": "Canva exact visual language (clean white/pearl panels, #00C4CC->#7D2AE8 CTAs, right vertical icon rail, top contextual bar, zoomable mobile/tablet/desktop artboard, upload progress bar, violet #8B3DFF selection handles) fused with Figma/Framer/Spline/Adobe XD + Google Stitch",
+    "architecture_rule": "Modular feature folders under lib/studio_editor/features/<feature>/; never dump new UI into 28k-line monoliths",
+    "device_and_ci_rule": "Never run full flutter test or release APK builds on phone CPU; use fast dart format + flutter analyze locally and GitHub Actions CI + Shizuku/ADB for APK install & screenshot QA",
+    "multi_agent_rule": "Delegate independent research, architecture docs, and verification to parallel subagents with non-overlapping file ownership"
+  },
+  "feature_routing": {
+    "canva_shell": {
+      "keywords": [
+        "canva",
+        "toolbar",
+        "rail",
+        "topbar",
+        "contextual",
+        "resize",
+        "artboard"
+      ],
+      "primary_files": [
+        "lib/studio_editor/features/canva_shell/",
+        "lib/studio_editor/canva_studio_bar.dart"
+      ],
+      "test_files": [
+        "test/canva_studio_bar_test.dart"
+      ]
+    },
+    "uploads_assets": {
+      "keywords": [
+        "upload",
+        "progress",
+        "gallery",
+        "vault",
+        "asset",
+        "png",
+        "inbox"
+      ],
+      "primary_files": [
+        "lib/studio_editor/features/uploads_assets/",
+        "lib/studio_editor/owner_asset_library.dart"
+      ],
+      "test_files": [
+        "test/layout_debug_inspector_test.dart",
+        "test/canva_studio_bar_test.dart"
+      ]
+    },
+    "layers_position": {
+      "keywords": [
+        "layer",
+        "layers",
+        "position",
+        "arrange",
+        "align",
+        "overlap",
+        "forward",
+        "back"
+      ],
+      "primary_files": [
+        "lib/studio_editor/features/layers_position/",
+        "lib/studio_editor/studio_controller.dart"
+      ],
+      "test_files": [
+        "test/canva_studio_bar_test.dart",
+        "test/layout_debug_inspector_test.dart"
+      ]
+    },
+    "image_editing": {
+      "keywords": [
+        "eraser",
+        "cutout",
+        "bg remover",
+        "filter",
+        "adjust",
+        "contrast",
+        "crop",
+        "flip"
+      ],
+      "primary_files": [
+        "lib/studio_editor/image_studio_editor.dart",
+        "lib/studio_editor/studio_image_fx.dart"
+      ],
+      "test_files": [
+        "test/layout_debug_inspector_test.dart"
+      ]
+    },
+    "ai_stitch": {
+      "keywords": [
+        "stitch",
+        "copilot",
+        "ai",
+        "voice",
+        "agent",
+        "mcp",
+        "codex",
+        "opencode"
+      ],
+      "primary_files": [
+        "lib/studio_editor/features/ai_stitch/",
+        "lib/studio_editor/studio_ai_copilot.dart",
+        "tool/studio_bridge_server.py"
+      ],
+      "test_files": [
+        "test/layout_debug_inspector_test.dart"
+      ]
+    }
+  },
+  "learned_invariants": [
+    "Never place Positioned-only children inside loose Scaffold.body Stack without SizedBox.expand() in tests or Flutter sizes Stack to 0x0 and skips hit-testing.",
+    "Never create uncancelled Future.delayed timers in ChangeNotifier controllers or widget tests fail !timersPending.",
+    "Keep unique text labels for legacy ValueKey/find.text('Grid'|'Box'|'Layers'|'Tune') asserts (findsOneWidget).",
+    "Auto-hide right-edge vertical rail when !ctrl.editMode so Tap-mode prototype gestures hit right-side dashboard cards.",
+    "Hide top-right corner version pill when Studio CanvaTopWorkspaceBar is open so Done button never overlaps."
+  ],
+  "reinforcement_log": [
+    {
+      "ts": "2026-12-30 10:51:11 IST",
+      "kind": "preference",
+      "note": "b277 modular split + stitch drawer verified"
+    }
+  ]
+}

@@ -1516,35 +1516,49 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       ),
                     ),
                   if (isSelected || ctrl.isMultiSelected(widget.label)) ...[
-                    // Subtle faint translucent selection hairline so the component's
-                    // own real borders & glass rims remain clearly visible underneath.
+                    // Canva-signature crisp #8B3DFF violet selection outline
+                    // with 4 clean white-filled violet-ringed corner handles.
                     Positioned.fill(
                       child: IgnorePointer(
                         child: Container(
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.32),
-                              width: 1.0,
+                              color: const Color(0xFF8B3DFF),
+                              width: 1.6,
                             ),
                           ),
                         ),
                       ),
                     ),
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Container(
-                          margin: const EdgeInsets.all(1.0),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: const Color(
-                                0xFF38BDF8,
-                              ).withValues(alpha: 0.42),
-                              width: 0.9,
+                    if (isSelected && ctrl.editMode)
+                      for (final pos in const [
+                        Alignment.topLeft,
+                        Alignment.topRight,
+                        Alignment.bottomLeft,
+                        Alignment.bottomRight,
+                      ])
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: Align(
+                              alignment: pos,
+                              child: Transform.translate(
+                                offset: Offset(pos.x * 3.5, pos.y * 3.5),
+                                child: Container(
+                                  width: 7.5,
+                                  height: 7.5,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFF8B3DFF),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
                   ],
                   if (showTagPill)
                     Positioned(

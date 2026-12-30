@@ -117,3 +117,9 @@ AI model/tool is running):
 ## Permanent Shared Phone Asset Vault & Gallery Sync (Owner directive — 2026-12-19)
 1. Never delete `/sdcard/Download/BADGYM_ASSETS_INBOX/` (`shared_vault/`, `gallery_selected/`, `drop_here/`, `from_chat/`, `from_github_assets/`) or `/sdcard/Pictures/BADGYM_Studio/`. These persist across app uninstalls so every AI session and any future app build sees the user's past, present, and future assets.
 2. When syncing assets or pushing updates, run `bash tool/sync_shared_vault.sh` to inspect and deduplicate new assets from `shared_vault/`, `gallery_selected/`, `drop_here/`, and `Pictures/BADGYM_Studio/` into `assets/material_pack/inbox/PulseVault/shared_vault/` and commit them cleanly to GitHub.
+
+## AI-Native Feature Folders, SQLite Repo Graph & Self-Optimizing Harness (Owner directive — 2026-12-30)
+1. New Studio & dashboard UI code MUST go under feature sub-folders (`lib/studio_editor/features/<feature>/`, documented in `docs/AI_FEATURE_ARCHITECTURE.md`) instead of appending to monolithic files (`studio_widgets.dart`, `studio_controller.dart`, `ref_51_catalog.dart`).
+2. Before reading/editing code, query the SQLite repository index (`python3 tool/ai_repo_db.py --query <symbol> --impact <file> --asset <name>`) and route via `python3 tool/ai_harness.py --route "<task>"` instead of scanning entire files.
+3. Parallel multi-agent work MUST assign non-overlapping feature folders, log edits with `python3 tool/ai_worklog.py`, and rebuild the index (`python3 tool/ai_repo_db.py --build`) before committing `docs/AI_SYMBOL_MAP.json` and `docs/AI_HARNESS_PROFILE.json`.
+4. Never commit raw API keys (e.g., Stitch `X-Goog-Api-Key`); instruct the user to configure MCP keys via AntiGem Settings -> MCP.

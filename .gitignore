@@ -26,3 +26,4 @@ monitoring/runtime/
 !android/app/debug.keystore
 __pycache__/
 *.py[cod]
+.antigem/
