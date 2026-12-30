@@ -56,29 +56,40 @@ class _CanvaFocusedToolTrayState extends State<CanvaFocusedToolTray> {
             children: [
               Row(
                 children: [
-                  Text(
-                    id.replaceFirst('Shape:', '⬡ '),
-                    style: const TextStyle(
-                      color: CanvaStudioTokens.inkPrimary,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  for (final item in const [
-                    (0, 'Fill'),
-                    (1, 'Glass·R'),
-                    (2, 'TextFX'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: CanvaMiniChip(
-                        label: item.$2,
-                        active: _tab == item.$1,
-                        onTap: () => setState(() => _tab = item.$1),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            id.replaceFirst('Shape:', '⬡ '),
+                            style: const TextStyle(
+                              color: CanvaStudioTokens.inkPrimary,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          for (final item in const [
+                            (0, 'Fill'),
+                            (1, 'Glass·R'),
+                            (2, 'TextFX'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: CanvaMiniChip(
+                                label: item.$2,
+                                active: _tab == item.$1,
+                                onTap: () => setState(() => _tab = item.$1),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  const Spacer(),
+                  ),
+                  const SizedBox(width: 4),
                   InkWell(
                     key: const ValueKey('canva-focused-tray-close'),
                     onTap: ctrl.toggleFocusedToolTray,

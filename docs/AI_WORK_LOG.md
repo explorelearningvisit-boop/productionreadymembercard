@@ -169,3 +169,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-30 12:43:56 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52701141207 (59338a7) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52701141207` | result: conclusion=failure | device: not installed
 
 - [2026-12-30 12:50:41 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52701255374 (573114e) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52701255374` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 13:15:47 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52704794859 (3fa6bd3) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52704794859` | result: conclusion=failure | device: not installed

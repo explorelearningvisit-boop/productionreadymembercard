@@ -238,7 +238,7 @@ void main() {
       expect((snap['elements'] as Map).containsKey('PassFrame'), isTrue);
 
       final report = await agent.runSelfTestAll();
-      expect(report['ok'], isTrue);
+      expect(report['ok'], isTrue, reason: report.toString());
       expect(report['passed'], report['total']);
     },
   );

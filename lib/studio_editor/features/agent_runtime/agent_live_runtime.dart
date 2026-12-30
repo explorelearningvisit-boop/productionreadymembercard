@@ -146,7 +146,11 @@ class AgentLiveRuntime {
   Map<String, dynamic> buildInspectSnapshot() {
     final ctrl = LayoutDebugController.instance;
     final elements = <String, dynamic>{};
-    for (final id in ctrl.registeredIds) {
+    final allIds = <String>{
+      ...ctrl.registeredIds,
+      if (ctrl.selectedId != null) ctrl.selectedId!,
+    };
+    for (final id in allIds) {
       final r = ctrl.rectFor(id);
       final ov = ctrl.overrideFor(id);
       elements[id] = <String, dynamic>{
@@ -266,6 +270,7 @@ class AgentLiveRuntime {
         clearBgColor: data['clearBg'] == true,
         clearBorderColor: data['clearBorder'] == true,
       );
+      ctrl.registerElement(id);
       ctrl.updateElement(id, next);
     }
     ctrl.selectElement(ids.first, openPanel: false);
