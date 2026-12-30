@@ -29,6 +29,7 @@ class CanvaStitchAppsDrawer extends StatefulWidget {
 class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
   final TextEditingController _cmdCtrl = TextEditingController();
   bool _crawling = false;
+  bool _showDevPools = false;
   String? _crawlerSummary;
   List<StudioCrawlerReport> _botReports = const <StudioCrawlerReport>[];
 
@@ -241,11 +242,23 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
           ),
         ),
         const SizedBox(height: 6),
-        const MultiCursorControlCard(),
-        const SizedBox(height: 6),
-        const AiCouncilDrawerCard(),
-        const SizedBox(height: 6),
         StudioSwarmConsoleCard(ctrl: ctrl),
+        const SizedBox(height: 6),
+        CanvaDrawerPrimaryCta(
+          key: const ValueKey('canva-dev-pools-toggle-btn'),
+          label: _showDevPools
+              ? 'Hide Agent Pools & Council ▴'
+              : 'Agent Pools & AI Council ▸',
+          icon: Icons.tune_rounded,
+          gradient: false,
+          onTap: () => setState(() => _showDevPools = !_showDevPools),
+        ),
+        if (_showDevPools) ...[
+          const SizedBox(height: 6),
+          const MultiCursorControlCard(),
+          const SizedBox(height: 6),
+          const AiCouncilDrawerCard(),
+        ],
         const SizedBox(height: 6),
         Container(
           key: const ValueKey('canva-stitch-bridge-card'),

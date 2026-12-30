@@ -500,4 +500,89 @@ void main() {
       expect(selectedNav, 1);
     },
   );
+
+  testWidgets(
+    '290 BADGYM: Chrome-MCP AI Control Lock shows yellow border, blocks user taps & auto-vanishes on release',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      final orch = MultiCursorOrchestrator.instance;
+      orch.stopAll(includePreview: true);
+      if (orch.stage3dEnabled) orch.toggleStage3d();
+
+      var canvasTaps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                GestureDetector(
+                  key: const ValueKey('underlying-canvas-tap'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => canvasTaps++,
+                  child: const SizedBox.expand(),
+                ),
+                MultiCursorStageOverlay(ctrl: ctrl),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // 1. Idle: zero borders, zero banners, zero cursors & canvas is clickable
+      expect(find.byKey(const ValueKey('ai-controlling-banner')), findsNothing);
+      expect(find.byKey(const ValueKey('ai-controlling-border')), findsNothing);
+      expect(find.byKey(const ValueKey('ai-touch-lock')), findsNothing);
+      await tester.tapAt(const Offset(180, 400));
+      await tester.pump();
+      expect(canvasTaps, 1);
+
+      // 2. AI takes live control -> yellow border, banner & user touch lock appear
+      orch.beginAiControl(
+        model: 'Hydrogen',
+        task: 'Tuning PassFrame',
+        autoReleaseSec: 12,
+      );
+      orch.emitEvent(
+        const AgentCursorEvent(
+          botId: 'live_ai',
+          role: AgentBotRole.graphic,
+          modelSlot: 'Hydrogen',
+          intentTitle: 'Tuning PassFrame',
+          phase: AgentCursorPhase.mutating,
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('ai-controlling-banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('ai-controlling-border')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('ai-touch-lock')), findsOneWidget);
+      expect(find.textContaining('AI is controlling'), findsOneWidget);
+
+      // User taps on canvas underneath are blocked while AI controls
+      await tester.tapAt(const Offset(180, 400));
+      await tester.pump();
+      expect(canvasTaps, 1);
+
+      // 3. Releasing control removes yellow border, touch lock & all cursors cleanly
+      await tester.tap(find.byKey(const ValueKey('ai-release-control-btn')));
+      await tester.pump();
+      expect(orch.aiControlling, isFalse);
+      expect(orch.activeCount, 0);
+      expect(find.byKey(const ValueKey('ai-controlling-banner')), findsNothing);
+      expect(find.byKey(const ValueKey('ai-controlling-border')), findsNothing);
+      expect(find.byKey(const ValueKey('ai-touch-lock')), findsNothing);
+
+      // Now user can tap the clean canvas normally again
+      await tester.tapAt(const Offset(180, 400));
+      await tester.pump();
+      expect(canvasTaps, 2);
+    },
+  );
 }

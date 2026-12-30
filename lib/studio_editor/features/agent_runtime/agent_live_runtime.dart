@@ -103,11 +103,42 @@ class AgentLiveRuntime {
         return;
       }
 
+      if (req.method == 'POST' && path == '/agent/control/start') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        MultiCursorOrchestrator.instance.beginAiControl(
+          model: (data['model'] ?? 'Antigravity').toString(),
+          task: (data['task'] ?? 'Controlling dashboard').toString(),
+          autoReleaseSec: ((data['ttlSec'] as num?)?.toDouble() ?? 14.0),
+        );
+        await _sendJson(
+          req,
+          200,
+          MultiCursorOrchestrator.instance.buildSnapshot(),
+        );
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/control/stop') {
+        MultiCursorOrchestrator.instance.releaseAiControl(clearStage: true);
+        await _sendJson(
+          req,
+          200,
+          MultiCursorOrchestrator.instance.buildSnapshot(),
+        );
+        return;
+      }
+
       if (req.method == 'POST' && path == '/agent/dp-edit') {
         final body = await utf8.decoder.bind(req).join();
         final data = jsonDecode(body) as Map<String, dynamic>;
         final res = applyDpEditJson(data);
         final targetId = (data['id'] ?? 'PassFrame').toString();
+        MultiCursorOrchestrator.instance.touchAiControl(
+          task: 'Editing $targetId',
+        );
         MultiCursorEventBridge.emitDpEdit(targetId, data);
         await _sendJson(req, 200, res);
         return;
@@ -138,6 +169,9 @@ class AgentLiveRuntime {
         final body = await utf8.decoder.bind(req).join();
         final data = jsonDecode(body) as Map<String, dynamic>;
         final res = applyUiActionJson(data);
+        MultiCursorOrchestrator.instance.touchAiControl(
+          task: 'UI: ${(data['op'] ?? 'action').toString()}',
+        );
         await _sendJson(req, 200, res);
         return;
       }

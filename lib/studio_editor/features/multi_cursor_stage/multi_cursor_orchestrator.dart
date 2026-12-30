@@ -53,6 +53,10 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       false; // Sleek AI+Mic pill orb by default; 1-tap expands full bar
   int _crowdCount = 0; // 0, 12, 24, or 40 lightweight GPU micro-cursors
   double _crowdTimeSec = 0.0;
+  bool _aiControlling = false;
+  String _aiControlModel = 'Antigravity';
+  String _aiControlTask = 'Live edit';
+  double _aiControlRemainingSec = 0.0;
   String? _selectedBotId;
   Offset? _ownerThumbPos;
   Offset? Function(String elementId, int slotIndex)? _rectResolver;
@@ -70,7 +74,54 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   bool get omnibarExpanded => _omnibarExpanded;
   int get crowdCount => _crowdCount;
   double get crowdTimeSec => _crowdTimeSec;
+  bool get aiControlling => _aiControlling;
+  String get aiControlModel => _aiControlModel;
+  String get aiControlTask => _aiControlTask;
+  double get aiControlRemainingSec => _aiControlRemainingSec;
   String? get selectedBotId => _selectedBotId;
+
+  /// Enters Chrome-MCP style **Live AI Control Lock**: wraps the dashboard in
+  /// a soft yellow/amber perimeter glow, shows an `AI is controlling` pill,
+  /// and absorbs accidental user touches until [releaseAiControl] or timeout.
+  void beginAiControl({
+    String model = 'Antigravity',
+    String task = 'Controlling dashboard',
+    double autoReleaseSec = 14.0,
+  }) {
+    _aiControlling = true;
+    _aiControlModel = model.trim().isEmpty ? 'Antigravity' : model.trim();
+    _aiControlTask = task.trim().isEmpty
+        ? 'Controlling dashboard'
+        : task.trim();
+    _aiControlRemainingSec = autoReleaseSec.clamp(2.0, 120.0);
+    _ensureTicking();
+    notifyListeners();
+  }
+
+  /// Refreshes the control lock lease whenever a real agent command runs.
+  void touchAiControl({String? task, double autoReleaseSec = 14.0}) {
+    if (!_aiControlling) return;
+    if (task != null && task.trim().isNotEmpty) {
+      _aiControlTask = task.trim();
+    }
+    _aiControlRemainingSec = math.max(
+      _aiControlRemainingSec,
+      autoReleaseSec.clamp(2.0, 120.0),
+    );
+    notifyListeners();
+  }
+
+  /// Releases AI control and hides yellow border + temporary cursors cleanly
+  /// so the owner's clean fine-tuned dashboard remains unobstructed.
+  void releaseAiControl({bool clearStage = true}) {
+    _aiControlling = false;
+    _aiControlRemainingSec = 0.0;
+    if (clearStage) {
+      stopAll(includePreview: true);
+      return;
+    }
+    notifyListeners();
+  }
 
   void setCrowdCount(int count) {
     _crowdCount = count.clamp(0, 50);
@@ -362,6 +413,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     _cursors.clear();
     _crowdCount = 0;
     _selectedBotId = null;
+    _aiControlling = false;
+    _aiControlRemainingSec = 0.0;
     _ticker?.stop();
     _lastElapsed = null;
     trailPaintTick.value++;
@@ -371,6 +424,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   /// Snapshot returned by `GET /agent/cursor-snapshot` on `:8766`.
   Map<String, dynamic> buildSnapshot() => <String, dynamic>{
     'ok': true,
+    'aiControlling': _aiControlling,
+    'aiControlModel': _aiControlModel,
+    'aiControlTask': _aiControlTask,
     'activeCount': activeCount,
     'maxVisible': maxVisible,
     'previewActive': _previewActive,
@@ -479,7 +535,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       return;
     }
     final t = _ticker;
-    if (t != null && !t.isActive && (_cursors.isNotEmpty || _crowdCount > 0)) {
+    if (t != null &&
+        !t.isActive &&
+        (_aiControlling || _cursors.isNotEmpty || _crowdCount > 0)) {
       _lastElapsed = null;
       t.start();
     }
@@ -493,6 +551,14 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         : ((elapsed - prev).inMicroseconds / 1e6).clamp(0.004, 0.033);
     _animClock = (_animClock + dt * 0.48) % 1.0;
     _crowdTimeSec += dt;
+
+    if (_aiControlling) {
+      _aiControlRemainingSec -= dt;
+      if (_aiControlRemainingSec <= 0) {
+        releaseAiControl(clearStage: true);
+        return;
+      }
+    }
 
     final expired = <String>[];
     bool anyMoving = false;
@@ -537,8 +603,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     }
     trailPaintTick.value++;
 
-    // Keep ticker alive cleanly so moving/TTL cursors always animate across frames.
-    if (!anyMoving &&
+    // Keep ticker alive cleanly so moving/TTL cursors or AI lock lease animate across frames.
+    if (!_aiControlling &&
+        !anyMoving &&
         _crowdCount == 0 &&
         _cursors.values.every((c) => c.paused)) {
       _ticker?.stop();

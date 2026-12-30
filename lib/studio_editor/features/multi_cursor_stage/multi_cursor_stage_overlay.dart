@@ -104,7 +104,8 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
               builder: (_, _) {
                 final cursors = _orch.activeCursors;
                 final crowdCount = _orch.crowdCount;
-                if (cursors.isEmpty && crowdCount == 0) {
+                final aiControlling = _orch.aiControlling;
+                if (!aiControlling && cursors.isEmpty && crowdCount == 0) {
                   return const SizedBox.shrink();
                 }
                 final crowdAgents = crowdCount > 0
@@ -139,6 +140,38 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                   key: const ValueKey('multi-cursor-stage-overlay'),
                   clipBehavior: Clip.none,
                   children: [
+                    // Chrome-MCP style touch-shield while AI holds live control
+                    if (aiControlling)
+                      const Positioned.fill(
+                        key: ValueKey('ai-touch-lock'),
+                        child: AbsorbPointer(
+                          absorbing: true,
+                          child: SizedBox.expand(),
+                        ),
+                      ),
+                    // Chrome-MCP soft yellow/amber glowing perimeter border
+                    if (aiControlling)
+                      Positioned.fill(
+                        key: const ValueKey('ai-controlling-border'),
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFF59E0B),
+                                width: 3.0,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x55F59E0B),
+                                  blurRadius: 16,
+                                  spreadRadius: 1,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     // 0. Color-matched Target Ownership Glow Borders
                     for (final h in ownershipRects)
                       Positioned(
@@ -202,8 +235,9 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         selected: c.id == selectedId,
                         onTap: () => _orch.selectBot(c.id),
                       ),
-                    // 3. Curved Edge Quota Ring Dock (Image 1 treatment) when AI team is live
+                    // Keep Edge Quota Dock strictly clear when a Canva drawer is open
                     if (widget.ctrl.enabled &&
+                        widget.ctrl.canvaRailIndex < 0 &&
                         (_orch.previewActive || _orch.stage3dEnabled))
                       Positioned(
                         right: rightChrome + 6.0,
@@ -221,6 +255,95 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         child: Align(
                           alignment: Alignment.topLeft,
                           child: AgentWorkRail(orchestrator: _orch),
+                        ),
+                      ),
+                    // Chrome-MCP top "AI is controlling" banner + emergency Release pill
+                    if (aiControlling)
+                      Positioned(
+                        top: 8,
+                        left: 16,
+                        right: 16,
+                        child: Center(
+                          child: Material(
+                            key: const ValueKey('ai-controlling-banner'),
+                            color: Colors.transparent,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xF21C1404),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: const Color(0xFFFBBF24),
+                                  width: 1.2,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x40F59E0B),
+                                    blurRadius: 10,
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFFBBF24),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'AI is controlling · ${_orch.aiControlModel} · ${_orch.aiControlTask}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFFFEF3C7),
+                                        fontSize: 9.8,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  InkWell(
+                                    key: const ValueKey(
+                                      'ai-release-control-btn',
+                                    ),
+                                    onTap: () => _orch.releaseAiControl(
+                                      clearStage: true,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF59E0B),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Release',
+                                        style: TextStyle(
+                                          color: Color(0xFF0A0A0A),
+                                          fontSize: 9.0,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     // 4. Inline per-bot lifecycle control popover when tapped
