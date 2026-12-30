@@ -479,8 +479,8 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
             ),
             CanvaMiniChip(
               label: MultiCursorOrchestrator.instance.stage3dEnabled
-                  ? '3D Stage: ON'
-                  : '3D Stage Tilt',
+                  ? 'Side Workspace: ON'
+                  : 'Side Workspace',
               active: MultiCursorOrchestrator.instance.stage3dEnabled,
               onTap: MultiCursorOrchestrator.instance.toggleStage3d,
             ),

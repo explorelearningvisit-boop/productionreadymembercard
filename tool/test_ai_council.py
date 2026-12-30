@@ -83,11 +83,42 @@ class AICouncilTests(unittest.TestCase):
         self.assertEqual(res["thread_id"], "tid-999")
         self.assertEqual(calls, ["codex", "agy", "codex", "codex"])
         self.assertIn("Completed cleanly", res["final_answer"])
+        fallback_turn = next(m for m in res["messages"] if m["role"] == "worker")
+        self.assertEqual(fallback_turn["speaker"], "agy->codex(gpt-6-luna)")
+        self.assertEqual(fallback_turn["model"], "gpt-6-luna")
 
     def test_dry_run_never_loops(self) -> None:
         res = ac.run_council("Plan check", head="codex", workers=["agy"], max_rounds=3, live=False, agent_url="http://127.0.0.1:1")
         self.assertEqual(res["mode"], "dry_run")
         self.assertEqual(res["rounds_used"], 2)
+
+    def test_failed_worker_keeps_session_partial_even_if_head_says_done(self) -> None:
+        def fake_runner(agent: str, prompt: str, **kwargs):
+            if agent == "codex" and "SHARED CONVERSATION SO FAR" in prompt:
+                if "(none yet" in prompt:
+                    return "ok", 1, json.dumps({
+                        "status": "CONTINUE",
+                        "assignments": [{"worker": "agy", "task": "Inspect the image path"}],
+                    }), "tid-partial"
+                return "ok", 1, json.dumps({
+                    "status": "DONE",
+                    "final_answer": "Everything is complete.",
+                    "assignments": [],
+                }), "tid-partial"
+            return "error", 1, "worker process failed", ""
+
+        res = ac.run_council(
+            "Check worker failure handling",
+            head="codex",
+            workers=["agy"],
+            max_rounds=2,
+            live=True,
+            agent_url="http://127.0.0.1:1",
+            runner=fake_runner,
+        )
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["state"], "partial")
+        self.assertIn("agy (error) did not complete", res["final_answer"])
 
 
 if __name__ == "__main__":

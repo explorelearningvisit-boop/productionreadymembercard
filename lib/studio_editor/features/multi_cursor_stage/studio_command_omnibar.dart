@@ -275,7 +275,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            _orch.stage3dEnabled ? '3D·ON' : '3D',
+                            _orch.stage3dEnabled ? 'FIT·ON' : 'FIT',
                             style: TextStyle(
                               color: _orch.stage3dEnabled
                                   ? Colors.white
@@ -540,7 +540,9 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                         children: [
                           CanvaMiniChip(
                             key: const ValueKey('omnibar-3d-btn'),
-                            label: _orch.stage3dEnabled ? '3D: ON' : '3D Stage',
+                            label: _orch.stage3dEnabled
+                                ? 'Fit view: ON'
+                                : 'Fit view',
                             active: _orch.stage3dEnabled,
                             onTap: _orch.toggleStage3d,
                           ),

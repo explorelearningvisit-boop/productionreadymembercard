@@ -621,6 +621,7 @@ def run_council(
     )
 
     final_answer = ""
+    failed_workers: list[str] = []
     for r in range(1, rounds_cap + 1):
         _save_session(
             session_id,
@@ -737,6 +738,7 @@ def run_council(
                 # Quota fallback: if primary worker (e.g. `agy`) hits quota/cooldown, retry automatically on Luna (`codex`)!
                 if w_status == "quota_cooldown" and w != "codex":
                     fallback_out = w_out
+                    primary_worker = w
                     w_status, w_ms, w_out, _ = _call_runner(
                         invoke,
                         "codex",
@@ -748,12 +750,19 @@ def run_council(
                         sticky=False,
                     )
                     w = f"{w}->codex({DEFAULT_CODEX_MODEL})"
+                    # Persist the executor that actually produced this result.
+                    # The previous value left the primary model in the transcript,
+                    # which made fallback telemetry and the drawer misleading.
+                    w_model = DEFAULT_CODEX_MODEL
+                    w_effort = "medium"
                     if w_status != "ok":
-                        w_out = f"Primary quota hit ({fallback_out[:120]}); fallback: {w_out}"
+                        w_out = f"Primary {primary_worker} quota hit ({fallback_out[:120]}); fallback: {w_out}"
 
             w_turn = CouncilTurn(session_id, r, w, "worker", w_model, w_status, w_ms, w_out[:1500], time.time())
             turns.append(w_turn)
             _append_turn(w_turn)
+            if w_status not in ("ok", "dry_run"):
+                failed_workers.append(f"{w} ({w_status})")
             cb.emit_cursor_event(
                 agent_url,
                 {
@@ -773,6 +782,13 @@ def run_council(
     if not final_answer:
         final_answer = f"Reached max_rounds={rounds_cap}; inspect transcript for latest worker output."
 
+    session_state = "partial" if failed_workers else "done"
+    if failed_workers:
+        final_answer = (
+            f"Partial result: {', '.join(failed_workers)} did not complete. "
+            f"HEAD summary: {final_answer}"
+        )
+
     _save_session(
         session_id,
         head=head,
@@ -780,14 +796,15 @@ def run_council(
         workers=worker_list,
         goal=goal,
         mode=mode,
-        state="done",
+        state=session_state,
         max_rounds=rounds_cap,
         current_round=turns[-1].round_no if turns else 0,
         final_answer=final_answer,
         thread_id=used_thread_id,
     )
     return {
-        "ok": True,
+        "ok": not failed_workers,
+        "state": session_state,
         "session_id": session_id,
         "thread_id": used_thread_id,
         "head": head,

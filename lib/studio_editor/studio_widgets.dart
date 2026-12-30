@@ -126,23 +126,21 @@ class StudioZoomCanvas extends StatelessWidget {
             builder: (_, childWidget) {
               final orch = MultiCursorOrchestrator.instance;
               if (!orch.stage3dEnabled) return childWidget!;
-              final m = Matrix4.identity()
-                ..setEntry(3, 2, 0.0014)
-                ..rotateX(orch.stage3dPitch)
-                ..rotateY(orch.stage3dYaw);
-              return GestureDetector(
-                onHorizontalDragUpdate: (d) => orch.setStage3dAngles(
-                  yaw: orch.stage3dYaw + d.delta.dx * 0.004,
-                  pitch: orch.stage3dPitch,
-                ),
-                child: Container(
-                  color: const Color(0xFF0A101B),
-                  alignment: Alignment.center,
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: m,
-                    child: Transform.scale(scale: 0.84, child: childWidget),
-                  ),
+              final viewportWidth = MediaQuery.sizeOf(context).width;
+              final fitScale = ((viewportWidth - 110) / viewportWidth).clamp(
+                0.68,
+                0.76,
+              );
+              return Container(
+                color: const Color(0xFF0A101B),
+                alignment: Alignment.center,
+                child: AnimatedScale(
+                  scale: fitScale,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: childWidget,
                 ),
               );
             },

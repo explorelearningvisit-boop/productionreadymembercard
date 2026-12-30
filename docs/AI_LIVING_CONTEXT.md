@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-30 20:07:32 IST
+- Last work-log update: 2026-12-30 22:13:16 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: CI — Unified caching across android-build.yml & cloud-workstation-build.yml: aligned Flutter 3.50.1 (stopped duplicate 1.6GB SDK cache), shared immutable NDK + slim Gradle v2 caches, added persistent badgym-main-debug-keystore-v1 cache to prevent UPDATE_INCOMPATIBLE signing drift.
+- Latest event: verify — Completed real reference-to-live-canvas proof on 288: OpenCode Muse Ember vision inspected owner Studio screenshot, compared live PassFrame context, proposed a border-only lavender rim, and live :8766 dp-edit persisted it. Post-edit inspect confirmed 1.2dp/#C4B5FD and zero Flutter errors; Xiaomi screenshot captured. Bridge is current source; model output included no heuristic fallback.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
@@ -34,3 +34,4 @@
 - [2026-12-21 00:07] `Canvas`: take control my dashboard and fix all ui ux issue according to your observation live here  -> AntiGem Applied 1 ops on Canvas (google/gemini-4-hydrogen) (1 ops)
 - [2026-12-21 00:07] `Canvas`: take control my dashboard and fix all ui ux issue according to your observation live here  -> AntiGem Applied 1 ops on Canvas (google/gemini-4-hydrogen) (1 ops)
 - [2026-12-21 00:07] `Canvas`: take control my dashboard and fix all ui ux issue according to your observation live here  -> AntiGem Applied 1 ops on Canvas (google/gemini-4-hydrogen) (1 ops)
+- [2026-12-30 22:12] `PassFrame`: Compare the attached owner-approved Studio reference with the live PassFrame state in Targ -> [opencode · opencode/muse-ember-1.1-free] Live PassFrame has no border override (borderWid (1 ops)

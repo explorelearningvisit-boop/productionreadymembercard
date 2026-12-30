@@ -179,6 +179,60 @@ void main() {
     },
   );
 
+  testWidgets('Side Workspace shows task rail and compact labeled cursors', (
+    tester,
+  ) async {
+    final ctrl = LayoutDebugController.instance;
+    ctrl.resetAll();
+    if (!ctrl.enabled) ctrl.toggleEnabled();
+    final orch = MultiCursorOrchestrator.instance;
+    orch.stopAll(includePreview: true);
+    orch.configureStage(
+      stageSize: const Size(393, 820),
+      topChrome: 50,
+      bottomChrome: 78,
+      rightChrome: 56,
+      reducedMotion: true,
+      rectResolver: (_, _) => null,
+    );
+    orch.emitEvent(
+      const AgentCursorEvent(
+        botId: 'sbi_art_worker',
+        role: AgentBotRole.graphic,
+        modelSlot: 'OpenCode · Muse',
+        intentTitle: 'Enlarge SBI card art',
+        actionDetail: 'Preserve offer copy',
+        phase: AgentCursorPhase.inspecting,
+      ),
+    );
+    orch.toggleStage3d();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox.expand(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [MultiCursorStageOverlay(ctrl: ctrl)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('agent-work-rail')), findsOneWidget);
+    expect(find.text('Enlarge SBI card art'), findsOneWidget);
+    expect(find.text('Preserve offer copy'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('bot-cursor-sbi_art_worker')),
+      findsOneWidget,
+    );
+
+    orch.stopAll(includePreview: true);
+    orch.toggleStage3d();
+    ctrl.resetAll();
+  });
+
   testWidgets(
     'StudioCommandOmnibar renders voice mic, 3D, Team, Brain, Stop and executes local cmds',
     (tester) async {

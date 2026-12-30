@@ -193,8 +193,8 @@ class _AiCouncilDrawerCardState extends State<AiCouncilDrawerCard> {
     if (!mounted) return;
     setState(() {
       _statusLine = res != null
-          ? '✓ 3D Stage + Team + Crowd 12 + Value Audit running!'
-          : '✓ 3D Stage + Team + Crowd 12 live locally (bridge offline)';
+          ? '✓ Side Workspace + Team + Crowd 12 + Value Audit running'
+          : '✓ Side Workspace + Team + Crowd 12 live locally (bridge offline)';
     });
   }
 

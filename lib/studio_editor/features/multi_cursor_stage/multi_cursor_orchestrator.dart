@@ -51,8 +51,6 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   bool _stage3dEnabled = false;
   bool _omnibarExpanded =
       false; // Sleek AI+Mic pill orb by default; 1-tap expands full bar
-  double _stage3dYaw = -0.14;
-  double _stage3dPitch = 0.16;
   int _crowdCount = 0; // 0, 12, 24, or 40 lightweight GPU micro-cursors
   double _crowdTimeSec = 0.0;
   String? _selectedBotId;
@@ -70,8 +68,6 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   bool get previewActive => _previewActive;
   bool get stage3dEnabled => _stage3dEnabled;
   bool get omnibarExpanded => _omnibarExpanded;
-  double get stage3dYaw => _stage3dYaw;
-  double get stage3dPitch => _stage3dPitch;
   int get crowdCount => _crowdCount;
   double get crowdTimeSec => _crowdTimeSec;
   String? get selectedBotId => _selectedBotId;
@@ -96,12 +92,6 @@ class MultiCursorOrchestrator extends ChangeNotifier {
 
   void toggleStage3d() {
     _stage3dEnabled = !_stage3dEnabled;
-    notifyListeners();
-  }
-
-  void setStage3dAngles({required double yaw, required double pitch}) {
-    _stage3dYaw = yaw.clamp(-0.42, 0.42);
-    _stage3dPitch = pitch.clamp(-0.28, 0.34);
     notifyListeners();
   }
 

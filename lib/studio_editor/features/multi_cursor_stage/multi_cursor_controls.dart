@@ -51,7 +51,7 @@ class MultiCursorControlCard extends StatelessWidget {
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          '3D AI Office · $count Hero + $crowd Crowd',
+                          'AI Side Workspace · $count agents + $crowd cursors',
                           style: const TextStyle(
                             color: CanvaStudioTokens.inkPrimary,
                             fontSize: 10.2,
@@ -136,7 +136,7 @@ class MultiCursorControlCard extends StatelessWidget {
                 CurvedNavItem(
                   keyId: 'cnav-3d',
                   icon: Icons.view_in_ar_rounded,
-                  label: '3D Stage',
+                  label: 'Fit View',
                 ),
               ],
               onSelect: (idx) {

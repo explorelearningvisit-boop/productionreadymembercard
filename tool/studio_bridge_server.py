@@ -634,6 +634,7 @@ def _run_cli_prompt(
     turbo: bool = False,
     full_access: bool = True,
     timeout: int = 85,
+    attached_files: list[str] | None = None,
 ) -> tuple[int, str, str]:
     tools = _detect_cli_tools()
     auth = _detect_auth_readiness()
@@ -663,7 +664,10 @@ def _run_cli_prompt(
 
         payload = json.dumps({
             "model": or_model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [{"role": "user", "content": (
+                [{"type": "text", "text": prompt}]
+                + [{"type": "image_url", "image_url": {"url": f"data:{'image/jpeg' if Path(p).suffix.lower() in ('.jpg', '.jpeg') else 'image/webp' if Path(p).suffix.lower() == '.webp' else 'image/png'};base64,{base64.b64encode(Path(p).read_bytes()).decode('ascii')}"}} for p in (attached_files or [])]
+            )}],
         }).encode("utf-8")
         req = urllib.request.Request(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -707,6 +711,8 @@ def _run_cli_prompt(
             cmd.append("--thinking")
         if full_access or turbo:
             cmd.append("--auto")
+        for attached_file in attached_files or []:
+            cmd.extend(["--file", attached_file])
         cmd.append(prompt)
     elif chosen == "codex":
         codex_model = effective_model.split("/")[-1]
@@ -1792,17 +1798,42 @@ class BridgeHandler(BaseHTTPRequestHandler):
             turbo = bool(data.get("turbo", False))
             full_access = bool(data.get("fullAccess", True))
             target_id = (scoped.get("target") or {}).get("id") or data.get("targetId") or "Canvas"
+            reference_b64 = data.get("referenceImageBase64")
+            reference_mime = str(data.get("referenceImageMime") or "image/png").lower()
+            reference_path = None
+
+            if reference_b64:
+                if reference_mime not in ("image/png", "image/jpeg", "image/webp"):
+                    self._send_json(415, {"error": f"Unsupported reference image type: {reference_mime}"})
+                    return
+                try:
+                    image_bytes = base64.b64decode(str(reference_b64).split(",")[-1], validate=True)
+                except (ValueError, TypeError):
+                    self._send_json(400, {"error": "Invalid reference image payload"})
+                    return
+                if not image_bytes or len(image_bytes) > 4_000_000:
+                    self._send_json(413, {"error": "Reference image must be between 1 byte and 4 MB"})
+                    return
+                suffix = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[reference_mime]
+                with tempfile.NamedTemporaryFile(prefix="badgym-ref-", suffix=suffix, delete=False) as image_file:
+                    image_file.write(image_bytes)
+                    reference_path = image_file.name
 
             # Zero-token instant conversational reply — never spawn CLI / timeout on chat
             if _is_conversational(prompt):
                 resp = _heuristic_response(prompt, target_id, model_id=model_id, scoped=scoped)
                 _record_and_compress_context(target_id, prompt, resp["summary"], 0)
                 self._send_json(200, resp)
+                if reference_path:
+                    Path(reference_path).unlink(missing_ok=True)
                 return
 
             try:
                 snippet, _, _ = _read_compressed_snippet()
-                if cli_tool in ("auto", "claude", "opencode", "codex", "agy"):
+                if reference_path and cli_tool not in ("auto", "opencode", "openrouter"):
+                    self._send_json(422, {"error": f"Selected bridge tool '{cli_tool}' cannot attach reference images. Choose OpenCode or OpenRouter."})
+                    return
+                if cli_tool in ("auto", "claude", "opencode", "codex", "agy", "openrouter"):
                     cli_prompt = (
                         f"You are BAD GYM UI Copilot (Model={model_id}, Effort={effort}). "
                         f"Output ONLY raw JSON {{\"summary\":\"...\",\"ops\":[...]}} for target '{target_id}'. "
@@ -1818,6 +1849,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                         turbo=turbo,
                         full_access=full_access,
                         timeout=85,
+                        attached_files=[reference_path] if reference_path else None,
                     )
                     parsed = _extract_json_payload(out) if rc == 0 else None
                     if parsed and "ops" in parsed:
@@ -1825,13 +1857,29 @@ class BridgeHandler(BaseHTTPRequestHandler):
                         _record_and_compress_context(target_id, prompt, parsed["summary"], len(parsed.get("ops") or []))
                         self._send_json(200, parsed)
                         return
+                    if reference_path:
+                        self._send_json(502, {
+                            "error": "Vision model did not return a valid Studio patch. No heuristic edit was applied.",
+                            "provider": chosen,
+                            "detail": out[:400],
+                        })
+                        return
                 result = _heuristic_response(prompt, target_id, model_id=model_id, scoped=scoped)
                 _record_and_compress_context(target_id, prompt, result["summary"], len(result.get("ops") or []))
                 self._send_json(200, result)
             except (urllib.error.URLError, KeyError, json.JSONDecodeError, subprocess.SubprocessError) as exc:
+                if reference_path:
+                    self._send_json(502, {
+                        "error": "Vision model request failed. No heuristic edit was applied.",
+                        "detail": str(exc)[:400],
+                    })
+                    return
                 fallback = _heuristic_response(prompt, target_id, model_id=model_id, scoped=scoped)
                 fallback["summary"] = f"{fallback['summary']} (Fast Local Mode: {exc})"
                 self._send_json(200, fallback)
+            finally:
+                if reference_path:
+                    Path(reference_path).unlink(missing_ok=True)
             return
 
         self._send_json(404, {"error": "Unknown route"})

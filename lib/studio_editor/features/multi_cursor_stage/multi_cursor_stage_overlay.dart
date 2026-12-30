@@ -6,6 +6,7 @@ import '../canva_shell/curved_quota_edge_dock.dart';
 import 'cursor_collision_solver.dart';
 import 'cursor_tool_painters.dart';
 import 'crowd_swarm_painter.dart';
+import 'agent_work_rail.dart';
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
 import 'robot_avatar_painter.dart';
@@ -212,6 +213,16 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                               widget.ctrl.selectCanvaRailTab(7),
                         ),
                       ),
+                    if (widget.ctrl.enabled && _orch.stage3dEnabled)
+                      Positioned(
+                        left: 6,
+                        top: topChrome + 6,
+                        bottom: bottomChrome + 6,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: AgentWorkRail(orchestrator: _orch),
+                        ),
+                      ),
                     // 4. Inline per-bot lifecycle control popover when tapped
                     if (selectedBot != null)
                       _BotControlPopover(
@@ -355,191 +366,62 @@ class _SingleBotCursorView extends StatelessWidget {
                 ),
               ),
             ),
-            // Expressive Mini-Robot Avatar + 2-Line Model/Effort/Intent Badge + Thought Bubble
-            Transform.translate(
-              offset: pose.tip + pose.pillOffset,
-              child: Opacity(
-                opacity: pose.opacity,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onTap,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (cursor.thought.isNotEmpty)
-                        Container(
-                          margin: const EdgeInsets.only(left: 20, bottom: 2),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          constraints: BoxConstraints(
-                            maxWidth: pose.pillSize.width,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xF5FFFFFF),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: cursor.accentColor.withValues(alpha: 0.65),
-                              width: 0.8,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x260F172A),
-                                blurRadius: 5,
-                                offset: Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            '💭 ${cursor.thought}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF0F172A),
-                              fontSize: 7.4,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+            if (MultiCursorOrchestrator.instance.stage3dEnabled)
+              Transform.translate(
+                offset: pose.tip + pose.pillOffset,
+                child: Opacity(
+                  opacity: pose.opacity,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTap,
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 122),
+                      padding: const EdgeInsets.fromLTRB(6, 4, 7, 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xE8101722),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: const Color(0x6638BDF8),
+                          width: 0.7,
                         ),
-                      Container(
-                        width: pose.pillSize.width,
-                        height: pose.pillSize.height,
-                        padding: const EdgeInsets.fromLTRB(3, 2, 6, 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xF20B1220),
-                          borderRadius: BorderRadius.circular(13),
-                          border: Border.all(
-                            color: selected
-                                ? Colors.white
-                                : (cursor.isPreview
-                                      ? const Color(0xFFF59E0B)
-                                      : cursor.accentColor),
-                            width: selected ? 1.7 : 1.15,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: cursor.accentColor.withValues(alpha: 0.28),
-                              blurRadius: 9,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
+                      ),
+                      child: IntrinsicWidth(
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Animated blinking/emoting mini-robot companion
-                            SizedBox(
-                              width: 26,
-                              height: 28,
-                              child: CustomPaint(
-                                painter: ExpressiveRobotPainter(
-                                  accentColor: cursor.accentColor,
-                                  mood: cursor.paused
-                                      ? RobotMood.idle
-                                      : cursor.mood,
-                                  animPhase: pose.animPhase,
-                                  paused: cursor.paused,
-                                ),
+                            Container(
+                              width: 2,
+                              height: 23,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF72D99A),
+                                borderRadius: BorderRadius.circular(2),
                               ),
                             ),
-                            const SizedBox(width: 4),
-                            Expanded(
+                            const SizedBox(width: 5),
+                            Flexible(
                               child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          cursor.identityLine,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 7.6,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -0.1,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      // Effort intensity bars + label (LOW/MED/HIGH/MAX/0-TOK)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 3,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: cursor.effort.color.withValues(
-                                            alpha: 0.24,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          cursor.effort.label,
-                                          style: TextStyle(
-                                            color: cursor.effort.color,
-                                            fontSize: 6.2,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                  Text(
+                                    cursor.botName.isEmpty
+                                        ? cursor.modelSlot
+                                        : cursor.botName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFFE7EEF5),
+                                      fontSize: 7.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                  const SizedBox(height: 1),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          cursor.intentTitle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.86,
-                                            ),
-                                            fontSize: 7.2,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        '${(cursor.quotaPct * 100).round()}% · ${cursor.windowLabel}',
-                                        style: TextStyle(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.72,
-                                          ),
-                                          fontSize: 5.8,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        cursor.phase.shortTag,
-                                        style: TextStyle(
-                                          color: cursor.accentColor,
-                                          fontSize: 6.3,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  // Liquid color-fill quota gauge inside every bot pill
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(3),
-                                    child: LinearProgressIndicator(
-                                      value: cursor.quotaPct.clamp(0.0, 1.0),
-                                      minHeight: 2.5,
-                                      backgroundColor: Colors.white.withValues(
-                                        alpha: 0.16,
-                                      ),
-                                      color: cursor.accentColor,
+                                  Text(
+                                    cursor.intentTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF9DB2C2),
+                                      fontSize: 7,
                                     ),
                                   ),
                                 ],
@@ -548,11 +430,211 @@ class _SingleBotCursorView extends StatelessWidget {
                           ],
                         ),
                       ),
-                    ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              // Expressive Mini-Robot Avatar + 2-Line Model/Effort/Intent Badge + Thought Bubble
+              Transform.translate(
+                offset: pose.tip + pose.pillOffset,
+                child: Opacity(
+                  opacity: pose.opacity,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTap,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (cursor.thought.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(left: 20, bottom: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            constraints: BoxConstraints(
+                              maxWidth: pose.pillSize.width,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xF5FFFFFF),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: cursor.accentColor.withValues(
+                                  alpha: 0.65,
+                                ),
+                                width: 0.8,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x260F172A),
+                                  blurRadius: 5,
+                                  offset: Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              '💭 ${cursor.thought}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF0F172A),
+                                fontSize: 7.4,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        Container(
+                          width: pose.pillSize.width,
+                          height: pose.pillSize.height,
+                          padding: const EdgeInsets.fromLTRB(3, 2, 6, 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xF20B1220),
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(
+                              color: selected
+                                  ? Colors.white
+                                  : (cursor.isPreview
+                                        ? const Color(0xFFF59E0B)
+                                        : cursor.accentColor),
+                              width: selected ? 1.7 : 1.15,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: cursor.accentColor.withValues(
+                                  alpha: 0.28,
+                                ),
+                                blurRadius: 9,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              // Animated blinking/emoting mini-robot companion
+                              SizedBox(
+                                width: 26,
+                                height: 28,
+                                child: CustomPaint(
+                                  painter: ExpressiveRobotPainter(
+                                    accentColor: cursor.accentColor,
+                                    mood: cursor.paused
+                                        ? RobotMood.idle
+                                        : cursor.mood,
+                                    animPhase: pose.animPhase,
+                                    paused: cursor.paused,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            cursor.identityLine,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 7.6,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: -0.1,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        // Effort intensity bars + label (LOW/MED/HIGH/MAX/0-TOK)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 3,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: cursor.effort.color
+                                                .withValues(alpha: 0.24),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            cursor.effort.label,
+                                            style: TextStyle(
+                                              color: cursor.effort.color,
+                                              fontSize: 6.2,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 1),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            cursor.intentTitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.86,
+                                              ),
+                                              fontSize: 7.2,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          '${(cursor.quotaPct * 100).round()}% · ${cursor.windowLabel}',
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.72,
+                                            ),
+                                            fontSize: 5.8,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          cursor.phase.shortTag,
+                                          style: TextStyle(
+                                            color: cursor.accentColor,
+                                            fontSize: 6.3,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    // Liquid color-fill quota gauge inside every bot pill
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(3),
+                                      child: LinearProgressIndicator(
+                                        value: cursor.quotaPct.clamp(0.0, 1.0),
+                                        minHeight: 2.5,
+                                        backgroundColor: Colors.white
+                                            .withValues(alpha: 0.16),
+                                        color: cursor.accentColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         );
       },
