@@ -153,3 +153,13 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-30 10:17:37 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52681035477 (076c7e8) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52681035477` | result: conclusion=failure | device: not installed
 
 - [2026-12-30 10:36:33 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52681818781 (4164c45) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52681818781` | result: build Flutter widget tests with coverage 2026-12-30T04:54:39.3276229Z 02:07 +142: All tests passed!; sha256=2ca0b5a5d25c325e00d851af88deb574c171383e495d00fbc66293eb4c153569; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)
+
+- [2026-12-30 11:24:26 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52689664406 (3610e1a) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52689664406` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 11:32:23 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52690600851 (321e0c3) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52690600851` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 11:40:18 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52691664611 (39b73c0) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52691664611` | result: conclusion=failure | device: not installed
+
+- [2026-12-30 12:01:22 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52692589879 (6861a4f) succeeded; APK staged with SHA-256 verified | command: `bash tool/ci_watch_and_stage.sh 52692589879` | result: build Flutter widget tests with coverage 2026-12-30T06:17:14.2281160Z 02:29 +142: All tests passed!; sha256=21a500a55e1356f5cf30e40e9cd01a627e8de0c3070b5ac303e5dbe333592a1b; stage_exit=0 | device: staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=0)
+
+- [2026-12-30 12:03:28 IST] actor: Antigravity; model: gemini; kind: APK | summary: b278 CI passed (+142 tests, 0 analyze issues) and APK staged; ADB pm install hit INSTALL_FAILED_USER_RESTRICTED -> opened via termux-open for user tap confirmation | command: `pm install -r -d /data/local/tmp/b278.apk` | result: CI 52692589879 (6861a4f) PASSED +142 tests; sha256=21a500a55e1356f5cf30e40e9cd01a627e8de0c3070b5ac303e5dbe333592a1b | device: INSTALL_FAILED_USER_RESTRICTED; preserved installed app and opened staged /sdcard/Download/BADGYM_APP/bad-gym-latest.apk via termux-open
