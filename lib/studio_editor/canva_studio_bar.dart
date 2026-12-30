@@ -10,6 +10,7 @@ import 'studio_models.dart';
 
 export 'features/agent_runtime/agent_live_runtime.dart';
 export 'features/agent_runtime/studio_crawler_swarm.dart';
+export 'features/agent_runtime/studio_swarm_console.dart';
 export 'features/ai_stitch/canva_stitch_apps_drawer.dart';
 export 'features/canva_shell/canva_contextual_bar.dart';
 export 'features/canva_shell/canva_focused_tray.dart';

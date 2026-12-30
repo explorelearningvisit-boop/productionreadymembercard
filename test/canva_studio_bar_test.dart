@@ -204,6 +204,14 @@ void main() {
         find.byKey(const ValueKey('canva-agent-selftest-result')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey('studio-swarm-console-card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('swarm-wake-pinterest-btn')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

@@ -4,6 +4,7 @@ import '../../studio_ai_copilot.dart';
 import '../../studio_controller.dart';
 import '../agent_runtime/agent_live_runtime.dart';
 import '../agent_runtime/studio_crawler_swarm.dart';
+import '../agent_runtime/studio_swarm_console.dart';
 import '../canva_shell/canva_theme.dart';
 
 /// Canva-style Apps & AI Studio drawer integrating Google Stitch AI Design,
@@ -237,6 +238,8 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
             ],
           ),
         ),
+        const SizedBox(height: 6),
+        StudioSwarmConsoleCard(ctrl: ctrl),
         const SizedBox(height: 6),
         Container(
           key: const ValueKey('canva-stitch-bridge-card'),
