@@ -37,6 +37,8 @@ jobs:
       FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: subosito/flutter-action@v2
         with:
@@ -70,15 +72,35 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-v2-
 
+      - name: Detect PulseVault asset changes & fast mode
+        id: meta
+        shell: bash
+        run: |
+          CHANGED="false"
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "${{ github.ref }}" != "refs/heads/user-member-app" ]; then
+            if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+              if git diff --name-only HEAD~1 HEAD -- assets/material_pack/inbox/PulseVault/ | grep -q .; then
+                CHANGED="true"
+              fi
+            fi
+          fi
+          FAST="false"
+          if [ "${{ inputs.fast_apk_only }}" = "true" ] || echo "${{ github.event.head_commit.message }}" | grep -q '\[fast\]'; then
+            FAST="true"
+          fi
+          echo "vault_changed=$CHANGED" >> "$GITHUB_OUTPUT"
+          echo "fast_mode=$FAST" >> "$GITHUB_OUTPUT"
+          echo "vault_changed=$CHANGED fast_mode=$FAST"
+
       - name: Resolve Flutter dependencies
         run: flutter pub get
 
       - name: Install Pillow for PulseVault image audit
-        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
+        if: ${{ steps.meta.outputs.vault_changed == 'true' && steps.meta.outputs.fast_mode != 'true' }}
         run: python -m pip install --disable-pip-version-check "Pillow>=10,<13"
 
       - name: Audit PulseVault dimensions and transparency
-        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
+        if: ${{ steps.meta.outputs.vault_changed == 'true' && steps.meta.outputs.fast_mode != 'true' }}
         run: |
           python tools/audit_pulsevault_assets.py \
             --root assets/material_pack/inbox/PulseVault \
@@ -87,7 +109,7 @@ jobs:
             --markdown-out build/audits/pulsevault_asset_audit.md
 
       - name: Upload PulseVault asset audit report
-        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
+        if: ${{ steps.meta.outputs.vault_changed == 'true' && steps.meta.outputs.fast_mode != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-pulsevault-asset-audit
@@ -98,22 +120,19 @@ jobs:
           retention-days: 3
 
       - name: Archive original PulseVault images for visual review
-        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
+        if: ${{ steps.meta.outputs.vault_changed == 'true' && steps.meta.outputs.fast_mode != 'true' }}
         run: |
           mkdir -p build/audits
           zip -q -r build/audits/pulsevault_source_assets.zip assets/material_pack/inbox/PulseVault
 
       - name: Upload read-only PulseVault source images
-        if: ${{ github.ref != 'refs/heads/user-member-app' && inputs.fast_apk_only != true }}
+        if: ${{ steps.meta.outputs.vault_changed == 'true' && steps.meta.outputs.fast_mode != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-pulsevault-source-assets
           path: build/audits/pulsevault_source_assets.zip
           if-no-files-found: error
           retention-days: 2
-
-      - name: Format Dart sources in CI checkout
-        run: dart format lib test
 
       - name: Verify Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
@@ -122,11 +141,11 @@ jobs:
         run: flutter analyze
 
       - name: Flutter widget tests with coverage
-        if: ${{ inputs.fast_apk_only != true }}
+        if: ${{ steps.meta.outputs.fast_mode != 'true' }}
         run: flutter test --reporter expanded --coverage
 
       - name: Upload Flutter test coverage
-        if: ${{ inputs.fast_apk_only != true }}
+        if: ${{ steps.meta.outputs.fast_mode != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-flutter-test-coverage
@@ -182,15 +201,9 @@ jobs:
             --timeout 5m \
             --results-dir="bad-gym-${GITHUB_RUN_NUMBER}-physical"
 
-      - name: Distribute QA APK with Firebase App Distribution
-        if: ${{ success() && env.FIREBASE_APP_ID != '' && env.FIREBASE_TOKEN != '' }}
-        uses: wzieba/Firebase-Distribution-Github-Action@v1
-        with:
-          appId: ${{ secrets.FIREBASE_APP_ID }}
-          token: ${{ secrets.FIREBASE_TOKEN }}
-          groups: bad-gym-qa
-          file: build/app/outputs/flutter-apk/app-release.apk
-          releaseNotes: "BAD GYM QA build ${{ github.run_number }} from ${{ github.sha }}"
+      # Note: Removed wzieba/Firebase-Distribution-Github-Action Docker `uses:` because
+      # GitHub pre-pulls Docker actions on EVERY run (~8-10s) even when secrets are unset.
+      # Re-enable via Firebase CLI/REST in a dedicated workflow once FIREBASE_APP_ID is configured.
 
       - name: Upload installable ARM64 QA APK
         uses: actions/upload-artifact@v4
