@@ -120,6 +120,35 @@ class StudioZoomCanvas extends StatelessWidget {
             child: out,
           );
         }
+        if (ctrl.enabled) {
+          out = ListenableBuilder(
+            listenable: MultiCursorOrchestrator.instance,
+            builder: (_, childWidget) {
+              final orch = MultiCursorOrchestrator.instance;
+              if (!orch.stage3dEnabled) return childWidget!;
+              final m = Matrix4.identity()
+                ..setEntry(3, 2, 0.0014)
+                ..rotateX(orch.stage3dPitch)
+                ..rotateY(orch.stage3dYaw);
+              return GestureDetector(
+                onHorizontalDragUpdate: (d) => orch.setStage3dAngles(
+                  yaw: orch.stage3dYaw + d.delta.dx * 0.004,
+                  pitch: orch.stage3dPitch,
+                ),
+                child: Container(
+                  color: const Color(0xFF0A101B),
+                  alignment: Alignment.center,
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: m,
+                    child: Transform.scale(scale: 0.84, child: childWidget),
+                  ),
+                ),
+              );
+            },
+            child: out,
+          );
+        }
         if (!ctrl.enabled) return out;
         return FocusTraversalGroup(
           child: CallbackShortcuts(
@@ -3871,6 +3900,7 @@ class DebugInspectorOverlay extends StatelessWidget {
             ),
             CanvaFocusedToolTray(ctrl: ctrl),
             MultiCursorStageOverlay(ctrl: ctrl),
+            StudioCommandOmnibar(ctrl: ctrl),
             _AiLiveCursorOverlay(ctrl: ctrl),
             _AiFloatingProgressPill(ctrl: ctrl),
             if (ctrl.multiMode &&

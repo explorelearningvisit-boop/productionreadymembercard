@@ -39,8 +39,10 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
-      _orch.stopAll(includePreview: false);
+    if (state == AppLifecycleState.resumed) {
+      _orch.resumeFromBackground();
+    } else {
+      _orch.pauseForBackground();
     }
   }
 
@@ -186,7 +188,7 @@ class _MultiCursorEffectsPainter extends CustomPainter {
           ..style = PaintingStyle.stroke;
         canvas.drawLine(c.position, pillEdge, paint);
       }
-      // Handoff arc to next bot
+      // Handoff arc + glowing traveling data-packet bead between talking bots
       final pose = orch.poseNotifierFor(c.id)?.value;
       if (pose?.handoffTargetTip != null) {
         paint
@@ -195,11 +197,23 @@ class _MultiCursorEffectsPainter extends CustomPainter {
           ..style = PaintingStyle.stroke;
         final a = c.position;
         final b = pose!.handoffTargetTip!;
-        final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2 - 22);
+        final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2 - 26);
         final path = Path()
           ..moveTo(a.dx, a.dy)
           ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy);
         canvas.drawPath(path, paint);
+        final t = (orch.trailPaintTick.value % 40) / 40.0;
+        final omt = 1.0 - t;
+        final bead = Offset(
+          omt * omt * a.dx + 2 * omt * t * mid.dx + t * t * b.dx,
+          omt * omt * a.dy + 2 * omt * t * mid.dy + t * t * b.dy,
+        );
+        canvas.drawCircle(bead, 3.4, Paint()..color = Colors.white);
+        canvas.drawCircle(
+          bead,
+          5.2,
+          Paint()..color = c.accentColor.withValues(alpha: 0.55),
+        );
       }
     }
   }

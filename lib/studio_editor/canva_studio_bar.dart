@@ -4,6 +4,8 @@ import 'features/ai_stitch/canva_stitch_apps_drawer.dart';
 import 'features/canva_shell/canva_contextual_bar.dart';
 import 'features/canva_shell/canva_theme.dart';
 import 'features/layers_position/canva_position_panel.dart';
+import 'features/multi_cursor_stage/multi_cursor_demo_choreographer.dart';
+import 'features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 import 'features/uploads_assets/canva_uploads_drawer.dart';
 import 'studio_controller.dart';
 import 'studio_models.dart';
@@ -26,6 +28,7 @@ export 'features/multi_cursor_stage/multi_cursor_event_bridge.dart';
 export 'features/multi_cursor_stage/multi_cursor_models.dart';
 export 'features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 export 'features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
+export 'features/multi_cursor_stage/studio_command_omnibar.dart';
 export 'features/pinterest_ai/pinterest_ai_extractor_sheet.dart';
 export 'features/uploads_assets/canva_uploads_drawer.dart';
 
@@ -462,6 +465,28 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
                   : 'Out-Frame: Clip',
               active: ctrl.outOfFrameGhostPreview,
               onTap: ctrl.toggleOutOfFrameGhostPreview,
+            ),
+            CanvaMiniChip(
+              label: MultiCursorOrchestrator.instance.stage3dEnabled
+                  ? '3D Stage: ON'
+                  : '3D Stage Tilt',
+              active: MultiCursorOrchestrator.instance.stage3dEnabled,
+              onTap: MultiCursorOrchestrator.instance.toggleStage3d,
+            ),
+            CanvaMiniChip(
+              label: MultiCursorOrchestrator.instance.previewActive
+                  ? 'AI Team: ON'
+                  : 'AI Team Patrol',
+              active: MultiCursorOrchestrator.instance.previewActive,
+              onTap: () {
+                if (MultiCursorOrchestrator.instance.previewActive) {
+                  MultiCursorOrchestrator.instance.stopAll(
+                    includePreview: true,
+                  );
+                } else {
+                  MultiCursorDemoChoreographer.instance.start();
+                }
+              },
             ),
             CanvaMiniChip(
               label: ctrl.wireframeMode ? 'Wireframe: ON' : 'Wireframe',

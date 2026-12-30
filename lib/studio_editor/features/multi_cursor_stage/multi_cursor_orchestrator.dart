@@ -43,9 +43,14 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   double _topChrome = 54.0;
   double _bottomChrome = 66.0;
   double _rightChrome = 0.0;
-  bool _lowRamMode = true; // Conservative default for Xiaomi 5.4GB RAM
+  bool _lowRamMode =
+      false; // Cap to 6 distinct cursors with 0 blurs inside cursors
   bool _reducedMotion = false;
   bool _previewActive = false;
+  bool _stage3dEnabled = false;
+  bool _omnibarExpanded = true;
+  double _stage3dYaw = -0.14;
+  double _stage3dPitch = 0.16;
   String? _selectedBotId;
   Offset? _ownerThumbPos;
   Offset? Function(String elementId, int slotIndex)? _rectResolver;
@@ -59,7 +64,42 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   int get maxVisible =>
       _lowRamMode ? kLowRamVisibleCursors : kMaxVisibleCursors;
   bool get previewActive => _previewActive;
+  bool get stage3dEnabled => _stage3dEnabled;
+  bool get omnibarExpanded => _omnibarExpanded;
+  double get stage3dYaw => _stage3dYaw;
+  double get stage3dPitch => _stage3dPitch;
   String? get selectedBotId => _selectedBotId;
+  AgentTimelineEntry? get latestThought =>
+      _timeline.isEmpty ? null : _timeline.first;
+
+  void toggleStage3d() {
+    _stage3dEnabled = !_stage3dEnabled;
+    notifyListeners();
+  }
+
+  void setStage3dAngles({required double yaw, required double pitch}) {
+    _stage3dYaw = yaw.clamp(-0.42, 0.42);
+    _stage3dPitch = pitch.clamp(-0.28, 0.34);
+    notifyListeners();
+  }
+
+  void toggleOmnibarExpanded() {
+    _omnibarExpanded = !_omnibarExpanded;
+    notifyListeners();
+  }
+
+  /// Pauses physics briefly when app is backgrounded without wiping active bots.
+  void pauseForBackground() {
+    _ticker?.stop();
+    _lastElapsed = null;
+  }
+
+  void resumeFromBackground() {
+    if (_cursors.isNotEmpty && !_reducedMotion) {
+      _ensureTicking();
+    }
+  }
+
   List<AgentTimelineEntry> get timeline => _timeline.toList(growable: false);
   bool get hasAnyAlive => _cursors.isNotEmpty;
 
@@ -343,22 +383,32 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   }
 
   Offset _spawnEdgePoint(int index) {
-    final y =
-        _topChrome +
-        70.0 +
-        ((index * 64.0) % math.max(120.0, _stageSize.height - 220.0));
-    final fromLeft = index.isEven;
-    return Offset(fromLeft ? 16.0 : _stageSize.width - _rightChrome - 20.0, y);
+    final usableW = math.max(180.0, _stageSize.width - _rightChrome - 28.0);
+    final usableH = math.max(
+      240.0,
+      _stageSize.height - _topChrome - _bottomChrome - 60.0,
+    );
+    // Spread spawns across distinct perimeter zones — never stacked at one corner.
+    const slots = <Offset>[
+      Offset(0.12, 0.16),
+      Offset(0.76, 0.18),
+      Offset(0.16, 0.50),
+      Offset(0.74, 0.52),
+      Offset(0.22, 0.78),
+      Offset(0.72, 0.76),
+    ];
+    final s = slots[index % slots.length];
+    return Offset(14.0 + s.dx * usableW, _topChrome + 26.0 + s.dy * usableH);
   }
 
   Offset? _resolveAnchorFor(AgentCursorState state) {
     if (state.phase == AgentCursorPhase.parked) {
       final laneIdx = _cursors.keys.toList().indexOf(state.id).clamp(0, 6);
       return Offset(
-        18.0,
-        (_topChrome + 76.0 + laneIdx * 36.0).clamp(
-          _topChrome + 16.0,
-          _stageSize.height - _bottomChrome - 24.0,
+        22.0,
+        (_topChrome + 76.0 + laneIdx * 42.0).clamp(
+          _topChrome + 20.0,
+          math.max(_topChrome + 60.0, _stageSize.height - _bottomChrome - 32.0),
         ),
       );
     }
@@ -371,23 +421,23 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       final pt = _rectResolver!(tid, slotIdx < 0 ? 0 : slotIdx);
       if (pt != null) return pt;
     }
-    // Fallback deterministic grid anchor across the dashboard canvas.
-    final h = state.id.hashCode.abs();
-    const cols = 3;
-    const rows = 4;
-    final cx =
-        42.0 +
-        ((h % cols) / cols) *
-            math.max(120.0, _stageSize.width - _rightChrome - 110.0);
-    final cy =
-        _topChrome +
-        66.0 +
-        (((h ~/ cols) % rows) / rows) *
-            math.max(
-              180.0,
-              _stageSize.height - _topChrome - _bottomChrome - 140.0,
-            );
-    return Offset(cx, cy);
+    // Distinct 2x3 spatial fallback grid spread across the live dashboard canvas.
+    final idx = _cursors.keys.toList().indexOf(state.id).clamp(0, 5);
+    final usableW = math.max(180.0, _stageSize.width - _rightChrome - 34.0);
+    final usableH = math.max(
+      220.0,
+      _stageSize.height - _topChrome - _bottomChrome - 80.0,
+    );
+    const grid = <Offset>[
+      Offset(0.16, 0.14),
+      Offset(0.66, 0.16),
+      Offset(0.18, 0.44),
+      Offset(0.68, 0.46),
+      Offset(0.20, 0.74),
+      Offset(0.66, 0.72),
+    ];
+    final g = grid[idx % grid.length];
+    return Offset(18.0 + g.dx * usableW, _topChrome + 34.0 + g.dy * usableH);
   }
 
   void _ensureTicking() {
@@ -452,11 +502,33 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     }
     trailPaintTick.value++;
 
-    // Keep ticker alive only while TTLs tick down or motion is settling.
+    // Keep ticker alive cleanly so moving/TTL cursors always animate across frames.
     if (!anyMoving && _cursors.values.every((c) => c.paused)) {
       _ticker?.stop();
       _lastElapsed = null;
     }
+  }
+
+  /// Exposes a deterministic tick helper for unit testing motion progression.
+  void debugStepSeconds(double sec) {
+    final steps = math.max(1, (sec / 0.016).round());
+    final list = _cursors.values.toList();
+    for (int i = 0; i < steps; i++) {
+      _solver.step(
+        list,
+        stageSize: _stageSize,
+        dtSec: 0.016,
+        topChrome: _topChrome,
+        bottomChrome: _bottomChrome,
+        rightChrome: _rightChrome,
+        obstacles: _obstacles,
+        ownerThumbPos: _ownerThumbPos,
+      );
+    }
+    for (final c in list) {
+      _pushPose(c);
+    }
+    trailPaintTick.value++;
   }
 
   void _solveOnceInstant() {

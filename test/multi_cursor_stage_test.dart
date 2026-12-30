@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/studio_editor/canva_studio_bar.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
 
 void main() {
   double overlapArea(Rect a, Rect b) {
@@ -138,6 +139,83 @@ void main() {
       await tester.pump();
       expect(orch.previewActive, isFalse);
       expect(orch.activeCount, 0);
+    },
+  );
+
+  test(
+    'Orchestrator spreads 5 cursors across distinct zones (never stacked at 373,290)',
+    () {
+      final orch = MultiCursorOrchestrator.instance;
+      orch.stopAll(includePreview: true);
+      orch.configureStage(
+        stageSize: const Size(393, 840),
+        topChrome: 50,
+        bottomChrome: 80,
+        rightChrome: 56,
+        reducedMotion: false,
+        rectResolver: (_, _) => null,
+      );
+      for (int i = 0; i < 5; i++) {
+        orch.emitEvent(
+          AgentCursorEvent(
+            botId: 'spread_$i',
+            role: AgentBotRole.values[i],
+            modelSlot: 'AGY#${i + 1}',
+            intentTitle: 'Zone task $i',
+            phase: AgentCursorPhase.inspecting,
+          ),
+        );
+      }
+      orch.debugStepSeconds(1.2);
+      final xs = orch.activeCursors.map((c) => c.position.dx.round()).toSet();
+      final ys = orch.activeCursors.map((c) => c.position.dy.round()).toSet();
+      expect(orch.activeCount, 5);
+      expect(xs.length, greaterThanOrEqualTo(2));
+      expect(ys.length, greaterThanOrEqualTo(3));
+
+      orch.pauseForBackground();
+      expect(orch.activeCount, 5);
+      orch.stopAll(includePreview: true);
+    },
+  );
+
+  testWidgets(
+    'StudioCommandOmnibar renders voice mic, 3D, Team, Brain, Stop and executes local cmds',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      final orch = MultiCursorOrchestrator.instance;
+      orch.stopAll(includePreview: true);
+
+      await tester.binding.setSurfaceSize(const Size(360, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(children: [StudioCommandOmnibar(ctrl: ctrl)]),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('omnibar-voice-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('omnibar-input')), findsOneWidget);
+      expect(find.byKey(const ValueKey('omnibar-3d-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('omnibar-team-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('omnibar-brain-btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('omnibar-3d-btn')));
+      await tester.pump();
+      expect(orch.stage3dEnabled, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('omnibar-team-btn')));
+      await tester.pump();
+      expect(orch.activeCount, greaterThanOrEqualTo(2));
+
+      await tester.tap(find.byKey(const ValueKey('omnibar-stop-btn')));
+      await tester.pump();
+      expect(orch.activeCount, 0);
+      orch.toggleStage3d();
     },
   );
 }
