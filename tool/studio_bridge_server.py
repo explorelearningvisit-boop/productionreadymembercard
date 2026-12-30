@@ -1454,6 +1454,18 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             self._send_json(200, _hg.audit_hygiene())
             return
+        if parsed.path == "/swarm/boss/status":
+            import chatgpt_boss as _cb
+
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "workers": _cb.worker_readiness(),
+                    "recent_missions": _cb.recent_missions(8),
+                },
+            )
+            return
         if parsed.path == "/pinterest-companion":
             import sqlite3 as _sq
             import pinterest_companion as _pc
@@ -1607,6 +1619,47 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 daemon=True,
             ).start()
             self._send_json(202, {"ok": True, "started": True, "mode": "programmatic_zero_screenshot"})
+            return
+
+        if self.path == "/swarm/boss/run":
+            import chatgpt_boss as _cb
+
+            goal = str(data.get("goal") or "").strip()
+            plan_text = data.get("plan_text")
+            if not goal and not plan_text:
+                self._send_json(400, {"ok": False, "error": "Provide 'goal' or 'plan_text'"})
+                return
+            live = bool(data.get("live", False))
+            boss_model = str(data.get("boss_model") or "")
+            default_agy_model = str(data.get("default_agy_model") or "gemini-4-hydrogen")
+            default_effort = str(data.get("default_effort") or "high")
+            agent_url = str(data.get("agentUrl") or _cb.DEFAULT_AGENT_URL)
+            if not live:
+                report = _cb.execute_mission(
+                    goal or "external_plan",
+                    plan_text=plan_text,
+                    live=False,
+                    boss_model=boss_model,
+                    default_agy_model=default_agy_model,
+                    default_effort=default_effort,
+                    agent_url=agent_url,
+                )
+                self._send_json(200, report)
+                return
+            threading.Thread(
+                target=_cb.execute_mission,
+                kwargs={
+                    "goal": goal or "external_plan",
+                    "plan_text": plan_text,
+                    "live": True,
+                    "boss_model": boss_model,
+                    "default_agy_model": default_agy_model,
+                    "default_effort": default_effort,
+                    "agent_url": agent_url,
+                },
+                daemon=True,
+            ).start()
+            self._send_json(202, {"ok": True, "started": True, "mode": "live", "boss": "chatgpt_codex"})
             return
 
         if self.path == "/pinterest-extract":
