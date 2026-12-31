@@ -1911,34 +1911,36 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                   ),
                 ),
-                Container(
-                  key: const ValueKey('footer-version-badge'),
-                  margin: EdgeInsets.only(right: compact ? 3 : 5),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 4 : 5,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDarkDock
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : const Color(0xFF0F172A).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: palette.accent.withValues(alpha: 0.45),
-                      width: 0.7,
+                Flexible(
+                  child: Container(
+                    key: const ValueKey('footer-version-badge'),
+                    margin: EdgeInsets.only(right: compact ? 3 : 4),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 3.5 : 4.5,
+                      vertical: 1.5,
                     ),
-                  ),
-                  child: Text(
-                    kAppVersionBadge,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    decoration: BoxDecoration(
                       color: isDarkDock
-                          ? Colors.white.withValues(alpha: 0.92)
-                          : const Color(0xFF0F172A),
-                      fontSize: compact ? 7.2 : 7.8,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.15,
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : const Color(0xFF0F172A).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: palette.accent.withValues(alpha: 0.45),
+                        width: 0.7,
+                      ),
+                    ),
+                    child: Text(
+                      kAppVersionBadge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isDarkDock
+                            ? Colors.white.withValues(alpha: 0.92)
+                            : const Color(0xFF0F172A),
+                        fontSize: compact ? 7.0 : 7.4,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.1,
+                      ),
                     ),
                   ),
                 ),

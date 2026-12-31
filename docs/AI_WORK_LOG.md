@@ -267,3 +267,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-31 09:45:41 IST] actor: AntiGem; model: gemini-3.1-pro-preview; kind: verify | summary: 298 BADGYM (7ff20b3, CI 52898271663 170/170 GREEN, 321.3MB ARM64 APK staged, SHA-256 6fe067cd verified): ADB pm install hit INSTALL_FAILED_USER_RESTRICTED; preserved 297, kept staged APK at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk, opened termux-open for owner install confirmation | result: Pending owner confirmation (INSTALL_FAILED_USER_RESTRICTED) | device: Xiaomi 21091116I (localhost:35611)
 
 - [2026-12-31 10:41:12 IST] actor: agy; model: gemini-4-hydrogen; kind: milestone | summary: 299 BADGYM: consolidated toolbar/contrast/collision fixes + live pixel vision & self-evolving skill/guard engine | result: 144 files formatted, 0 analyzer issues, 13 Python unit tests + targeted Flutter suites passed | device: not checked
+
+- [2026-12-31 10:46:26 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 52906681727 (3ebd498) failed: failure | command: `bash tool/ci_watch_and_stage.sh 52906681727` | result: conclusion=failure | device: not installed
