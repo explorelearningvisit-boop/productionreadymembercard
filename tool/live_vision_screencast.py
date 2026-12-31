@@ -219,6 +219,7 @@ def _call_pro_vision_cli(
         cmd = [
             bin_path,
             "exec",
+            "--skip-git-repo-check",
             "-C",
             str(bridge.REPO_ROOT),
             "-m",
@@ -227,25 +228,42 @@ def _call_pro_vision_cli(
             "read-only",
             "-i",
             str(image_path),
-            prompt,
+            "-",
         ]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=35)
+            proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=45)
             out = (proc.stdout or "") + "\n" + (proc.stderr or "")
             parsed = _parse_json_block(out)
             return parsed is not None, f"codex:{model_id}", parsed
         except Exception as exc:
             return False, f"codex error: {exc}", None
 
-    # OpenCode Pro CLI with `--file <image>`
-    rc, used, out = bridge._exec_cli_agent(
+    # Stateless fast OpenCode Pro CLI with `--file <image>` (stdin closed so headless never hangs)
+    oc_bin = bridge._find_tool_bin("opencode")
+    if oc_bin:
+        try:
+            proc = subprocess.run(
+                [oc_bin, "run", "-m", model_id, "--file", str(image_path), "--", prompt],
+                cwd=str(image_path.parent),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=70,
+            )
+            out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+            parsed = _parse_json_block(out) if proc.returncode == 0 else None
+            return parsed is not None, f"opencode:{model_id}", parsed
+        except Exception as exc:
+            return False, f"opencode error: {exc}", None
+
+    rc, used, out = bridge._run_cli_prompt(
         "opencode",
         prompt,
         model_id=model_id,
         effort="medium",
         turbo=False,
         full_access=False,
-        timeout=35,
+        timeout=40,
         attached_files=[str(image_path)],
     )
     parsed = _parse_json_block(out) if rc == 0 else None
