@@ -164,16 +164,6 @@
   ],
   "reinforcement_log": [
     {
-      "ts": "2026-12-30 10:51:11 IST",
-      "kind": "preference",
-      "note": "b277 modular split + stitch drawer verified"
-    },
-    {
-      "ts": "2026-12-30 11:16:14 IST",
-      "kind": "preference",
-      "note": "b278: Canva flow x Liquid Glass dock, non-blocking bottom Properties, Pinterest AI Reconstructor + live textFxStyle"
-    },
-    {
       "ts": "2026-12-30 12:43:29 IST",
       "kind": "preference",
       "note": "Zero-bill GitHub Free guard active; Simple Clean Canva Liquid Glass dock + focused slider tray + Embedded Agent :8766 + 279 BADGYM naming"
@@ -360,6 +350,16 @@
     },
     {
       "ts": "2027-01-01 00:51:12 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2027-01-01 01:02:01 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2027-01-01 01:02:19 IST",
       "kind": "invariant",
       "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
     }

@@ -152,6 +152,76 @@ class TestPluggableVisionAndSchema(unittest.TestCase):
         self.assertIn("opencode/nemotron-3.5-super-vl-free", label)
         self.assertEqual(parsed["screenSummary"], "Clean UI")
 
+    def test_shared_device_lock_state_id_idempotency_and_android_mcp(self):
+        import noca_android_mcp as nam  # noqa: E402
+
+        nmc.manage_device_lock("release", owner="force")
+        acq = nmc.manage_device_lock("acquire", owner="noca", ttl_ms=10000)
+        self.assertTrue(acq["ok"])
+        self.assertTrue(acq["locked"])
+        blocked = nmc.manage_device_lock("acquire", owner="antigravity", ttl_ms=5000)
+        self.assertFalse(blocked["ok"])
+        self.assertEqual(blocked["status"], 423)
+
+        fake_run = mock.Mock(returncode=0, stdout="", stderr="")
+        with mock.patch.object(nmc, "_active_adb_device", return_value="localhost:45157"), \
+             mock.patch.object(nmc, "_device_dimensions", return_value=(1080, 2400)), \
+             mock.patch.object(nmc, "_foreground_app", return_value="com.badgym/.MainActivity"), \
+             mock.patch.object(nmc, "computer_capture_screenshot", return_value={"ok": True, "source": "mock", "pngBase64": "iVBOR"}), \
+             mock.patch("subprocess.run", return_value=fake_run) as m_adb:
+            obs = nmc.computer_observe(include_screenshot=True, include_ui_tree=False)
+            state_id = obs["stateId"]
+            self.assertEqual(obs["screenWidth"], 1080)
+
+            # Conflict if another owner tries to tap
+            other_res = nmc.computer_act({"action": "tap", "x": 0.5, "y": 0.5, "owner": "antigravity"})
+            self.assertFalse(other_res["ok"])
+            self.assertEqual(other_res["status"], 423)
+
+            # Valid normalized drag with idempotency
+            drag1 = nmc.computer_act({
+                "action": "drag",
+                "target": {"x": 0.25, "y": 0.4},
+                "destination": {"x": 0.75, "y": 0.7},
+                "owner": "noca",
+                "state_id": state_id,
+                "command_id": "cmd_test_drag_01",
+            })
+            self.assertTrue(drag1["ok"])
+            cmd_args = m_adb.call_args[0][0]
+            self.assertEqual(cmd_args[5:10], ["draganddrop", "270", "960", "810", "1680"])
+            calls_before = m_adb.call_count
+
+            # Idempotent replay must NOT invoke adb again
+            drag2 = nmc.computer_act({"action": "drag", "command_id": "cmd_test_drag_01", "owner": "noca"})
+            self.assertTrue(drag2.get("idempotentReplay"))
+            self.assertEqual(m_adb.call_count, calls_before)
+
+            # Stale state_id must return 409 Conflict
+            stale = nmc.computer_act({"action": "tap", "x": 500, "y": 500, "owner": "noca", "state_id": "obs_999999"})
+            self.assertFalse(stale["ok"])
+            self.assertEqual(stale["status"], 409)
+
+            # Security blocklist rejects destructive commands
+            sec = nmc.computer_act({"action": "type", "text": "factory_reset", "owner": "noca"})
+            self.assertFalse(sec["ok"])
+            self.assertEqual(sec["status"], 403)
+
+            # MCP JSON-RPC tools/list & tools/call verification
+            tools_resp = nam.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+            tool_names = [t["name"] for t in tools_resp["result"]["tools"]]
+            self.assertIn("android_drag", tool_names)
+            self.assertIn("flutter_hot_reload", tool_names)
+            tap_resp = nam.handle_rpc({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": "android_tap", "arguments": {"x": 0.5, "y": 0.5, "owner": "noca"}},
+            })
+            self.assertFalse(tap_resp["result"]["isError"])
+
+        nmc.manage_device_lock("release", owner="force")
+
 
 if __name__ == "__main__":
     unittest.main()

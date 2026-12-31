@@ -31,6 +31,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -47,6 +49,34 @@ FALLBACK_SCHEMA_PATH = REPO_ROOT / ".antigem" / "live_ui_schema.json"
 HOT_RELOAD_FIFO = Path(os.environ.get("TMPDIR", "/tmp")) / "badgym_flutter_attach.fifo"
 
 _ADB_LOCK = threading.Lock()
+_STATE_LOCK = threading.Lock()
+_DEVICE_SIZE_CACHE: dict[str, tuple[int, int]] = {}
+_OBS_COUNTER = 0
+_LATEST_STATE: dict[str, Any] = {
+    "stateId": "obs_000000",
+    "capturedAt": "",
+    "width": 1080,
+    "height": 2400,
+    "foregroundApp": "",
+    "focusedPassword": False,
+}
+_SHARED_DEVICE_LOCK: dict[str, Any] = {
+    "locked": False,
+    "owner": "",
+    "sessionId": "",
+    "expiresAtEpoch": 0.0,
+}
+_COMMAND_CACHE: dict[str, dict[str, Any]] = {}
+_AUDIT_LOG: list[dict[str, Any]] = []
+
+_BLOCKED_PATTERNS = (
+    "factory_reset",
+    "wipe",
+    "rm -rf",
+    "adb_enabled 0",
+    "pm uninstall --user 0 com.android",
+    "send_payment",
+)
 
 
 def _http_json(
@@ -104,7 +134,205 @@ def computer_capture_screenshot(agent_url: str = DEFAULT_AGENT_URL) -> dict[str,
     return {"ok": False, "error": "Neither :8766 nor ADB device screenshot channel available"}
 
 
-def computer_observe(agent_url: str = DEFAULT_AGENT_URL, include_screenshot: bool = True) -> dict[str, Any]:
+def _utc_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _device_dimensions(dev: str | None) -> tuple[int, int]:
+    if not dev:
+        return (1080, 2400)
+    if dev in _DEVICE_SIZE_CACHE:
+        return _DEVICE_SIZE_CACHE[dev]
+    try:
+        proc = subprocess.run(["adb", "-s", dev, "shell", "wm", "size"], capture_output=True, text=True, timeout=3)
+        m = re.search(r"(\d+)x(\d+)", proc.stdout or "")
+        if m:
+            dims = (int(m.group(1)), int(m.group(2)))
+            _DEVICE_SIZE_CACHE[dev] = dims
+            return dims
+    except Exception:
+        pass
+    return (1080, 2400)
+
+
+def _foreground_app(dev: str | None) -> str:
+    if not dev:
+        return ""
+    try:
+        proc = subprocess.run(
+            ["adb", "-s", dev, "shell", "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 1"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        m = re.search(r"([a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+)", proc.stdout or "")
+        return m.group(1) if m else ""
+    except Exception:
+        return ""
+
+
+def _uiautomator_tree(dev: str | None, width: int, height: int, max_nodes: int = 45) -> tuple[list[dict[str, Any]], bool]:
+    if not dev:
+        return ([], False)
+    try:
+        subprocess.run(
+            ["adb", "-s", dev, "shell", "uiautomator dump /data/local/tmp/noca_ui.xml >/dev/null 2>&1 || true"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        cat = subprocess.run(
+            ["adb", "-s", dev, "shell", "cat /data/local/tmp/noca_ui.xml 2>/dev/null || true"],
+            capture_output=True,
+            text=True,
+            timeout=4,
+        )
+        xml_txt = (cat.stdout or "").strip()
+        if not xml_txt.startswith("<"):
+            return ([], False)
+        root = ET.fromstring(xml_txt)
+    except Exception:
+        return ([], False)
+
+    nodes: list[dict[str, Any]] = []
+    focused_password = False
+    for el in root.iter("node"):
+        if el.attrib.get("password") == "true" and el.attrib.get("focused") == "true":
+            focused_password = True
+        text = (el.attrib.get("text") or "").strip()
+        desc = (el.attrib.get("content-desc") or "").strip()
+        rid = (el.attrib.get("resource-id") or "").strip()
+        clickable = el.attrib.get("clickable") == "true"
+        editable = el.attrib.get("class", "").endswith("EditText")
+        if not (text or desc or clickable or editable):
+            continue
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", el.attrib.get("bounds") or "")
+        if not m:
+            continue
+        x1, y1, x2, y2 = (int(m.group(i)) for i in range(1, 5))
+        cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+        nodes.append({
+            "resourceId": rid.split("/")[-1] if "/" in rid else rid,
+            "text": "" if el.attrib.get("password") == "true" else text[:80],
+            "contentDesc": desc[:80],
+            "class": el.attrib.get("class", "").split(".")[-1],
+            "clickable": clickable,
+            "editable": editable,
+            "bounds": [x1, y1, x2, y2],
+            "centerX": cx,
+            "centerY": cy,
+            "normX": round(cx / max(1, width), 4),
+            "normY": round(cy / max(1, height), 4),
+        })
+        if len(nodes) >= max_nodes:
+            break
+    return (nodes, focused_password)
+
+
+def _shared_lock_status() -> dict[str, Any]:
+    with _STATE_LOCK:
+        now = time.time()
+        if _SHARED_DEVICE_LOCK["locked"] and _SHARED_DEVICE_LOCK["expiresAtEpoch"] <= now:
+            _SHARED_DEVICE_LOCK.update({"locked": False, "owner": "", "sessionId": "", "expiresAtEpoch": 0.0})
+        rem_ms = max(0, int((_SHARED_DEVICE_LOCK["expiresAtEpoch"] - now) * 1000)) if _SHARED_DEVICE_LOCK["locked"] else 0
+        return {
+            "locked": bool(_SHARED_DEVICE_LOCK["locked"]),
+            "owner": _SHARED_DEVICE_LOCK["owner"],
+            "sessionId": _SHARED_DEVICE_LOCK["sessionId"],
+            "remainingMs": rem_ms,
+        }
+
+
+def manage_device_lock(action: str, owner: str = "noca", ttl_ms: int = 15000, session_id: str = "") -> dict[str, Any]:
+    act = (action or "status").strip().lower()
+    owner_clean = (owner or "unknown").strip()[:48]
+    with _STATE_LOCK:
+        now = time.time()
+        if _SHARED_DEVICE_LOCK["locked"] and _SHARED_DEVICE_LOCK["expiresAtEpoch"] <= now:
+            _SHARED_DEVICE_LOCK.update({"locked": False, "owner": "", "sessionId": "", "expiresAtEpoch": 0.0})
+        cur_owner = _SHARED_DEVICE_LOCK["owner"]
+        if act == "acquire":
+            if _SHARED_DEVICE_LOCK["locked"] and cur_owner and cur_owner != owner_clean:
+                return {"ok": False, "status": 423, "error": f"Device lock held by '{cur_owner}'", **_shared_lock_locked_view(now)}
+            _SHARED_DEVICE_LOCK.update({
+                "locked": True,
+                "owner": owner_clean,
+                "sessionId": (session_id or "")[:64],
+                "expiresAtEpoch": now + max(1.0, min(120.0, float(ttl_ms) / 1000.0)),
+            })
+            return {"ok": True, "action": "acquired", **_shared_lock_locked_view(now)}
+        if act == "release":
+            if _SHARED_DEVICE_LOCK["locked"] and cur_owner and owner_clean not in (cur_owner, "force"):
+                return {"ok": False, "status": 423, "error": f"Cannot release lock owned by '{cur_owner}'", **_shared_lock_locked_view(now)}
+            _SHARED_DEVICE_LOCK.update({"locked": False, "owner": "", "sessionId": "", "expiresAtEpoch": 0.0})
+            return {"ok": True, "action": "released", **_shared_lock_locked_view(now)}
+        return {"ok": True, "action": "status", **_shared_lock_locked_view(now)}
+
+
+def _shared_lock_locked_view(now: float) -> dict[str, Any]:
+    locked = bool(_SHARED_DEVICE_LOCK["locked"] and _SHARED_DEVICE_LOCK["expiresAtEpoch"] > now)
+    return {
+        "locked": locked,
+        "owner": _SHARED_DEVICE_LOCK["owner"] if locked else "",
+        "sessionId": _SHARED_DEVICE_LOCK["sessionId"] if locked else "",
+        "remainingMs": max(0, int((_SHARED_DEVICE_LOCK["expiresAtEpoch"] - now) * 1000)) if locked else 0,
+    }
+
+
+def _resolve_coord(raw_val: Any, dim: int, normalized: bool | None = None) -> int:
+    val = float(raw_val or 0)
+    use_norm = normalized if normalized is not None else (0.0 < val <= 1.0)
+    if use_norm:
+        clamped = max(0.0, min(1.0, val))
+        return int(round(clamped * dim))
+    return max(0, min(dim, int(round(val))))
+
+
+def computer_device_status() -> dict[str, Any]:
+    dev = _active_adb_device()
+    w, h = _device_dimensions(dev)
+    android_ver, sdk, model = ("", "", "")
+    shizuku_ok = False
+    if dev:
+        try:
+            proc = subprocess.run(
+                ["adb", "-s", dev, "shell", "echo $(getprop ro.build.version.release)|$(getprop ro.build.version.sdk)|$(getprop ro.product.model)"],
+                capture_output=True,
+                text=True,
+                timeout=3,
+            )
+            parts = (proc.stdout or "").strip().split("|")
+            if len(parts) == 3:
+                android_ver, sdk, model = (p.strip() for p in parts)
+        except Exception:
+            pass
+    try:
+        r_proc = subprocess.run(["rish", "-c", "id"], capture_output=True, text=True, timeout=2)
+        shizuku_ok = r_proc.returncode == 0
+    except Exception:
+        shizuku_ok = False
+    return {
+        "ok": True,
+        "adbConnected": bool(dev),
+        "adbDevice": dev,
+        "androidVersion": android_ver,
+        "sdk": sdk,
+        "model": model,
+        "screenWidth": w,
+        "screenHeight": h,
+        "foregroundApp": _foreground_app(dev),
+        "shizukuRunning": shizuku_ok,
+        "hotReloadReady": HOT_RELOAD_FIFO.exists(),
+        "deviceLock": _shared_lock_status(),
+    }
+
+
+def computer_observe(
+    agent_url: str = DEFAULT_AGENT_URL,
+    include_screenshot: bool = True,
+    include_ui_tree: bool = False,
+) -> dict[str, Any]:
+    global _OBS_COUNTER
     base = agent_url.rstrip("/")
     spatial: dict[str, Any] = {}
     schema: dict[str, Any] = {}
@@ -124,23 +352,81 @@ def computer_observe(agent_url: str = DEFAULT_AGENT_URL, include_screenshot: boo
                 cursors = val
         except Exception:
             pass
+    dev = _active_adb_device()
+    w, h = _device_dimensions(dev)
+    fg_app = _foreground_app(dev)
+    ui_nodes: list[dict[str, Any]] = []
+    focused_pwd = False
+    if include_ui_tree:
+        ui_nodes, focused_pwd = _uiautomator_tree(dev, w, h)
     shot = computer_capture_screenshot(base) if include_screenshot else {"ok": False, "skipped": True}
+    with _STATE_LOCK:
+        _OBS_COUNTER += 1
+        state_id = f"obs_{_OBS_COUNTER:06d}"
+        _LATEST_STATE.update({
+            "stateId": state_id,
+            "capturedAt": _utc_iso(),
+            "width": w,
+            "height": h,
+            "foregroundApp": fg_app,
+            "focusedPassword": focused_pwd,
+        })
     return {
         "ok": True,
-        "controller": "noca-mobile-computer/1.0",
-        "adbDevice": _active_adb_device(),
+        "controller": "noca-mobile-computer/2.0",
+        "stateId": state_id,
+        "observationId": state_id,
+        "capturedAt": _LATEST_STATE["capturedAt"],
+        "adbDevice": dev,
+        "screenWidth": w,
+        "screenHeight": h,
+        "foregroundApp": fg_app,
+        "focusedPassword": focused_pwd,
+        "deviceLock": _shared_lock_status(),
         "screenshotSource": shot.get("source"),
         "pngBase64": shot.get("pngBase64") if shot.get("ok") else None,
         "elementCount": spatial.get("elementCount", 0),
         "elements": list((spatial.get("elements") or {}).keys()),
+        "uiNodes": ui_nodes,
         "schemaRevision": schema.get("revision"),
         "activeCursors": cursors.get("activeCount", 0),
     }
 
 
+def _record_audit(entry: dict[str, Any]) -> None:
+    with _STATE_LOCK:
+        _AUDIT_LOG.append(entry)
+        if len(_AUDIT_LOG) > 200:
+            del _AUDIT_LOG[: len(_AUDIT_LOG) - 200]
+
+
 def computer_act(payload: dict[str, Any], agent_url: str = DEFAULT_AGENT_URL) -> dict[str, Any]:
     act = str(payload.get("type") or payload.get("action") or "").strip().lower()
+    alias_map = {
+        "tap": "adb_tap",
+        "swipe": "adb_swipe",
+        "drag": "adb_drag",
+        "long_press": "adb_long_press",
+        "type": "adb_text",
+        "type_text": "adb_text",
+        "back": "adb_back",
+        "home": "adb_home",
+        "launch": "adb_launch",
+        "scroll": "adb_scroll",
+    }
+    act = alias_map.get(act, act)
     base = agent_url.rstrip("/")
+
+    cmd_id = str(payload.get("command_id") or payload.get("commandId") or "").strip()
+    if cmd_id:
+        with _STATE_LOCK:
+            cached = _COMMAND_CACHE.get(cmd_id)
+        if cached is not None:
+            return {**cached, "idempotentReplay": True}
+
+    raw_blob = json.dumps(payload, ensure_ascii=False).lower()
+    if any(pat in raw_blob for pat in _BLOCKED_PATTERNS):
+        return {"ok": False, "status": 403, "action": act, "error": "Action blocked by Android security policy"}
 
     if act == "dp_edit":
         fields = payload.get("fields") if isinstance(payload.get("fields"), dict) else dict(payload)
@@ -161,27 +447,108 @@ def computer_act(payload: dict[str, Any], agent_url: str = DEFAULT_AGENT_URL) ->
     if act == "self_test":
         return {"ok": True, "type": act, "result": _http_json("POST", f"{base}/agent/self-test-all", {}, timeout=12.0)}
 
-    if act in ("adb_tap", "adb_swipe", "adb_text", "adb_key"):
+    adb_actions = ("adb_tap", "adb_swipe", "adb_drag", "adb_long_press", "adb_scroll", "adb_text", "adb_key", "adb_back", "adb_home", "adb_launch")
+    if act in adb_actions:
+        owner = str(payload.get("owner") or payload.get("agent") or "noca").strip()[:48]
+        lock = _shared_lock_status()
+        if lock["locked"] and lock["owner"] and lock["owner"] != owner:
+            return {"ok": False, "status": 423, "type": act, "error": f"Shared device lock held by '{lock['owner']}'"}
+
+        expected_state = str(payload.get("state_id") or payload.get("stateId") or "").strip()
+        with _STATE_LOCK:
+            latest_state_id = str(_LATEST_STATE.get("stateId") or "")
+            pwd_focused = bool(_LATEST_STATE.get("focusedPassword"))
+        if expected_state and latest_state_id != "obs_000000" and expected_state != latest_state_id:
+            return {"ok": False, "status": 409, "type": act, "error": f"stale_state: expected {expected_state}, latest is {latest_state_id}"}
+        if act == "adb_text" and pwd_focused and not payload.get("allowSensitive"):
+            return {"ok": False, "status": 403, "type": act, "error": "Password field focused; redacted by security policy"}
+
         dev = _active_adb_device()
         if not dev:
-            return {"ok": False, "type": act, "error": "No ADB device connected"}
+            return {"ok": False, "status": 503, "type": act, "error": "No ADB device connected"}
+        w, h = _device_dimensions(dev)
+        norm_flag = payload.get("normalized")
+        norm_opt: bool | None = bool(norm_flag) if norm_flag is not None else None
+        started_at = _utc_iso()
+
         with _ADB_LOCK:
             if act == "adb_tap":
-                cmd = ["adb", "-s", dev, "shell", "input", "tap", str(int(payload.get("x", 0))), str(int(payload.get("y", 0)))]
-            elif act == "adb_swipe":
-                cmd = [
-                    "adb", "-s", dev, "shell", "input", "swipe",
-                    str(int(payload.get("x1", 0))), str(int(payload.get("y1", 0))),
-                    str(int(payload.get("x2", 0))), str(int(payload.get("y2", 0))),
-                    str(int(payload.get("ms", 260))),
-                ]
+                target = payload.get("target") if isinstance(payload.get("target"), dict) else payload
+                px = _resolve_coord(target.get("x", 0), w, norm_opt)
+                py = _resolve_coord(target.get("y", 0), h, norm_opt)
+                cmd = ["adb", "-s", dev, "shell", "input", "tap", str(px), str(py)]
+            elif act == "adb_long_press":
+                target = payload.get("target") if isinstance(payload.get("target"), dict) else payload
+                px = _resolve_coord(target.get("x", 0), w, norm_opt)
+                py = _resolve_coord(target.get("y", 0), h, norm_opt)
+                dur = max(350, int(payload.get("duration_ms") or payload.get("ms") or 750))
+                cmd = ["adb", "-s", dev, "shell", "input", "swipe", str(px), str(py), str(px), str(py), str(dur)]
+            elif act in ("adb_swipe", "adb_drag"):
+                src = payload.get("target") if isinstance(payload.get("target"), dict) else payload
+                dst = payload.get("destination") if isinstance(payload.get("destination"), dict) else payload
+                x1 = _resolve_coord(src.get("x1", src.get("x", 0)), w, norm_opt)
+                y1 = _resolve_coord(src.get("y1", src.get("y", 0)), h, norm_opt)
+                x2 = _resolve_coord(dst.get("x2", dst.get("x", x1)), w, norm_opt)
+                y2 = _resolve_coord(dst.get("y2", dst.get("y", y1)), h, norm_opt)
+                dur = max(80, int(payload.get("duration_ms") or payload.get("ms") or (550 if act == "adb_drag" else 260)))
+                op = "draganddrop" if act == "adb_drag" else "swipe"
+                cmd = ["adb", "-s", dev, "shell", "input", op, str(x1), str(y1), str(x2), str(y2), str(dur)]
+            elif act == "adb_scroll":
+                direction = str(payload.get("direction") or "down").strip().lower()
+                cx, cy = w // 2, h // 2
+                delta_y, delta_x = int(h * 0.25), int(w * 0.30)
+                coords = {
+                    "down": (cx, cy + delta_y, cx, cy - delta_y),
+                    "up": (cx, cy - delta_y, cx, cy + delta_y),
+                    "left": (cx + delta_x, cy, cx - delta_x, cy),
+                    "right": (cx - delta_x, cy, cx + delta_x, cy),
+                }.get(direction, (cx, cy + delta_y, cx, cy - delta_y))
+                cmd = ["adb", "-s", dev, "shell", "input", "swipe", *(str(v) for v in coords), "280"]
+            elif act == "adb_back":
+                cmd = ["adb", "-s", dev, "shell", "input", "keyevent", "KEYCODE_BACK"]
+            elif act == "adb_home":
+                cmd = ["adb", "-s", dev, "shell", "input", "keyevent", "KEYCODE_HOME"]
             elif act == "adb_key":
                 cmd = ["adb", "-s", dev, "shell", "input", "keyevent", str(payload.get("key", "KEYCODE_BACK"))]
+            elif act == "adb_launch":
+                pkg = str(payload.get("package") or payload.get("app") or "com.badgym.bad_gym_member_intelligence").strip()
+                if not re.match(r"^[a-zA-Z0-9_.]+(/[a-zA-Z0-9_.$]+)?$", pkg):
+                    return {"ok": False, "status": 400, "type": act, "error": "Invalid package/component name"}
+                if "/" in pkg:
+                    cmd = ["adb", "-s", dev, "shell", "am", "start", "-n", pkg]
+                else:
+                    cmd = ["adb", "-s", dev, "shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"]
             else:
                 txt = str(payload.get("text") or "").replace(" ", "%s")[:140]
                 cmd = ["adb", "-s", dev, "shell", "input", "text", txt]
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
-        return {"ok": proc.returncode == 0, "type": act, "device": dev}
+
+        ok = proc.returncode == 0
+        verify_after = bool(payload.get("verifyAfter", False))
+        successor: dict[str, Any] | None = None
+        if ok and verify_after:
+            successor = computer_observe(agent_url, include_screenshot=True, include_ui_tree=False)
+        res: dict[str, Any] = {
+            "ok": ok,
+            "status": "completed" if ok else "failed",
+            "command_id": cmd_id or f"cmd_{int(time.time() * 1000)}",
+            "type": act,
+            "device": dev,
+            "owner": owner,
+            "started_at": started_at,
+            "completed_at": _utc_iso(),
+            "stateId": latest_state_id,
+        }
+        if successor:
+            res["observation_id"] = successor.get("stateId")
+            res["successorPngBase64"] = successor.get("pngBase64")
+        if cmd_id:
+            with _STATE_LOCK:
+                _COMMAND_CACHE[cmd_id] = dict(res)
+                if len(_COMMAND_CACHE) > 250:
+                    _COMMAND_CACHE.pop(next(iter(_COMMAND_CACHE)))
+        _record_audit({k: v for k, v in res.items() if k != "successorPngBase64"})
+        return res
 
     return {"ok": False, "error": f"Unsupported NOCA computer action: {act}"}
 
@@ -375,10 +742,22 @@ def make_handler(role: str, agent_url: str) -> type[BaseHTTPRequestHandler]:
                     res = computer_capture_screenshot(agent_url)
                     self._send_json(200 if res.get("ok") else 503, res)
                     return
-                if path == "/observe":
+                if path in ("/observe", "/v1/observe"):
                     qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                     inc_shot = (qs.get("screenshot") or ["1"])[0] != "0"
-                    self._send_json(200, computer_observe(agent_url, include_screenshot=inc_shot))
+                    inc_tree = (qs.get("uiTree") or ["1" if path == "/v1/observe" else "0"])[0] != "0"
+                    self._send_json(200, computer_observe(agent_url, include_screenshot=inc_shot, include_ui_tree=inc_tree))
+                    return
+                if path == "/v1/device/status":
+                    self._send_json(200, computer_device_status())
+                    return
+                if path == "/v1/device/lock":
+                    self._send_json(200, manage_device_lock("status"))
+                    return
+                if path == "/v1/audit":
+                    with _STATE_LOCK:
+                        entries = list(_AUDIT_LOG[-50:])
+                    self._send_json(200, {"ok": True, "count": len(entries), "entries": entries})
                     return
             if role == "browser" and path == "/sessions":
                 self._send_json(200, {"ok": True, "controller": "browser", "mode": "safe-http-plus-intent"})
@@ -393,10 +772,26 @@ def make_handler(role: str, agent_url: str) -> type[BaseHTTPRequestHandler]:
                 self._send_json(400, {"ok": False, "error": f"Invalid JSON: {exc}"})
                 return
 
-            if role == "computer" and path == "/act":
-                res = computer_act(data, agent_url)
-                self._send_json(200 if res.get("ok") else 400, res)
-                return
+            if role == "computer":
+                if path == "/v1/device/lock":
+                    res = manage_device_lock(
+                        str(data.get("action") or "status"),
+                        owner=str(data.get("owner") or "noca"),
+                        ttl_ms=int(data.get("ttlMs") or 15000),
+                        session_id=str(data.get("sessionId") or ""),
+                    )
+                    self._send_json(int(res.get("status") or (200 if res.get("ok") else 400)), res)
+                    return
+                if path == "/act":
+                    res = computer_act(data, agent_url)
+                    self._send_json(int(res.get("status") or (200 if res.get("ok") else 400)), res)
+                    return
+                if path.startswith("/v1/actions/"):
+                    act_name = path.removeprefix("/v1/actions/").strip("/")
+                    merged = {"verifyAfter": True, **data, "action": act_name}
+                    res = computer_act(merged, agent_url)
+                    self._send_json(int(res.get("status") or (200 if res.get("ok") else 400)), res)
+                    return
 
             if role == "browser":
                 if path == "/fetch":
