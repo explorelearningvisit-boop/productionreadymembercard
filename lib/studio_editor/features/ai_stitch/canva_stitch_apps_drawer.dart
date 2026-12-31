@@ -89,7 +89,7 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
       children: [
         CanvaDrawerPrimaryCta(
           key: const ValueKey('canva-pinterest-rebuilder-btn'),
-          label: 'Pinterest AI Extractor & Rebuilder',
+          label: 'Pinterest AI Rebuilder',
           icon: Icons.auto_fix_high_rounded,
           onTap: ctrl.togglePinterestPanel,
         ),
@@ -190,7 +190,7 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
                 key: const ValueKey('canva-agent-selftest-btn'),
                 label: _crawling
                     ? 'Crawlers Working...'
-                    : 'Deploy 5 Crawlers & Self-Test',
+                    : 'Deploy 5 Swarm Bots',
                 icon: Icons.radar_rounded,
                 gradient: false,
                 onTap: _deployCrawlers,

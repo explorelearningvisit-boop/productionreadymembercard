@@ -1,5 +1,5 @@
 {
-  "generated_at_epoch": 1798746943,
+  "generated_at_epoch": 1798748059,
   "files_indexed": 242,
   "symbols_indexed": 2858,
   "impact_edges_indexed": 689,
@@ -173,7 +173,7 @@
   "feature_areas": {
     "studio_core": {
       "files_count": 76,
-      "total_lines": 94536,
+      "total_lines": 94537,
       "top_files": [
         {
           "path": "lib/studio_editor/studio_widgets.dart",

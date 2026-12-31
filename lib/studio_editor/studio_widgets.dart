@@ -11702,7 +11702,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Applied on $id \u00b7 andar: $parent',
+            'Applied on $id \u00b7 Target: $parent',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -11759,7 +11759,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   },
                 ),
                 _HeaderBtn(
-                  label: 'Reset sab',
+                  label: 'Reset All',
                   color: const Color(0xFFFCA5A5),
                   onTap: () => ctrl.resetElement(id),
                 ),

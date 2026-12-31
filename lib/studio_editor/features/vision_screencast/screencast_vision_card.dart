@@ -99,7 +99,7 @@ class _ScreencastVisionCardState extends State<ScreencastVisionCard> {
                   const SizedBox(width: 5),
                   const Expanded(
                     child: Text(
-                      'Live Screen Vision Cast · Zero API Fee',
+                      'Live Vision Cast · 0-Tok',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

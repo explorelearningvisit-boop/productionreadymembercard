@@ -235,6 +235,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
     final ctrl = widget.ctrl;
     if (!LiveUiSchemaEngine.instance.showOmnibar ||
         !ctrl.enabled ||
+        ctrl.canvaRailIndex >= 0 ||
         ctrl.panelExpanded ||
         ctrl.panelMaximized ||
         ctrl.teamPanelOpen ||

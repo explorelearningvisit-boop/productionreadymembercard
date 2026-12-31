@@ -23,10 +23,13 @@ List<String> deduplicateUploadPaths(List<String> raw) {
         final f = File(p);
         if (f.existsSync()) {
           final sz = f.lengthSync();
+          if (sz <= 128) continue;
           if (sz > 1024 && seenSizes.contains(sz)) {
             continue;
           }
           seenSizes.add(sz);
+        } else if (f.parent.existsSync()) {
+          continue;
         }
       } catch (_) {}
     }
@@ -195,7 +198,7 @@ class CanvaUploadsDrawer extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: CanvaStudioTokens.surfaceSoft,
+                  color: const Color(0xFF1E293B).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(9),
                   border: Border.all(color: CanvaStudioTokens.borderLight),
                 ),
@@ -207,20 +210,26 @@ class CanvaUploadsDrawer extends StatelessWidget {
                         child: src.startsWith('/')
                             ? Image.file(
                                 File(src),
-                                cacheWidth: 220,
+                                cacheWidth: 160,
+                                gaplessPlayback: true,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.image_outlined,
-                                  color: CanvaStudioTokens.inkSecondary,
+                                errorBuilder: (_, _, _) => const Center(
+                                  child: Icon(
+                                    Icons.image_outlined,
+                                    color: CanvaStudioTokens.inkSecondary,
+                                  ),
                                 ),
                               )
                             : Image.asset(
                                 src,
-                                cacheWidth: 220,
+                                cacheWidth: 160,
+                                gaplessPlayback: true,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.image_outlined,
-                                  color: CanvaStudioTokens.inkSecondary,
+                                errorBuilder: (_, _, _) => const Center(
+                                  child: Icon(
+                                    Icons.image_outlined,
+                                    color: CanvaStudioTokens.inkSecondary,
+                                  ),
                                 ),
                               ),
                       ),

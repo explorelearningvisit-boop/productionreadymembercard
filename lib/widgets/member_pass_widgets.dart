@@ -5026,37 +5026,26 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                               const SizedBox(height: 2.0),
                                               Container(
                                                 padding: EdgeInsets.symmetric(
-                                                  horizontal:
-                                                      dbg.uiAuraPearlMode
-                                                      ? 0
-                                                      : (compact ? 5 : 6),
-                                                  vertical: dbg.uiAuraPearlMode
-                                                      ? 0.5
-                                                      : 1.5,
+                                                  horizontal: compact
+                                                      ? 5.0
+                                                      : 6.0,
+                                                  vertical: 1.5,
                                                 ),
-                                                decoration: dbg.uiAuraPearlMode
-                                                    ? null
-                                                    : BoxDecoration(
-                                                        color: useWhitePayText
-                                                            ? const Color(
-                                                                0x4D000000,
-                                                              )
-                                                            : const Color(
-                                                                0x14000000,
-                                                              ),
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              6,
-                                                            ),
-                                                        border: Border.all(
-                                                          color: useWhitePayText
-                                                              ? const Color(
-                                                                  0x88FFE45E,
-                                                                )
-                                                              : Colors.black12,
-                                                          width: 0.7,
-                                                        ),
-                                                      ),
+                                                decoration: BoxDecoration(
+                                                  color: useWhitePayText
+                                                      ? const Color(0x7A0F172A)
+                                                      : const Color(0xE6F8FAFC),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                  border: Border.all(
+                                                    color: useWhitePayText
+                                                        ? const Color(
+                                                            0x88FFE45E,
+                                                          )
+                                                        : Colors.black12,
+                                                    width: 0.7,
+                                                  ),
+                                                ),
                                                 child: Row(
                                                   mainAxisSize:
                                                       MainAxisSize.min,

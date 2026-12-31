@@ -501,14 +501,16 @@ class _PosActionTile extends StatelessWidget {
             Icon(icon, size: 12, color: const Color(0xFF0284C7)),
             const SizedBox(width: 3),
             Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: CanvaStudioTokens.inkPrimary,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: CanvaStudioTokens.inkPrimary,
+                    fontSize: 9.2,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),

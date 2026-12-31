@@ -746,8 +746,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '308 BADGYM');
-      expect(kAppVersionShortBadge, 'v308');
+      expect(kAppVersionBadge, '309 BADGYM');
+      expect(kAppVersionShortBadge, 'v309');
 
       final tracker = MenuFrictionTracker.instance..clearForTest();
       final ordered0 = tracker.sortItems([
