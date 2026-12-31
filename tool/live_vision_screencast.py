@@ -96,24 +96,25 @@ def capture_phone_frame(out_path: Path | None = None) -> dict[str, Any]:
     dest = out_path or CURR_FRAME_PATH
     dest.parent.mkdir(parents=True, exist_ok=True)
     # 1. Prefer ultra-fast app-canvas capture via :8766
-    try:
-        with urllib.request.urlopen(
-            "http://127.0.0.1:8766/agent/screenshot?pixelRatio=1.0&format=base64",
-            timeout=2.5,
-        ) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        if payload.get("ok") and payload.get("pngBase64"):
-            raw = _decode_png_payload(str(payload["pngBase64"]))
-            if raw is not None:
-                dest.write_bytes(raw)
-                return {
-                    "ok": True,
-                    "source": "in_app_8766",
-                    "path": str(dest),
-                    "bytes": dest.stat().st_size,
-                }
-    except Exception:
-        pass
+    for url in (
+        f"{agent_url}/agent/full-screenshot?pixelRatio=1.0&format=base64",
+        f"{agent_url}/agent/screenshot?pixelRatio=1.0&format=base64",
+    ):
+        try:
+            with urllib.request.urlopen(url, timeout=3.0) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            if payload.get("ok") and payload.get("pngBase64"):
+                raw = _decode_png_payload(str(payload["pngBase64"]))
+                if raw is not None:
+                    dest.write_bytes(raw)
+                    return {
+                        "ok": True,
+                        "source": "in_app_full_8766" if "full-screenshot" in url else "in_app_8766",
+                        "path": str(dest),
+                        "bytes": dest.stat().st_size,
+                    }
+        except Exception:
+            pass
     # 2. Fallback to adb / Shizuku rish screen capture (works on external apps too)
     for cmd in (["adb", "exec-out", "screencap", "-p"], ["rish", "-c", "screencap -p"]):
         try:
@@ -264,7 +265,12 @@ def _call_pro_vision_cli(
             return True, lbl_api, parsed_api
 
     chosen = "codex" if director == "codex" else "opencode"
-    model_id = "gpt-6-luna" if chosen == "codex" else "google/gemini-3.8-flash"
+    if director == "nemotron":
+        model_id = "opencode/nemotron-3.5-super-vl-free"
+    elif chosen == "codex":
+        model_id = "gpt-6-luna"
+    else:
+        model_id = "opencode/nemotron-3.5-super-vl-free"
     if chosen == "codex":
         bin_path = bridge._find_tool_bin("codex")
         if not bin_path:
@@ -296,7 +302,13 @@ def _call_pro_vision_cli(
     # Stateless fast OpenCode Pro CLI with `--file <image>` (stdin closed so headless never hangs)
     oc_bin = bridge._find_tool_bin("opencode")
     if oc_bin:
-        for cand_model in (model_id, "google/gemini-4-hydrogen", "google/gemini-2.5-flash", "opencode/deepseek-v4.1-flash-free"):
+        for cand_model in (
+            model_id,
+            "opencode/nemotron-3.5-super-vl-free",
+            "google/gemini-3.8-flash",
+            "google/gemini-4-hydrogen",
+            "opencode/deepseek-v4.1-flash-free",
+        ):
             try:
                 proc = subprocess.run(
                     [oc_bin, "run", "-m", cand_model, "--file", str(image_path), "--", prompt],

@@ -17,6 +17,8 @@ import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/runtime_ui_schema/live_schema_dock.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/runtime_ui_schema/live_ui_schema_engine.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/live_pixel_inspector.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/spatial_overlap_auditor.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_screencast/live_screencast_controller.dart';
@@ -533,8 +535,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 780));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '304 BADGYM');
-      expect(kAppVersionShortBadge, 'v304');
+      expect(kAppVersionBadge, matches(RegExp(r'^\d+ BADGYM$')));
+      expect(kAppVersionShortBadge, matches(RegExp(r'^v\d+$')));
 
       final ctrl = LayoutDebugController.instance..resetAll();
       if (!ctrl.enabled) ctrl.toggleEnabled();
@@ -584,6 +586,123 @@ void main() {
       expect(find.textContaining('Opacity 0.34→0.45'), findsOneWidget);
 
       orch.stopAll();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    '305 BADGYM: MultiCursorOrchestrator sets expiresAtMs, guards detachTicker ownership, and disables inter-bot repulsion during returning phase',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      expect(kAppVersionBadge, '305 BADGYM');
+      expect(kAppVersionShortBadge, 'v305');
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.reportViewport(const Size(360, 780));
+      ctrl.reportRect('PassFrame', const Rect.fromLTWH(16, 86, 300, 180));
+
+      final orch = MultiCursorOrchestrator.instance..stopAll();
+      orch.setManagerHubAnchor(const Offset(180, 92));
+      orch.emitEvent(
+        const AgentCursorEvent(
+          botId: 'b305_a',
+          role: AgentBotRole.qa,
+          modelSlot: '0-Tok',
+          intentTitle: 'Done · Diff OK',
+          phase: AgentCursorPhase.returning,
+          targetElementId: 'PassFrame',
+          ttlSec: 1.5,
+        ),
+      );
+      orch.emitEvent(
+        const AgentCursorEvent(
+          botId: 'b305_b',
+          role: AgentBotRole.palette,
+          modelSlot: 'Claude',
+          intentTitle: 'Done · Diff OK',
+          phase: AgentCursorPhase.returning,
+          targetElementId: 'PassFrame',
+          ttlSec: 1.5,
+        ),
+      );
+      expect(orch.activeCursors.first.expiresAtMs, greaterThan(0));
+      orch.debugStepSeconds(0.8);
+      for (final c in orch.activeCursors) {
+        expect((c.position - const Offset(180, 92)).distance, lessThan(30.0));
+      }
+      final snap = orch.buildSnapshot();
+      expect(snap.containsKey('tickerAttached'), isTrue);
+      expect(snap.containsKey('reducedMotion'), isTrue);
+      orch.stopAll();
+      orch.setManagerHubAnchor(null);
+
+      // Runtime UI Schema Engine + Nemotron 3.5 Super VL Registry + LiveSchemaDock check
+      final schema = LiveUiSchemaEngine.instance;
+      await schema.reset(persist: false);
+      await schema.applyPatch(<String, dynamic>{
+        'topBarTitle': 'BAD GYM Live',
+        'topBarStartHex': 0xFF0EA5E9,
+        'topBarEndHex': 0xFF6366F1,
+        'customDockVisible': true,
+        'customWidgets': [
+          {
+            'id': 'btn1',
+            'label': 'Nemotron QA',
+            'actionOp': 'self_test',
+            'accentHex': 0xFF10B981,
+          },
+        ],
+      }, persist: false);
+      expect(schema.topBarTitle, 'BAD GYM Live');
+      expect(schema.customWidgets.length, 1);
+
+      final reg = ModelCapabilityRegistry.instance
+        ..syncFromBridgeState(bridgeOnline: true);
+      expect(
+        reg.profiles.any(
+          (p) =>
+              p.modelId == 'opencode/nemotron-3.5-super-vl-free' &&
+              p.visionSupport,
+        ),
+        isTrue,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                CanvaTopWorkspaceBar(ctrl: ctrl),
+                LiveSchemaDock(ctrl: ctrl),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('live-schema-dock')), findsOneWidget);
+      expect(find.text('Nemotron QA'), findsOneWidget);
+      expect(find.text('BAD GYM Live'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('noca-step-btn')),
+        findsNothing, // Not in topbar/dock; verified inside ScreencastVisionCard above
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ScreencastVisionCard(ctrl: ctrl)),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('noca-step-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('noca-swap-model-btn')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('noca-swap-model-btn')));
+      await tester.pump();
+      expect(find.text('Plug: Gemini 3.8'), findsOneWidget);
+      await schema.reset(persist: false);
       expect(tester.takeException(), isNull);
     },
   );

@@ -39,7 +39,8 @@ class LiveScreencastController extends ChangeNotifier
   bool _active = false;
   bool _busy = false;
   bool _systemCapture = false;
-  String _director = 'auto'; // auto | opencode | codex | local_only
+  String _director =
+      'nemotron'; // nemotron | auto | opencode | codex | local_only
   String _status = 'Off · Tap Live Cast to watch & auto-fix screen';
   String _lastMode = 'idle';
   int _ticks = 0;
@@ -75,7 +76,8 @@ class LiveScreencastController extends ChangeNotifier
   }
 
   void setDirector(String mode) {
-    if (mode == 'auto' ||
+    if (mode == 'nemotron' ||
+        mode == 'auto' ||
         mode == 'opencode' ||
         mode == 'codex' ||
         mode == 'local_only') {

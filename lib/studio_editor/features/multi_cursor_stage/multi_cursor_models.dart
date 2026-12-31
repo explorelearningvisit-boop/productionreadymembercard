@@ -287,6 +287,7 @@ class AgentCursorState {
     this.diffSummary = '',
     this.difficultyTier = '',
     this.maxTtl = 10.0,
+    this.expiresAtMs = 0,
     this.paused = false,
     this.velocity = Offset.zero,
     this.pillQuadrant = CursorPillQuadrant.br,
@@ -321,6 +322,7 @@ class AgentCursorState {
   double confidence;
   double ttl;
   double maxTtl;
+  int expiresAtMs;
   String source;
   Offset? targetAnchor;
   String? handoffToBotId;

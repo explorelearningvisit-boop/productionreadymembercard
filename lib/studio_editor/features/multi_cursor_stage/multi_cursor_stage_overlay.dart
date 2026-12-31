@@ -6,6 +6,8 @@ import '../../studio_controller.dart';
 import '../canva_shell/agent_pill_layout_guard.dart';
 import '../canva_shell/curved_quota_edge_dock.dart';
 import '../canva_shell/studio_chrome_geometry.dart';
+import '../runtime_ui_schema/live_schema_dock.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 import '../spatial_stage/canvas_coordinate_mapper.dart';
 import 'cursor_collision_solver.dart';
 import 'cursor_tool_painters.dart';
@@ -46,7 +48,7 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _orch.detachTicker();
+    _orch.detachTicker(this);
     super.dispose();
   }
 
@@ -419,6 +421,8 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         topOffset: topChrome + 6,
                         rightChrome: rightChrome,
                       ),
+                    // 6. Live JSON-Schema Programmable Floating Dock (0 APK rebuilds)
+                    LiveSchemaDock(ctrl: widget.ctrl),
                   ],
                 );
               },
@@ -782,12 +786,17 @@ class _SingleBotCursorView extends StatelessWidget {
                         width: pose.pillSize.width,
                         constraints: BoxConstraints(
                           minHeight: pose.pillSize.height.clamp(36.0, 56.0),
-                          maxHeight: 74.0,
+                          maxHeight: LiveUiSchemaEngine
+                              .instance
+                              .cursorCardMaxHeight
+                              .clamp(42.0, 120.0),
                         ),
                         padding: const EdgeInsets.fromLTRB(5, 4, 6, 4),
                         decoration: BoxDecoration(
                           color: const Color(0xF4080D18),
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(
+                            LiveUiSchemaEngine.instance.cursorCardRadius,
+                          ),
                           border: Border.all(
                             color: selected
                                 ? Colors.white

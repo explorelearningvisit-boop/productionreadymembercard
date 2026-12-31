@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 import 'live_screencast_controller.dart';
 
-/// Compact Canva-style card controlling real-time Screencast Vision +
-/// multi-cursor autonomous UI editing (`300 BADGYM`).
+/// Compact Canva-style card controlling real-time **NOCA + NVIDIA Nemotron**
+/// Screencast Vision, pluggable role binding, live JSON UI schema dock, and
+/// multi-cursor autonomous UI editing (`305 BADGYM`).
 class ScreencastVisionCard extends StatefulWidget {
   const ScreencastVisionCard({super.key, required this.ctrl});
 
@@ -19,11 +23,45 @@ class ScreencastVisionCard extends StatefulWidget {
 
 class _ScreencastVisionCardState extends State<ScreencastVisionCard> {
   final TextEditingController _goalCtrl = TextEditingController();
+  bool _nocaBusy = false;
+  String _nocaRoleModel = 'nemotron-super-vl';
 
   @override
   void dispose() {
     _goalCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _triggerNocaStep(String bridgeBase) async {
+    if (_nocaBusy) return;
+    setState(() => _nocaBusy = true);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(milliseconds: 1200);
+    try {
+      final cleanBase = bridgeBase.replaceAll(RegExp(r'/+$'), '');
+      final req = await client
+          .postUrl(Uri.parse('$cleanBase/noca/step'))
+          .timeout(const Duration(seconds: 4));
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode(<String, dynamic>{
+          'goal': _goalCtrl.text.trim().isEmpty
+              ? 'Inspect screen & verify contrast/layout cleanly'
+              : _goalCtrl.text.trim(),
+          'model': _nocaRoleModel,
+        }),
+      );
+      await req.close().timeout(const Duration(seconds: 35));
+    } catch (_) {
+      await LiveScreencastController.instance.tickOnce(
+        widget.ctrl,
+        goal: _goalCtrl.text.trim(),
+        forceAnalyze: true,
+      );
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _nocaBusy = false);
+    }
   }
 
   @override
@@ -117,6 +155,7 @@ class _ScreencastVisionCardState extends State<ScreencastVisionCard> {
                 runSpacing: 4,
                 children: [
                   for (final opt in const [
+                    ('nemotron', 'Nemotron VL'),
                     ('auto', 'Auto'),
                     ('opencode', 'Gemini CLI'),
                     ('codex', 'GPT-6'),
@@ -177,6 +216,78 @@ class _ScreencastVisionCardState extends State<ScreencastVisionCard> {
                     },
                   ),
                 ],
+              ),
+              const SizedBox(height: 5),
+              ListenableBuilder(
+                listenable: LiveUiSchemaEngine.instance,
+                builder: (_, _) {
+                  final schema = LiveUiSchemaEngine.instance;
+                  return Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      CanvaMiniChip(
+                        key: const ValueKey('screencast-schema-toggle-btn'),
+                        label: schema.customDockVisible
+                            ? 'Schema Dock: ON (r${schema.schemaRevision})'
+                            : 'Schema Dock (r${schema.schemaRevision})',
+                        active: schema.customDockVisible,
+                        onTap: () {
+                          unawaited(
+                            schema.applyPatch(<String, dynamic>{
+                              'customDockVisible': !schema.customDockVisible,
+                              if (schema.customWidgets.isEmpty)
+                                'customWidgets': const [
+                                  {
+                                    'id': 'audit',
+                                    'label': 'QA 7/7',
+                                    'actionOp': 'self_test',
+                                    'accentHex': 0xFF10B981,
+                                  },
+                                  {
+                                    'id': 'fit360',
+                                    'label': '360dp',
+                                    'actionOp': 'ui_action',
+                                    'payload': {
+                                      'op': 'preview_width',
+                                      'width': 360,
+                                    },
+                                    'accentHex': 0xFF38BDF8,
+                                  },
+                                ],
+                            }),
+                          );
+                        },
+                      ),
+                      CanvaMiniChip(
+                        key: const ValueKey('noca-step-btn'),
+                        label: _nocaBusy
+                            ? 'NOCA Running...'
+                            : 'NOCA Step (${_nocaRoleModel == 'nemotron-super-vl' ? 'Nemotron' : _nocaRoleModel})',
+                        active: _nocaBusy,
+                        onTap: () => _triggerNocaStep(cast.bridgeUrl),
+                      ),
+                      CanvaMiniChip(
+                        key: const ValueKey('noca-swap-model-btn'),
+                        label: _nocaRoleModel == 'nemotron-super-vl'
+                            ? 'Plug: Nemotron VL'
+                            : (_nocaRoleModel == 'gemini-3.8-flash'
+                                  ? 'Plug: Gemini 3.8'
+                                  : 'Plug: GPT-6 Luna'),
+                        onTap: () {
+                          setState(() {
+                            _nocaRoleModel =
+                                _nocaRoleModel == 'nemotron-super-vl'
+                                ? 'gemini-3.8-flash'
+                                : (_nocaRoleModel == 'gemini-3.8-flash'
+                                      ? 'gpt-6-luna'
+                                      : 'nemotron-super-vl');
+                          });
+                        },
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),

@@ -134,11 +134,45 @@ if [ "$STAGE_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-# 4. Install from Android's shell-readable staging path. PackageManager's
-#    system_server cannot reliably open an APK directly through shared-storage
-#    FUSE, and rish does not provide a dependable stdin stream for `-S`.
+# 4. Install via Wireless ADB when attached (instant, zero manual prompts),
+#    otherwise via Shizuku (rish)/su, falling back cleanly to termux-open.
 EXPECTED_CODE="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | sed -n 's/.*+\([0-9]*\).*/\1/p')"
-if run_priv_pm "id" >/dev/null 2>&1; then
+ADB_DEV=""
+if command -v adb >/dev/null 2>&1; then
+  ADB_DEV="$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1; exit}' || true)"
+fi
+if [ -n "$ADB_DEV" ]; then
+  echo "[install] Installing directly via Wireless ADB ($ADB_DEV)..."
+  INSTALL_OUT="$(adb -s "$ADB_DEV" install -r -d "$LATEST_APK" 2>&1 || true)"
+  if ! echo "$INSTALL_OUT" | grep -q 'Success'; then
+    if echo "$INSTALL_OUT" | grep -Eq 'UPDATE_INCOMPATIBLE|signatures do not match'; then
+      echo "[install] Signature changed; removing the prior package once via ADB..."
+      adb -s "$ADB_DEV" uninstall "$PKG_ID" || true
+      INSTALL_OUT="$(adb -s "$ADB_DEV" install -r -d "$LATEST_APK" 2>&1 || true)"
+    fi
+  fi
+  echo "$INSTALL_OUT"
+  if echo "$INSTALL_OUT" | grep -q 'Success'; then
+    VER_OUT="$(adb -s "$ADB_DEV" shell dumpsys package "$PKG_ID" 2>/dev/null | grep -E 'versionCode|versionName' | head -n 4 || true)"
+    if [ -n "$EXPECTED_CODE" ] && ! echo "$VER_OUT" | grep -q "versionCode=$EXPECTED_CODE"; then
+      echo "[install] ADB install returned Success but versionCode did not match $EXPECTED_CODE." >&2
+      exit 1
+    fi
+    echo "[install] Verified installed package via ADB:"
+    echo "$VER_OUT"
+    if [ -f "tool/ai_notify.sh" ]; then
+      bash tool/ai_notify.sh --type apk_ready \
+        --title "BAD GYM Installed (b${EXPECTED_CODE:-latest})" \
+        --body "नया APK Wireless ADB से इंस्टॉल हो गया है।" || true
+    fi
+    rm -f "$LATEST_APK" "$LATEST_SHA"
+    echo "[cleanup] Deleted installed setup APK to save phone storage."
+  else
+    echo "[install] ADB install did not succeed; opening fallback package installer..." >&2
+    termux-open "$LATEST_APK" || true
+    exit 1
+  fi
+elif run_priv_pm "id" >/dev/null 2>&1; then
   DEVICE_APK="/data/local/tmp/bad-gym-install.apk"
   echo "[install] Copying staged APK to $DEVICE_APK..."
   if ! run_priv_pm "cp '$LATEST_APK' '$DEVICE_APK'"; then

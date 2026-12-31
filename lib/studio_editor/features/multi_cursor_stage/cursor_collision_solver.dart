@@ -113,19 +113,21 @@ class CursorCollisionSolver {
       final c = 2.0 * 0.90 * math.sqrt(k); // ζ ≈ 0.90 critically damped
       var accel = (anchor - a.position) * k - a.velocity * c;
 
-      for (int j = 0; j < active.length; j++) {
-        if (i == j) continue;
-        final b = active[j];
-        final delta = a.position - b.position;
-        final dist = delta.distance;
-        if (dist < minTipDistance) {
-          final dir = dist > 0.01
-              ? delta / dist
-              : Offset(math.cos(i * 2.39996), math.sin(i * 2.39996));
-          final push =
-              ((minTipDistance - dist) / minTipDistance) * repulsionStrength;
-          final yieldW = b.priority / (a.priority + b.priority + 0.001);
-          accel += dir * (push * yieldW);
+      if (a.phase != AgentCursorPhase.returning) {
+        for (int j = 0; j < active.length; j++) {
+          if (i == j) continue;
+          final b = active[j];
+          final delta = a.position - b.position;
+          final dist = delta.distance;
+          if (dist < minTipDistance) {
+            final dir = dist > 0.01
+                ? delta / dist
+                : Offset(math.cos(i * 2.39996), math.sin(i * 2.39996));
+            final push =
+                ((minTipDistance - dist) / minTipDistance) * repulsionStrength;
+            final yieldW = b.priority / (a.priority + b.priority + 0.001);
+            accel += dir * (push * yieldW);
+          }
         }
       }
 

@@ -1,0 +1,615 @@
+#!/usr/bin/env python3
+"""NVIDIA NOCA-Inspired Pluggable Multi-Role Vision-Action Agent (`:8765` + `:8766`).
+
+Implements NVIDIA NOCA (`github.com/NVIDIA/NOCA`, Apache-2.0) independent
+role + controller separation tailored for mobile Android Studio & Termux:
+  - Roles (`noca_config.json`): `planner`, `vision`, `computer_use`,
+    `browser_use`, `terminal_use` (each independently swappable to NVIDIA
+    Nemotron 3.5 Super VL/Lightning Free, Gemini, GPT-6 Codex, OpenAI/NIM
+    `integrate.api.nvidia.com/v1`, or local zero-token evaluator).
+  - Controllers:
+      * Computer Controller (`:8766/agent/*` + ADB `tap`/`swipe`/`text`)
+      * Browser Controller (safe HTTP / Chromium-MCP / CDP bridge)
+      * Terminal Controller (`:8765` Bridge + Phone `LiveUiSchemaEngine` + `flutter attach`)
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_AGENT = "http://127.0.0.1:8766"
+NOCA_CONFIG_PATH = Path("/sdcard/Download/BADGYM_ASSETS_INBOX/noca_config.json")
+FALLBACK_NOCA_CONFIG_PATH = REPO_ROOT / ".antigem" / "noca_config.json"
+
+DEFAULT_NOCA_ROLES: dict[str, dict[str, Any]] = {
+    "planner": {
+        "model": "nemotron-lightning",
+        "base_url": "opencode://local",
+    },
+    "vision": {
+        "model": "nemotron-super-vl",
+        "base_url": "opencode://local",
+    },
+    "computer_use": {
+        "model": "nemotron-super-vl",
+        "controller": "http://127.0.0.1:8766",
+    },
+    "browser_use": {
+        "model": "nemotron-lightning",
+        "controller": "http://127.0.0.1:8765/browser",
+    },
+    "terminal_use": {
+        "model": "nemotron-lightning",
+        "controller": "http://127.0.0.1:8765",
+    },
+}
+
+PLUGGABLE_MODELS: dict[str, dict[str, Any]] = {
+    "nemotron-super-vl": {
+        "runner": "opencode",
+        "model_id": "opencode/nemotron-3.5-super-vl-free",
+        "label": "NVIDIA Nemotron 3.5 Super VL (Free)",
+        "vision": True,
+        "free": True,
+    },
+    "nemotron-lightning": {
+        "runner": "opencode",
+        "model_id": "opencode/nemotron-3.5-lightning-free",
+        "label": "NVIDIA Nemotron 3.5 Lightning (Free)",
+        "vision": False,
+        "free": True,
+    },
+    "gemini-3.8-flash": {
+        "runner": "opencode",
+        "model_id": "google/gemini-3.8-flash",
+        "label": "Gemini 3.8 Flash Vision",
+        "vision": True,
+        "free": False,
+    },
+    "gemini-4-hydrogen": {
+        "runner": "opencode",
+        "model_id": "google/gemini-4-hydrogen",
+        "label": "Gemini 4 Hydrogen Flagship",
+        "vision": True,
+        "free": False,
+    },
+    "gpt-6-luna": {
+        "runner": "codex",
+        "model_id": "gpt-6-luna",
+        "label": "OpenAI Codex GPT-6 Luna",
+        "vision": True,
+        "free": False,
+    },
+    "deepseek-flash": {
+        "runner": "opencode",
+        "model_id": "opencode/deepseek-v4.1-flash-free",
+        "label": "DeepSeek V4.1 Flash (Free)",
+        "vision": False,
+        "free": True,
+    },
+    "muse-ember": {
+        "runner": "opencode",
+        "model_id": "opencode/muse-ember-1.1-free",
+        "label": "OpenCode Muse Ember (Free)",
+        "vision": True,
+        "free": True,
+    },
+    "custom-openai": {
+        "runner": "openai_http",
+        "model_id": os.environ.get("BADGYM_CUSTOM_VLM_MODEL", "custom-vlm"),
+        "label": "Custom OpenAI-Compatible VLM",
+        "vision": True,
+        "free": False,
+    },
+    "local": {
+        "runner": "local",
+        "model_id": "local-zero-token",
+        "label": "Zero-Token Deterministic Visual Repair",
+        "vision": True,
+        "free": True,
+    },
+}
+
+_STATE_LOCK = threading.Lock()
+_LOOP_THREAD: threading.Thread | None = None
+_LOOP_STOP = threading.Event()
+_AGENT_STATE: dict[str, Any] = {
+    "running": False,
+    "framework": "NOCA-Mobile/1.0 (NVIDIA Open Computer Agent Pattern)",
+    "activeModelKey": "nemotron-super-vl",
+    "roles": dict(DEFAULT_NOCA_ROLES),
+    "stepsCompleted": 0,
+    "lastSummary": "Idle (NOCA + NVIDIA Nemotron Vision Agent ready)",
+    "lastActions": [],
+    "lastScreenshotSource": "",
+    "lastUpdatedAt": 0.0,
+}
+
+
+def load_noca_roles() -> dict[str, dict[str, Any]]:
+    for p in (NOCA_CONFIG_PATH, FALLBACK_NOCA_CONFIG_PATH):
+        try:
+            if p.exists():
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and isinstance(data.get("roles"), dict):
+                    merged = {k: dict(v) for k, v in DEFAULT_NOCA_ROLES.items()}
+                    for rk, rv in data["roles"].items():
+                        if isinstance(rv, dict):
+                            merged[str(rk)] = dict(rv)
+                    with _STATE_LOCK:
+                        _AGENT_STATE["roles"] = merged
+                        if merged.get("vision", {}).get("model"):
+                            _AGENT_STATE["activeModelKey"] = str(merged["vision"]["model"])
+                    return merged
+        except Exception:
+            pass
+    return {k: dict(v) for k, v in DEFAULT_NOCA_ROLES.items()}
+
+
+def save_noca_roles(roles: dict[str, Any]) -> dict[str, Any]:
+    merged = load_noca_roles()
+    for rk, rv in (roles or {}).items():
+        if isinstance(rv, dict) and rk in ("planner", "vision", "computer_use", "browser_use", "terminal_use"):
+            cur = dict(merged.get(rk) or {})
+            cur.update(rv)
+            merged[rk] = cur
+    payload = {"framework": "NOCA-Mobile/1.0", "updatedAt": time.time(), "roles": merged}
+    saved_to = ""
+    for target in (NOCA_CONFIG_PATH, FALLBACK_NOCA_CONFIG_PATH):
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+            saved_to = str(target)
+            break
+        except Exception:
+            continue
+    with _STATE_LOCK:
+        _AGENT_STATE["roles"] = merged
+        if merged.get("vision", {}).get("model"):
+            _AGENT_STATE["activeModelKey"] = str(merged["vision"]["model"])
+    return {"ok": True, "savedTo": saved_to, "roles": merged}
+
+
+def list_pluggable_models() -> list[dict[str, Any]]:
+    return [{"key": k, **v} for k, v in PLUGGABLE_MODELS.items()]
+
+
+def get_agent_status() -> dict[str, Any]:
+    load_noca_roles()
+    with _STATE_LOCK:
+        return {"ok": True, **_AGENT_STATE, "models": list_pluggable_models()}
+
+
+def _http_json(
+    method: str,
+    url: str,
+    payload: dict[str, Any] | None = None,
+    timeout: float = 6.0,
+) -> dict[str, Any]:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def capture_live_screen(agent_url: str = DEFAULT_AGENT) -> dict[str, Any]:
+    """Captures full Studio UI frame (or ADB device screencap) into a temp PNG."""
+    dest = Path(tempfile.gettempdir()) / "badgym_vision_agent_curr.png"
+    base = agent_url.rstrip("/")
+    for ep, src_name in (
+        ("/agent/full-screenshot?pixelRatio=1.0&format=base64", "in_app_full_8766"),
+        ("/agent/screenshot?pixelRatio=1.0&format=base64", "in_app_canvas_8766"),
+    ):
+        try:
+            res = _http_json("GET", f"{base}{ep}", timeout=3.5)
+            b64 = str(res.get("pngBase64") or "")
+            if res.get("ok") and b64:
+                raw = base64.b64decode(b64)
+                if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                    dest.write_bytes(raw)
+                    return {"ok": True, "source": src_name, "path": str(dest), "bytes": len(raw)}
+        except Exception:
+            pass
+
+    for cmd in (["adb", "exec-out", "screencap", "-p"], ["rish", "-c", "screencap -p"]):
+        try:
+            proc = subprocess.run(cmd, capture_output=True, timeout=6)
+            if proc.returncode == 0 and proc.stdout.startswith(b"\x89PNG\r\n\x1a\n"):
+                dest.write_bytes(proc.stdout)
+                return {"ok": True, "source": cmd[0], "path": str(dest), "bytes": len(proc.stdout)}
+        except Exception:
+            continue
+    return {"ok": False, "error": "No screen capture channel active"}
+
+
+def resolve_model_spec(model_key: str) -> tuple[str, dict[str, Any]]:
+    raw = (model_key or "nemotron-super-vl").strip()
+    if raw in PLUGGABLE_MODELS:
+        return raw, PLUGGABLE_MODELS[raw]
+    for k, spec in PLUGGABLE_MODELS.items():
+        if spec["model_id"].lower() == raw.lower():
+            return k, spec
+    # Allow arbitrary OpenCode/OpenAI model IDs dynamically plugged at runtime
+    runner = "codex" if "gpt-" in raw.lower() and "/" not in raw else "opencode"
+    return raw, {
+        "runner": runner,
+        "model_id": raw,
+        "label": f"Custom Plugged ({raw})",
+        "vision": True,
+        "free": ":free" in raw.lower() or raw.lower().endswith("-free"),
+    }
+
+
+def _parse_json_reply(text: str) -> dict[str, Any] | None:
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        return None
+    try:
+        obj = json.loads(m.group(0))
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        return None
+
+
+def _ask_plugged_model(
+    spec: dict[str, Any],
+    prompt: str,
+    image_path: Path | None,
+    *,
+    timeout: int = 55,
+) -> tuple[bool, str, dict[str, Any] | None]:
+    runner = spec["runner"]
+    model_id = spec["model_id"]
+
+    if runner == "local":
+        return True, "local-zero-token", {
+            "thought": "Local deterministic spatial + UI audit",
+            "actions": [{"type": "self_test"}],
+        }
+
+    if runner == "openai_http":
+        base_url = os.environ.get("BADGYM_CUSTOM_VLM_URL", "").strip()
+        api_key = os.environ.get("BADGYM_CUSTOM_VLM_KEY", "").strip()
+        if not base_url:
+            return False, "BADGYM_CUSTOM_VLM_URL unset", None
+        content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        if image_path and image_path.exists() and spec.get("vision"):
+            b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
+            content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+        body = json.dumps({
+            "model": os.environ.get("BADGYM_CUSTOM_VLM_MODEL", model_id),
+            "messages": [{"role": "user", "content": content}],
+            "temperature": 0.15,
+            "max_tokens": 900,
+        }).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        req = urllib.request.Request(f"{base_url.rstrip('/')}/chat/completions", data=body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            text = str((((data.get("choices") or [{}])[0].get("message") or {}).get("content")) or "")
+            parsed = _parse_json_reply(text)
+            return parsed is not None, f"openai_http:{model_id}", parsed
+        except Exception as exc:
+            return False, f"openai_http_err:{exc}", None
+
+    if runner == "codex":
+        codex_bin = shutil.which("codex")
+        if not codex_bin:
+            return False, "codex CLI missing", None
+        cmd = [codex_bin, "exec", "--skip-git-repo-check", "-C", str(REPO_ROOT), "-m", model_id, "-s", "read-only", "-c", 'approval_policy="never"']
+        if image_path and image_path.exists() and spec.get("vision"):
+            cmd.extend(["-i", str(image_path)])
+        cmd.append("-")
+        try:
+            proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
+            parsed = _parse_json_reply((proc.stdout or "") + "\n" + (proc.stderr or ""))
+            return parsed is not None, f"codex:{model_id}", parsed
+        except Exception as exc:
+            return False, f"codex_err:{exc}", None
+
+    oc_bin = shutil.which("opencode")
+    if not oc_bin:
+        return False, "opencode CLI missing", None
+    cmd = [oc_bin, "run", "-m", model_id]
+    if image_path and image_path.exists() and spec.get("vision"):
+        cmd.extend(["--file", str(image_path)])
+    cmd.extend(["--", prompt])
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(REPO_ROOT),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        parsed = _parse_json_reply((proc.stdout or "") + "\n" + (proc.stderr or "")) if proc.returncode == 0 else None
+        return parsed is not None, f"opencode:{model_id}", parsed
+    except Exception as exc:
+        return False, f"opencode_err:{exc}", None
+
+
+def _execute_action(
+    act: dict[str, Any],
+    *,
+    agent_url: str,
+    allow_adb: bool,
+    allow_web: bool,
+) -> dict[str, Any]:
+    kind = str(act.get("type") or "").strip().lower()
+    base = agent_url.rstrip("/")
+
+    if kind == "dp_edit":
+        fields = act.get("fields") if isinstance(act.get("fields"), dict) else {}
+        if "id" not in fields and act.get("targetId"):
+            fields = {"id": act["targetId"], **fields}
+        res = _http_json("POST", f"{base}/agent/dp-edit", fields, timeout=4.0)
+        return {"type": kind, "ok": bool(res.get("ok", True)), "result": res}
+
+    if kind == "ui_action":
+        payload = act.get("payload") if isinstance(act.get("payload"), dict) else act
+        res = _http_json("POST", f"{base}/agent/ui-action", payload, timeout=4.0)
+        return {"type": kind, "ok": bool(res.get("ok", True)), "result": res}
+
+    if kind == "ui_schema":
+        patch = act.get("patch") if isinstance(act.get("patch"), dict) else {}
+        res = _http_json("POST", f"{base}/agent/ui-schema", patch, timeout=4.0)
+        return {"type": kind, "ok": bool(res.get("ok", True)), "result": res}
+
+    if kind == "self_test":
+        res = _http_json("POST", f"{base}/agent/self-test-all", {}, timeout=12.0)
+        return {"type": kind, "ok": bool(res.get("ok")), "passed": res.get("passed"), "total": res.get("total")}
+
+    if kind == "adb_tap" and allow_adb:
+        x, y = int(act.get("x", 0)), int(act.get("y", 0))
+        subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], timeout=4, check=False)
+        return {"type": kind, "ok": True, "x": x, "y": y}
+
+    if kind == "adb_swipe" and allow_adb:
+        coords = [str(int(act.get(k, 0))) for k in ("x1", "y1", "x2", "y2")]
+        dur = str(int(act.get("ms", 260)))
+        subprocess.run(["adb", "shell", "input", "swipe", *coords, dur], timeout=5, check=False)
+        return {"type": kind, "ok": True}
+
+    if kind == "adb_text" and allow_adb:
+        txt = str(act.get("text") or "").replace(" ", "%s")[:120]
+        subprocess.run(["adb", "shell", "input", "text", txt], timeout=4, check=False)
+        return {"type": kind, "ok": True}
+
+    if kind == "web_fetch" and allow_web:
+        url = str(act.get("url") or "").strip()
+        if url.startswith(("https://", "http://")):
+            req = urllib.request.Request(url, headers={"User-Agent": "BADGYM-VisionAgent/1.0"})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                raw = resp.read(2048).decode("utf-8", errors="replace")
+            return {"type": kind, "ok": True, "url": url, "preview": raw[:240]}
+        return {"type": kind, "ok": False, "error": "Invalid URL scheme"}
+
+    return {"type": kind or "unknown", "ok": False, "error": "Unsupported or disabled action"}
+
+
+def _emit_cursor(agent_url: str, ev: dict[str, Any]) -> None:
+    try:
+        _http_json("POST", f"{agent_url.rstrip('/')}/agent/cursor-event", ev, timeout=2.5)
+    except Exception:
+        pass
+
+
+def run_vision_step(
+    *,
+    goal: str = "Inspect live screen & improve UI cleanly",
+    model_key: str = "",
+    agent_url: str = DEFAULT_AGENT,
+    allow_adb: bool = False,
+    allow_web: bool = False,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Single NOCA Observe -> Role-Bound VLM/Planner -> Multi-Cursor Act -> Verify cycle."""
+    roles = load_noca_roles()
+    chosen_vision = model_key.strip() or str((roles.get("vision") or {}).get("model") or "nemotron-super-vl")
+    resolved_key, spec = resolve_model_spec(chosen_vision)
+    cap = capture_live_screen(agent_url) if not dry_run else {"ok": True, "source": "dry_run", "path": None}
+    img_path = Path(cap["path"]) if cap.get("ok") and cap.get("path") else None
+
+    spatial_summary: dict[str, Any] = {}
+    schema_state: dict[str, Any] = {}
+    if not dry_run:
+        try:
+            spatial_summary = _http_json("GET", f"{agent_url.rstrip('/')}/agent/spatial-map", timeout=3.0)
+        except Exception:
+            spatial_summary = {}
+        try:
+            schema_state = _http_json("GET", f"{agent_url.rstrip('/')}/agent/ui-schema", timeout=3.0)
+        except Exception:
+            schema_state = {}
+
+    elements = list((spatial_summary.get("elements") or {}).keys())[:24]
+    if not dry_run:
+        _emit_cursor(
+            agent_url,
+            {
+                "botId": "vlm_director",
+                "role": "qa",
+                "modelSlot": spec["model_id"],
+                "difficultyTier": "T2·FREE" if spec.get("free") else "T3·PRO",
+                "thought": f"Observing ({cap.get('source', 'screen')}) via {spec['label']}",
+                "intent": f"Vision scan: {goal[:48]}",
+                "target": elements[0] if elements else "PassFrame",
+                "phase": "inspecting",
+                "ttlSec": 4.5,
+            },
+        )
+
+    prompt = (
+        f"You are BAD GYM Pluggable Vision-Action Screen Agent running {spec['label']}.\n"
+        f"Owner Goal: {goal}\n"
+        f"Visible Elements (sample): {elements}\n"
+        f"Current Toolbar Schema Revision: {((schema_state.get('schema') or {}).get('revision', 1))}\n"
+        "Return ONLY valid compact JSON with planned actions:\n"
+        '{"thought":"<short observation>","target":"PassFrame",'
+        '"actions":[{"type":"dp_edit","targetId":"PassFrame","fields":{"borderRadius":18,"borderWidth":1.6}},'
+        '{"type":"ui_schema","patch":{"topBarTitle":"BAD GYM Studio"}}]}'
+    )
+
+    if dry_run:
+        ok, used, plan = True, f"dry_run:{spec['model_id']}", {
+            "thought": f"Dry run planned via {spec['label']}",
+            "target": "PassFrame",
+            "actions": [{"type": "ui_schema", "patch": {"topBarTitle": "BAD GYM Live"}}],
+        }
+    else:
+        ok, used, plan = _ask_plugged_model(spec, prompt, img_path)
+        if not ok or not plan:
+            # Safe deterministic local fallback so vision loop never dies silently
+            used = f"{used}->local_fallback"
+            plan = {
+                "thought": "Applied safe deterministic QA verification pass",
+                "target": elements[0] if elements else "PassFrame",
+                "actions": [{"type": "self_test"}],
+            }
+
+    executed: list[dict[str, Any]] = []
+    if not dry_run:
+        for act in (plan.get("actions") or [])[:4]:
+            if isinstance(act, dict):
+                try:
+                    executed.append(
+                        _execute_action(
+                            act,
+                            agent_url=agent_url,
+                            allow_adb=allow_adb,
+                            allow_web=allow_web,
+                        )
+                    )
+                except Exception as exc:
+                    executed.append({"type": act.get("type"), "ok": False, "error": str(exc)})
+        _emit_cursor(
+            agent_url,
+            {
+                "botId": "vlm_director",
+                "role": "qa",
+                "modelSlot": spec["model_id"],
+                "difficultyTier": "T2·FREE" if spec.get("free") else "T3·PRO",
+                "thought": str(plan.get("thought") or "Done"),
+                "intent": f"Done · {len(executed)} action(s)",
+                "diffSummary": f"{len(executed)} live op(s)",
+                "target": str(plan.get("target") or "PassFrame"),
+                "phase": "returning",
+                "ttlSec": 1.3,
+            },
+        )
+    else:
+        executed = [{"type": str(a.get("type")), "ok": True, "dryRun": True} for a in (plan.get("actions") or [])]
+
+    with _STATE_LOCK:
+        _AGENT_STATE["activeModelKey"] = resolved_key
+        _AGENT_STATE["stepsCompleted"] += 1
+        _AGENT_STATE["lastSummary"] = str(plan.get("thought") or used)
+        _AGENT_STATE["lastActions"] = executed
+        _AGENT_STATE["lastScreenshotSource"] = str(cap.get("source") or "")
+        _AGENT_STATE["lastUpdatedAt"] = time.time()
+
+    return {
+        "ok": True,
+        "modelKey": resolved_key,
+        "modelUsed": used,
+        "screenshot": cap.get("source"),
+        "thought": plan.get("thought"),
+        "actions": executed,
+    }
+
+
+def start_continuous_loop(
+    *,
+    goal: str = "Continuously monitor screen, fix UI/layout issues, and report clean diffs",
+    model_key: str = "nemotron-super-vl",
+    interval_sec: float = 3.0,
+    max_steps: int = 20,
+    agent_url: str = DEFAULT_AGENT,
+    allow_adb: bool = False,
+    allow_web: bool = False,
+) -> dict[str, Any]:
+    global _LOOP_THREAD
+    with _STATE_LOCK:
+        if _LOOP_THREAD and _LOOP_THREAD.is_alive():
+            return {"ok": True, "alreadyRunning": True, **_AGENT_STATE}
+        _LOOP_STOP.clear()
+        _AGENT_STATE["running"] = True
+        _AGENT_STATE["activeModelKey"] = model_key
+
+        def _worker() -> None:
+            try:
+                for _ in range(max(1, max_steps)):
+                    if _LOOP_STOP.is_set():
+                        break
+                    run_vision_step(
+                        goal=goal,
+                        model_key=model_key,
+                        agent_url=agent_url,
+                        allow_adb=allow_adb,
+                        allow_web=allow_web,
+                    )
+                    if _LOOP_STOP.wait(max(1.0, interval_sec)):
+                        break
+            finally:
+                with _STATE_LOCK:
+                    _AGENT_STATE["running"] = False
+
+        _LOOP_THREAD = threading.Thread(target=_worker, daemon=True)
+        _LOOP_THREAD.start()
+    return {"ok": True, "started": True, "modelKey": model_key}
+
+
+def stop_continuous_loop() -> dict[str, Any]:
+    _LOOP_STOP.set()
+    with _STATE_LOCK:
+        _AGENT_STATE["running"] = False
+    return {"ok": True, "stopped": True}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Pluggable Nemotron / Multi-VLM Vision-Action Agent")
+    ap.add_argument("--model", default="nemotron-super-vl")
+    ap.add_argument("--goal", default="Observe screen and verify clean UI & layout")
+    ap.add_argument("--url", default=DEFAULT_AGENT)
+    ap.add_argument("--adb", action="store_true")
+    ap.add_argument("--web", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--list-models", action="store_true")
+    args = ap.parse_args()
+
+    if args.list_models:
+        print(json.dumps(list_pluggable_models(), indent=2))
+        return 0
+    res = run_vision_step(
+        goal=args.goal,
+        model_key=args.model,
+        agent_url=args.url,
+        allow_adb=args.adb,
+        allow_web=args.web,
+        dry_run=args.dry_run,
+    )
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0 if res.get("ok") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

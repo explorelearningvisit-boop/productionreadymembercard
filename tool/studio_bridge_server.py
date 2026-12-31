@@ -129,6 +129,32 @@ CURATED_FLAGSHIP_MODELS = [
         "selected": False,
     },
     {
+        "id": "opencode/nemotron-3.5-super-vl-free",
+        "name": "NVIDIA Nemotron 3.5 Super VL",
+        "agent": "opencode",
+        "cliTool": "opencode",
+        "effort": "high",
+        "supportsThinking": True,
+        "rating": 9.7,
+        "badge": "Free Vision+Act",
+        "speed": "Fast",
+        "costTier": "Free VLM",
+        "selected": False,
+    },
+    {
+        "id": "opencode/nemotron-3.5-lightning-free",
+        "name": "NVIDIA Nemotron 3.5 Lightning",
+        "agent": "opencode",
+        "cliTool": "opencode",
+        "effort": "medium",
+        "supportsThinking": True,
+        "rating": 9.5,
+        "badge": "Turbo Free",
+        "speed": "Turbo",
+        "costTier": "Free",
+        "selected": False,
+    },
+    {
         "id": "opencode/deepseek-v4.1-flash-free",
         "name": "DeepSeek V4.1 Flash",
         "agent": "opencode",
@@ -1435,6 +1461,21 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+        if parsed.path in ("/vision-agent/status", "/noca/status"):
+            import pluggable_vision_agent as _pva
+
+            self._send_json(200, _pva.get_agent_status())
+            return
+        if parsed.path in ("/vision-agent/models", "/noca/models"):
+            import pluggable_vision_agent as _pva
+
+            self._send_json(200, {"ok": True, "models": _pva.list_pluggable_models()})
+            return
+        if parsed.path == "/noca/roles":
+            import pluggable_vision_agent as _pva
+
+            self._send_json(200, {"ok": True, "roles": _pva.load_noca_roles()})
+            return
         if parsed.path == "/pinterest-inbox":
             self._send_json(200, {"images": _scan_pinterest_inbox()})
             return
@@ -1732,6 +1773,50 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     dpr=float(data.get("dpr") or 3.0),
                 )
             self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path in ("/vision-agent/step", "/noca/step"):
+            import pluggable_vision_agent as _pva
+
+            res = _pva.run_vision_step(
+                goal=str(data.get("goal") or "Observe screen & polish UI cleanly"),
+                model_key=str(data.get("model") or ""),
+                agent_url=str(data.get("agentUrl") or _pva.DEFAULT_AGENT),
+                allow_adb=bool(data.get("allowAdb", False)),
+                allow_web=bool(data.get("allowWeb", False)),
+                dry_run=bool(data.get("dryRun", False)),
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/noca/roles":
+            import pluggable_vision_agent as _pva
+
+            res = _pva.save_noca_roles(
+                data.get("roles") if isinstance(data.get("roles"), dict) else data
+            )
+            self._send_json(200, res)
+            return
+
+        if self.path in ("/vision-agent/start", "/noca/start"):
+            import pluggable_vision_agent as _pva
+
+            res = _pva.start_continuous_loop(
+                goal=str(data.get("goal") or "Continuously monitor screen, fix UI/layout issues, and report clean diffs"),
+                model_key=str(data.get("model") or "nemotron-super-vl"),
+                interval_sec=float(data.get("intervalSec", 3.0)),
+                max_steps=int(data.get("maxSteps", 20)),
+                agent_url=str(data.get("agentUrl") or _pva.DEFAULT_AGENT),
+                allow_adb=bool(data.get("allowAdb", False)),
+                allow_web=bool(data.get("allowWeb", False)),
+            )
+            self._send_json(200, res)
+            return
+
+        if self.path in ("/vision-agent/stop", "/noca/stop"):
+            import pluggable_vision_agent as _pva
+
+            self._send_json(200, _pva.stop_continuous_loop())
             return
 
         if self.path == "/ecosystem/screencast-tick":

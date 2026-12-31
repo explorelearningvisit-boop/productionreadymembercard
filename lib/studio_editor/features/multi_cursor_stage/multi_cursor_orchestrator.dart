@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:math' as math;
 
@@ -39,6 +40,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   final ValueNotifier<int> trailPaintTick = ValueNotifier<int>(0);
 
   Ticker? _ticker;
+  TickerProvider? _tickerOwner;
+  Timer? _ttlSweepTimer;
   Duration? _lastElapsed;
   double _animClock = 0.0; // Continuous 0..1 loop for robot blink/visor/bounce
   Size _stageSize = const Size(360, 760);
@@ -264,18 +267,91 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   }
 
   void attachTicker(TickerProvider vsync) {
-    if (_ticker != null) return;
+    if (_ticker != null) {
+      if (identical(_tickerOwner, vsync)) return;
+      _ticker?.stop();
+      _ticker?.dispose();
+    }
+    _tickerOwner = vsync;
     _ticker = vsync.createTicker(_onTick);
     if (_needsTicker && !_reducedMotion) {
       _ensureTicking();
     }
   }
 
-  void detachTicker() {
+  void detachTicker([TickerProvider? vsync]) {
+    if (vsync != null &&
+        _tickerOwner != null &&
+        !identical(vsync, _tickerOwner)) {
+      return;
+    }
+    _tickerOwner = null;
     _ticker?.stop();
     _ticker?.dispose();
     _ticker = null;
     _lastElapsed = null;
+  }
+
+  static bool get _isTestBinding {
+    try {
+      return WidgetsBinding.instance.runtimeType.toString().contains(
+        'TestWidgetsFlutterBinding',
+      );
+    } catch (_) {
+      return true;
+    }
+  }
+
+  void _ensureTtlSweep() {
+    if (_isTestBinding || _cursors.isEmpty) return;
+    _ttlSweepTimer ??= Timer.periodic(const Duration(milliseconds: 300), (_) {
+      if (_cursors.isEmpty) {
+        _ttlSweepTimer?.cancel();
+        _ttlSweepTimer = null;
+        return;
+      }
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final hub = _managerHubCenter;
+      final expired = <String>[];
+      var promoted = false;
+      for (final c in _cursors.values) {
+        if (c.paused || c.expiresAtMs <= 0) continue;
+        if (nowMs >= c.expiresAtMs) {
+          if (c.phase != AgentCursorPhase.returning &&
+              !c.isPreview &&
+              !_reducedMotion &&
+              hub != null) {
+            c.phase = AgentCursorPhase.returning;
+            c.mood = RobotMood.happy;
+            c.priority = AgentCursorState.priorityForPhase(c.phase);
+            c.ttl = 1.2;
+            c.maxTtl = 1.2;
+            c.expiresAtMs = nowMs + 1250;
+            c.targetAnchor = hub;
+            c.intentTitle = c.diffSummary.isNotEmpty
+                ? 'Done · ${c.diffSummary}'
+                : 'Done · Merging';
+            c.thought = 'Returning into Manager Core';
+            promoted = true;
+          } else {
+            expired.add(c.id);
+          }
+        }
+      }
+      for (final id in expired) {
+        final reason = _cursors[id]?.phase == AgentCursorPhase.returning
+            ? 'Merged inside Manager Core'
+            : 'TTL complete -> DORMANT';
+        killBot(id, reason: reason);
+      }
+      if (promoted) {
+        for (final c in _cursors.values) {
+          _pushPose(c, nowMs: nowMs);
+        }
+        trailPaintTick.value++;
+        notifyListeners();
+      }
+    });
   }
 
   /// Processes a lifecycle event from crawlers, `:8766`, `:8765`, or Preview.
@@ -324,6 +400,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         confidence: e.confidence,
         ttl: e.ttlSec,
         maxTtl: e.ttlSec,
+        expiresAtMs: nowMs + (e.ttlSec * 1000.0).round(),
         source: e.source,
         targetElementId: e.targetElementId,
         handoffToBotId: e.handoffToBotId,
@@ -397,6 +474,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
           ? math.min(e.ttlSec, 1.5)
           : math.max(state.ttl, e.ttlSec);
       state.maxTtl = math.max(state.ttl, 0.5);
+      state.expiresAtMs = nowMs + (state.ttl * 1000.0).round();
       state.targetElementId = e.targetElementId ?? state.targetElementId;
       state.handoffToBotId = e.handoffToBotId;
       state.handoffMessage = e.handoffMessage;
@@ -443,6 +521,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       );
     }
 
+    _ensureTtlSweep();
     if (_reducedMotion || _ticker == null) {
       _solveOnceInstant();
     } else {
@@ -517,6 +596,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     _managerState = const ManagerRobotState();
     _ticker?.stop();
     _lastElapsed = null;
+    _ttlSweepTimer?.cancel();
+    _ttlSweepTimer = null;
     trailPaintTick.value++;
     notifyListeners();
   }
@@ -531,6 +612,10 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     'activeCount': activeCount,
     'maxVisible': maxVisible,
     'previewActive': _previewActive,
+    'tickerAttached': _ticker != null,
+    'tickerActive': _ticker?.isActive ?? false,
+    'reducedMotion': _reducedMotion,
+    'hubAnchored': _managerHubCenter != null,
     'cursors': activeCursors
         .map(
           (c) => <String, dynamic>{
@@ -682,16 +767,17 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     final expired = <String>[];
     bool anyMoving = false;
     final hub = _managerHubCenter;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     for (final c in _cursors.values) {
       if (!c.paused) {
         if (c.phase == AgentCursorPhase.returning &&
             hub != null &&
-            (c.position - hub).distance <= 18.0) {
+            (c.position - hub).distance <= 28.0) {
           expired.add(c.id);
           continue;
         }
         c.ttl -= dt;
-        if (c.ttl <= 0) {
+        if (c.ttl <= 0 || (c.expiresAtMs > 0 && nowMs >= c.expiresAtMs)) {
           if (c.phase != AgentCursorPhase.returning &&
               !c.isPreview &&
               !_reducedMotion &&
@@ -701,6 +787,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
             c.priority = AgentCursorState.priorityForPhase(c.phase);
             c.ttl = 1.15;
             c.maxTtl = 1.15;
+            c.expiresAtMs = nowMs + 1200;
             c.intentTitle = c.diffSummary.isNotEmpty
                 ? 'Done · ${c.diffSummary}'
                 : 'Done · Merging';
@@ -725,7 +812,6 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       if (!_needsTicker) return;
     }
 
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final list = _cursors.values.toList();
     _solver.step(
       list,

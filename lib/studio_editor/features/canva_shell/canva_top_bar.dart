@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../studio_canva_export_sheet.dart';
 import '../../studio_controller.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 import 'canva_theme.dart';
 import 'studio_chrome_geometry.dart';
 
@@ -181,191 +182,225 @@ class _CanvaTopWorkspaceBarState extends State<CanvaTopWorkspaceBar> {
             );
           }
 
+          final schema = LiveUiSchemaEngine.instance;
           final frameLabel = ctrl.previewWidth <= 0
               ? 'Auto'
               : '${ctrl.previewWidth.toInt()}dp';
           final zoomPct = '${(ctrl.canvasZoomScale * 100).round()}%';
 
           _reportBarRect();
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: clampedLeft,
-                top: clampedTop,
-                width: availableWidth,
-                child: AnimatedOpacity(
-                  opacity: ctrl.toolBarPeek ? 0.28 : 1.0,
-                  duration: const Duration(milliseconds: 140),
-                  child: Material(
-                    key: const ValueKey('canva-top-workspace-bar'),
-                    color: Colors.transparent,
-                    child: Container(
-                      key: _barKey,
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      decoration: BoxDecoration(
-                        gradient: CanvaStudioTokens.brandGradient,
-                        borderRadius: BorderRadius.circular(11),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x44000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          GestureDetector(
-                            key: const ValueKey('canva-top-drag-grip'),
-                            behavior: HitTestBehavior.opaque,
-                            onPanUpdate: (d) => _onDragUpdate(d, size),
-                            onDoubleTap: _resetPosition,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 2,
-                                vertical: 6,
+          return ListenableBuilder(
+            listenable: schema,
+            builder: (context, _) {
+              final barGradient =
+                  (schema.topBarStartHex != null && schema.topBarEndHex != null)
+                  ? LinearGradient(
+                      colors: [
+                        Color(schema.topBarStartHex!),
+                        Color(schema.topBarEndHex!),
+                      ],
+                    )
+                  : CanvaStudioTokens.brandGradient;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: clampedLeft,
+                    top: clampedTop,
+                    width: availableWidth,
+                    child: AnimatedOpacity(
+                      opacity: ctrl.toolBarPeek ? 0.28 : 1.0,
+                      duration: const Duration(milliseconds: 140),
+                      child: Material(
+                        key: const ValueKey('canva-top-workspace-bar'),
+                        color: Colors.transparent,
+                        child: Container(
+                          key: _barKey,
+                          height: schema.topBarHeight,
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(
+                            gradient: barGradient,
+                            borderRadius: BorderRadius.circular(11),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x44000000),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
                               ),
-                              child: Icon(
-                                Icons.drag_indicator_rounded,
-                                size: 14,
-                                color: Colors.white70,
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              GestureDetector(
+                                key: const ValueKey('canva-top-drag-grip'),
+                                behavior: HitTestBehavior.opaque,
+                                onPanUpdate: (d) => _onDragUpdate(d, size),
+                                onDoubleTap: _resetPosition,
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                    vertical: 6,
+                                  ),
+                                  child: Icon(
+                                    Icons.drag_indicator_rounded,
+                                    size: 14,
+                                    color: Colors.white70,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          const Icon(
-                            Icons.auto_awesome_mosaic_rounded,
-                            size: 13.5,
-                            color: Colors.white,
-                          ),
-                          if (size.width >= 355) ...[
-                            const SizedBox(width: 3),
-                            const Text(
-                              'Studio',
-                              style: TextStyle(
+                              const Icon(
+                                Icons.auto_awesome_mosaic_rounded,
+                                size: 13.5,
                                 color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w900,
                               ),
-                            ),
-                          ],
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _TopHeaderBtn(
-                                    key: const ValueKey('canva-top-resize-btn'),
-                                    icon: Icons.aspect_ratio_rounded,
-                                    label: '$frameLabel·$zoomPct',
-                                    active: ctrl.canvaResizeOpen,
-                                    onTap: ctrl.toggleCanvaResizeMenu,
+                              if (size.width >= 355) ...[
+                                const SizedBox(width: 3),
+                                Text(
+                                  schema.topBarTitle,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
                                   ),
-                                  _TopHeaderBtn(
-                                    key: const ValueKey('canva-top-mode-btn'),
-                                    icon: ctrl.editMode
-                                        ? Icons.touch_app_rounded
-                                        : Icons.ads_click_rounded,
-                                    label: ctrl.editMode ? 'Edit' : 'Tap',
-                                    active: ctrl.editMode,
-                                    onTap: ctrl.toggleEditMode,
+                                ),
+                              ],
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _TopHeaderBtn(
+                                        key: const ValueKey(
+                                          'canva-top-resize-btn',
+                                        ),
+                                        icon: Icons.aspect_ratio_rounded,
+                                        label: '$frameLabel·$zoomPct',
+                                        active: ctrl.canvaResizeOpen,
+                                        onTap: ctrl.toggleCanvaResizeMenu,
+                                      ),
+                                      _TopHeaderBtn(
+                                        key: const ValueKey(
+                                          'canva-top-mode-btn',
+                                        ),
+                                        icon: ctrl.editMode
+                                            ? Icons.touch_app_rounded
+                                            : Icons.ads_click_rounded,
+                                        label: ctrl.editMode ? 'Edit' : 'Tap',
+                                        active: ctrl.editMode,
+                                        onTap: ctrl.toggleEditMode,
+                                      ),
+                                      _TopIconBtn(
+                                        key: const ValueKey(
+                                          'canva-top-undo-btn',
+                                        ),
+                                        icon: Icons.undo_rounded,
+                                        tooltip: 'Undo',
+                                        enabled: ctrl.canUndo,
+                                        onTap: ctrl.undo,
+                                      ),
+                                      _TopIconBtn(
+                                        key: const ValueKey(
+                                          'canva-top-redo-btn',
+                                        ),
+                                        icon: Icons.redo_rounded,
+                                        tooltip: 'Redo',
+                                        enabled: ctrl.canRedo,
+                                        onTap: ctrl.redo,
+                                      ),
+                                      _TopHeaderBtn(
+                                        key: const ValueKey(
+                                          'canva-top-simple-btn',
+                                        ),
+                                        icon: ctrl.canvaDockOnly
+                                            ? Icons.auto_awesome_outlined
+                                            : Icons.tune_rounded,
+                                        label: ctrl.canvaDockOnly
+                                            ? 'Clean'
+                                            : 'Pro',
+                                        active: ctrl.canvaDockOnly,
+                                        onTap: ctrl.toggleCanvaDockOnly,
+                                      ),
+                                      _TopHeaderBtn(
+                                        key: const ValueKey(
+                                          'canva-top-pinai-btn',
+                                        ),
+                                        icon: Icons.auto_fix_high_rounded,
+                                        label: 'Pin',
+                                        active: ctrl.pinterestPanelOpen,
+                                        onTap: ctrl.togglePinterestPanel,
+                                      ),
+                                      _TopHeaderBtn(
+                                        key: const ValueKey('canva-top-ai-btn'),
+                                        icon: Icons.auto_awesome_rounded,
+                                        label: 'AI',
+                                        active: ctrl.aiPanelOpen,
+                                        onTap: ctrl.toggleAiPanel,
+                                      ),
+                                      _TopIconBtn(
+                                        key: const ValueKey(
+                                          'canva-top-export-btn',
+                                        ),
+                                        icon: Icons.ios_share_rounded,
+                                        tooltip: 'Export / Share',
+                                        enabled: true,
+                                        onTap: () =>
+                                            StudioCanvaExportSheet.show(
+                                              context,
+                                              ctrl,
+                                            ),
+                                      ),
+                                      _TopIconBtn(
+                                        key: const ValueKey(
+                                          'canva-top-hide-btn',
+                                        ),
+                                        icon: Icons.close_rounded,
+                                        tooltip: 'Hide Studio bars',
+                                        enabled: true,
+                                        onTap: ctrl.toggleToolBarHidden,
+                                      ),
+                                    ],
                                   ),
-                                  _TopIconBtn(
-                                    key: const ValueKey('canva-top-undo-btn'),
-                                    icon: Icons.undo_rounded,
-                                    tooltip: 'Undo',
-                                    enabled: ctrl.canUndo,
-                                    onTap: ctrl.undo,
-                                  ),
-                                  _TopIconBtn(
-                                    key: const ValueKey('canva-top-redo-btn'),
-                                    icon: Icons.redo_rounded,
-                                    tooltip: 'Redo',
-                                    enabled: ctrl.canRedo,
-                                    onTap: ctrl.redo,
-                                  ),
-                                  _TopHeaderBtn(
-                                    key: const ValueKey('canva-top-simple-btn'),
-                                    icon: ctrl.canvaDockOnly
-                                        ? Icons.auto_awesome_outlined
-                                        : Icons.tune_rounded,
-                                    label: ctrl.canvaDockOnly ? 'Clean' : 'Pro',
-                                    active: ctrl.canvaDockOnly,
-                                    onTap: ctrl.toggleCanvaDockOnly,
-                                  ),
-                                  _TopHeaderBtn(
-                                    key: const ValueKey('canva-top-pinai-btn'),
-                                    icon: Icons.auto_fix_high_rounded,
-                                    label: 'Pin',
-                                    active: ctrl.pinterestPanelOpen,
-                                    onTap: ctrl.togglePinterestPanel,
-                                  ),
-                                  _TopHeaderBtn(
-                                    key: const ValueKey('canva-top-ai-btn'),
-                                    icon: Icons.auto_awesome_rounded,
-                                    label: 'AI',
-                                    active: ctrl.aiPanelOpen,
-                                    onTap: ctrl.toggleAiPanel,
-                                  ),
-                                  _TopIconBtn(
-                                    key: const ValueKey('canva-top-export-btn'),
-                                    icon: Icons.ios_share_rounded,
-                                    tooltip: 'Export / Share',
-                                    enabled: true,
-                                    onTap: () => StudioCanvaExportSheet.show(
-                                      context,
-                                      ctrl,
-                                    ),
-                                  ),
-                                  _TopIconBtn(
-                                    key: const ValueKey('canva-top-hide-btn'),
-                                    icon: Icons.close_rounded,
-                                    tooltip: 'Hide Studio bars',
-                                    enabled: true,
-                                    onTap: ctrl.toggleToolBarHidden,
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 2),
+                              _TopIconBtn(
+                                key: const ValueKey('canva-top-peek-btn'),
+                                icon: ctrl.toolBarPeek
+                                    ? Icons.visibility_off_rounded
+                                    : Icons.visibility_rounded,
+                                tooltip: ctrl.toolBarPeek
+                                    ? 'Solid bars'
+                                    : 'Peek behind bars',
+                                enabled: true,
+                                active: ctrl.toolBarPeek,
+                                onTap: ctrl.toggleToolBarPeek,
+                              ),
+                              _TopIconBtn(
+                                key: const ValueKey('canva-top-min-btn'),
+                                icon: Icons.minimize_rounded,
+                                tooltip: 'Minimize bar',
+                                enabled: true,
+                                onTap: ctrl.toggleTopBarMinimized,
+                              ),
+                              _TopHeaderBtn(
+                                key: const ValueKey('canva-top-done-btn'),
+                                icon: Icons.check_circle_outline_rounded,
+                                label: 'Done',
+                                active: false,
+                                onTap: ctrl.toggleEnabled,
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 2),
-                          _TopIconBtn(
-                            key: const ValueKey('canva-top-peek-btn'),
-                            icon: ctrl.toolBarPeek
-                                ? Icons.visibility_off_rounded
-                                : Icons.visibility_rounded,
-                            tooltip: ctrl.toolBarPeek
-                                ? 'Solid bars'
-                                : 'Peek behind bars',
-                            enabled: true,
-                            active: ctrl.toolBarPeek,
-                            onTap: ctrl.toggleToolBarPeek,
-                          ),
-                          _TopIconBtn(
-                            key: const ValueKey('canva-top-min-btn'),
-                            icon: Icons.minimize_rounded,
-                            tooltip: 'Minimize bar',
-                            enabled: true,
-                            onTap: ctrl.toggleTopBarMinimized,
-                          ),
-                          _TopHeaderBtn(
-                            key: const ValueKey('canva-top-done-btn'),
-                            icon: Icons.check_circle_outline_rounded,
-                            label: 'Done',
-                            active: false,
-                            onTap: ctrl.toggleEnabled,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           );
         },
       ),

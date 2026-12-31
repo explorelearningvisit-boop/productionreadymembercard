@@ -27,6 +27,7 @@ import '../orchestrator/wakeup_scheduler.dart';
 import '../reference_tracing/ecosystem_diagnostics_card.dart';
 import '../reference_tracing/reconstruction_pipeline.dart';
 import '../reference_tracing/reference_layer_stack.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
 import '../vision_diff/live_pixel_inspector.dart';
@@ -81,6 +82,7 @@ class AgentLiveRuntime {
       _hookFlutterErrors();
       await ResourceBudgetGuard.instance.loadFromFile();
       await PreferenceMemoryStore.instance.loadFromFile();
+      await LiveUiSchemaEngine.instance.loadFromDisk();
       unawaited(PreferenceMemoryStore.instance.pullFromBridge());
       await MasterOrchestrator.instance.restoreCheckpointFromDisk();
       WakeUpScheduler.instance.startListening();
@@ -594,6 +596,33 @@ class AgentLiveRuntime {
         await _sendJson(req, 200, <String, dynamic>{
           'ok': true,
           'activeCount': 0,
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/ui-schema') {
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'schema': LiveUiSchemaEngine.instance.toJson(),
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/ui-schema') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final res = await LiveUiSchemaEngine.instance.applyPatch(data);
+        await _sendJson(req, 200, res);
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/ui-schema/reset') {
+        await LiveUiSchemaEngine.instance.reset();
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'schema': LiveUiSchemaEngine.instance.toJson(),
         });
         return;
       }
