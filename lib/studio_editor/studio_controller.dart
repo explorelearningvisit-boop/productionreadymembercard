@@ -90,6 +90,11 @@ class LayoutDebugController extends ChangeNotifier {
   /// Captures only the clean rendered Member Dashboard canvas (never Studio
   /// floating toolbars) for PNG / JPG / WebP / GIF / MP4 multi-format export.
   final GlobalKey studioCanvasRepaintKey = GlobalKey();
+
+  /// Captures the ENTIRE visible Studio stage (Member Canvas + Canva Toolbars +
+  /// DragBar + Omnibar + AI Manager HUD + Cursors) so AI can self-audit pixels
+  /// without needing Shizuku or manual screenshots.
+  final GlobalKey fullStageRepaintKey = GlobalKey();
   bool _exportTransparentCanvas = false;
   bool get exportTransparentCanvas => _exportTransparentCanvas;
   void setExportTransparentCanvas(bool transparent) {

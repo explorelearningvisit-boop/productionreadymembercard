@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Connect Termux ADB to this Android device over Wireless Debugging and attach
+# Flutter Hot Reload (`flutter attach`) to a running BAD GYM Debug APK.
+# Usage:
+#   bash tool/hot_reload_attach.sh                 # Auto-detect connected ADB device
+#   bash tool/hot_reload_attach.sh 127.0.0.1:41234 # Connect Wireless Debugging port & attach
+#   bash tool/hot_reload_attach.sh --pair 127.0.0.1:37123 123456
+set -euo pipefail
+
+if ! command -v adb >/dev/null 2>&1; then
+  echo "[hot-reload] adb not found in PATH" >&2
+  exit 1
+fi
+
+if [ "${1:-}" = "--pair" ]; then
+  PAIR_ADDR="${2:?Missing host:port}"
+  PAIR_CODE="${3:?Missing 6-digit pairing code}"
+  adb pair "$PAIR_ADDR" "$PAIR_CODE"
+  exit 0
+fi
+
+if [ -n "${1:-}" ]; then
+  adb connect "$1" || true
+fi
+
+DEV=$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')
+if [ -z "$DEV" ]; then
+  echo "[hot-reload] No active ADB device connected."
+  echo "  1) Phone Settings -> Developer options -> Wireless debugging (ON)"
+  echo "  2) Tap 'Pair device with pairing code': bash tool/hot_reload_attach.sh --pair 127.0.0.1:<pair_port> <code>"
+  echo "  3) Connect & attach: bash tool/hot_reload_attach.sh 127.0.0.1:<connect_port>"
+  exit 2
+fi
+
+echo "[hot-reload] Attaching flutter to ADB device: $DEV (press r to hot-reload, R to restart, q to quit)"
+exec flutter attach -d "$DEV" --target-file lib/main.dart

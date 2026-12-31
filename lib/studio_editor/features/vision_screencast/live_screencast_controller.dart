@@ -203,7 +203,10 @@ class LiveScreencastController extends ChangeNotifier
       String? pngBase64;
       String sig = '';
       if (!_isTestBinding) {
-        final buf = await LivePixelInspector.captureRgbaBuffer(ctrl);
+        final buf = await LivePixelInspector.captureRgbaBuffer(
+          ctrl,
+          fullStage: true,
+        );
         if (buf != null) {
           sig = computeLumaSignature(buf.bytes, buf.width, buf.height);
           pixelReport = LivePixelInspector.auditRgbaBuffer(
@@ -220,7 +223,10 @@ class LiveScreencastController extends ChangeNotifier
             ctrl.mutationSeq != _lastMutationSeq ||
             spatialSummary.overlapCount > 0 ||
             (pixelReport?.failures ?? 0) > 0) {
-          final png = await LivePixelInspector.capturePngBytes(ctrl);
+          final png = await LivePixelInspector.capturePngBytes(
+            ctrl,
+            fullStage: true,
+          );
           if (png != null && png.isNotEmpty) {
             pngBase64 = base64Encode(png);
           }

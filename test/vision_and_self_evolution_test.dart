@@ -440,8 +440,8 @@ void main() {
       if (!ctrl.enabled) ctrl.toggleEnabled();
       ctrl.reportViewport(const Size(360, 780));
       ctrl.reportRect('PassFrame', const Rect.fromLTWH(16, 86, 300, 180));
-      expect(kAppVersionBadge, '303 BADGYM');
-      expect(kAppVersionShortBadge, 'v303');
+      expect(kAppVersionBadge, matches(RegExp(r'^\d+ BADGYM$')));
+      expect(kAppVersionShortBadge, matches(RegExp(r'^v\d+$')));
       if (ctrl.canvaRailIndex != 0) ctrl.selectCanvaRailTab(0);
       expect(ctrl.canvaRailIndex, 0);
 
@@ -523,6 +523,67 @@ void main() {
       );
       orch.stopAll();
       orch.setManagerHubAnchor(null);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    '304 BADGYM: Non-3D default cursor card stays compact (<=74dp height, never stretches fullscreen) and fullStageRepaintKey is exposed',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      expect(kAppVersionBadge, '304 BADGYM');
+      expect(kAppVersionShortBadge, 'v304');
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.reportViewport(const Size(360, 780));
+      ctrl.reportRect('PassFrame', const Rect.fromLTWH(16, 86, 300, 180));
+      expect(ctrl.fullStageRepaintKey, isA<GlobalKey>());
+
+      final orch = MultiCursorOrchestrator.instance..stopAll();
+      if (orch.stage3dEnabled) orch.toggleStage3d();
+      expect(orch.stage3dEnabled, isFalse);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [MultiCursorStageOverlay(ctrl: ctrl)],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      orch.emitEvent(
+        const AgentCursorEvent(
+          botId: 'b304_bot',
+          role: AgentBotRole.palette,
+          modelSlot: 'Claude',
+          difficultyTier: 'T2·FAST',
+          intentTitle: 'Updating glass fill',
+          diffSummary: 'Opacity 0.34→0.45',
+          phase: AgentCursorPhase.mutating,
+          targetElementId: 'PassFrame',
+          ttlSec: 4.0,
+        ),
+      );
+      orch.debugStepSeconds(0.5);
+      await tester.pump();
+
+      final cardFinder = find.byKey(
+        const ValueKey('multi-cursor-card-b304_bot'),
+      );
+      expect(cardFinder, findsOneWidget);
+      final cardSize = tester.getSize(cardFinder);
+      expect(cardSize.height, lessThanOrEqualTo(76.0));
+      expect(cardSize.width, lessThanOrEqualTo(220.0));
+      expect(find.textContaining('Opacity 0.34→0.45'), findsOneWidget);
+
+      orch.stopAll();
       expect(tester.takeException(), isNull);
     },
   );

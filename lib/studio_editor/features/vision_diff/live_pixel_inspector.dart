@@ -82,8 +82,11 @@ abstract final class LivePixelInspector {
   static Future<Uint8List?> capturePngBytes(
     LayoutDebugController ctrl, {
     double pixelRatio = 1.0,
+    bool fullStage = false,
   }) async {
-    final ctx = ctrl.studioCanvasRepaintKey.currentContext;
+    final ctx =
+        (fullStage ? ctrl.fullStageRepaintKey.currentContext : null) ??
+        ctrl.studioCanvasRepaintKey.currentContext;
     if (ctx == null) return null;
     final ro = ctx.findRenderObject();
     if (ro is! RenderRepaintBoundary || !ro.attached) return null;
@@ -100,8 +103,13 @@ abstract final class LivePixelInspector {
   static Future<String?> capturePngToTempFile(
     LayoutDebugController ctrl, {
     double pixelRatio = 1.0,
+    bool fullStage = false,
   }) async {
-    final png = await capturePngBytes(ctrl, pixelRatio: pixelRatio);
+    final png = await capturePngBytes(
+      ctrl,
+      pixelRatio: pixelRatio,
+      fullStage: fullStage,
+    );
     if (png == null || png.isEmpty) return null;
     final file = File(
       '${Directory.systemTemp.path}/badgym_live_${DateTime.now().millisecondsSinceEpoch}.png',
@@ -114,9 +122,12 @@ abstract final class LivePixelInspector {
   captureRgbaBuffer(
     LayoutDebugController ctrl, {
     double pixelRatio = 1.0,
+    bool fullStage = false,
   }) async {
     final ratio = pixelRatio.clamp(0.5, 2.0);
-    final ctx = ctrl.studioCanvasRepaintKey.currentContext;
+    final ctx =
+        (fullStage ? ctrl.fullStageRepaintKey.currentContext : null) ??
+        ctrl.studioCanvasRepaintKey.currentContext;
     if (ctx == null) return null;
     final ro = ctx.findRenderObject();
     if (ro is! RenderRepaintBoundary || !ro.attached) return null;

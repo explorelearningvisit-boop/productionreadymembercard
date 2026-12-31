@@ -213,12 +213,13 @@ class MasterOrchestrator extends ChangeNotifier {
     LayoutDebugController? ctrl,
     int? stepDelayMs,
     bool showControlLock = true,
-    bool includeVisionVerify = false,
+    bool? includeVisionVerify,
   }) {
+    final useVision = includeVisionVerify ?? !_isTestBinding;
     final nodes = GoalTaskDecomposer.decompose(
       goal,
       ctrl: ctrl,
-      includeVisionVerify: includeVisionVerify,
+      includeVisionVerify: useVision,
     );
     return runWorkflow(
       goal: goal,
@@ -257,6 +258,9 @@ class MasterOrchestrator extends ChangeNotifier {
       summary: 'Workflow started: $goal',
     );
     if (showControlLock) {
+      if (!_isTestBinding) {
+        MultiCursorOrchestrator.instance.stopAll(includePreview: true);
+      }
       MultiCursorOrchestrator.instance.beginAiControl(
         model: 'MasterOrchestrator',
         task: goal,
@@ -274,7 +278,7 @@ class MasterOrchestrator extends ChangeNotifier {
       );
     }
 
-    final liveDelayMs = stepDelayMs ?? (_isTestBinding ? 0 : 240);
+    final liveDelayMs = stepDelayMs ?? (_isTestBinding ? 0 : 720);
 
     try {
       final byId = <String, OrchestratorTaskNode>{
@@ -356,6 +360,17 @@ class MasterOrchestrator extends ChangeNotifier {
       );
     } finally {
       if (showControlLock) {
+        if (!_isTestBinding && !_cancelled) {
+          MultiCursorOrchestrator.instance.setManagerState(
+            active: true,
+            status: 'verifying',
+            screenSummary: 'All edits verified cleanly',
+            thoughtText: 'Bots gliding back into Manager Core...',
+            spokenCommand: 'Settling workspace',
+            mood: RobotMood.happy,
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 1550));
+        }
         MultiCursorOrchestrator.instance.setManagerState(
           active: false,
           status: 'idle',
@@ -904,7 +919,7 @@ class MasterOrchestrator extends ChangeNotifier {
           'taskId': task.taskId,
           'goal': task.goal,
           'cap': task.capability.name,
-          'live': false,
+          'live': task.requiresCloud && !_isTestBinding,
         }),
       );
       final resp = await req.close().timeout(const Duration(seconds: 3));

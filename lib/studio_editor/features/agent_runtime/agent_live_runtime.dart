@@ -589,6 +589,15 @@ class AgentLiveRuntime {
         return;
       }
 
+      if (req.method == 'POST' && path == '/agent/cursors/clear') {
+        MultiCursorOrchestrator.instance.stopAll(includePreview: true);
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'activeCount': 0,
+        });
+        return;
+      }
+
       if (req.method == 'GET' && path == '/agent/screenshot') {
         final pr =
             double.tryParse(req.uri.queryParameters['pixelRatio'] ?? '1.0') ??
@@ -616,6 +625,42 @@ class AgentLiveRuntime {
         await _sendJson(req, 200, <String, dynamic>{
           'ok': true,
           'app': kAppVersionBadge,
+          'byteLength': bytes.length,
+          'pixelRatio': pr,
+          'pngBase64': base64Encode(bytes),
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/full-screenshot') {
+        final pr =
+            double.tryParse(req.uri.queryParameters['pixelRatio'] ?? '1.0') ??
+            1.0;
+        final format = (req.uri.queryParameters['format'] ?? 'base64')
+            .toLowerCase();
+        final bytes = await LivePixelInspector.capturePngBytes(
+          LayoutDebugController.instance,
+          pixelRatio: pr,
+          fullStage: true,
+        );
+        if (bytes == null) {
+          await _sendJson(req, 503, <String, dynamic>{
+            'ok': false,
+            'error': 'Full stage repaint boundary unavailable',
+          });
+          return;
+        }
+        if (format == 'png') {
+          req.response.statusCode = 200;
+          req.response.headers.contentType = ContentType('image', 'png');
+          req.response.add(bytes);
+          await req.response.close();
+          return;
+        }
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'app': kAppVersionBadge,
+          'fullStage': true,
           'byteLength': bytes.length,
           'pixelRatio': pr,
           'pngBase64': base64Encode(bytes),

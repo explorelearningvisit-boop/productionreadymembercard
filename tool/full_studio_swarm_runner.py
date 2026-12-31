@@ -231,13 +231,18 @@ def run_full_studio_swarm(base_url: str = DEFAULT_AGENT, *, step_delay: float = 
         )
         results["blueprints_drafted"].append({"name": name, "ok": bp.get("ok"), "target_dir": bp.get("target_dir")})
 
-    # Lifecycle diversity ending: QA happy, Tools parked/chilling, Type sleeping, Stroke/Pal done!
+    # Transition swarm bots smoothly back into Manager Core and clear test locks
     qa_ok = bool(results["self_test"].get("ok")) and results["self_test"].get("newFlutterErrors", 0) == 0
-    _emit(base_url, {"botId": "fs_qa", "role": "qa", "modelSlot": "0-Tok", "accountAlias": "Local", "effort": "local", "mood": "happy" if qa_ok else "warning", "thought": f"Done! {results['self_test'].get('passed', 0)}/7 · {results['crawlers'].get('pass', 0)}/5 GREEN!", "intent": "Full audit verified", "target": "PayKPI", "phase": "verifying", "ttlSec": 18})
-    _emit(base_url, {"botId": "fs_tools", "role": "tools", "modelSlot": "OpenCode", "accountAlias": "CLI", "effort": "low", "mood": "sleeping", "thought": "All 8 tabs tested · Zzz", "intent": "Idle · resting", "target": "Body", "phase": "parked", "ttlSec": 12})
+    _emit(base_url, {"botId": "fs_qa", "role": "qa", "modelSlot": "0-Tok", "accountAlias": "Local", "effort": "local", "mood": "happy" if qa_ok else "warning", "thought": f"Done! {results['self_test'].get('passed', 0)}/7 · {results['crawlers'].get('pass', 0)}/5 GREEN!", "intent": "Full audit verified", "target": "PayKPI", "phase": "returning", "ttlSec": 1.6})
+    _emit(base_url, {"botId": "fs_tools", "role": "tools", "modelSlot": "OpenCode", "accountAlias": "CLI", "effort": "low", "mood": "happy", "thought": "All 8 tabs tested", "intent": "Done · 8 tabs", "target": "Body", "phase": "returning", "ttlSec": 1.4})
     _emit(base_url, {"botId": "fs_type", "role": "type", "modelSlot": "AGY·Flash", "accountAlias": "#3", "effort": "med", "mood": "happy", "thought": "TextFX 0..7 verified!", "intent": "Done -> sleeping", "target": "Workout", "phase": "dead", "ttlSec": 0})
-    _emit(base_url, {"botId": "fs_stroke", "role": "stroke", "modelSlot": "Codex", "accountAlias": "#3", "effort": "med", "mood": "happy", "thought": "Border & alpha crisp!", "intent": "Settled 1.6dp", "target": "PassFrame", "phase": "verifying", "ttlSec": 16})
-    _emit(base_url, {"botId": "fs_pal", "role": "palette", "modelSlot": "Claude", "accountAlias": "#2", "effort": "high", "mood": "happy", "thought": "Glass frost tuned!", "intent": "88% carbon glass", "target": "CheckIn", "phase": "verifying", "ttlSec": 16})
+    _emit(base_url, {"botId": "fs_stroke", "role": "stroke", "modelSlot": "Codex", "accountAlias": "#3", "effort": "med", "mood": "happy", "thought": "Border & alpha crisp!", "intent": "Settled 1.6dp", "target": "PassFrame", "phase": "returning", "ttlSec": 1.4})
+    _emit(base_url, {"botId": "fs_pal", "role": "palette", "modelSlot": "Claude", "accountAlias": "#2", "effort": "high", "mood": "happy", "thought": "Glass frost tuned!", "intent": "88% carbon glass", "target": "CheckIn", "phase": "returning", "ttlSec": 1.4})
+    time.sleep(0.35)
+    try:
+        _req("POST", "/agent/cursors/clear", {}, base_url=base_url, timeout=3.0)
+    except Exception:
+        pass
 
     health_after = _req("GET", "/agent/health", base_url=base_url, timeout=3.0)
     results["error_count_after"] = health_after.get("errorCount", -1)
