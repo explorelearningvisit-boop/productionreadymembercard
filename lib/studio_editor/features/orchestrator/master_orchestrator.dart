@@ -6,15 +6,19 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../studio_bridge_lint.dart';
 import '../../studio_controller.dart';
+import '../memory/preference_memory_models.dart';
+import '../memory/preference_memory_store.dart';
 import '../multi_cursor_stage/multi_cursor_models.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
 import '../multi_cursor_stage/robot_avatar_painter.dart';
 import '../spatial_stage/canvas_coordinate_mapper.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
+import '../vision_diff/spatial_overlap_auditor.dart';
 import 'agent_lifecycle_models.dart';
 import 'ecosystem_event_bus.dart';
 import 'goal_task_decomposer.dart';
+import 'learned_guard_registry.dart';
 import 'model_capability_registry.dart';
 import 'offline_task_queue.dart';
 import 'resource_budget_guard.dart';
@@ -481,8 +485,12 @@ class MasterOrchestrator extends ChangeNotifier {
       String summary = '';
       int tokens = 0;
       ElementGeometrySnapshot? beforeSnap;
+      StudioLintReport? lintBefore;
+      var beforeOverlaps = 0;
       if (ctrl != null && targetId != null && task.patchOp != null) {
         beforeSnap = ElementGeometrySnapshot.capture(ctrl, targetId);
+        lintBefore = StudioLintEngine.audit(ctrl);
+        beforeOverlaps = SpatialOverlapAuditor.countOverlapsFor(ctrl, targetId);
       }
 
       if (executor != null) {
@@ -564,13 +572,61 @@ class MasterOrchestrator extends ChangeNotifier {
             after: afterSnap,
             ctrl: ctrl,
           );
-          _lastDiffs[task.taskId] = diff;
-          if (diff['contrastPass'] == false && ctrl.canUndo) {
+          final afterOverlaps = SpatialOverlapAuditor.countOverlapsFor(
+            ctrl,
+            targetId,
+          );
+          final newOverlaps = (afterOverlaps - beforeOverlaps).clamp(0, 999);
+          final boundsWorse =
+              lintBefore != null &&
+              lint.boundsWarnings > lintBefore.boundsWarnings;
+          final guardViolation = LearnedGuardRegistry.instance
+              .hasBlockingViolation(ctrl, targetId);
+          _lastDiffs[task.taskId] = <String, dynamic>{
+            ...diff,
+            'newOverlaps': newOverlaps,
+            'boundsRegressed': boundsWorse,
+            'guardViolation': guardViolation,
+          };
+          if ((diff['contrastPass'] == false ||
+                  newOverlaps > 0 ||
+                  boundsWorse ||
+                  guardViolation) &&
+              ctrl.canUndo) {
             ctrl.undo();
             task.status = AgentLifecycleState.failed;
-            task.errorMessage =
-                'Rolled back $targetId: contrast ${diff['contrastRatio']}:1 < 4.5:1';
+            task.errorMessage = diff['contrastPass'] == false
+                ? 'Rolled back $targetId: contrast ${diff['contrastRatio']}:1 < 4.5:1'
+                : newOverlaps > 0
+                ? 'Rolled back $targetId: introduced $newOverlaps sibling overlap(s)'
+                : guardViolation
+                ? 'Rolled back $targetId: violated active LearnedGuardRule'
+                : 'Rolled back $targetId: viewport bounds regression';
             _log('ROLLBACK ${task.taskId}: ${task.errorMessage}');
+            PreferenceMemoryStore.instance.recordPreference(
+              category: DesignPreferenceCategory.failedImpl,
+              prefKey: 'orchestrator:$targetId',
+              valueSummary:
+                  '${task.errorMessage} (${jsonEncode(task.patchOp ?? const {})})',
+              evidenceRef: _sessionId,
+              source: 'master_orchestrator',
+              confidence: 0.85,
+              approved: true,
+            );
+            _reportEvolutionToBridge(
+              goal: task.goal,
+              targetId: targetId,
+              modelId: agent.modelId,
+              provider: agent.modelProvider,
+              patchOp: task.patchOp,
+              lintBefore: lintBefore?.score ?? 100,
+              lintAfter: lint.score,
+              newOverlaps: newOverlaps,
+              contrastRegressions: diff['contrastPass'] == false ? 1 : 0,
+              rolledBack: true,
+              ok: false,
+              note: task.errorMessage ?? 'rollback',
+            );
             _transitionAgent(
               agent,
               AgentLifecycleState.failed,
@@ -579,6 +635,29 @@ class MasterOrchestrator extends ChangeNotifier {
             );
             return;
           }
+          PreferenceMemoryStore.instance.recordPreference(
+            category: DesignPreferenceCategory.successfulImpl,
+            prefKey: 'orchestrator:$targetId',
+            valueSummary: '${task.title}: lint=${lint.score}',
+            evidenceRef: _sessionId,
+            source: 'master_orchestrator',
+            confidence: 0.86,
+            approved: true,
+          );
+          _reportEvolutionToBridge(
+            goal: task.goal,
+            targetId: targetId,
+            modelId: agent.modelId,
+            provider: agent.modelProvider,
+            patchOp: task.patchOp,
+            lintBefore: lintBefore?.score ?? lint.score,
+            lintAfter: lint.score,
+            newOverlaps: 0,
+            contrastRegressions: 0,
+            rolledBack: false,
+            ok: true,
+            note: summary,
+          );
           final deltaKeys = (diff['deltas'] as Map).keys.join(',');
           summary =
               '$summary (deltas=${deltaKeys.isEmpty ? "none" : deltaKeys}, lint=${lint.score})';
@@ -660,6 +739,54 @@ class MasterOrchestrator extends ChangeNotifier {
         (decoded['auditLog'] as List? ?? const []).map((e) => e.toString()),
       );
     notifyListeners();
+  }
+
+  void _reportEvolutionToBridge({
+    required String goal,
+    required String targetId,
+    required String modelId,
+    required String provider,
+    required Map<String, dynamic>? patchOp,
+    required int lintBefore,
+    required int lintAfter,
+    required int newOverlaps,
+    required int contrastRegressions,
+    required bool rolledBack,
+    required bool ok,
+    required String note,
+  }) {
+    if (!bridgeDispatchEnabled || _isTestBinding) return;
+    Future<void>(() async {
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(milliseconds: 900);
+      try {
+        final req = await client
+            .postUrl(Uri.parse('$bridgeUrl/ecosystem/memory/learn'))
+            .timeout(const Duration(seconds: 2));
+        req.headers.contentType = ContentType.json;
+        req.write(
+          jsonEncode(<String, dynamic>{
+            'goal': goal,
+            'targetId': targetId,
+            'modelId': modelId,
+            'provider': provider,
+            'patchOp': patchOp ?? const <String, dynamic>{},
+            'lintBefore': lintBefore,
+            'lintAfter': lintAfter,
+            'newOverlaps': newOverlaps,
+            'contrastRegressions': contrastRegressions,
+            'rolledBack': rolledBack,
+            'ok': ok,
+            'verified': ok,
+            'note': note,
+          }),
+        );
+        await req.close().timeout(const Duration(seconds: 2));
+      } catch (_) {
+      } finally {
+        client.close(force: true);
+      }
+    });
   }
 
   /// Dispatches an un-patched specialist task to Termux Bridge `:8765/swarm/dispatch`

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import 'canva_theme.dart';
+import 'studio_chrome_geometry.dart';
 
 const List<String> kCanvaTextFxNames = <String>[
   'None',
@@ -110,7 +111,7 @@ class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
     final ctrl = widget.ctrl;
     final id = ctrl.selectedId!;
     final targetLabel = id.replaceFirst('Shape:', '⬡ ');
-    final defaultTop = ctrl.topBarMinimized ? 36.0 : 39.0;
+    final defaultTop = StudioChromeGeometry.contextualBarTop(ctrl);
 
     return Positioned.fill(
       child: LayoutBuilder(

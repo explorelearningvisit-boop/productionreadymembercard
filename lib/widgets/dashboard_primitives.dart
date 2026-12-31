@@ -335,7 +335,7 @@ class DashboardMetricTile extends StatelessWidget {
           : isNeonRibbon
           ? neonRibbonKpiBorders[kpiIdx % neonRibbonKpiBorders.length]
           : activeTheme.isDarkKpiCard
-          ? Color(activeTheme.accentSecondary)
+          ? Color(activeTheme.accentPrimary)
           : isFuturisticIce
           ? glassAccentList[kpiIdx % glassAccentList.length]
           : (isClassicPearl || isAuraClean)
@@ -961,11 +961,15 @@ class DashboardMetricTile extends StatelessWidget {
                               color:
                                   activeTheme.borderStyle ==
                                       StudioBorderStyle.glassRim
-                                  ? Colors.white.withValues(
-                                      alpha: activeTheme.isDarkKpiCard
-                                          ? 0.55
-                                          : 0.92,
-                                    )
+                                  ? (selected || tileOv.borderColorValue != null
+                                        ? resolvedBorderColor
+                                        : Color.lerp(
+                                            resolvedBorderColor,
+                                            Colors.white,
+                                            activeTheme.isDarkKpiCard
+                                                ? 0.28
+                                                : 0.42,
+                                          )!.withValues(alpha: 0.88))
                                   : resolvedBorderColor,
                               width:
                                   ((selected ? 2.1 : 1.5) +

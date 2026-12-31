@@ -61,12 +61,24 @@ def compare_regions(before_path: str | Path, after_path: str | Path) -> dict:
     diff = ImageChops.difference(a, b)
     stat = ImageStat.Stat(diff)
     mean_delta = sum(stat.mean) / 3.0
-    return {
+    res = {
         "ok": True,
         "size": list(a.size),
         "mean_channel_delta": round(mean_delta, 3),
         "changed": mean_delta > 0.35,
     }
+    try:
+        import screen_vision_engine as _sve
+
+        grid = _sve.grid_ssim_compare(before_path, after_path)
+        if grid.get("ok"):
+            res["min_tile_ssim"] = grid.get("min_tile_ssim", 1.0)
+            res["max_tile_delta"] = grid.get("max_tile_delta", 0.0)
+            res["changed_bbox"] = grid.get("changed_bbox")
+            res["changed"] = bool(grid.get("changed") or res["changed"])
+    except Exception:
+        pass
+    return res
 
 
 if __name__ == "__main__":

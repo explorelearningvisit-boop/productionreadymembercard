@@ -117,106 +117,126 @@ class _CanvaRightVerticalRailState extends State<CanvaRightVerticalRail> {
                 right: rightPos,
                 top: topPos,
                 bottom: ctrl.toolBarMinimized ? 54 : 84,
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: AnimatedOpacity(
-                    opacity: ctrl.toolBarPeek ? 0.28 : 1.0,
-                    duration: const Duration(milliseconds: 140),
-                    child: Material(
-                      key: const ValueKey('canva-right-vertical-rail'),
-                      color: Colors.transparent,
-                      child: CanvaLiquidGlassSurface(
-                        borderRadius: 14,
-                        blurSigma: 10,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 5,
-                          horizontal: 3,
-                        ),
-                        child: SizedBox(
-                          width: 50,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onPanUpdate: (d) => setState(() {
-                                  _dragDx = (_dragDx + d.delta.dx).clamp(
-                                    4.0 - maxRight,
-                                    0.0,
-                                  );
-                                  _dragDy = (_dragDy + d.delta.dy).clamp(
-                                    40.0 - baseTop,
-                                    maxTop - baseTop,
-                                  );
-                                }),
-                                onDoubleTap: () => setState(() {
-                                  _dragDx = 0;
-                                  _dragDy = 0;
-                                }),
-                                child: InkWell(
-                                  key: const ValueKey(
-                                    'canva-rail-collapse-btn',
-                                  ),
-                                  onTap: ctrl.toggleCanvaRailCollapsed,
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Container(
-                                    width: 46,
-                                    height: 22,
-                                    decoration: BoxDecoration(
-                                      color: CanvaStudioTokens.surfaceSoft,
+                child: Builder(
+                  builder: (_) {
+                    ctrl.reportShellRect(
+                      'CanvaRightRail',
+                      Rect.fromLTWH(
+                        (size.width - rightPos - 56.0).clamp(0.0, size.width),
+                        topPos,
+                        56.0,
+                        (size.height -
+                                topPos -
+                                (ctrl.toolBarMinimized ? 54.0 : 84.0))
+                            .clamp(120.0, size.height),
+                      ),
+                    );
+                    return Align(
+                      alignment: Alignment.topRight,
+                      child: AnimatedOpacity(
+                        opacity: ctrl.toolBarPeek ? 0.28 : 1.0,
+                        duration: const Duration(milliseconds: 140),
+                        child: Material(
+                          key: const ValueKey('canva-right-vertical-rail'),
+                          color: Colors.transparent,
+                          child: CanvaLiquidGlassSurface(
+                            borderRadius: 14,
+                            blurSigma: 10,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 5,
+                              horizontal: 3,
+                            ),
+                            child: SizedBox(
+                              width: 50,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onPanUpdate: (d) => setState(() {
+                                      _dragDx = (_dragDx + d.delta.dx).clamp(
+                                        4.0 - maxRight,
+                                        0.0,
+                                      );
+                                      _dragDy = (_dragDy + d.delta.dy).clamp(
+                                        40.0 - baseTop,
+                                        maxTop - baseTop,
+                                      );
+                                    }),
+                                    onDoubleTap: () => setState(() {
+                                      _dragDx = 0;
+                                      _dragDy = 0;
+                                    }),
+                                    child: InkWell(
+                                      key: const ValueKey(
+                                        'canva-rail-collapse-btn',
+                                      ),
+                                      onTap: ctrl.toggleCanvaRailCollapsed,
                                       borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.drag_indicator_rounded,
-                                          size: 11,
-                                          color: CanvaStudioTokens.inkMuted,
-                                        ),
-                                        Icon(
-                                          Icons.chevron_right_rounded,
-                                          size: 13,
-                                          color: CanvaStudioTokens.inkSecondary,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Flexible(
-                                child: SingleChildScrollView(
-                                  physics: const BouncingScrollPhysics(),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      for (final item in _railItems)
-                                        _RailCategoryButton(
-                                          key: ValueKey(
-                                            'canva-rail-tab-${item.idx}',
+                                      child: Container(
+                                        width: 46,
+                                        height: 22,
+                                        decoration: BoxDecoration(
+                                          color: CanvaStudioTokens.surfaceSoft,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
                                           ),
-                                          icon: item.icon,
-                                          label: item.label,
-                                          active:
-                                              ctrl.canvaRailIndex == item.idx,
-                                          badgeProgress: item.idx == 3
-                                              ? ctrl.uploadProgress
-                                              : null,
-                                          onTap: () =>
-                                              ctrl.selectCanvaRailTab(item.idx),
                                         ),
-                                    ],
+                                        child: const Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.drag_indicator_rounded,
+                                              size: 11,
+                                              color: CanvaStudioTokens.inkMuted,
+                                            ),
+                                            Icon(
+                                              Icons.chevron_right_rounded,
+                                              size: 13,
+                                              color: CanvaStudioTokens
+                                                  .inkSecondary,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(height: 4),
+                                  Flexible(
+                                    child: SingleChildScrollView(
+                                      physics: const BouncingScrollPhysics(),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          for (final item in _railItems)
+                                            _RailCategoryButton(
+                                              key: ValueKey(
+                                                'canva-rail-tab-${item.idx}',
+                                              ),
+                                              icon: item.icon,
+                                              label: item.label,
+                                              active:
+                                                  ctrl.canvaRailIndex ==
+                                                  item.idx,
+                                              badgeProgress: item.idx == 3
+                                                  ? ctrl.uploadProgress
+                                                  : null,
+                                              onTap: () => ctrl
+                                                  .selectCanvaRailTab(item.idx),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ],

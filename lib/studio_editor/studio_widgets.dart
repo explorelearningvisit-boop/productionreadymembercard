@@ -15,6 +15,7 @@ import '../services/ai_alert_service.dart';
 import '../services/fleet_sync_service.dart';
 import 'canva_studio_bar.dart';
 import 'external_workspace_sheet.dart';
+import 'features/canva_shell/studio_chrome_geometry.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_ecosystem_engines.dart';
@@ -162,9 +163,14 @@ class StudioZoomCanvas extends StatelessWidget {
                 0.68,
                 0.76,
               );
+              final rightDockBusy =
+                  ctrl.enabled &&
+                  (!ctrl.canvaRailCollapsed || ctrl.canvaRailIndex >= 0);
               return Container(
                 color: const Color(0xFF0A101B),
-                alignment: Alignment.center,
+                alignment: rightDockBusy
+                    ? const Alignment(-0.16, 0.0)
+                    : Alignment.center,
                 child: AnimatedScale(
                   scale: fitScale,
                   duration: MediaQuery.disableAnimationsOf(context)
@@ -269,7 +275,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     super.dispose();
   }
 
-  void _measure() {
+  void _measure({bool updateState = true}) {
     if (!mounted) return;
     final ctx = _key.currentContext;
     if (ctx == null) return;
@@ -278,7 +284,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       final ctrl = LayoutDebugController.instance;
       final newSize = box.size;
       ctrl.reportSize(widget.label, newSize);
-      if (_size != newSize) {
+      if (updateState && _size != newSize) {
         setState(() => _size = newSize);
       }
       // Global rect in the same space the edit-mode barrier uses.
@@ -1487,6 +1493,10 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
         if (!ctrl.enabled) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _measure(updateState: false);
+            if (widget.isGraphic) ctrl.registerGraphic(widget.label);
+          });
           return _wrapPhysicsAndLookAt(_withPressFeedback(transformed, ov), ov);
         }
 
@@ -4680,71 +4690,97 @@ class DebugInspectorOverlay extends StatelessWidget {
                       ),
                     ],
                   );
-                  return Positioned(
-                    left: ctrl.toolBarMaximized
-                        ? 4.0
-                        : (8 + ctrl.toolBarOffset.dx).clamp(
-                            0.0,
-                            math.max(0.0, screen.width - 104),
-                          ),
-                    bottom: (4 + ctrl.toolBarOffset.dy).clamp(
-                      4.0,
-                      math.max(4.0, screen.height - 72),
+                  final dragLeft = ctrl.toolBarMaximized
+                      ? 4.0
+                      : (8 + ctrl.toolBarOffset.dx)
+                            .clamp(
+                              0.0,
+                              math.max<double>(0.0, screen.width - 104),
+                            )
+                            .toDouble();
+                  final dragBottom = (4 + ctrl.toolBarOffset.dy)
+                      .clamp(4.0, math.max<double>(4.0, screen.height - 72))
+                      .toDouble();
+                  final dragH = ctrl.toolBarMinimized
+                      ? 34.0
+                      : (ctrl.toolBarSize?.height.clamp(46.0, 320.0) ?? 76.0);
+                  final dragW = math.max<double>(
+                    120.0,
+                    screen.width - dragLeft * 2,
+                  );
+                  ctrl.reportShellRect(
+                    'StudioDragBar',
+                    Rect.fromLTWH(
+                      dragLeft,
+                      math.max<double>(0.0, screen.height - dragBottom - dragH),
+                      dragW,
+                      dragH,
                     ),
+                  );
+                  return Positioned(
+                    left: dragLeft,
+                    bottom: dragBottom,
                     child: ctrl.enabled && ctrl.canvaDockOnly
-                        ? CanvaLiquidGlassSurface(
-                            key: const ValueKey('studio-toolbar-glass'),
-                            borderRadius: 18,
-                            blurSigma: 18,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
-                            child: SingleChildScrollView(
-                              key: const ValueKey(
-                                'studio-toolbar-control-rail',
+                        ? AnimatedOpacity(
+                            opacity: ctrl.toolBarPeek ? 0.24 : 1.0,
+                            duration: const Duration(milliseconds: 140),
+                            child: CanvaLiquidGlassSurface(
+                              key: const ValueKey('studio-toolbar-glass'),
+                              borderRadius: 18,
+                              blurSigma: 18,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
                               ),
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  CanvaMiniChip(
-                                    label: 'Design',
-                                    active: ctrl.canvaRailIndex == 0,
-                                    onTap: () => ctrl.selectCanvaRailTab(0),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  CanvaMiniChip(
-                                    label: '+Elements',
-                                    active: ctrl.canvaRailIndex == 1,
-                                    onTap: () => ctrl.selectCanvaRailTab(1),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  CanvaMiniChip(
-                                    label: 'Text',
-                                    active: ctrl.canvaRailIndex == 2,
-                                    onTap: () => ctrl.selectCanvaRailTab(2),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  CanvaMiniChip(
-                                    label: 'Pin AI',
-                                    active: ctrl.pinterestPanelOpen,
-                                    onTap: ctrl.togglePinterestPanel,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  CanvaMiniChip(
-                                    label: 'Layers',
-                                    active: ctrl.canvaRailIndex == 5,
-                                    onTap: () => ctrl.selectCanvaRailTab(5),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  CanvaMiniChip(
-                                    label: 'Pro Tools',
-                                    active: false,
-                                    onTap: ctrl.toggleCanvaDockOnly,
-                                  ),
-                                ],
+                              child: SingleChildScrollView(
+                                key: const ValueKey(
+                                  'studio-toolbar-control-rail',
+                                ),
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CanvaMiniChip(
+                                      label: 'Design',
+                                      active: ctrl.canvaRailIndex == 0,
+                                      onTap: () => ctrl.selectCanvaRailTab(0),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    CanvaMiniChip(
+                                      label: '+Elements',
+                                      active: ctrl.canvaRailIndex == 1,
+                                      onTap: () => ctrl.selectCanvaRailTab(1),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    CanvaMiniChip(
+                                      label: 'Text',
+                                      active: ctrl.canvaRailIndex == 2,
+                                      onTap: () => ctrl.selectCanvaRailTab(2),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    CanvaMiniChip(
+                                      label: 'Pin AI',
+                                      active: ctrl.pinterestPanelOpen,
+                                      onTap: ctrl.togglePinterestPanel,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    CanvaMiniChip(
+                                      label: 'Layers',
+                                      active: ctrl.canvaRailIndex == 5,
+                                      onTap: () => ctrl.selectCanvaRailTab(5),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    CanvaMiniChip(
+                                      key: const ValueKey(
+                                        'dock-pro-tools-chip',
+                                      ),
+                                      label: 'Pro Tools',
+                                      active: false,
+                                      onTap: ctrl.toggleCanvaDockOnly,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           )
@@ -4832,28 +4868,32 @@ class DebugInspectorOverlay extends StatelessWidget {
                               ],
                             ),
                           )
-                        : ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: math.max(0.0, screen.width - 16),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
-                              decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFF0F172A,
-                                ).withValues(alpha: 0.45),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: glass.borderColor),
+                        : AnimatedOpacity(
+                            opacity: ctrl.toolBarPeek ? 0.24 : 1.0,
+                            duration: const Duration(milliseconds: 140),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: math.max(0.0, screen.width - 16),
                               ),
-                              child: SingleChildScrollView(
-                                key: const ValueKey(
-                                  'studio-toolbar-control-rail',
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFF0F172A,
+                                  ).withValues(alpha: 0.45),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: glass.borderColor),
                                 ),
-                                physics: const BouncingScrollPhysics(
-                                  parent: AlwaysScrollableScrollPhysics(),
+                                child: SingleChildScrollView(
+                                  key: const ValueKey(
+                                    'studio-toolbar-control-rail',
+                                  ),
+                                  physics: const BouncingScrollPhysics(
+                                    parent: AlwaysScrollableScrollPhysics(),
+                                  ),
+                                  scrollDirection: Axis.horizontal,
+                                  child: wrapPills,
                                 ),
-                                scrollDirection: Axis.horizontal,
-                                child: wrapPills,
                               ),
                             ),
                           ),
@@ -25465,88 +25505,94 @@ class _AiFloatingProgressPill extends StatelessWidget {
         }
         return Positioned(
           right: 10,
-          top: ctrl.showHudBanner ? 48 : 8,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: const ValueKey('ai-floating-progress-pill'),
-              borderRadius: BorderRadius.circular(14),
-              onTap: ctrl.toggleAiPanel,
-              child: Container(
-                width: 196,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.90),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: engine.isBusy
-                        ? const Color(0xFF38BDF8)
-                        : const Color(0xFF22C55E),
-                    width: 1.1,
+          top: ctrl.showHudBanner
+              ? (StudioChromeGeometry.topChrome(ctrl) + 4)
+              : 8,
+          child: AnimatedOpacity(
+            opacity: ctrl.toolBarPeek ? 0.24 : 1.0,
+            duration: const Duration(milliseconds: 140),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const ValueKey('ai-floating-progress-pill'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: ctrl.toggleAiPanel,
+                child: Container(
+                  width: 196,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
                   ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: engine.isBusy
+                          ? const Color(0xFF38BDF8)
+                          : const Color(0xFF22C55E),
+                      width: 1.1,
                     ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          engine.isBusy
-                              ? Icons.auto_awesome_rounded
-                              : Icons.check_circle_rounded,
-                          size: 13,
-                          color: engine.isBusy
-                              ? const Color(0xFF38BDF8)
-                              : const Color(0xFF4ADE80),
-                        ),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            '${engine.selectedModel.shortLabel} · ${engine.stageLabel}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            engine.isBusy
+                                ? Icons.auto_awesome_rounded
+                                : Icons.check_circle_rounded,
+                            size: 13,
+                            color: engine.isBusy
+                                ? const Color(0xFF38BDF8)
+                                : const Color(0xFF4ADE80),
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              '${engine.selectedModel.shortLabel} · ${engine.stageLabel}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                        ),
-                        const Icon(
-                          Icons.open_in_full_rounded,
-                          size: 12,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: engine.isBusy
-                            ? engine.progress.clamp(0.05, 1.0)
-                            : 1.0,
-                        minHeight: 3.5,
-                        backgroundColor: Colors.white12,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          engine.isBusy
-                              ? const Color(0xFF38BDF8)
-                              : const Color(0xFF22C55E),
+                          const Icon(
+                            Icons.open_in_full_rounded,
+                            size: 12,
+                            color: Color(0xFF94A3B8),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: engine.isBusy
+                              ? engine.progress.clamp(0.05, 1.0)
+                              : 1.0,
+                          minHeight: 3.5,
+                          backgroundColor: Colors.white12,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            engine.isBusy
+                                ? const Color(0xFF38BDF8)
+                                : const Color(0xFF22C55E),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -26630,7 +26676,7 @@ class _AiLiveCursorOverlay extends StatelessWidget {
                   key: const ValueKey('ai-canvas-lock-banner'),
                   left: 12,
                   right: 12,
-                  top: 44,
+                  top: StudioChromeGeometry.lockBannerTop(ctrl),
                   child: Material(
                     color: Colors.transparent,
                     child: Container(

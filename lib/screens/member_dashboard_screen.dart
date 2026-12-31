@@ -666,11 +666,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                         builder: (context, _) {
                                           final dbg =
                                               LayoutDebugController.instance;
+                                          final sysScale =
+                                              MediaQuery.textScalerOf(
+                                                context,
+                                              ).scale(1.0);
+                                          final effScale =
+                                              (sysScale * dbg.fontScale).clamp(
+                                                0.85,
+                                                1.35,
+                                              );
                                           return MediaQuery(
                                             data: MediaQuery.of(context)
                                                 .copyWith(
                                                   textScaler: TextScaler.linear(
-                                                    dbg.fontScale * 1.1,
+                                                    effScale,
                                                   ),
                                                 ),
                                             child: LayoutBuilder(
@@ -762,48 +771,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                         ),
                       ),
-                    Positioned(
-                      top: 2,
-                      right: 6,
-                      child: SafeArea(
-                        child: IgnorePointer(
-                          child: ListenableBuilder(
-                            listenable: LayoutDebugController.instance,
-                            builder: (_, _) {
-                              if (!widget.userEdition &&
-                                  LayoutDebugController.instance.enabled) {
-                                return const SizedBox.shrink();
-                              }
-                              return Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: palette.accent.withValues(
-                                      alpha: 0.55,
-                                    ),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Text(
-                                  kAppVersionBadge,
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.2,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -1054,32 +1021,41 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         key: const ValueKey('details-workspace-toggle'),
                         borderRadius: BorderRadius.circular(999),
                         onTap: () => setState(() => _detailsExpanded = true),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF00E676), Color(0xFF00C853)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFF0A6E1A),
-                              width: 1.2,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x3300C853),
-                                blurRadius: 12,
-                                offset: Offset(0, 4),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Center(
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF00E676),
+                                    Color(0xFF00C853),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFF0A6E1A),
+                                  width: 1.2,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x3300C853),
+                                    blurRadius: 12,
+                                    offset: Offset(0, 4),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: Color(0xFFFFFFFF),
-                            size: 24,
+                              child: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: Color(0xFFFFFFFF),
+                                size: 24,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1932,6 +1908,37 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.1,
                       ),
+                    ),
+                  ),
+                ),
+                Container(
+                  key: const ValueKey('footer-version-badge'),
+                  margin: EdgeInsets.only(right: compact ? 3 : 5),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 4 : 5,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDarkDock
+                        ? Colors.white.withValues(alpha: 0.14)
+                        : const Color(0xFF0F172A).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
+                      color: palette.accent.withValues(alpha: 0.45),
+                      width: 0.7,
+                    ),
+                  ),
+                  child: Text(
+                    kAppVersionBadge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: isDarkDock
+                          ? Colors.white.withValues(alpha: 0.92)
+                          : const Color(0xFF0F172A),
+                      fontSize: compact ? 7.2 : 7.8,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.15,
                     ),
                   ),
                 ),

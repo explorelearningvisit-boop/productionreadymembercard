@@ -66,6 +66,8 @@ def compare_reference_to_design(
     return {
         "ok": True,
         "passed": passed,
+        "similarity": structural_sim,
+        "meanColorDiff": color_diff,
         "referenceSize": [rw, rh],
         "designSize": [dw, dh],
         "metrics": {

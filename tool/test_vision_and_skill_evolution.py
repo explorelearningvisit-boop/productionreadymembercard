@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Focused regression tests for 299 BADGYM Multi-Region Vision & Self-Evolution."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image, ImageDraw  # type: ignore
+
+TOOL_DIR = Path(__file__).resolve().parent
+if str(TOOL_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOL_DIR))
+
+import ai_harness  # noqa: E402
+import screen_vision_engine as sve  # noqa: E402
+import skill_evolution_engine as see  # noqa: E402
+
+
+class VisionAndSelfEvolutionTests(unittest.TestCase):
+    def test_grid_ssim_catches_localized_5pct_corner_defect(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p1 = Path(td) / "before.png"
+            p2 = Path(td) / "after.png"
+            im1 = Image.new("RGB", (320, 640), (245, 248, 252))
+            im2 = im1.copy()
+            # Corrupt only a 40x40 corner patch (~2.5% of pixels)
+            draw = ImageDraw.Draw(im2)
+            draw.rectangle([270, 10, 310, 50], fill=(220, 20, 60))
+            im1.save(p1)
+            im2.save(p2)
+
+            res = sve.grid_ssim_compare(p1, p2, tile_grid=(8, 8))
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["changed"])
+            self.assertLess(res["min_tile_ssim"], 0.85)
+            self.assertGreater(res["max_tile_delta"], 30.0)
+            self.assertIsNotNone(res["changed_bbox"])
+            self.assertGreaterEqual(len(res["failing_tiles"]), 1)
+
+    def test_sample_box_contrast_and_spatial_map_defect_crops(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            img_p = Path(td) / "screen.png"
+            crop_dir = Path(td) / "crops"
+            im = Image.new("RGB", (360, 720), (28, 34, 40))
+            draw = ImageDraw.Draw(im)
+            # Low contrast: dark slate text on dark slate bg
+            draw.text((24, 120), "LOW_CONTRAST", fill=(42, 48, 56))
+            # High contrast sharp white text right at border to trigger clip energy
+            draw.rectangle([20, 200, 140, 224], fill=(255, 255, 255))
+            draw.text((20, 200), "CLIPPED_EDGE_TEXT", fill=(10, 12, 16))
+            im.save(img_p)
+
+            smap = {
+                "viewport": {"width": 360, "height": 720},
+                "elements": {
+                    "Pay+Promo:Label": {"x": 20, "y": 115, "w": 110, "h": 22},
+                    "CardA": {"x": 10, "y": 300, "w": 100, "h": 80},
+                    "CardB": {"x": 50, "y": 320, "w": 100, "h": 80},
+                },
+            }
+            audit = sve.audit_screen_with_spatial_map(img_p, smap, out_crop_dir=crop_dir)
+            self.assertTrue(audit["ok"])
+            self.assertGreaterEqual(len(audit["pixelContrastFailures"]), 1)
+            self.assertGreaterEqual(len(audit["geometryOverlaps"]), 1)
+
+    def test_skill_evolution_promotion_and_guard_regression_loop(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            db_file = Path(td) / "test_evo.db"
+            skills_dir = Path(td) / "skills"
+            orig_see_db, orig_see_sk = see.DB_PATH, see.SKILLS_DIR
+            orig_pm_db = see.pref_mem.DB_PATH
+            orig_rd_db = see.repo_db.DB_PATH
+            orig_ah_db = ai_harness.DB_PATH
+            see.DB_PATH = db_file
+            see.SKILLS_DIR = skills_dir
+            see.pref_mem.DB_PATH = db_file
+            see.repo_db.DB_PATH = db_file
+            ai_harness.DB_PATH = db_file
+            try:
+                # 2 verified wins promote skill -> active & populate model_perf_stats
+                for i in range(2):
+                    res = see.record_and_evolve(
+                        {
+                            "skillId": "skill_test_border_polish",
+                            "goal": "Fix toolbar overlap and Polish PassFrame border",
+                            "featureArea": "canva_shell",
+                            "targetId": "PassFrame",
+                            "modelId": "gemini-4-hydrogen",
+                            "provider": "antigem",
+                            "patchOp": {"op": "setStyle", "borderRadius": 20},
+                            "lintBefore": 92,
+                            "lintAfter": 98,
+                            "newOverlaps": 0,
+                            "contrastRegressions": 0,
+                            "ok": True,
+                        }
+                    )
+                    self.assertTrue(res["verifiedPass"])
+                self.assertEqual(res["skillStatus"], "active")
+                self.assertTrue((skills_dir / "skill_test_border_polish.json").exists())
+
+                # Caught overlap regression creates an active guard rule
+                reg = see.record_and_evolve(
+                    {
+                        "skillId": "skill_bad_shift",
+                        "goal": "Shift card into neighbor",
+                        "featureArea": "canva_shell",
+                        "targetId": "Attend",
+                        "patchOp": {"op": "setStyle", "dx": 90},
+                        "lintBefore": 96,
+                        "lintAfter": 80,
+                        "newOverlaps": 1,
+                        "rolledBack": True,
+                        "ok": False,
+                    }
+                )
+                self.assertFalse(reg["verifiedPass"])
+                self.assertEqual(reg["createdGuardId"], "guard_overlap_attend")
+
+                guards = see.list_guard_rules(True)
+                self.assertTrue(any(g["rule_id"] == "guard_overlap_attend" for g in guards))
+
+                routed = ai_harness.route_prompt("Fix toolbar PassFrame border")
+                self.assertTrue(any(s["skill_id"] == "skill_test_border_polish" for s in routed["matched_skills"]))
+                self.assertTrue(any(g["rule_id"] == "guard_overlap_attend" for g in routed["active_guard_rules"]))
+
+                conn = sqlite3.connect(db_file)
+                try:
+                    perf_cnt = conn.execute("SELECT COUNT(*) FROM model_perf_stats").fetchone()[0]
+                    self.assertGreaterEqual(perf_cnt, 1)
+                finally:
+                    conn.close()
+            finally:
+                see.DB_PATH = orig_see_db
+                see.SKILLS_DIR = orig_see_sk
+                see.pref_mem.DB_PATH = orig_pm_db
+                see.repo_db.DB_PATH = orig_rd_db
+                ai_harness.DB_PATH = orig_ah_db
+
+
+if __name__ == "__main__":
+    unittest.main()

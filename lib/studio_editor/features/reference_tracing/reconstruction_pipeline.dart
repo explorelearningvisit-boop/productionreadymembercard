@@ -203,9 +203,22 @@ class ReconstructionPipeline {
       );
       if (bridgePixelMetrics != null && bridgePixelMetrics['ok'] == true) {
         verificationMode = 'pixel_bridge';
-        final pSim = (bridgePixelMetrics['similarity'] as num?)?.toDouble();
+        final pSim =
+            (bridgePixelMetrics['similarity'] as num?)?.toDouble() ??
+            ((bridgePixelMetrics['metrics'] is Map)
+                ? ((bridgePixelMetrics['metrics']
+                              as Map)['structuralSimilarity']
+                          as num?)
+                      ?.toDouble()
+                : null);
         if (pSim != null) structuralSim = double.parse(pSim.toStringAsFixed(2));
-        final pDiff = (bridgePixelMetrics['meanColorDiff'] as num?)?.toDouble();
+        final pDiff =
+            (bridgePixelMetrics['meanColorDiff'] as num?)?.toDouble() ??
+            ((bridgePixelMetrics['metrics'] is Map)
+                ? ((bridgePixelMetrics['metrics'] as Map)['colorDifference']
+                          as num?)
+                      ?.toDouble()
+                : null);
         if (pDiff != null) colorDiff = double.parse(pDiff.toStringAsFixed(2));
       }
     }

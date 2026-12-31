@@ -9,6 +9,7 @@ import '../../studio_controller.dart';
 import '../agent_runtime/agent_live_runtime.dart';
 import '../agent_runtime/studio_crawler_swarm.dart';
 import '../canva_shell/canva_theme.dart';
+import '../canva_shell/studio_chrome_geometry.dart';
 import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_event_bridge.dart';
 import 'multi_cursor_models.dart';
@@ -189,16 +190,19 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
     }
 
     return ListenableBuilder(
-      listenable: Listenable.merge([_orch, StudioAiCopilotEngine.instance]),
+      listenable: Listenable.merge([
+        widget.ctrl,
+        _orch,
+        StudioAiCopilotEngine.instance,
+      ]),
       builder: (context, _) {
         final size = MediaQuery.sizeOf(context);
         final listening = StudioAiCopilotEngine.instance.isVoiceListening;
         final latest = _orch.latestThought;
         final expanded = _orch.omnibarExpanded;
         final active = _orch.activeCount;
-        final bottomPad = ctrl.toolBarHidden
-            ? 10.0
-            : (ctrl.toolBarMinimized ? 48.0 : 80.0);
+        final bottomPad = StudioChromeGeometry.omnibarBottom(ctrl);
+        final peekOpacity = ctrl.toolBarPeek ? 0.24 : 1.0;
 
         if (!expanded) {
           return Positioned(
@@ -210,97 +214,103 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
               10.0,
               (size.height - 96.0).clamp(20.0, size.height),
             ),
-            child: GestureDetector(
-              onPanUpdate: (d) => setState(() {
-                _dragDx += d.delta.dx;
-                _dragDy -= d.delta.dy;
-              }),
-              child: Material(
-                key: const ValueKey('studio-command-omnibar-collapsed'),
-                color: Colors.transparent,
-                child: CanvaLiquidGlassSurface(
-                  borderRadius: 999,
-                  blurSigma: 10,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      InkWell(
-                        key: const ValueKey('omnibar-expand-btn'),
-                        onTap: _orch.toggleOmnibarExpanded,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.auto_awesome_rounded,
-                              size: 14,
-                              color: CanvaStudioTokens.headerViolet,
+            child: AnimatedOpacity(
+              opacity: peekOpacity,
+              duration: const Duration(milliseconds: 140),
+              child: GestureDetector(
+                onPanUpdate: (d) => setState(() {
+                  _dragDx += d.delta.dx;
+                  _dragDy -= d.delta.dy;
+                }),
+                child: Material(
+                  key: const ValueKey('studio-command-omnibar-collapsed'),
+                  color: Colors.transparent,
+                  child: CanvaLiquidGlassSurface(
+                    borderRadius: 999,
+                    blurSigma: 10,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          key: const ValueKey('omnibar-expand-btn'),
+                          onTap: _orch.toggleOmnibarExpanded,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 14,
+                                color: CanvaStudioTokens.headerViolet,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'AI · $active',
+                                style: const TextStyle(
+                                  color: CanvaStudioTokens.inkPrimary,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        InkWell(
+                          key: const ValueKey('omnibar-quick-3d-team-btn'),
+                          onTap: () {
+                            if (!_orch.stage3dEnabled) _orch.toggleStage3d();
+                            if (_orch.previewActive && _orch.crowdCount > 0) {
+                              _orch.stopAll(includePreview: true);
+                            } else {
+                              MultiCursorDemoChoreographer.instance.start();
+                              if (_orch.crowdCount == 0) {
+                                _orch.setCrowdCount(12);
+                              }
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1.5,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'AI · $active',
-                              style: const TextStyle(
-                                color: CanvaStudioTokens.inkPrimary,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
+                            decoration: BoxDecoration(
+                              color: _orch.stage3dEnabled
+                                  ? CanvaStudioTokens.headerTeal
+                                  : CanvaStudioTokens.surfaceMuted,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              _orch.stage3dEnabled ? 'FIT·ON' : 'FIT',
+                              style: TextStyle(
+                                color: _orch.stage3dEnabled
+                                    ? Colors.white
+                                    : CanvaStudioTokens.inkPrimary,
+                                fontSize: 9.2,
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      InkWell(
-                        key: const ValueKey('omnibar-quick-3d-team-btn'),
-                        onTap: () {
-                          if (!_orch.stage3dEnabled) _orch.toggleStage3d();
-                          if (_orch.previewActive && _orch.crowdCount > 0) {
-                            _orch.stopAll(includePreview: true);
-                          } else {
-                            MultiCursorDemoChoreographer.instance.start();
-                            if (_orch.crowdCount == 0) _orch.setCrowdCount(12);
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _orch.stage3dEnabled
-                                ? CanvaStudioTokens.headerTeal
-                                : CanvaStudioTokens.surfaceMuted,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            _orch.stage3dEnabled ? 'FIT·ON' : 'FIT',
-                            style: TextStyle(
-                              color: _orch.stage3dEnabled
-                                  ? Colors.white
-                                  : CanvaStudioTokens.inkPrimary,
-                              fontSize: 9.2,
-                              fontWeight: FontWeight.w900,
-                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      InkWell(
-                        key: const ValueKey('omnibar-voice-mini-btn'),
-                        onTap: _tapVoice,
-                        child: Icon(
-                          listening
-                              ? Icons.mic_rounded
-                              : Icons.mic_none_rounded,
-                          size: 16,
-                          color: listening
-                              ? const Color(0xFFB91C1C)
-                              : CanvaStudioTokens.headerViolet,
+                        const SizedBox(width: 5),
+                        InkWell(
+                          key: const ValueKey('omnibar-voice-mini-btn'),
+                          onTap: _tapVoice,
+                          child: Icon(
+                            listening
+                                ? Icons.mic_rounded
+                                : Icons.mic_none_rounded,
+                            size: 16,
+                            color: listening
+                                ? const Color(0xFFB91C1C)
+                                : CanvaStudioTokens.headerViolet,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -321,274 +331,280 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
             (size.height - 170.0).clamp(16.0, size.height),
           ),
           width: width,
-          child: Material(
-            key: const ValueKey('studio-command-omnibar'),
-            color: Colors.transparent,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_brainOpen) ...[
-                  CanvaLiquidGlassSurface(
-                    borderRadius: 14,
-                    blurSigma: 10,
-                    padding: const EdgeInsets.all(8),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 150),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          key: const ValueKey('omnibar-brain-feed'),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.psychology_rounded,
-                                  size: 13,
-                                  color: CanvaStudioTokens.headerViolet,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Live Agent Brain · $active active',
-                                  style: const TextStyle(
-                                    color: CanvaStudioTokens.inkPrimary,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
+          child: AnimatedOpacity(
+            opacity: peekOpacity,
+            duration: const Duration(milliseconds: 140),
+            child: Material(
+              key: const ValueKey('studio-command-omnibar'),
+              color: Colors.transparent,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_brainOpen) ...[
+                    CanvaLiquidGlassSurface(
+                      borderRadius: 14,
+                      blurSigma: 10,
+                      padding: const EdgeInsets.all(8),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 150),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            key: const ValueKey('omnibar-brain-feed'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.psychology_rounded,
+                                    size: 13,
+                                    color: CanvaStudioTokens.headerViolet,
                                   ),
-                                ),
-                                const Spacer(),
-                                InkWell(
-                                  onTap: () =>
-                                      setState(() => _brainOpen = false),
-                                  child: const Icon(
-                                    Icons.close_rounded,
-                                    size: 14,
-                                    color: CanvaStudioTokens.inkMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            if (_orch.timeline.isEmpty)
-                              const Text(
-                                'No bots awake yet — tap "Team" or speak a command.',
-                                style: TextStyle(
-                                  color: CanvaStudioTokens.inkMuted,
-                                  fontSize: 9,
-                                ),
-                              )
-                            else
-                              for (final t in _orch.timeline.take(8))
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 3),
-                                  child: Text(
-                                    '${t.timestampLabel} [${t.phase.shortTag}] ${t.modelSlot}·${t.botName}: ${t.message}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Live Agent Brain · $active active',
                                     style: const TextStyle(
-                                      color: CanvaStudioTokens.inkSecondary,
-                                      fontSize: 8.8,
-                                      height: 1.25,
+                                      color: CanvaStudioTokens.inkPrimary,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                ),
-                          ],
+                                  const Spacer(),
+                                  InkWell(
+                                    onTap: () =>
+                                        setState(() => _brainOpen = false),
+                                    child: const Icon(
+                                      Icons.close_rounded,
+                                      size: 14,
+                                      color: CanvaStudioTokens.inkMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              if (_orch.timeline.isEmpty)
+                                const Text(
+                                  'No bots awake yet — tap "Team" or speak a command.',
+                                  style: TextStyle(
+                                    color: CanvaStudioTokens.inkMuted,
+                                    fontSize: 9,
+                                  ),
+                                )
+                              else
+                                for (final t in _orch.timeline.take(8))
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
+                                    child: Text(
+                                      '${t.timestampLabel} [${t.phase.shortTag}] ${t.modelSlot}·${t.botName}: ${t.message}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: CanvaStudioTokens.inkSecondary,
+                                        fontSize: 8.8,
+                                        height: 1.25,
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                ],
-                CanvaLiquidGlassSurface(
-                  borderRadius: 16,
-                  blurSigma: 10,
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Draggable live status / thought ticker header
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onPanUpdate: (d) => setState(() {
-                          _dragDx += d.delta.dx;
-                          _dragDy -= d.delta.dy;
-                        }),
-                        onDoubleTap: () => setState(() {
-                          _dragDx = 0;
-                          _dragDy = 0;
-                        }),
-                        child: Row(
+                    const SizedBox(height: 4),
+                  ],
+                  CanvaLiquidGlassSurface(
+                    borderRadius: 16,
+                    blurSigma: 10,
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Draggable live status / thought ticker header
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onPanUpdate: (d) => setState(() {
+                            _dragDx += d.delta.dx;
+                            _dragDy -= d.delta.dy;
+                          }),
+                          onDoubleTap: () => setState(() {
+                            _dragDx = 0;
+                            _dragDy = 0;
+                          }),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.drag_indicator_rounded,
+                                size: 12,
+                                color: CanvaStudioTokens.inkMuted,
+                              ),
+                              const SizedBox(width: 2),
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: active > 0
+                                      ? const Color(0xFF10B981)
+                                      : CanvaStudioTokens.inkMuted,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  latest != null
+                                      ? '${latest.modelSlot}·${latest.botName} [${latest.phase.shortTag}]: ${latest.message}'
+                                      : _lastReply,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: CanvaStudioTokens.inkSecondary,
+                                    fontSize: 8.8,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                key: const ValueKey('omnibar-collapse-btn'),
+                                onTap: _orch.toggleOmnibarExpanded,
+                                child: const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 15,
+                                  color: CanvaStudioTokens.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        // Voice Mic + Prompt Input + Send
+                        Row(
                           children: [
-                            const Icon(
-                              Icons.drag_indicator_rounded,
-                              size: 12,
-                              color: CanvaStudioTokens.inkMuted,
+                            InkWell(
+                              key: const ValueKey('omnibar-voice-btn'),
+                              onTap: _tapVoice,
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: listening
+                                      ? const Color(0xFFB91C1C)
+                                      : CanvaStudioTokens.headerViolet,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  listening
+                                      ? Icons.stop_rounded
+                                      : Icons.mic_rounded,
+                                  size: 15,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
-                            const SizedBox(width: 2),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: active > 0
-                                    ? const Color(0xFF10B981)
-                                    : CanvaStudioTokens.inkMuted,
-                                shape: BoxShape.circle,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: SizedBox(
+                                height: 28,
+                                child: TextField(
+                                  key: const ValueKey('omnibar-input'),
+                                  controller: _input,
+                                  style: const TextStyle(
+                                    fontSize: 9.8,
+                                    color: CanvaStudioTokens.inkPrimary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    hintText: 'Command AI team / AntiGem...',
+                                    hintStyle: const TextStyle(fontSize: 9.2),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 6,
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.white.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(999),
+                                      borderSide: const BorderSide(
+                                        color: CanvaStudioTokens.borderSubtle,
+                                      ),
+                                    ),
+                                  ),
+                                  onSubmitted: _submitCommand,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                latest != null
-                                    ? '${latest.modelSlot}·${latest.botName} [${latest.phase.shortTag}]: ${latest.message}'
-                                    : _lastReply,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: CanvaStudioTokens.inkSecondary,
-                                  fontSize: 8.8,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            InkWell(
-                              key: const ValueKey('omnibar-collapse-btn'),
-                              onTap: _orch.toggleOmnibarExpanded,
-                              child: const Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                size: 15,
-                                color: CanvaStudioTokens.inkMuted,
-                              ),
+                            CanvaMiniChip(
+                              key: const ValueKey('omnibar-send-btn'),
+                              label: _busy ? '…' : 'Run',
+                              active: true,
+                              onTap: () => _submitCommand(_input.text),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 5),
-                      // Voice Mic + Prompt Input + Send
-                      Row(
-                        children: [
-                          InkWell(
-                            key: const ValueKey('omnibar-voice-btn'),
-                            onTap: _tapVoice,
-                            borderRadius: BorderRadius.circular(999),
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: listening
-                                    ? const Color(0xFFB91C1C)
-                                    : CanvaStudioTokens.headerViolet,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                listening
-                                    ? Icons.stop_rounded
-                                    : Icons.mic_rounded,
-                                size: 15,
-                                color: Colors.white,
+                        const SizedBox(height: 4),
+                        // Quick multi-cursor, 3D stage, Brain & Stop pills
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            CanvaMiniChip(
+                              key: const ValueKey('omnibar-3d-btn'),
+                              label: _orch.stage3dEnabled
+                                  ? 'Fit view: ON'
+                                  : 'Fit view',
+                              active: _orch.stage3dEnabled,
+                              onTap: _orch.toggleStage3d,
+                            ),
+                            CanvaMiniChip(
+                              key: const ValueKey('omnibar-team-btn'),
+                              label: _orch.previewActive ? 'Patrol ON' : 'Team',
+                              active: _orch.previewActive,
+                              onTap: () {
+                                if (_orch.previewActive) {
+                                  _orch.stopAll(includePreview: true);
+                                } else {
+                                  MultiCursorDemoChoreographer.instance.start();
+                                }
+                              },
+                            ),
+                            CanvaMiniChip(
+                              key: const ValueKey('omnibar-crowd-btn'),
+                              label: _orch.crowdCount > 0
+                                  ? 'Crowd ${_orch.crowdCount}'
+                                  : 'Crowd 24',
+                              active: _orch.crowdCount > 0,
+                              onTap: () => _orch.setCrowdCount(
+                                _orch.crowdCount > 0 ? 0 : 24,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: SizedBox(
-                              height: 28,
-                              child: TextField(
-                                key: const ValueKey('omnibar-input'),
-                                controller: _input,
-                                style: const TextStyle(
-                                  fontSize: 9.8,
-                                  color: CanvaStudioTokens.inkPrimary,
-                                ),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  hintText: 'Command AI team / AntiGem...',
-                                  hintStyle: const TextStyle(fontSize: 9.2),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 6,
-                                  ),
-                                  filled: true,
-                                  fillColor: Colors.white.withValues(
-                                    alpha: 0.85,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(999),
-                                    borderSide: const BorderSide(
-                                      color: CanvaStudioTokens.borderSubtle,
-                                    ),
-                                  ),
-                                ),
-                                onSubmitted: _submitCommand,
-                              ),
+                            CanvaMiniChip(
+                              key: const ValueKey('omnibar-brain-btn'),
+                              label: 'Brain ($active)',
+                              active: _brainOpen,
+                              onTap: () =>
+                                  setState(() => _brainOpen = !_brainOpen),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          CanvaMiniChip(
-                            key: const ValueKey('omnibar-send-btn'),
-                            label: _busy ? '…' : 'Run',
-                            active: true,
-                            onTap: () => _submitCommand(_input.text),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      // Quick multi-cursor, 3D stage, Brain & Stop pills
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          CanvaMiniChip(
-                            key: const ValueKey('omnibar-3d-btn'),
-                            label: _orch.stage3dEnabled
-                                ? 'Fit view: ON'
-                                : 'Fit view',
-                            active: _orch.stage3dEnabled,
-                            onTap: _orch.toggleStage3d,
-                          ),
-                          CanvaMiniChip(
-                            key: const ValueKey('omnibar-team-btn'),
-                            label: _orch.previewActive ? 'Patrol ON' : 'Team',
-                            active: _orch.previewActive,
-                            onTap: () {
-                              if (_orch.previewActive) {
+                            CanvaMiniChip(
+                              key: const ValueKey('omnibar-stop-btn'),
+                              label: 'Stop',
+                              onTap: () {
                                 _orch.stopAll(includePreview: true);
-                              } else {
-                                MultiCursorDemoChoreographer.instance.start();
-                              }
-                            },
-                          ),
-                          CanvaMiniChip(
-                            key: const ValueKey('omnibar-crowd-btn'),
-                            label: _orch.crowdCount > 0
-                                ? 'Crowd ${_orch.crowdCount}'
-                                : 'Crowd 24',
-                            active: _orch.crowdCount > 0,
-                            onTap: () => _orch.setCrowdCount(
-                              _orch.crowdCount > 0 ? 0 : 24,
+                                setState(
+                                  () => _lastReply = '■ Stopped all bots',
+                                );
+                              },
                             ),
-                          ),
-                          CanvaMiniChip(
-                            key: const ValueKey('omnibar-brain-btn'),
-                            label: 'Brain ($active)',
-                            active: _brainOpen,
-                            onTap: () =>
-                                setState(() => _brainOpen = !_brainOpen),
-                          ),
-                          CanvaMiniChip(
-                            key: const ValueKey('omnibar-stop-btn'),
-                            label: 'Stop',
-                            onTap: () {
-                              _orch.stopAll(includePreview: true);
-                              setState(() => _lastReply = '■ Stopped all bots');
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

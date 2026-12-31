@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
+import '../vision_diff/live_pixel_inspector.dart';
 import 'reconstruction_pipeline.dart';
 import 'reference_layer_stack.dart';
 
@@ -33,8 +34,12 @@ class _ReferenceTracingPanelState extends State<ReferenceTracingPanel> {
         ctrl: widget.ctrl,
       );
     }
+    final liveShotPath = await LivePixelInspector.capturePngToTempFile(
+      widget.ctrl,
+    );
     final res = await ReconstructionPipeline.reconstructFromReference(
       widget.ctrl,
+      screenshotPath: liveShotPath,
       showControlLock: false,
     );
     if (!mounted) return;

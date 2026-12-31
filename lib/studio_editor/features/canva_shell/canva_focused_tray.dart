@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import 'canva_theme.dart';
+import 'studio_chrome_geometry.dart';
 
 /// Focused Canva-style slim Translucent Liquid Glass bottom slider tray
 /// (`~132dp` tall) letting users tweak **Fill, Border, Radius, Liquid Blur,
@@ -62,7 +63,7 @@ class _CanvaFocusedToolTrayState extends State<CanvaFocusedToolTray> {
       return const SizedBox.shrink();
     }
     final ov = ctrl.overrideFor(id);
-    final bottomPad = ctrl.toolBarHidden ? 52.0 : 94.0;
+    final bottomPad = StudioChromeGeometry.focusedTrayBottom(ctrl);
     final rightPad = ctrl.canvaRailCollapsed ? 38.0 : 64.0;
 
     return Positioned.fill(

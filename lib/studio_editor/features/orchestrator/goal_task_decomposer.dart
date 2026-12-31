@@ -1,4 +1,6 @@
 import '../../studio_controller.dart';
+import '../memory/preference_memory_models.dart';
+import '../memory/preference_memory_store.dart';
 import 'agent_lifecycle_models.dart';
 
 /// Deterministic natural-language goal planner converting a single owner prompt
@@ -47,10 +49,24 @@ class GoalTaskDecomposer {
         lower.contains('round') ||
         !wantsGlass;
 
+    // Consult personal memory: reuse proven radius/frost hints when available
+    // and avoid repeating previously failed parameter tweaks.
+    final memStore = PreferenceMemoryStore.instance;
+    final wins = memStore.byCategory(DesignPreferenceCategory.successfulImpl);
+    final fails = memStore.byCategory(DesignPreferenceCategory.failedImpl);
+    final hasFailedRadius = fails.any(
+      (e) =>
+          e.prefKey.contains(primaryTarget) &&
+          e.valueSummary.contains('borderRadius:28'),
+    );
+    final preferredRadius = wins.any((e) => e.valueSummary.contains('R20'))
+        ? 20.0
+        : (hasFailedRadius ? 16.0 : 18.0);
+
     final primaryPatch = <String, dynamic>{
       'op': wantsContrast ? 'autoFixContrast' : 'setStyle',
       'targetId': primaryTarget,
-      if (!wantsContrast && wantsBorder) 'borderRadius': 20.0,
+      if (!wantsContrast && wantsBorder) 'borderRadius': preferredRadius,
       if (!wantsContrast && wantsBorder) 'borderWidth': 1.5,
       if (!wantsContrast && wantsGlass) 'frostBlur': 14.0,
       if (!wantsContrast && wantsGlass) 'glassOpacity': 0.28,

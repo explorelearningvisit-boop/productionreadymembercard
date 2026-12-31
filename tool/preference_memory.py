@@ -103,6 +103,48 @@ def ensure_living_buckets(conn: sqlite3.Connection) -> None:
             status TEXT NOT NULL,
             updated_at REAL NOT NULL
         );
+
+        -- Continuous Self-Evolution: Verified Skills, Active Guard Rules & Adaptive Routing Weights
+        CREATE TABLE IF NOT EXISTS skill_catalog (
+            skill_id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            feature_area TEXT NOT NULL,
+            trigger_keywords TEXT NOT NULL,
+            tool_chain TEXT NOT NULL,
+            patch_template_json TEXT NOT NULL,
+            preconditions_json TEXT NOT NULL,
+            verify_assertions_json TEXT NOT NULL,
+            success_count INTEGER NOT NULL DEFAULT 0,
+            fail_count INTEGER NOT NULL DEFAULT 0,
+            confidence REAL NOT NULL DEFAULT 0.5,
+            status TEXT NOT NULL DEFAULT 'candidate',
+            updated_at REAL NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS learned_guard_rules (
+            rule_id TEXT PRIMARY KEY,
+            category TEXT NOT NULL,
+            target_pattern TEXT NOT NULL,
+            predicate_json TEXT NOT NULL,
+            fix_patch_json TEXT NOT NULL,
+            severity TEXT NOT NULL DEFAULT 'warn',
+            hits_prevented INTEGER NOT NULL DEFAULT 0,
+            origin_bug TEXT NOT NULL DEFAULT '',
+            active INTEGER NOT NULL DEFAULT 1,
+            updated_at REAL NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS routing_weights (
+            area TEXT NOT NULL,
+            keyword TEXT NOT NULL,
+            file_path TEXT NOT NULL,
+            model_id TEXT NOT NULL,
+            weight REAL NOT NULL DEFAULT 1.0,
+            successes INTEGER NOT NULL DEFAULT 0,
+            failures INTEGER NOT NULL DEFAULT 0,
+            updated_at REAL NOT NULL,
+            PRIMARY KEY (area, keyword, file_path, model_id)
+        );
         """
     )
 

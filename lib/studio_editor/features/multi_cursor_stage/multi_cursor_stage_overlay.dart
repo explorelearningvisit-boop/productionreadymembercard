@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../studio_controller.dart';
 import '../canva_shell/agent_pill_layout_guard.dart';
 import '../canva_shell/curved_quota_edge_dock.dart';
+import '../canva_shell/studio_chrome_geometry.dart';
 import '../spatial_stage/canvas_coordinate_mapper.dart';
 import 'cursor_collision_solver.dart';
 import 'cursor_tool_painters.dart';
@@ -65,18 +66,18 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
         builder: (context, constraints) {
           final stageSize = Size(constraints.maxWidth, constraints.maxHeight);
           final reduced = MediaQuery.disableAnimationsOf(context);
-          final rightChrome =
-              widget.ctrl.enabled && !widget.ctrl.canvaRailCollapsed
-              ? 56.0
-              : 0.0;
-          final bottomChrome = widget.ctrl.enabled ? 78.0 : 20.0;
-          final topChrome = widget.ctrl.enabled ? 50.0 : 28.0;
+          final rightChrome = StudioChromeGeometry.rightChrome(widget.ctrl);
+          final bottomChrome = StudioChromeGeometry.dragBarTopFromBottom(
+            widget.ctrl,
+          );
+          final topChrome = StudioChromeGeometry.topChrome(widget.ctrl);
           final drawerObstacles = AgentPillLayoutGuard.buildDrawerObstacles(
             widget.ctrl,
             stageSize,
             topChrome: topChrome,
             bottomChrome: bottomChrome,
             rightChrome: rightChrome,
+            includeManagerHud: _orch.managerState.active,
           );
 
           _orch.configureStage(
@@ -87,41 +88,51 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
             reducedMotion: reduced,
             obstacles: drawerObstacles,
             rectResolver: (elementId, slotIndex) {
-              final raw = widget.ctrl.rectFor(elementId);
+              final raw =
+                  widget.ctrl.rectFor(elementId) ??
+                  widget.ctrl.shellRects[elementId];
               if (raw == null || raw.isEmpty) return null;
               final box = context.findRenderObject() as RenderBox?;
               final localTopLeft = box != null && box.hasSize
                   ? box.globalToLocal(raw.topLeft)
                   : raw.topLeft;
               final localRect = localTopLeft & raw.size;
-              final mapper = CanvasCoordinateMapper(
-                viewportSize: stageSize,
-                zoomScale: widget.ctrl.canvasZoomScale,
-                workspaceFitMode: _orch.stage3dEnabled,
+              final isToolbar = StudioChromeGeometry.isToolbarElementId(
+                elementId,
               );
-              final mappedRect = mapper.rectCanvasToScreen(localRect);
+              final mappedRect = isToolbar
+                  ? localRect
+                  : CanvasCoordinateMapper(
+                      viewportSize: stageSize,
+                      zoomScale: widget.ctrl.canvasZoomScale,
+                      workspaceFitMode: _orch.stage3dEnabled,
+                    ).rectCanvasToScreen(localRect);
               return CursorCollisionSolver.perimeterAnchor(
                 mappedRect,
                 slotIndex: slotIndex,
                 stageSize: stageSize,
                 topChrome: topChrome,
                 bottomChrome: bottomChrome,
+                obstacles: isToolbar ? const [] : drawerObstacles,
+                allowOutsideChrome: isToolbar,
               );
             },
           );
 
           return RepaintBoundary(
             child: ListenableBuilder(
-              listenable: _orch,
+              listenable: Listenable.merge([_orch, widget.ctrl]),
               builder: (_, _) {
                 final cursors = _orch.activeCursors;
                 final crowdCount = _orch.crowdCount;
                 final aiControlling = _orch.aiControlling;
                 final managerActive = _orch.managerState.active;
-                if (!aiControlling &&
-                    !managerActive &&
-                    cursors.isEmpty &&
-                    crowdCount == 0) {
+                final peekOpacity = widget.ctrl.toolBarPeek ? 0.24 : 1.0;
+                if ((!widget.ctrl.enabled && !aiControlling) ||
+                    (!aiControlling &&
+                        !managerActive &&
+                        cursors.isEmpty &&
+                        crowdCount == 0)) {
                   return const SizedBox.shrink();
                 }
                 final crowdAgents = crowdCount > 0
@@ -244,12 +255,15 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                     ),
                     // 2. Pooled Transform.translate pointer tips + clickable pills
                     for (final c in cursors)
-                      _SingleBotCursorView(
-                        key: ValueKey('bot-cursor-${c.id}'),
-                        cursor: c,
-                        poseListenable: _orch.poseNotifierFor(c.id),
-                        selected: c.id == selectedId,
-                        onTap: () => _orch.selectBot(c.id),
+                      Opacity(
+                        opacity: peekOpacity,
+                        child: _SingleBotCursorView(
+                          key: ValueKey('bot-cursor-${c.id}'),
+                          cursor: c,
+                          poseListenable: _orch.poseNotifierFor(c.id),
+                          selected: c.id == selectedId,
+                          onTap: () => _orch.selectBot(c.id),
+                        ),
                       ),
                     // Keep Edge Quota Dock strictly clear when a Canva drawer is open
                     if (widget.ctrl.enabled &&
@@ -258,9 +272,13 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                       Positioned(
                         right: rightChrome + 6.0,
                         top: topChrome + 6.0,
-                        child: CurvedQuotaEdgeDock(
-                          onOpenSettings: () =>
-                              widget.ctrl.selectCanvaRailTab(7),
+                        child: AnimatedOpacity(
+                          opacity: peekOpacity,
+                          duration: const Duration(milliseconds: 140),
+                          child: CurvedQuotaEdgeDock(
+                            onOpenSettings: () =>
+                                widget.ctrl.selectCanvaRailTab(7),
+                          ),
                         ),
                       ),
                     if (widget.ctrl.enabled && _orch.stage3dEnabled)
@@ -270,7 +288,11 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         bottom: bottomChrome + 6,
                         child: Align(
                           alignment: Alignment.topLeft,
-                          child: AgentWorkRail(orchestrator: _orch),
+                          child: AnimatedOpacity(
+                            opacity: peekOpacity,
+                            duration: const Duration(milliseconds: 140),
+                            child: AgentWorkRail(orchestrator: _orch),
+                          ),
                         ),
                       ),
                     // Chrome-MCP top "AI is controlling" banner + emergency Release pill
@@ -380,6 +402,7 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                     if (managerActive)
                       ManagerDirectorHud(
                         orch: _orch,
+                        ctrl: widget.ctrl,
                         topOffset: topChrome + 6,
                         rightChrome: rightChrome,
                       ),

@@ -21,13 +21,16 @@ class CursorCollisionSolver {
   static const double viewportPadX = 8.0;
 
   /// Resolves distinct perimeter anchor points around [targetRect] so multiple
-  /// cursors fan out cleanly around the card border instead of stacking.
+  /// cursors fan out cleanly around the card border instead of stacking or
+  /// poking into open drawers / toolbars.
   static Offset perimeterAnchor(
     Rect targetRect, {
     required int slotIndex,
     required Size stageSize,
     double topChrome = 52.0,
     double bottomChrome = 64.0,
+    List<CursorObstacleRect> obstacles = const [],
+    bool allowOutsideChrome = false,
   }) {
     final r = targetRect.inflate(6.0);
     final slots = <Offset>[
@@ -40,14 +43,34 @@ class CursorCollisionSolver {
       Offset(r.left, r.bottom),
       Offset(r.left, r.center.dy),
     ];
-    final idx = (slotIndex * 3) % slots.length; // Golden-angle-like spread
-    final pt = slots[idx];
-    return _clampTip(
-      pt,
-      stageSize,
-      topChrome: topChrome,
-      bottomChrome: bottomChrome,
-    );
+    final startIdx = (slotIndex * 3) % slots.length;
+    Offset bestPt = slots[startIdx];
+    double bestScore = double.infinity;
+    for (int offset = 0; offset < slots.length; offset++) {
+      final candidate = slots[(startIdx + offset) % slots.length];
+      final clamped = allowOutsideChrome
+          ? Offset(
+              candidate.dx.clamp(6.0, math.max(12.0, stageSize.width - 10.0)),
+              candidate.dy.clamp(6.0, math.max(12.0, stageSize.height - 10.0)),
+            )
+          : _clampTip(
+              candidate,
+              stageSize,
+              topChrome: topChrome,
+              bottomChrome: bottomChrome,
+            );
+      var penalty = (candidate - clamped).distance * 0.25 + offset * 0.05;
+      for (final o in obstacles) {
+        if (o.rect.contains(clamped)) {
+          penalty += 100.0 * o.weight;
+        }
+      }
+      if (penalty < bestScore) {
+        bestScore = penalty;
+        bestPt = clamped;
+      }
+    }
+    return bestPt;
   }
 
   /// Advances spring physics + tip repulsion by [dtSec], then solves pill AABBs.

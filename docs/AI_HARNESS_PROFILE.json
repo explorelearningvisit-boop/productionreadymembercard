@@ -158,7 +158,8 @@
     "Keep unique text labels for legacy ValueKey/find.text('Grid'|'Box'|'Layers'|'Tune') asserts (findsOneWidget).",
     "Auto-hide right-edge vertical rail when !ctrl.editMode so Tap-mode prototype gestures hit right-side dashboard cards.",
     "Hide top-right corner version pill when Studio CanvaTopWorkspaceBar is open so Done button never overlaps.",
-    "Never repurpose simpleCreativeMode for Canva dock (keep canvaDockOnly separate so b196 passes); always give bottom trays rightPad=64dp to clear CanvaRightVerticalRail; always call clearUndoThrottleForProbe() in AgentLiveRuntime probes."
+    "Never repurpose simpleCreativeMode for Canva dock (keep canvaDockOnly separate so b196 passes); always give bottom trays rightPad=64dp to clear CanvaRightVerticalRail; always call clearUndoThrottleForProbe() in AgentLiveRuntime probes.",
+    "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
   ],
   "reinforcement_log": [
     {
@@ -180,6 +181,36 @@
       "ts": "2026-12-30 13:08:01 IST",
       "kind": "invariant",
       "note": "Never repurpose simpleCreativeMode for Canva dock (keep canvaDockOnly separate so b196 passes); always give bottom trays rightPad=64dp to clear CanvaRightVerticalRail; always call clearUndoThrottleForProbe() in AgentLiveRuntime probes."
+    },
+    {
+      "ts": "2026-12-31 10:18:09 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2026-12-31 10:18:48 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2026-12-31 10:21:21 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2026-12-31 10:26:24 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2026-12-31 10:28:42 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2026-12-31 10:30:54 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
     }
   ]
 }

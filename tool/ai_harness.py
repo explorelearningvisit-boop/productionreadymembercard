@@ -200,10 +200,40 @@ def get_memory_snapshot() -> dict:
 def route_prompt(prompt: str) -> dict:
     prof = load_profile()
     low = prompt.lower()
+    db_weight_by_area: dict[str, float] = {}
+    matched_skills: list[dict] = []
+    active_guard_rules: list[dict] = []
+    if DB_PATH.exists():
+        wconn = sqlite3.connect(DB_PATH)
+        try:
+            if _table_exists(wconn, "routing_weights"):
+                for area, wt in wconn.execute(
+                    "SELECT area, AVG(weight) FROM routing_weights GROUP BY area"
+                ):
+                    db_weight_by_area[str(area)] = float(wt or 1.0)
+            if _table_exists(wconn, "skill_catalog"):
+                wconn.row_factory = sqlite3.Row
+                for row in wconn.execute(
+                    "SELECT skill_id, title, feature_area, tool_chain, confidence, success_count "
+                    "FROM skill_catalog WHERE status='active' ORDER BY confidence DESC, success_count DESC LIMIT 6"
+                ):
+                    if row["feature_area"] in low or any(w in low for w in str(row["title"]).lower().split()[:3]):
+                        matched_skills.append(dict(row))
+            if _table_exists(wconn, "learned_guard_rules"):
+                wconn.row_factory = sqlite3.Row
+                for row in wconn.execute(
+                    "SELECT rule_id, category, target_pattern, severity, origin_bug "
+                    "FROM learned_guard_rules WHERE active=1 ORDER BY hits_prevented DESC LIMIT 8"
+                ):
+                    active_guard_rules.append(dict(row))
+        finally:
+            wconn.close()
+
     matches = []
     for area, info in prof.get("feature_routing", {}).items():
-        score = sum(1 for kw in info.get("keywords", []) if kw in low)
-        if score > 0:
+        base_score = sum(1 for kw in info.get("keywords", []) if kw in low)
+        if base_score > 0:
+            score = round(base_score * db_weight_by_area.get(area, 1.0), 3)
             matches.append((score, area, info))
     matches.sort(key=lambda x: -x[0])
 
@@ -215,15 +245,16 @@ def route_prompt(prompt: str) -> dict:
 
     if DB_PATH.exists():
         conn = sqlite3.connect(DB_PATH)
-        for token in [t for t in tokens if len(t) >= 4][:6]:
-            like = f"%{token}%"
-            for r in conn.execute(
-                "SELECT path, feature_area, line_count FROM files WHERE path LIKE ? OR feature_area LIKE ? ORDER BY line_count ASC LIMIT 4",
-                (like, like),
-            ):
-                if r[0] not in seen_paths:
-                    seen_paths.add(r[0])
-                    db_hits.append({"path": r[0], "area": r[1], "lines": r[2]})
+        if _table_exists(conn, "files"):
+            for token in [t for t in tokens if len(t) >= 4][:6]:
+                like = f"%{token}%"
+                for r in conn.execute(
+                    "SELECT path, feature_area, line_count FROM files WHERE path LIKE ? OR feature_area LIKE ? ORDER BY line_count ASC LIMIT 4",
+                    (like, like),
+                ):
+                    if r[0] not in seen_paths:
+                        seen_paths.add(r[0])
+                        db_hits.append({"path": r[0], "area": r[1], "lines": r[2]})
 
         if _table_exists(conn, "assets_detailed") and tokens:
             asset_stop = {"canva", "tray", "focused", "studio", "shell"}
@@ -295,6 +326,8 @@ def route_prompt(prompt: str) -> dict:
     return {
         "prompt": prompt,
         "recommended_features": [{"area": m[1], **m[2]} for m in matches[:3]],
+        "matched_skills": matched_skills,
+        "active_guard_rules": active_guard_rules,
         "db_quick_files": db_hits[:8],
         "matching_assets_detailed": asset_hits,
         "normalized_owner_rules": normalized_rules,
@@ -314,6 +347,9 @@ def reinforce(kind: str, note: str) -> dict:
     return prof
 
 
+reinforce_profile = reinforce
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--init", action="store_true")
@@ -321,6 +357,7 @@ def main() -> int:
     ap.add_argument("--memory", action="store_true", help="Print owner_memory_timeline and owner_preferences")
     ap.add_argument("--reinforce-kind", default="preference")
     ap.add_argument("--reinforce-note", help="Append learned user preference or bug invariant")
+    ap.add_argument("--evolve-json", help="Record verified outcome or regression via skill_evolution_engine")
     args = ap.parse_args()
 
     if args.init or not PROFILE_PATH.exists():
@@ -329,6 +366,9 @@ def main() -> int:
     if args.reinforce_note:
         reinforce(args.reinforce_kind, args.reinforce_note)
         print(f"Reinforced [{args.reinforce_kind}]: {args.reinforce_note}")
+    if args.evolve_json:
+        import skill_evolution_engine as _see
+        print(json.dumps(_see.record_and_evolve(json.loads(args.evolve_json)), indent=2, ensure_ascii=False))
     if args.route and args.memory:
         payload = route_prompt(args.route)
         mem = get_memory_snapshot()

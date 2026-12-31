@@ -29,6 +29,8 @@ import '../reference_tracing/reconstruction_pipeline.dart';
 import '../reference_tracing/reference_layer_stack.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
+import '../vision_diff/live_pixel_inspector.dart';
+import '../vision_diff/spatial_overlap_auditor.dart';
 import 'spatial_navigation_graph.dart';
 import 'studio_crawler_swarm.dart';
 
@@ -586,6 +588,70 @@ class AgentLiveRuntime {
         return;
       }
 
+      if (req.method == 'GET' && path == '/agent/screenshot') {
+        final pr =
+            double.tryParse(req.uri.queryParameters['pixelRatio'] ?? '1.0') ??
+            1.0;
+        final format = (req.uri.queryParameters['format'] ?? 'base64')
+            .toLowerCase();
+        final bytes = await LivePixelInspector.capturePngBytes(
+          LayoutDebugController.instance,
+          pixelRatio: pr,
+        );
+        if (bytes == null) {
+          await _sendJson(req, 503, <String, dynamic>{
+            'ok': false,
+            'error': 'Canvas repaint boundary unavailable',
+          });
+          return;
+        }
+        if (format == 'png') {
+          req.response.statusCode = 200;
+          req.response.headers.contentType = ContentType('image', 'png');
+          req.response.add(bytes);
+          await req.response.close();
+          return;
+        }
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'app': kAppVersionBadge,
+          'byteLength': bytes.length,
+          'pixelRatio': pr,
+          'pngBase64': base64Encode(bytes),
+        });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/pixel-audit') {
+        final ctrl = LayoutDebugController.instance;
+        final pr =
+            double.tryParse(req.uri.queryParameters['pixelRatio'] ?? '1.0') ??
+            1.0;
+        final buf = await LivePixelInspector.captureRgbaBuffer(
+          ctrl,
+          pixelRatio: pr,
+        );
+        final pixelReport = buf == null
+            ? null
+            : LivePixelInspector.auditRgbaBuffer(
+                ctrl,
+                buf.bytes,
+                buf.width,
+                buf.height,
+                pixelRatio: buf.ratio,
+              );
+        final spatialSummary = SpatialOverlapAuditor.audit(ctrl);
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'app': kAppVersionBadge,
+          'spatial': spatialSummary.toJson(),
+          if (pixelReport != null) 'pixels': pixelReport.toJson(),
+          if (pixelReport == null)
+            'pixels': <String, dynamic>{'unavailable': true},
+        });
+        return;
+      }
+
       if (req.method == 'GET' && path == '/agent/spatial-map') {
         await _sendJson(req, 200, buildSpatialMapSnapshot());
         return;
@@ -791,33 +857,12 @@ class AgentLiveRuntime {
     final vp = ctrl.viewportSize;
     final zMap = <String, double>{for (final n in sp.nodes) n.id: n.zDepth};
 
-    final topOccludeY = !ctrl.enabled || ctrl.toolBarHidden
-        ? 0.0
-        : (ctrl.topBarMinimized
-              ? 34.0
-              : (ctrl.selectedId != null ? 76.0 : 38.0));
-    final bottomOccludeY = !ctrl.enabled || ctrl.toolBarHidden
-        ? (vp.height > 0 ? vp.height : 800.0)
-        : (vp.height > 120
-              ? vp.height - (ctrl.toolBarMinimized ? 44.0 : 80.0)
-              : 720.0);
-
+    final spatialAudit = SpatialOverlapAuditor.audit(ctrl);
     final els = <String, dynamic>{};
     for (final id in ctrl.registeredIds) {
       final r = ctrl.rectFor(id);
       if (r == null || r.isEmpty) continue;
-      String? occludedBy;
-      if (ctrl.enabled && !ctrl.toolBarHidden) {
-        if (r.top < topOccludeY && r.bottom > 4) {
-          occludedBy = ctrl.selectedId != null && r.top >= 36
-              ? 'contextualBar'
-              : 'topBar';
-        } else if (r.bottom > bottomOccludeY) {
-          occludedBy = 'bottomDragBar';
-        } else if (ctrl.canvaRailIndex >= 0 && r.right > (vp.width - 210)) {
-          occludedBy = 'categoryDrawer';
-        }
-      }
+      final occludedBy = spatialAudit.occludedByMap[id];
       els[id] = <String, dynamic>{
         'x': r.left.round(),
         'y': r.top.round(),
@@ -827,6 +872,20 @@ class AgentLiveRuntime {
         'cy': r.center.dy.round(),
         'zDepth': zMap[id] ?? 16.0,
         if (occludedBy != null) 'occludedBy': occludedBy,
+      };
+    }
+    for (final entry in ctrl.shellRects.entries) {
+      final r = entry.value;
+      if (r.isEmpty) continue;
+      els[entry.key] = <String, dynamic>{
+        'x': r.left.round(),
+        'y': r.top.round(),
+        'w': r.width.round(),
+        'h': r.height.round(),
+        'cx': r.center.dx.round(),
+        'cy': r.center.dy.round(),
+        'zDepth': 90.0,
+        'isShell': true,
       };
     }
 

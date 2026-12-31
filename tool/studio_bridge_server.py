@@ -1471,6 +1471,18 @@ class BridgeHandler(BaseHTTPRequestHandler):
             q = (qs.get("q") or ["PassFrame border contrast"])[0]
             self._send_json(200, _lre.retrieve_rag_context(q))
             return
+        if parsed.path == "/ecosystem/skills":
+            import skill_evolution_engine as _see
+
+            qs = urllib.parse.parse_qs(parsed.query)
+            st = (qs.get("status") or [None])[0]
+            self._send_json(200, {"ok": True, "skills": _see.list_skills(st)})
+            return
+        if parsed.path == "/ecosystem/guards":
+            import skill_evolution_engine as _see
+
+            self._send_json(200, {"ok": True, "guards": _see.list_guard_rules(True)})
+            return
         if parsed.path == "/swarm/status":
             import sqlite3 as _sq
             import swarm_manager as _sm
@@ -1683,10 +1695,27 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
         if self.path == "/ecosystem/vision-diff":
             import vision_region_diff as _vrd
+            import screen_vision_engine as _sve
 
             mode = str(data.get("mode") or "crop")
             if mode == "compare":
                 res = _vrd.compare_regions(str(data.get("before") or ""), str(data.get("after") or ""))
+            elif mode == "region_ssim":
+                res = _sve.grid_ssim_compare(str(data.get("before") or ""), str(data.get("after") or ""))
+            elif mode == "audit_screen":
+                res = _sve.audit_screen_with_spatial_map(
+                    str(data.get("image") or ""),
+                    data.get("spatialMap") if isinstance(data.get("spatialMap"), dict) else {},
+                    out_crop_dir=data.get("outCropDir"),
+                )
+            elif mode == "verify_pair":
+                res = _sve.verify_before_after(
+                    str(data.get("before") or ""),
+                    str(data.get("after") or ""),
+                    data.get("beforeMap") if isinstance(data.get("beforeMap"), dict) else None,
+                    data.get("afterMap") if isinstance(data.get("afterMap"), dict) else None,
+                    target_id=data.get("targetId"),
+                )
             else:
                 res = _vrd.crop_region(
                     str(data.get("image") or ""),
@@ -1701,16 +1730,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/ecosystem/memory/learn":
-            import ai_repo_db as _ard
+            import skill_evolution_engine as _see
 
-            res = _ard.record_procedure_outcome(
-                str(data.get("goal") or ""),
-                tool_chain=str(data.get("toolChain") or ""),
-                plan_json=json.dumps(data.get("plan") or {}),
-                ok=bool(data.get("ok", True)),
-                duration_ms=int(data.get("durationMs") or 0),
-                note=str(data.get("note") or ""),
-            )
+            evo = _see.record_and_evolve(data if isinstance(data, dict) else {})
+            res = dict(evo.get("procedure") or {})
+            res["evolution"] = evo
             self._send_json(200, res)
             return
 

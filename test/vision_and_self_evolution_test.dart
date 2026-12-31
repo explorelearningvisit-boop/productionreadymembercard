@@ -1,0 +1,216 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:bad_gym_member_intelligence/app_edition.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/agent_runtime/agent_live_runtime.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/canva_shell/canva_top_bar.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/canva_shell/studio_chrome_geometry.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/memory/preference_memory_models.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/memory/preference_memory_store.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/agent_lifecycle_models.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/learned_guard_registry.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/master_orchestrator.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/live_pixel_inspector.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/spatial_overlap_auditor.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_bridge_lint.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
+
+void main() {
+  test(
+    'SpatialOverlapAuditor detects sibling card collisions while skipping child tags',
+    () {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      ctrl.reportViewport(const Size(360, 780));
+      ctrl.reportRect('PassFrame', const Rect.fromLTWH(8, 34, 344, 240));
+      ctrl.reportRect('Pay+Promo', const Rect.fromLTWH(16, 170, 328, 52));
+      ctrl.reportRect('Attend', const Rect.fromLTWH(10, 300, 82, 160));
+      ctrl.reportRect('Workout', const Rect.fromLTWH(40, 310, 82, 160));
+
+      final audit = SpatialOverlapAuditor.audit(ctrl);
+      expect(audit.overlapCount, greaterThanOrEqualTo(1));
+      expect(
+        audit.defects.any(
+          (d) =>
+              d.kind == 'sibling_overlap' &&
+              d.elementId == 'Attend' &&
+              d.otherId == 'Workout',
+        ),
+        isTrue,
+      );
+      final lint = StudioLintEngine.audit(ctrl);
+      expect(lint.overlapWarnings, greaterThanOrEqualTo(1));
+      expect(lint.guardWarnings, greaterThanOrEqualTo(1));
+    },
+  );
+
+  test(
+    'LivePixelInspector flags <3.0:1 rendered contrast on synthetic RGBA buffers',
+    () {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      ctrl.reportRect('CheckIn:Title', const Rect.fromLTWH(4, 4, 24, 12));
+      ctrl.registerElement('CheckIn:Title');
+
+      const w = 40;
+      const h = 24;
+      final lowContrast = Uint8List(w * h * 4);
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          final i = (y * w + x) * 4;
+          final isFg = x >= 8 && x <= 20 && y >= 6 && y <= 12;
+          lowContrast[i] = isFg ? 54 : 42;
+          lowContrast[i + 1] = isFg ? 58 : 44;
+          lowContrast[i + 2] = isFg ? 62 : 46;
+          lowContrast[i + 3] = 255;
+        }
+      }
+
+      final failReport = LivePixelInspector.auditRgbaBuffer(
+        ctrl,
+        lowContrast,
+        w,
+        h,
+      );
+      expect(failReport.failures, greaterThanOrEqualTo(1));
+      expect(failReport.findings.first.passed, isFalse);
+
+      // Make interior foreground pure white on dark background -> passes WCAG AA
+      final hiContrast = Uint8List.fromList(lowContrast);
+      for (int y = 6; y <= 12; y++) {
+        for (int x = 8; x <= 20; x++) {
+          final i = (y * w + x) * 4;
+          hiContrast[i] = 255;
+          hiContrast[i + 1] = 255;
+          hiContrast[i + 2] = 255;
+        }
+      }
+      final passReport = LivePixelInspector.auditRgbaBuffer(
+        ctrl,
+        hiContrast,
+        w,
+        h,
+      );
+      expect(passReport.failures, 0);
+      expect(passReport.findings.first.measuredContrast, greaterThan(10.0));
+    },
+  );
+
+  test(
+    'MasterOrchestrator rolls back introduced overlap via LearnedGuardRegistry & logs failedImpl',
+    () async {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.reportViewport(const Size(360, 780));
+      ctrl.reportRect('Attend', const Rect.fromLTWH(10, 300, 82, 160));
+      ctrl.reportRect('Workout', const Rect.fromLTWH(98, 300, 82, 160));
+
+      ctrl.reportRect('Attend:Label', const Rect.fromLTWH(16, 308, 60, 14));
+      ctrl.registerElement('Attend:Label');
+
+      final orch = MasterOrchestrator.instance..cancelWorkflow();
+      LearnedGuardRegistry.instance.upsertRule(
+        const LearnedGuardRule(
+          ruleId: 'guard_test_attend_contrast',
+          category: 'contrast',
+          targetPattern: 'Attend:Label',
+          predicate: {'minContrast': 9.0},
+          severity: 'block',
+        ),
+      );
+      final res = await orch.runWorkflow(
+        goal: 'Apply low contrast to Attend:Label',
+        ctrl: ctrl,
+        stepDelayMs: 0,
+        showControlLock: false,
+        taskNodes: [
+          OrchestratorTaskNode(
+            taskId: 't_bad',
+            title: 'Bad color',
+            goal: 'Set dark ink on dark slate',
+            capability: AgentCapability.design,
+            targetElementId: 'Attend:Label',
+            patchOp: const <String, dynamic>{
+              'op': 'setStyle',
+              'targetId': 'Attend:Label',
+              'bgColor': 0xFF1F2937,
+              'textColor': 0xFF334155,
+            },
+          ),
+        ],
+      );
+      expect(res.ok, isFalse);
+      expect(
+        PreferenceMemoryStore.instance.byCategory(
+          DesignPreferenceCategory.failedImpl,
+        ),
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    '299 BADGYM: Neon Iron theme resolves cleanly, rail & focused tray stay exclusive, shell rects map accurately, and CanvaTopBar scrolls at 320dp',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      expect(kAppVersionBadge, '299 BADGYM');
+      expect(kAllBuiltinDesignThemes.any((t) => t.name == 'Neon Iron'), isTrue);
+      final graphite = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Training Floor Graphite',
+      );
+      expect(graphite.styleKind, PosterStyleKind.matteSlateGlow);
+
+      // Selecting a rail drawer closes focused tray; drawer shrinks when focused tray re-opens
+      ctrl.selectElement('PassFrame', openPanel: false);
+      ctrl.toggleFocusedToolTray();
+      expect(ctrl.focusedToolTrayOpen, isTrue);
+      ctrl.selectCanvaRailTab(0);
+      expect(ctrl.canvaRailIndex, 0);
+      expect(ctrl.focusedToolTrayOpen, isFalse);
+
+      ctrl.toggleFocusedToolTray();
+      expect(ctrl.focusedToolTrayOpen, isTrue);
+      ctrl.selectCanvaRailTab(1);
+      expect(ctrl.canvaRailIndex, 1);
+      expect(ctrl.focusedToolTrayOpen, isFalse);
+      ctrl.toggleFocusedToolTray();
+
+      expect(
+        StudioChromeGeometry.omnibarBottom(ctrl),
+        greaterThan(StudioChromeGeometry.focusedTrayBottom(ctrl) + 100.0),
+      );
+      expect(StudioChromeGeometry.topChrome(ctrl), greaterThanOrEqualTo(78.0));
+
+      ctrl.reportShellRect(
+        'StudioDragBar',
+        const Rect.fromLTWH(8, 636, 304, 76),
+      );
+      final snap = AgentLiveRuntime.instance.buildSpatialMapSnapshot();
+      expect((snap['elements'] as Map).containsKey('StudioDragBar'), isTrue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [CanvaTopWorkspaceBar(ctrl: ctrl)],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('canva-top-workspace-bar')),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

@@ -17,6 +17,8 @@ if str(TOOL_DIR) not in sys.path:
     sys.path.insert(0, str(TOOL_DIR))
 
 import ai_repo_db as repo_db  # noqa: E402
+import screen_vision_engine as vision_engine  # noqa: E402
+import skill_evolution_engine as skill_evo  # noqa: E402
 import tool_registry  # noqa: E402
 
 DEFAULT_AGENT = "http://127.0.0.1:8766"
@@ -56,53 +58,83 @@ def run_autonomous_goal(
     plan = plan_autonomous_goal(goal)
     if dry_run:
         duration_ms = int((time.monotonic() - t0) * 1000)
-        learned = repo_db.record_procedure_outcome(
-            goal,
-            tool_chain=",".join(plan["chosenTools"]),
-            plan_json=json.dumps(plan),
-            ok=True,
-            duration_ms=duration_ms,
-            note="dry_run verified",
+        evo = skill_evo.record_and_evolve(
+            {
+                "goal": goal,
+                "featureArea": "canva_shell",
+                "toolChain": ",".join(plan["chosenTools"]),
+                "modelId": "local-planner",
+                "provider": "local",
+                "durationMs": duration_ms,
+                "verified": True,
+                "ok": True,
+                "note": "dry_run verified",
+            }
         )
-        return {"ok": True, "mode": "dry_run", "plan": plan, "learned": learned}
+        return {"ok": True, "mode": "dry_run", "plan": plan, "learned": evo["procedure"], "evolution": evo}
 
     try:
         health = _http_json(agent_url, "GET", "/agent/health")
         orch_before = _http_json(agent_url, "GET", "/agent/orchestrator")
+        spatial_before = None
+        try:
+            spatial_before = _http_json(agent_url, "GET", "/agent/spatial-map")
+        except Exception:
+            pass
         run_res = _http_json(
             agent_url,
             "POST",
             "/agent/orchestrator/run",
             {"goal": goal, "stepDelayMs": 140},
         )
+        spatial_after = None
+        try:
+            spatial_after = _http_json(agent_url, "GET", "/agent/spatial-map")
+        except Exception:
+            pass
         duration_ms = int((time.monotonic() - t0) * 1000)
         ok = bool(run_res.get("ok"))
-        learned = repo_db.record_procedure_outcome(
-            goal,
-            tool_chain=",".join(plan["chosenTools"]),
-            plan_json=json.dumps({"tasks": plan["chosenTools"], "diffs": list((run_res.get("diffs") or {}).keys())}),
-            ok=ok,
-            duration_ms=duration_ms,
-            note=str(run_res.get("summary") or ""),
+        new_overlaps = 0
+        if spatial_before and spatial_after:
+            b_ov = len(vision_engine._find_box_overlaps(spatial_before.get("elements") or {}))
+            a_ov = len(vision_engine._find_box_overlaps(spatial_after.get("elements") or {}))
+            new_overlaps = max(0, a_ov - b_ov)
+        evo = skill_evo.record_and_evolve(
+            {
+                "goal": goal,
+                "featureArea": "agent_runtime",
+                "toolChain": ",".join(plan["chosenTools"]),
+                "modelId": str(run_res.get("modelId") or "gemini-4-hydrogen"),
+                "provider": str(run_res.get("providerUsed") or "antigem"),
+                "durationMs": duration_ms,
+                "newOverlaps": new_overlaps,
+                "ok": ok and new_overlaps == 0,
+                "verified": ok and new_overlaps == 0,
+                "rolledBack": not ok,
+                "note": str(run_res.get("summary") or ""),
+            }
         )
         return {
-            "ok": ok,
+            "ok": ok and new_overlaps == 0,
             "mode": "live",
             "app": health.get("app"),
             "online": orch_before.get("online"),
             "run": run_res,
-            "learned": learned,
+            "learned": evo["procedure"],
+            "evolution": evo,
             "durationMs": duration_ms,
         }
     except Exception as exc:
         duration_ms = int((time.monotonic() - t0) * 1000)
-        repo_db.record_procedure_outcome(
-            goal,
-            tool_chain=",".join(plan["chosenTools"]),
-            plan_json=json.dumps(plan),
-            ok=False,
-            duration_ms=duration_ms,
-            note=str(exc),
+        skill_evo.record_and_evolve(
+            {
+                "goal": goal,
+                "toolChain": ",".join(plan["chosenTools"]),
+                "durationMs": duration_ms,
+                "ok": False,
+                "verified": False,
+                "note": str(exc),
+            }
         )
         return {"ok": False, "mode": "live", "error": str(exc), "plan": plan}
 

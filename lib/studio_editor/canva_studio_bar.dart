@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'features/ai_stitch/canva_stitch_apps_drawer.dart';
 import 'features/canva_shell/canva_contextual_bar.dart';
 import 'features/canva_shell/canva_theme.dart';
+import 'features/canva_shell/studio_chrome_geometry.dart';
 import 'features/layers_position/canva_position_panel.dart';
 import 'features/multi_cursor_stage/multi_cursor_demo_choreographer.dart';
 import 'features/multi_cursor_stage/multi_cursor_orchestrator.dart';
@@ -109,10 +110,13 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
         ctrl.canvaRailCollapsed ||
         ctrl.panelExpanded ||
         ctrl.panelMaximized) {
+      ctrl.reportShellRect('CanvaCategoryDrawer', null);
       return const SizedBox.shrink();
     }
-    final baseTop = ctrl.selectedId != null ? 82.0 : 44.0;
-    final bottomY = ctrl.toolBarMinimized ? 54.0 : 84.0;
+    final baseTop = StudioChromeGeometry.topChrome(ctrl) + 4.0;
+    final bottomY = ctrl.focusedToolTrayOpen && ctrl.selectedId != null
+        ? StudioChromeGeometry.focusedTrayBottom(ctrl) + 124.0
+        : (ctrl.toolBarMinimized ? 54.0 : 84.0);
     const titles = <String>[
       'Design & Themes',
       'Elements & Shapes',
@@ -150,219 +154,247 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
                 top: topPos,
                 bottom: _minimized ? null : bottomY,
                 width: _minimized ? null : maxW,
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: AnimatedOpacity(
-                    opacity: ctrl.toolBarPeek ? 0.26 : 1.0,
-                    duration: const Duration(milliseconds: 140),
-                    child: Material(
-                      key: const ValueKey('canva-category-drawer'),
-                      color: Colors.transparent,
-                      child: _minimized
-                          ? GestureDetector(
-                              onPanUpdate: (d) => setState(() {
-                                _dragDx += d.delta.dx;
-                                _dragDy += d.delta.dy;
-                              }),
-                              child: InkWell(
-                                key: const ValueKey('canva-drawer-min-btn'),
-                                onTap: () => setState(() => _minimized = false),
-                                borderRadius: BorderRadius.circular(14),
-                                child: CanvaLiquidGlassSurface(
-                                  borderRadius: 14,
-                                  blurSigma: 10,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 6,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.drag_indicator_rounded,
-                                        size: 12,
-                                        color: CanvaStudioTokens.inkMuted,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        titles[idx.clamp(0, titles.length - 1)],
-                                        style: const TextStyle(
-                                          color: CanvaStudioTokens.inkPrimary,
-                                          fontSize: 9.8,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Icon(
-                                        Icons.open_in_full_rounded,
-                                        size: 12,
-                                        color: CanvaStudioTokens.headerViolet,
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                child: Builder(
+                  builder: (_) {
+                    ctrl.reportShellRect(
+                      'CanvaCategoryDrawer',
+                      Rect.fromLTWH(
+                        (size.width - rightPos - maxW).clamp(0.0, size.width),
+                        topPos,
+                        _minimized ? 150.0 : maxW,
+                        _minimized
+                            ? 34.0
+                            : (size.height - topPos - bottomY).clamp(
+                                80.0,
+                                size.height,
                               ),
-                            )
-                          : CanvaLiquidGlassSurface(
-                              borderRadius: 14,
-                              blurSigma: 10,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onPanUpdate: (d) => setState(() {
-                                      _dragDx += d.delta.dx;
-                                      _dragDy += d.delta.dy;
-                                    }),
-                                    onDoubleTap: () => setState(() {
-                                      _dragDx = 0;
-                                      _dragDy = 0;
-                                    }),
-                                    child: Container(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        8,
-                                        8,
-                                        8,
-                                        7,
-                                      ),
-                                      decoration: const BoxDecoration(
-                                        color: CanvaStudioTokens.surfaceSoft,
-                                        borderRadius: BorderRadius.vertical(
-                                          top: Radius.circular(13),
-                                        ),
-                                        border: Border(
-                                          bottom: BorderSide(
-                                            color:
-                                                CanvaStudioTokens.borderSubtle,
-                                            width: 0.7,
-                                          ),
-                                        ),
+                      ),
+                    );
+                    return Align(
+                      alignment: Alignment.topRight,
+                      child: AnimatedOpacity(
+                        opacity: ctrl.toolBarPeek ? 0.26 : 1.0,
+                        duration: const Duration(milliseconds: 140),
+                        child: Material(
+                          key: const ValueKey('canva-category-drawer'),
+                          color: Colors.transparent,
+                          child: _minimized
+                              ? GestureDetector(
+                                  onPanUpdate: (d) => setState(() {
+                                    _dragDx += d.delta.dx;
+                                    _dragDy += d.delta.dy;
+                                  }),
+                                  child: InkWell(
+                                    key: const ValueKey('canva-drawer-min-btn'),
+                                    onTap: () =>
+                                        setState(() => _minimized = false),
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: CanvaLiquidGlassSurface(
+                                      borderRadius: 14,
+                                      blurSigma: 10,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 6,
                                       ),
                                       child: Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
                                           const Icon(
                                             Icons.drag_indicator_rounded,
-                                            size: 13,
+                                            size: 12,
                                             color: CanvaStudioTokens.inkMuted,
                                           ),
-                                          const SizedBox(width: 2),
-                                          Expanded(
-                                            child: Text(
-                                              titles[idx.clamp(
-                                                0,
-                                                titles.length - 1,
-                                              )],
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: CanvaStudioTokens
-                                                    .inkPrimary,
-                                                fontSize: 11.0,
-                                                fontWeight: FontWeight.w800,
-                                              ),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            titles[idx.clamp(
+                                              0,
+                                              titles.length - 1,
+                                            )],
+                                            style: const TextStyle(
+                                              color:
+                                                  CanvaStudioTokens.inkPrimary,
+                                              fontSize: 9.8,
+                                              fontWeight: FontWeight.w800,
                                             ),
                                           ),
-                                          InkWell(
-                                            key: const ValueKey(
-                                              'canva-drawer-peek-btn',
-                                            ),
-                                            onTap: ctrl.toggleToolBarPeek,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(2),
-                                              child: Icon(
-                                                ctrl.toolBarPeek
-                                                    ? Icons
-                                                          .visibility_off_rounded
-                                                    : Icons.visibility_rounded,
-                                                size: 14.5,
-                                                color: ctrl.toolBarPeek
-                                                    ? CanvaStudioTokens
-                                                          .headerViolet
-                                                    : CanvaStudioTokens
-                                                          .inkSecondary,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 2),
-                                          InkWell(
-                                            key: const ValueKey(
-                                              'canva-drawer-min-btn',
-                                            ),
-                                            onTap: () => setState(
-                                              () => _minimized = true,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            child: const Padding(
-                                              padding: EdgeInsets.all(2),
-                                              child: Icon(
-                                                Icons.minimize_rounded,
-                                                size: 15,
-                                                color: CanvaStudioTokens
-                                                    .inkSecondary,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 2),
-                                          InkWell(
-                                            key: const ValueKey(
-                                              'canva-drawer-close-btn',
-                                            ),
-                                            onTap: () =>
-                                                ctrl.selectCanvaRailTab(idx),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            child: const Padding(
-                                              padding: EdgeInsets.all(2),
-                                              child: Icon(
-                                                Icons.close_rounded,
-                                                size: 16,
-                                                color: CanvaStudioTokens
-                                                    .inkSecondary,
-                                              ),
-                                            ),
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.open_in_full_rounded,
+                                            size: 12,
+                                            color:
+                                                CanvaStudioTokens.headerViolet,
                                           ),
                                         ],
                                       ),
                                     ),
                                   ),
-                                  Flexible(
-                                    child: SingleChildScrollView(
-                                      padding: const EdgeInsets.all(10),
-                                      physics: const BouncingScrollPhysics(),
-                                      child: switch (idx) {
-                                        0 => _buildDesignTab(ctrl),
-                                        1 => _buildElementsTab(ctrl),
-                                        2 => _buildTypeTab(ctrl),
-                                        3 => CanvaUploadsDrawer(
-                                          ctrl: ctrl,
-                                          onOpenPhotoLab: onOpenPhotoLab,
+                                )
+                              : CanvaLiquidGlassSurface(
+                                  borderRadius: 14,
+                                  blurSigma: 10,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onPanUpdate: (d) => setState(() {
+                                          _dragDx += d.delta.dx;
+                                          _dragDy += d.delta.dy;
+                                        }),
+                                        onDoubleTap: () => setState(() {
+                                          _dragDx = 0;
+                                          _dragDy = 0;
+                                        }),
+                                        child: Container(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            8,
+                                            8,
+                                            8,
+                                            7,
+                                          ),
+                                          decoration: const BoxDecoration(
+                                            color:
+                                                CanvaStudioTokens.surfaceSoft,
+                                            borderRadius: BorderRadius.vertical(
+                                              top: Radius.circular(13),
+                                            ),
+                                            border: Border(
+                                              bottom: BorderSide(
+                                                color: CanvaStudioTokens
+                                                    .borderSubtle,
+                                                width: 0.7,
+                                              ),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.drag_indicator_rounded,
+                                                size: 13,
+                                                color:
+                                                    CanvaStudioTokens.inkMuted,
+                                              ),
+                                              const SizedBox(width: 2),
+                                              Expanded(
+                                                child: Text(
+                                                  titles[idx.clamp(
+                                                    0,
+                                                    titles.length - 1,
+                                                  )],
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: CanvaStudioTokens
+                                                        .inkPrimary,
+                                                    fontSize: 11.0,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                              InkWell(
+                                                key: const ValueKey(
+                                                  'canva-drawer-peek-btn',
+                                                ),
+                                                onTap: ctrl.toggleToolBarPeek,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    2,
+                                                  ),
+                                                  child: Icon(
+                                                    ctrl.toolBarPeek
+                                                        ? Icons
+                                                              .visibility_off_rounded
+                                                        : Icons
+                                                              .visibility_rounded,
+                                                    size: 14.5,
+                                                    color: ctrl.toolBarPeek
+                                                        ? CanvaStudioTokens
+                                                              .headerViolet
+                                                        : CanvaStudioTokens
+                                                              .inkSecondary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 2),
+                                              InkWell(
+                                                key: const ValueKey(
+                                                  'canva-drawer-min-btn',
+                                                ),
+                                                onTap: () => setState(
+                                                  () => _minimized = true,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: const Padding(
+                                                  padding: EdgeInsets.all(2),
+                                                  child: Icon(
+                                                    Icons.minimize_rounded,
+                                                    size: 15,
+                                                    color: CanvaStudioTokens
+                                                        .inkSecondary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 2),
+                                              InkWell(
+                                                key: const ValueKey(
+                                                  'canva-drawer-close-btn',
+                                                ),
+                                                onTap: () => ctrl
+                                                    .selectCanvaRailTab(idx),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: const Padding(
+                                                  padding: EdgeInsets.all(2),
+                                                  child: Icon(
+                                                    Icons.close_rounded,
+                                                    size: 16,
+                                                    color: CanvaStudioTokens
+                                                        .inkSecondary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                        4 => _buildCanvasTab(ctrl),
-                                        5 => CanvaPositionPanel(
-                                          ctrl: ctrl,
-                                          onOpenFullLayers:
-                                              ctrl.toggleLayersPanel,
+                                      ),
+                                      Flexible(
+                                        child: SingleChildScrollView(
+                                          padding: const EdgeInsets.all(10),
+                                          physics:
+                                              const BouncingScrollPhysics(),
+                                          child: switch (idx) {
+                                            0 => _buildDesignTab(ctrl),
+                                            1 => _buildElementsTab(ctrl),
+                                            2 => _buildTypeTab(ctrl),
+                                            3 => CanvaUploadsDrawer(
+                                              ctrl: ctrl,
+                                              onOpenPhotoLab: onOpenPhotoLab,
+                                            ),
+                                            4 => _buildCanvasTab(ctrl),
+                                            5 => CanvaPositionPanel(
+                                              ctrl: ctrl,
+                                              onOpenFullLayers:
+                                                  ctrl.toggleLayersPanel,
+                                            ),
+                                            6 => _buildMotionTab(ctrl),
+                                            _ => CanvaStitchAppsDrawer(
+                                              ctrl: ctrl,
+                                              onOpenHub: onOpenHub,
+                                            ),
+                                          },
                                         ),
-                                        6 => _buildMotionTab(ctrl),
-                                        _ => CanvaStitchAppsDrawer(
-                                          ctrl: ctrl,
-                                          onOpenHub: onOpenHub,
-                                        ),
-                                      },
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                    ),
-                  ),
+                                ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],

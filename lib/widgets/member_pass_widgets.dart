@@ -995,6 +995,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         ? Color(
                                             activeTheme.cardBorder,
                                           ).withValues(alpha: 0.7)
+                                        : (activeTheme.styleKind ==
+                                                  PosterStyleKind
+                                                      .neonLeatherRibbon ||
+                                              isGlassFamily)
+                                        ? Color(
+                                            activeTheme.cardBorder,
+                                          ).withValues(alpha: 0.42)
                                         : Colors.transparent,
                                     width: checkInOv.borderWidth ?? 1.2,
                                   ),
@@ -1384,6 +1391,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                       fontFamily: ov.fontFamily,
                                                     ),
                                                   ),
+                                                  textScaler:
+                                                      MediaQuery.textScalerOf(
+                                                        context,
+                                                      ),
                                                   textDirection:
                                                       TextDirection.ltr,
                                                   maxLines: 1,
@@ -3350,6 +3361,10 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               .fontFamily,
                                                                     ),
                                                                   ),
+                                                                  textScaler:
+                                                                      MediaQuery.textScalerOf(
+                                                                        context,
+                                                                      ),
                                                                   textDirection:
                                                                       TextDirection
                                                                           .ltr,
@@ -5261,17 +5276,40 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                             )
                                                                             .textColorValue!,
                                                                       )
+                                                                    : (useThemePayGradient ||
+                                                                              hasPayThemeColor) &&
+                                                                          !hasStudioPayImg
+                                                                    ? studioBestContrastInk(
+                                                                        Color(
+                                                                          payOv.bgGradientValue ??
+                                                                              payOv.bgColorValue ??
+                                                                              activeTheme.accentSecondary,
+                                                                        ),
+                                                                      )
                                                                     : Colors
                                                                           .white,
-                                                                shadows: const [
-                                                                  Shadow(
-                                                                    color: Color(
-                                                                      0x77000000,
-                                                                    ),
-                                                                    blurRadius:
-                                                                        2,
-                                                                  ),
-                                                                ],
+                                                                shadows:
+                                                                    (useThemePayGradient ||
+                                                                            hasPayThemeColor) &&
+                                                                        !hasStudioPayImg &&
+                                                                        studioBestContrastInk(
+                                                                              Color(
+                                                                                payOv.bgGradientValue ??
+                                                                                    payOv.bgColorValue ??
+                                                                                    activeTheme.accentSecondary,
+                                                                              ),
+                                                                            ) !=
+                                                                            Colors.white
+                                                                    ? null
+                                                                    : const [
+                                                                        Shadow(
+                                                                          color: Color(
+                                                                            0x77000000,
+                                                                          ),
+                                                                          blurRadius:
+                                                                              2,
+                                                                        ),
+                                                                      ],
                                                                 fontSize:
                                                                     ((compact
                                                                                 ? 14.0
@@ -5444,11 +5482,25 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                               activeOffer.sub,
                                                             ),
                                                             style: TextStyle(
-                                                              color: Colors
-                                                                  .white
-                                                                  .withValues(
-                                                                    alpha: 0.92,
-                                                                  ),
+                                                              color:
+                                                                  (useThemePayGradient ||
+                                                                          hasPayThemeColor) &&
+                                                                      !hasStudioPayImg
+                                                                  ? studioBestContrastInk(
+                                                                      Color(
+                                                                        payOv.bgGradientValue ??
+                                                                            payOv.bgColorValue ??
+                                                                            activeTheme.accentSecondary,
+                                                                      ),
+                                                                    ).withValues(
+                                                                      alpha:
+                                                                          0.90,
+                                                                    )
+                                                                  : Colors.white
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.92,
+                                                                        ),
                                                               fontSize: compact
                                                                   ? 7.8
                                                                   : 8.8,
@@ -5613,8 +5665,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
             if (!useBannerBg)
               Positioned(
                 right: 0 - dbg.graphicOffsetX,
-                top: -5 + dbg.graphicOffsetY,
-                bottom: -1 - dbg.graphicOffsetY,
+                top: (promoWantsOverflow ? -5 : 0) + dbg.graphicOffsetY,
+                bottom: (promoWantsOverflow ? -1 : 0) - dbg.graphicOffsetY,
                 width: (compact ? 78 : 90) * dbg.graphicScale,
                 child: IgnorePointer(
                   ignoring: !dbg.enabled,

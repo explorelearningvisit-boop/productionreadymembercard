@@ -541,7 +541,19 @@ class LayoutDebugController extends ChangeNotifier {
 
   final Map<String, Size> _measuredSizes = {};
   final Map<String, Rect> _measuredRects = {};
+  final Map<String, Rect> _shellRects = {};
   final Map<String, Rect> _lockChipRects = {};
+
+  Map<String, Rect> get shellRects => Map.unmodifiable(_shellRects);
+
+  void reportShellRect(String id, Rect? rect) {
+    if (rect == null || rect.isEmpty) {
+      _shellRects.remove(id);
+    } else {
+      _shellRects[id] = rect;
+    }
+  }
+
   final Map<String, int> _buildOrder = {};
   int _orderSeq = 0;
   final List<String> _registeredIds = [];
@@ -3229,10 +3241,23 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyFlavorCaps = false;
       _uiAuraPearlMode = true;
       _uiEmeraldProgressBar = false;
+    } else if (theme.name == 'Training Floor Graphite') {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = false;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = false;
+      _uiPurelyGlass = false;
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = false;
     } else if (theme.name == 'Neon Leather Cyber' ||
+        theme.name == 'Neon Iron' ||
         theme.name == 'Futuristic Ice Glass' ||
         theme.name == 'Cosmic Neon Glass' ||
-        theme.name == 'Training Floor Graphite' ||
         theme.name == 'Pearl Aurora Wave' ||
         theme.name == 'Neumorph Ice Blue') {
       _uiCloudScallop = false;
@@ -5943,6 +5968,9 @@ class LayoutDebugController extends ChangeNotifier {
   void selectCanvaRailTab(int index) {
     final next = _canvaRailIndex == index ? -1 : index.clamp(0, 7);
     _canvaResizeOpen = false;
+    if (next >= 0) {
+      _focusedToolTrayOpen = false;
+    }
     _canvaRailIndex = next;
     if (next == 3) {
       unawaited(refreshUploadedImages());

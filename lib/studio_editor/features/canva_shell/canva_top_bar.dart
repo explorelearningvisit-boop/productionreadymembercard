@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../studio_canva_export_sheet.dart';
 import '../../studio_controller.dart';
 import 'canva_theme.dart';
+import 'studio_chrome_geometry.dart';
 
 /// Canva-style top global header bar (`#00C4CC -> #7D2AE8`) fitted cleanly to
 /// 320/360/390dp phone viewports with Resize, Edit/Tap mode, Undo/Redo, AI,
@@ -17,8 +18,17 @@ class CanvaTopWorkspaceBar extends StatefulWidget {
 }
 
 class _CanvaTopWorkspaceBarState extends State<CanvaTopWorkspaceBar> {
+  final GlobalKey _barKey = GlobalKey();
   double _top = 2.0;
   double _left = 6.0;
+
+  void _reportBarRect() {
+    StudioChromeGeometry.scheduleReportRect(
+      widget.ctrl,
+      'CanvaTopBar',
+      _barKey,
+    );
+  }
 
   void _onDragUpdate(DragUpdateDetails d, Size size) {
     setState(() {
@@ -176,6 +186,7 @@ class _CanvaTopWorkspaceBarState extends State<CanvaTopWorkspaceBar> {
               : '${ctrl.previewWidth.toInt()}dp';
           final zoomPct = '${(ctrl.canvasZoomScale * 100).round()}%';
 
+          _reportBarRect();
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -190,7 +201,8 @@ class _CanvaTopWorkspaceBarState extends State<CanvaTopWorkspaceBar> {
                     key: const ValueKey('canva-top-workspace-bar'),
                     color: Colors.transparent,
                     child: Container(
-                      height: 34,
+                      key: _barKey,
+                      height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 5),
                       decoration: BoxDecoration(
                         gradient: CanvaStudioTokens.brandGradient,
@@ -222,28 +234,30 @@ class _CanvaTopWorkspaceBarState extends State<CanvaTopWorkspaceBar> {
                               ),
                             ),
                           ),
+                          const Icon(
+                            Icons.auto_awesome_mosaic_rounded,
+                            size: 13.5,
+                            color: Colors.white,
+                          ),
+                          if (size.width >= 355) ...[
+                            const SizedBox(width: 3),
+                            const Text(
+                              'Studio',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 4),
                           Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.center,
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.auto_awesome_mosaic_rounded,
-                                    size: 13,
-                                    color: Colors.white,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  const Text(
-                                    'Studio',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
                                   _TopHeaderBtn(
                                     key: const ValueKey('canva-top-resize-btn'),
                                     icon: Icons.aspect_ratio_rounded,
@@ -308,41 +322,42 @@ class _CanvaTopWorkspaceBarState extends State<CanvaTopWorkspaceBar> {
                                     ),
                                   ),
                                   _TopIconBtn(
-                                    key: const ValueKey('canva-top-peek-btn'),
-                                    icon: ctrl.toolBarPeek
-                                        ? Icons.visibility_off_rounded
-                                        : Icons.visibility_rounded,
-                                    tooltip: ctrl.toolBarPeek
-                                        ? 'Solid bars'
-                                        : 'Peek behind bars',
-                                    enabled: true,
-                                    active: ctrl.toolBarPeek,
-                                    onTap: ctrl.toggleToolBarPeek,
-                                  ),
-                                  _TopIconBtn(
-                                    key: const ValueKey('canva-top-min-btn'),
-                                    icon: Icons.minimize_rounded,
-                                    tooltip: 'Minimize bar',
-                                    enabled: true,
-                                    onTap: ctrl.toggleTopBarMinimized,
-                                  ),
-                                  _TopIconBtn(
                                     key: const ValueKey('canva-top-hide-btn'),
                                     icon: Icons.close_rounded,
                                     tooltip: 'Hide Studio bars',
                                     enabled: true,
                                     onTap: ctrl.toggleToolBarHidden,
                                   ),
-                                  _TopHeaderBtn(
-                                    key: const ValueKey('canva-top-done-btn'),
-                                    icon: Icons.check_circle_outline_rounded,
-                                    label: 'Done',
-                                    active: false,
-                                    onTap: ctrl.toggleEnabled,
-                                  ),
                                 ],
                               ),
                             ),
+                          ),
+                          const SizedBox(width: 2),
+                          _TopIconBtn(
+                            key: const ValueKey('canva-top-peek-btn'),
+                            icon: ctrl.toolBarPeek
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_rounded,
+                            tooltip: ctrl.toolBarPeek
+                                ? 'Solid bars'
+                                : 'Peek behind bars',
+                            enabled: true,
+                            active: ctrl.toolBarPeek,
+                            onTap: ctrl.toggleToolBarPeek,
+                          ),
+                          _TopIconBtn(
+                            key: const ValueKey('canva-top-min-btn'),
+                            icon: Icons.minimize_rounded,
+                            tooltip: 'Minimize bar',
+                            enabled: true,
+                            onTap: ctrl.toggleTopBarMinimized,
+                          ),
+                          _TopHeaderBtn(
+                            key: const ValueKey('canva-top-done-btn'),
+                            icon: Icons.check_circle_outline_rounded,
+                            label: 'Done',
+                            active: false,
+                            onTap: ctrl.toggleEnabled,
                           ),
                         ],
                       ),

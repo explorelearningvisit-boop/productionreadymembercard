@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'features/orchestrator/learned_guard_registry.dart';
+import 'features/vision_diff/spatial_overlap_auditor.dart';
 import 'studio_controller.dart';
 import 'studio_models.dart';
 
@@ -38,6 +40,9 @@ class StudioLintReport {
     required this.contrastWarnings,
     required this.smallHitTargets,
     required this.boundsWarnings,
+    this.overlapWarnings = 0,
+    this.occlusionWarnings = 0,
+    this.guardWarnings = 0,
   });
 
   final int score;
@@ -45,12 +50,18 @@ class StudioLintReport {
   final int contrastWarnings;
   final int smallHitTargets;
   final int boundsWarnings;
+  final int overlapWarnings;
+  final int occlusionWarnings;
+  final int guardWarnings;
 
   Map<String, dynamic> toJson() => {
     'score': score,
     'contrastWarnings': contrastWarnings,
     'smallHitTargets': smallHitTargets,
     'boundsWarnings': boundsWarnings,
+    'overlapWarnings': overlapWarnings,
+    'occlusionWarnings': occlusionWarnings,
+    'guardWarnings': guardWarnings,
     'issues': [for (final i in issues) i.toJson()],
   };
 }
@@ -120,10 +131,28 @@ class StudioLintEngine {
       }
     }
 
+    final spatial = SpatialOverlapAuditor.audit(ctrl);
+    for (final d in spatial.defects) {
+      if (d.kind == 'sibling_overlap' || d.kind == 'parent_overflow') {
+        issues.add(
+          StudioCanvasLintIssue(
+            elementId: d.elementId,
+            category: d.kind,
+            severity: d.severity,
+            message: d.message,
+          ),
+        );
+      }
+    }
+    final guardIssues = LearnedGuardRegistry.instance.evaluate(ctrl);
+    issues.addAll(guardIssues);
+
     final penalty =
         contrastWarns * 7 +
         math.min<int>(20, smallTargets * 2) +
-        boundsWarns * 8;
+        boundsWarns * 8 +
+        math.min<int>(18, spatial.overlapCount * 5) +
+        math.min<int>(12, spatial.overflowCount * 4);
     final score = (100 - penalty).clamp(15, 100);
     return StudioLintReport(
       score: score,
@@ -131,6 +160,9 @@ class StudioLintEngine {
       contrastWarnings: contrastWarns,
       smallHitTargets: smallTargets,
       boundsWarnings: boundsWarns,
+      overlapWarnings: spatial.overlapCount,
+      occlusionWarnings: spatial.occlusionCount,
+      guardWarnings: guardIssues.length,
     );
   }
 }
@@ -679,6 +711,7 @@ class StudioBridgeEngine {
                 bgGradientAngleDeg: (op['gradientAngleDeg'] as num?)
                     ?.toDouble(),
                 borderColorValue: parseColorValue(op['borderColor']),
+                textColorValue: parseColorValue(op['textColor']),
                 borderWidth: (op['borderWidth'] as num?)?.toDouble(),
                 borderRadius: (op['borderRadius'] as num?)?.toDouble(),
                 frostBlur:
