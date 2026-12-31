@@ -10,10 +10,12 @@ cd "$ROOT"
 
 DAEMON_MODE="0"
 RESTART_MODE="0"
+START_ANTIGEM="${BADGYM_START_ANTIGEM:-0}"
 for arg in "$@"; do
   case "$arg" in
     --daemon) DAEMON_MODE="1" ;;
     --restart) RESTART_MODE="1"; DAEMON_MODE="1" ;;
+    --with-antigem) START_ANTIGEM="1" ;;
   esac
 done
 
@@ -82,22 +84,25 @@ if [ -f "$ROOT/scripts/patch_cloud_antigem_web.py" ] && [ -d "$HOME/.antigem-web
   python3 -c "import sys; sys.path.insert(0, '$ROOT/scripts'); import patch_cloud_antigem_web as p; p.hydrate_titles()" >/dev/null 2>&1 || true
 fi
 
-# 3. AntiGem Web UI (:1270) + Connect-to-PC protocol ports (1244/1245/1250)
-if command -v antigem >/dev/null 2>&1; then
+# 3. AntiGem Web UI (:1270) — OFF by default (start only when --with-antigem / BADGYM_START_ANTIGEM=1)
+if [ "$START_ANTIGEM" = "1" ] && command -v antigem >/dev/null 2>&1; then
   if [ "$RESTART_MODE" = "1" ]; then
     pkill -f "[w]eb-server\.js" >/dev/null 2>&1 || true
     pkill -f "[a]ntigem-bridge" >/dev/null 2>&1 || true
     sleep 1
   fi
-  echo "[cloud-studio] Ensuring AntiGem Web UI on 0.0.0.0:1270..."
+  echo "[cloud-studio] Ensuring AntiGem Web UI on 0.0.0.0:1270 (explicitly enabled)..."
   antigem --no-open --host 0.0.0.0 >/dev/null 2>&1 || true
   echo "[cloud-studio] AntiGem auth URL stored locally via 'antigem --key' (not printed in shared logs)."
 else
-  echo "[cloud-studio] AntiGem CLI missing. Run: bash scripts/install-ai-tools.sh"
+  echo "[cloud-studio] AntiGem Web OFF by default (NOCA-only Cloud mode saves RAM/CPU; pass --with-antigem to enable)."
 fi
 
-# 4. Studio Live Bridge (:8765)
-if [ -f "$ROOT/tool/start_bridge.sh" ]; then
+# 4. Studio Live Bridge (:8765) + NOCA 3-Controller Stack (:8000/:8001/:8002)
+if [ -f "$ROOT/tool/start_noca_stack.sh" ]; then
+  echo "[cloud-studio] Starting BAD GYM Bridge (:8765) + NOCA Controllers (:8000/:8001/:8002)..."
+  bash "$ROOT/tool/start_noca_stack.sh" >/dev/null 2>&1 || true
+elif [ -f "$ROOT/tool/start_bridge.sh" ]; then
   echo "[cloud-studio] Starting BAD GYM Studio Bridge (:8765)..."
   bash "$ROOT/tool/start_bridge.sh" --bg >/dev/null 2>&1 || true
 fi

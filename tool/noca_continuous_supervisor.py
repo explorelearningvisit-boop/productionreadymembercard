@@ -31,7 +31,7 @@ import screen_vision_engine as sve  # noqa: E402
 import skill_evolution_engine as see  # noqa: E402
 import studio_learning_db as sldb  # noqa: E402
 
-DEFAULT_AGENT = "http://127.0.0.1:8766"
+DEFAULT_AGENT = os.environ.get("BADGYM_AGENT_URL", "http://127.0.0.1:8766")
 PREV_FRAME = Path(tempfile.gettempdir()) / "noca_cont_prev.png"
 CURR_FRAME = Path(tempfile.gettempdir()) / "noca_cont_curr.png"
 

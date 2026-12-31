@@ -41,7 +41,7 @@ if str(REPO_ROOT / "tool") not in sys.path:
 
 import export_schema_to_dart as _esd  # noqa: E402
 
-DEFAULT_AGENT_URL = "http://127.0.0.1:8766"
+DEFAULT_AGENT_URL = os.environ.get("BADGYM_AGENT_URL", "http://127.0.0.1:8766")
 SCHEMA_PATH = Path("/sdcard/Download/BADGYM_ASSETS_INBOX/live_ui_schema.json")
 FALLBACK_SCHEMA_PATH = REPO_ROOT / ".antigem" / "live_ui_schema.json"
 HOT_RELOAD_FIFO = Path(os.environ.get("TMPDIR", "/tmp")) / "badgym_flutter_attach.fifo"

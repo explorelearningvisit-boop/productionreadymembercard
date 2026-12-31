@@ -130,6 +130,14 @@ class TestAutonomousStudioLearning(unittest.TestCase):
                     c2 = ncs.run_continuous_cycle(force=False)
                     self.assertEqual(c2["mode"], "zero_token_idle_skip")
 
+        # Verify Cloud NOCA script defaults AntiGem OFF and exposes reverse-tunnel bridge
+        cloud_script = (Path(__file__).resolve().parent.parent / "scripts" / "start-cloud-studio.sh").read_text(encoding="utf-8")
+        self.assertIn('START_ANTIGEM="${BADGYM_START_ANTIGEM:-0}"', cloud_script)
+        self.assertIn("start_noca_stack.sh", cloud_script)
+        tunnel_script = (Path(__file__).resolve().parent / "cloud_noca_bridge.sh").read_text(encoding="utf-8")
+        self.assertIn("18766:127.0.0.1:8766", tunnel_script)
+        self.assertIn("15037:127.0.0.1:5037", tunnel_script)
+
 
 if __name__ == "__main__":
     unittest.main()
