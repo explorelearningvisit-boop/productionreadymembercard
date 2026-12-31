@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../studio_controller.dart';
 
@@ -77,19 +78,38 @@ abstract final class LivePixelInspector {
       0.7152 * _srgbToLinear(g) +
       0.0722 * _srgbToLinear(b);
 
+  static bool get _canCaptureGpuSurface {
+    try {
+      final b = WidgetsBinding.instance;
+      if (b.runtimeType.toString().contains('TestWidgetsFlutterBinding')) {
+        return true;
+      }
+      return b.lifecycleState == AppLifecycleState.resumed;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Captures the dashboard repaint boundary as encoded PNG bytes, or `null` if
-  /// unmounted/unavailable (e.g. headless widget test without rasterizer).
+  /// unmounted/backgrounded/unavailable (prevents Impeller/Mali `1.raster` SIGSEGV).
   static Future<Uint8List?> capturePngBytes(
     LayoutDebugController ctrl, {
     double pixelRatio = 1.0,
     bool fullStage = false,
   }) async {
+    if (!_canCaptureGpuSurface) return null;
     final ctx =
         (fullStage ? ctrl.fullStageRepaintKey.currentContext : null) ??
         ctrl.studioCanvasRepaintKey.currentContext;
     if (ctx == null) return null;
     final ro = ctx.findRenderObject();
-    if (ro is! RenderRepaintBoundary || !ro.attached) return null;
+    if (ro is! RenderRepaintBoundary ||
+        !ro.attached ||
+        !ro.hasSize ||
+        ro.size.isEmpty ||
+        ro.debugNeedsPaint) {
+      return null;
+    }
     final img = await ro.toImage(pixelRatio: pixelRatio.clamp(0.5, 3.0));
     try {
       final bd = await img.toByteData(format: ui.ImageByteFormat.png);
@@ -124,13 +144,20 @@ abstract final class LivePixelInspector {
     double pixelRatio = 1.0,
     bool fullStage = false,
   }) async {
+    if (!_canCaptureGpuSurface) return null;
     final ratio = pixelRatio.clamp(0.5, 2.0);
     final ctx =
         (fullStage ? ctrl.fullStageRepaintKey.currentContext : null) ??
         ctrl.studioCanvasRepaintKey.currentContext;
     if (ctx == null) return null;
     final ro = ctx.findRenderObject();
-    if (ro is! RenderRepaintBoundary || !ro.attached) return null;
+    if (ro is! RenderRepaintBoundary ||
+        !ro.attached ||
+        !ro.hasSize ||
+        ro.size.isEmpty ||
+        ro.debugNeedsPaint) {
+      return null;
+    }
     final img = await ro.toImage(pixelRatio: ratio);
     try {
       final w = img.width;

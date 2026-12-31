@@ -126,16 +126,16 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
       return;
     }
 
-    // Forward general / complex prompts directly to AntiGem :8765 bridge
+    // Direct Studio -> Backend Council + NOCA + Tool Optimizer pipeline
     setState(() {
       _busy = true;
-      _lastReply = 'Sending to AntiGem Swarm: "$cmd"...';
+      _lastReply = '▶ Studio -> Backend Council & NOCA...';
     });
     _orch.emitEvent(
       AgentCursorEvent(
         botId: 'cmd_mgr',
         role: AgentBotRole.manager,
-        modelSlot: 'AGY#1',
+        modelSlot: 'Nemotron+Luna',
         intentTitle: cmd.length > 24 ? '${cmd.substring(0, 22)}…' : cmd,
         phase: AgentCursorPhase.moving,
         targetElementId: widget.ctrl.selectedId ?? 'PassFrame',
@@ -143,6 +143,41 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
       ),
     );
     try {
+      final cmdRes = await http
+          .post(
+            Uri.parse('$_bridgeUrl/studio/command'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode(<String, dynamic>{'goal': cmd, 'async': true}),
+          )
+          .timeout(const Duration(seconds: 4));
+      if (cmdRes.statusCode == 202 || cmdRes.statusCode == 200) {
+        final jobInit = jsonDecode(cmdRes.body) as Map<String, dynamic>;
+        final jobId = jobInit['jobId']?.toString() ?? '';
+        if (jobId.isNotEmpty) {
+          for (var poll = 0; poll < 25 && mounted; poll++) {
+            await Future<void>.delayed(const Duration(milliseconds: 900));
+            final stRes = await http
+                .get(Uri.parse('$_bridgeUrl/studio/command/$jobId'))
+                .timeout(const Duration(seconds: 3));
+            if (stRes.statusCode != 200) break;
+            final st = jsonDecode(stRes.body) as Map<String, dynamic>;
+            final lastMsg = (st['lastMessage'] ?? '').toString();
+            if (mounted && lastMsg.isNotEmpty) {
+              setState(() => _lastReply = lastMsg);
+            }
+            if (st['status'] != 'running') {
+              if (mounted) {
+                setState(() {
+                  _busy = false;
+                  _lastReply =
+                      '✓ ${st['status']}: ${lastMsg.isEmpty ? 'Council done' : lastMsg}';
+                });
+              }
+              return;
+            }
+          }
+        }
+      }
       final res = await http
           .post(
             Uri.parse('$_bridgeUrl/swarm/wake'),
@@ -708,6 +743,14 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                               active: _orch.crowdCount > 0,
                               onTap: () => _orch.setCrowdCount(
                                 _orch.crowdCount > 0 ? 0 : 24,
+                              ),
+                            ),
+                            CanvaMiniChip(
+                              key: const ValueKey('omnibar-sweep-btn'),
+                              label: 'Sweep·Lab',
+                              active: _busy,
+                              onTap: () => _submitCommand(
+                                'optimize all tools sliders zoom and run NOCA visual verify',
                               ),
                             ),
                             CanvaMiniChip(

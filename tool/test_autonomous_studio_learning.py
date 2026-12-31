@@ -1,0 +1,98 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+TOOL_DIR = Path(__file__).resolve().parent
+if str(TOOL_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOL_DIR))
+
+import autonomous_tool_optimizer as ato  # noqa: E402
+import model_quota_prober as mqp  # noqa: E402
+import studio_learning_db as sldb  # noqa: E402
+
+
+class TestAutonomousStudioLearning(unittest.TestCase):
+    def test_quota_prober_and_sqlite_learning_db(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "knowledge.db"
+            with mock.patch.object(mqp, "DB_PATH", db), mock.patch.object(sldb, "DB_PATH", db):
+                q = mqp.probe_all_models()
+                self.assertTrue(q["ok"])
+                self.assertGreaterEqual(q["totalModels"], 10)
+                self.assertIn("local-zero-token", q["freeReady"])
+
+                sldb.seed_rationales()
+                sldb.record_tool_usage(tool_id="ctx:opacity", surface="contextual_bar", hops=1)
+                sldb.record_tool_usage(tool_id="ctx:opacity", surface="contextual_bar", hops=1)
+                sldb.record_tool_usage(tool_id="ctx:lock", surface="contextual_bar", hops=3, scroll_clip=True)
+                ordered = sldb.get_recommended_tool_order("contextual_bar")
+                self.assertGreaterEqual(len(ordered), 2)
+
+                sldb.record_value_experiment(
+                    element_id="Viewport",
+                    param_name="zoomScale",
+                    prev_val=1.0,
+                    new_val=0.85,
+                    overlaps_before=0,
+                    overlaps_after=0,
+                    zoom_scale=0.85,
+                    verdict="pass",
+                    why_reason="Zero overlap crisp fit",
+                    model_id="muse-ember",
+                )
+                sldb.record_value_experiment(
+                    element_id="Viewport",
+                    param_name="zoomScale",
+                    prev_val=1.0,
+                    new_val=1.15,
+                    overlaps_before=0,
+                    overlaps_after=0,
+                    zoom_scale=1.15,
+                    verdict="pass",
+                    why_reason="Readable enlarged zoom",
+                    model_id="muse-ember",
+                )
+                summary = sldb.query_learning_summary()
+                self.assertIn("zoomScale", summary["bounds"])
+                self.assertAlmostEqual(summary["bounds"]["zoomScale"]["min_safe"], 0.85)
+                self.assertAlmostEqual(summary["bounds"]["zoomScale"]["max_safe"], 1.15)
+                self.assertGreaterEqual(len(summary["rationales"]), 5)
+
+    def test_autonomous_tool_and_slider_sweep_with_rollback(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "knowledge.db"
+            with mock.patch.object(sldb, "DB_PATH", db), mock.patch.object(mqp, "DB_PATH", db):
+                # Dry-run studio command pipeline
+                dry = ato.dispatch_studio_command("Audit zoom and sliders", async_mode=False, dry_run=True)
+                self.assertTrue(dry["ok"])
+                self.assertEqual(dry["status"], "completed")
+
+                # Mocked live sweep verifying rollback on overlap regression
+                calls = []
+
+                def fake_http(method: str, url: str, body=None, timeout: float = 5.0):
+                    calls.append((method, url, body))
+                    if url.endswith("/agent/spatial-map"):
+                        # Simulate bad overlap when r=22 is applied
+                        if any(c[2] == {"id": "PassFrame", "r": 22.0} for c in calls[-2:-1]):
+                            return {"elements": {"A": {"x": 0, "y": 0, "w": 50, "h": 50}, "B": {"x": 0, "y": 0, "w": 50, "h": 50}}}
+                        return {"elements": {"A": {"x": 0, "y": 0, "w": 50, "h": 50}, "B": {"x": 60, "y": 0, "w": 50, "h": 50}}}
+                    if url.endswith("/agent/pixel-audit"):
+                        return {"contrast": {"PassFrame": 8.4}}
+                    if url.endswith("/agent/self-test-all"):
+                        return {"ok": True, "passed": 7, "total": 7}
+                    return {"ok": True}
+
+                with mock.patch.object(ato, "_http_json", side_effect=fake_http):
+                    res = ato.run_tool_and_slider_sweep(include_vision=False)
+                self.assertTrue(res["ok"])
+                self.assertEqual(len(res["sliderExperiments"]), 3)
+                self.assertEqual(res["sliderExperiments"][2]["verdict"], "reverted")
+                self.assertTrue(any(c[2] == {"op": "undo"} for c in calls))
+                self.assertEqual(len(res["zoomExperiments"]), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

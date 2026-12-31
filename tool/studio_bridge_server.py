@@ -1482,6 +1482,23 @@ class BridgeHandler(BaseHTTPRequestHandler):
             toml_p = _pva.write_noca_agent_toml()
             self._send_json(200, {"ok": True, "path": str(toml_p), "toml": toml_p.read_text(encoding="utf-8")})
             return
+        if parsed.path == "/models/quota":
+            import model_quota_prober as _mqp
+
+            self._send_json(200, _mqp.get_cached_quota())
+            return
+        if parsed.path == "/studio/learning":
+            import studio_learning_db as _sldb
+
+            self._send_json(200, _sldb.query_learning_summary())
+            return
+        if parsed.path.startswith("/studio/command/"):
+            import autonomous_tool_optimizer as _ato
+
+            jid = parsed.path.split("/studio/command/", 1)[1].strip("/")
+            st = _ato.get_job_status(jid)
+            self._send_json(200 if st else 404, st or {"ok": False, "error": "Unknown jobId"})
+            return
         if parsed.path == "/v1/models":
             import pluggable_vision_agent as _pva
 
@@ -1815,6 +1832,67 @@ class BridgeHandler(BaseHTTPRequestHandler):
             import pluggable_vision_agent as _pva
 
             self._send_json(200, _pva.openai_chat_completion(data if isinstance(data, dict) else {}))
+            return
+
+        if self.path == "/models/quota/probe":
+            import model_quota_prober as _mqp
+
+            live_keys = data.get("liveKeys") if isinstance(data.get("liveKeys"), list) else None
+            self._send_json(200, _mqp.probe_all_models(live_keys=[str(k) for k in live_keys] if live_keys else None))
+            return
+
+        if self.path == "/studio/telemetry":
+            import studio_learning_db as _sldb
+
+            if data.get("kind") == "experiment":
+                res = _sldb.record_value_experiment(
+                    element_id=str(data.get("elementId") or "PassFrame"),
+                    param_name=str(data.get("paramName") or "borderRadius"),
+                    prev_val=float(data.get("prevVal") or 0.0),
+                    new_val=float(data.get("newVal") or 0.0),
+                    contrast_before=float(data.get("contrastBefore") or 0.0),
+                    contrast_after=float(data.get("contrastAfter") or 0.0),
+                    overlaps_before=int(data.get("overlapsBefore") or 0),
+                    overlaps_after=int(data.get("overlapsAfter") or 0),
+                    zoom_scale=float(data.get("zoomScale") or 1.0),
+                    verdict=str(data.get("verdict") or "pass"),
+                    why_reason=str(data.get("whyReason") or "Studio live mutation"),
+                    model_id=str(data.get("modelId") or "studio"),
+                )
+            else:
+                res = _sldb.record_tool_usage(
+                    tool_id=str(data.get("toolId") or ""),
+                    surface=str(data.get("surface") or "contextual_bar"),
+                    hops=int(data.get("hops") or 1),
+                    scroll_clip=bool(data.get("scrollClip", False)),
+                )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/studio/command":
+            import autonomous_tool_optimizer as _ato
+
+            res = _ato.dispatch_studio_command(
+                str(data.get("goal") or ""),
+                agent_url=str(data.get("agentUrl") or _ato.DEFAULT_AGENT),
+                async_mode=bool(data.get("async", True)),
+                dry_run=bool(data.get("dryRun", False)),
+            )
+            self._send_json(202 if res.get("accepted") else (200 if res.get("ok") else 400), res)
+            return
+
+        if self.path == "/studio/optimize-tools":
+            import autonomous_tool_optimizer as _ato
+
+            try:
+                res = _ato.run_tool_and_slider_sweep(
+                    agent_url=str(data.get("agentUrl") or _ato.DEFAULT_AGENT),
+                    goal=str(data.get("goal") or "Full autonomous tool, slider & zoom audit"),
+                    include_vision=bool(data.get("includeVision", True)),
+                )
+                self._send_json(200 if res.get("ok") else 500, res)
+            except Exception as exc:
+                self._send_json(503, {"ok": False, "error": str(exc)})
             return
 
         if self.path in ("/vision-agent/start", "/noca/start"):

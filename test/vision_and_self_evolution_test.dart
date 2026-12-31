@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/app_edition.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/agent_runtime/agent_live_runtime.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/agent_runtime/menu_friction_tracker.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/canva_shell/canva_contextual_bar.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/canva_shell/canva_top_bar.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/canva_shell/studio_chrome_geometry.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/studio_command_omnibar.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/memory/preference_memory_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/memory/preference_memory_store.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/agent_lifecycle_models.dart';
@@ -596,8 +599,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 780));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '306 BADGYM');
-      expect(kAppVersionShortBadge, 'v306');
+      expect(kAppVersionBadge.endsWith('BADGYM'), isTrue);
+      expect(kAppVersionShortBadge.startsWith('v'), isTrue);
 
       final ctrl = LayoutDebugController.instance..resetAll();
       if (!ctrl.enabled) ctrl.toggleEnabled();
@@ -734,6 +737,83 @@ void main() {
       expect(schema.showRightRail, isFalse);
       expect(schema.showOmnibar, isFalse);
       await schema.reset(persist: false);
+    },
+  );
+
+  testWidgets(
+    '307 BADGYM: MenuFrictionTracker reorders CanvaContextualActionBar dynamically, Omnibar exposes Sweep·Lab & LearnedGuardRegistry enforces safe zoom',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      expect(kAppVersionBadge, '307 BADGYM');
+      expect(kAppVersionShortBadge, 'v307');
+
+      final tracker = MenuFrictionTracker.instance..clearForTest();
+      final ordered0 = tracker.sortItems([
+        'ctx:edit',
+        'ctx:position',
+        'ctx:opacity',
+      ], (s) => s);
+      expect(ordered0, ['ctx:edit', 'ctx:position', 'ctx:opacity']);
+
+      // Simulate heavy usage of ctx:opacity -> automatically floats first!
+      tracker.recordToolUse('ctx:opacity');
+      tracker.recordToolUse('ctx:opacity');
+      final ordered1 = tracker.sortItems([
+        'ctx:edit',
+        'ctx:position',
+        'ctx:opacity',
+      ], (s) => s);
+      expect(ordered1.first, 'ctx:opacity');
+
+      final guards = LearnedGuardRegistry.instance;
+      expect(
+        guards.activeRules.any((r) => r.ruleId == 'guard_safe_zoom_bounds'),
+        isTrue,
+      );
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.selectElement('PassFrame', openPanel: false);
+      final orch = MultiCursorOrchestrator.instance
+        ..stopAll(includePreview: true);
+      if (!orch.omnibarExpanded) orch.toggleOmnibarExpanded();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                CanvaContextualActionBar(
+                  ctrl: ctrl,
+                  onOpenCutout: (_) async {},
+                ),
+                StudioCommandOmnibar(ctrl: ctrl),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canva-ctx-opacity-btn')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('omnibar-sweep-btn')), findsOneWidget);
+
+      final opacityX = tester
+          .getTopLeft(find.byKey(const ValueKey('canva-ctx-opacity-btn')))
+          .dx;
+      final editX = tester
+          .getTopLeft(find.byKey(const ValueKey('canva-ctx-edit-btn')))
+          .dx;
+      expect(opacityX, lessThan(editX));
+
+      tracker.clearForTest();
+      orch.stopAll(includePreview: true);
+      expect(tester.takeException(), isNull);
     },
   );
 }

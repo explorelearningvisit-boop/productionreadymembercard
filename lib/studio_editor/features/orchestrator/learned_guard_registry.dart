@@ -105,6 +105,15 @@ class LearnedGuardRegistry extends ChangeNotifier {
       severity: 'block',
       originBug: 'Sibling cards/labels overlapping on edited canvas',
     );
+    _rules['guard_safe_zoom_bounds'] = const LearnedGuardRule(
+      ruleId: 'guard_safe_zoom_bounds',
+      category: 'zoom',
+      targetPattern: 'Viewport',
+      predicate: {'minZoom': 0.65, 'maxZoom': 1.40},
+      severity: 'warn',
+      originBug:
+          'Extreme zoom levels clip 360dp cards or shrink text below readability',
+    );
   }
 
   List<LearnedGuardRule> get activeRules =>
@@ -145,6 +154,33 @@ class LearnedGuardRegistry extends ChangeNotifier {
         }
       }
       if (loaded > 0) notifyListeners();
+      // Also pull learned parameter/zoom bounds from SQLite studio_learning_db
+      try {
+        final lReq = await client
+            .getUrl(Uri.parse('$bridgeUrl/studio/learning'))
+            .timeout(const Duration(seconds: 2));
+        final lResp = await lReq.close().timeout(const Duration(seconds: 2));
+        if (lResp.statusCode == 200) {
+          final lJson = jsonDecode(await utf8.decodeStream(lResp));
+          if (lJson is Map<String, dynamic> && lJson['bounds'] is Map) {
+            final zb = (lJson['bounds'] as Map)['zoomScale'];
+            if (zb is Map && zb['min_safe'] != null && zb['max_safe'] != null) {
+              _rules['guard_safe_zoom_bounds'] = LearnedGuardRule(
+                ruleId: 'guard_safe_zoom_bounds',
+                category: 'zoom',
+                targetPattern: 'Viewport',
+                predicate: {
+                  'minZoom': (zb['min_safe'] as num).toDouble(),
+                  'maxZoom': (zb['max_safe'] as num).toDouble(),
+                },
+                severity: 'warn',
+                originBug: 'Learned SQLite viewport zoom envelope',
+              );
+              notifyListeners();
+            }
+          }
+        }
+      } catch (_) {}
       return loaded;
     } catch (_) {
       return 0;

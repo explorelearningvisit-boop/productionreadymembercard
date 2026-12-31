@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
+import '../agent_runtime/menu_friction_tracker.dart';
 import 'canva_theme.dart';
 import 'studio_chrome_geometry.dart';
 
@@ -304,195 +305,341 @@ class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
                                       ),
                                     ),
                                     const SizedBox(width: 5),
-                                    _CtxPill(
-                                      key: const ValueKey('canva-ctx-edit-btn'),
-                                      icon: Icons.tune_rounded,
-                                      label: 'Edit',
-                                      accent: const Color(0xFF0284C7),
-                                      onTap: () =>
-                                          ctrl.openInspectorForSelected(),
-                                    ),
-                                    _CtxPill(
-                                      key: const ValueKey(
-                                        'canva-ctx-style-tray-btn',
-                                      ),
-                                      icon: Icons.blur_on_rounded,
-                                      label: 'Glass·FX',
-                                      accent: CanvaStudioTokens.headerViolet,
-                                      active: ctrl.focusedToolTrayOpen,
-                                      onTap: ctrl.toggleFocusedToolTray,
-                                    ),
-                                    if (hasImg) ...[
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-autoadj-btn',
+                                    ...() {
+                                      final tracker =
+                                          MenuFrictionTracker.instance;
+                                      final entries = <({String id, Widget pill})>[
+                                        (
+                                          id: 'ctx:edit',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-edit-btn',
+                                            ),
+                                            icon: Icons.tune_rounded,
+                                            label: 'Edit',
+                                            accent: const Color(0xFF0284C7),
+                                            onTap: () {
+                                              tracker.recordToolUse('ctx:edit');
+                                              ctrl.openInspectorForSelected();
+                                            },
+                                          ),
                                         ),
-                                        icon: Icons.auto_fix_high_rounded,
-                                        label: ov.imgContrast > 0.05
-                                            ? 'Auto-Adj ✓'
-                                            : 'Auto-Adj',
-                                        accent: CanvaStudioTokens.headerViolet,
-                                        active: ov.imgContrast > 0.05,
-                                        onTap: () => ctrl.autoAdjustImage(id),
-                                      ),
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-bgremove-btn',
+                                        (
+                                          id: 'ctx:style_tray',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-style-tray-btn',
+                                            ),
+                                            icon: Icons.blur_on_rounded,
+                                            label: 'Glass·FX',
+                                            accent:
+                                                CanvaStudioTokens.headerViolet,
+                                            active: ctrl.focusedToolTrayOpen,
+                                            onTap: () {
+                                              tracker.recordToolUse(
+                                                'ctx:style_tray',
+                                              );
+                                              ctrl.toggleFocusedToolTray();
+                                            },
+                                          ),
                                         ),
-                                        icon: Icons.layers_clear_rounded,
-                                        label: 'BG Remover',
-                                        accent: const Color(0xFF0891B2),
-                                        onTap: () => ctrl
-                                            .removeBackgroundFromElement(id),
-                                      ),
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-eraser-btn',
+                                        if (hasImg) ...[
+                                          (
+                                            id: 'ctx:autoadj',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-autoadj-btn',
+                                              ),
+                                              icon: Icons.auto_fix_high_rounded,
+                                              label: ov.imgContrast > 0.05
+                                                  ? 'Auto-Adj ✓'
+                                                  : 'Auto-Adj',
+                                              accent: CanvaStudioTokens
+                                                  .headerViolet,
+                                              active: ov.imgContrast > 0.05,
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:autoadj',
+                                                );
+                                                ctrl.autoAdjustImage(id);
+                                              },
+                                            ),
+                                          ),
+                                          (
+                                            id: 'ctx:bgremove',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-bgremove-btn',
+                                              ),
+                                              icon: Icons.layers_clear_rounded,
+                                              label: 'BG Remover',
+                                              accent: const Color(0xFF0891B2),
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:bgremove',
+                                                );
+                                                ctrl.removeBackgroundFromElement(
+                                                  id,
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          (
+                                            id: 'ctx:eraser',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-eraser-btn',
+                                              ),
+                                              icon: Icons.content_cut_rounded,
+                                              label: 'Eraser',
+                                              accent: const Color(0xFF059669),
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:eraser',
+                                                );
+                                                widget.onOpenCutout(id);
+                                              },
+                                            ),
+                                          ),
+                                          (
+                                            id: 'ctx:fliph',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-fliph-btn',
+                                              ),
+                                              icon: Icons.flip_rounded,
+                                              label: 'Flip H',
+                                              accent: const Color(0xFF2563EB),
+                                              active: ov.imgFlipH,
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:fliph',
+                                                );
+                                                ctrl.updateElement(
+                                                  id,
+                                                  ov.copyWith(
+                                                    imgFlipH: !ov.imgFlipH,
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          (
+                                            id: 'ctx:flipv',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-flipv-btn',
+                                              ),
+                                              icon: Icons.swap_vert_rounded,
+                                              label: 'Flip V',
+                                              accent: const Color(0xFF2563EB),
+                                              active: ov.imgFlipV,
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:flipv',
+                                                );
+                                                ctrl.updateElement(
+                                                  id,
+                                                  ov.copyWith(
+                                                    imgFlipV: !ov.imgFlipV,
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                        if (isText) ...[
+                                          (
+                                            id: 'ctx:font',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-font-btn',
+                                              ),
+                                              icon: Icons.text_fields_rounded,
+                                              label: 'Font',
+                                              accent: const Color(0xFF0284C7),
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:font',
+                                                );
+                                                ctrl.openInspectorForSelected(
+                                                  tab: 1,
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          (
+                                            id: 'ctx:textfx',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-textfx-btn',
+                                              ),
+                                              icon: Icons.blur_on_rounded,
+                                              label:
+                                                  'FX: ${kCanvaTextFxNames[ov.textFxStyle.clamp(0, kCanvaTextFxNames.length - 1)]}',
+                                              accent: const Color(0xFFDB2777),
+                                              active: ov.textFxStyle > 0,
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:textfx',
+                                                );
+                                                ctrl.cycleTextEffectPreset(id);
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                        (
+                                          id: 'ctx:corner',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-corner-btn',
+                                            ),
+                                            icon: Icons.rounded_corner_rounded,
+                                            label:
+                                                'R:${((shape?.cornerRadius ?? ov.borderRadius ?? 0)).round()}',
+                                            accent: const Color(0xFFD97706),
+                                            active:
+                                                (shape?.cornerRadius ??
+                                                    ov.borderRadius ??
+                                                    0) >
+                                                0.5,
+                                            onTap: () {
+                                              tracker.recordToolUse(
+                                                'ctx:corner',
+                                              );
+                                              ctrl.cycleCornerRadius(id);
+                                            },
+                                          ),
                                         ),
-                                        icon: Icons.content_cut_rounded,
-                                        label: 'Eraser',
-                                        accent: const Color(0xFF059669),
-                                        onTap: () => widget.onOpenCutout(id),
-                                      ),
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-fliph-btn',
+                                        (
+                                          id: 'ctx:opacity',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-opacity-btn',
+                                            ),
+                                            icon: Icons.opacity_rounded,
+                                            label:
+                                                '${(((shape?.opacity ?? ov.opacity) * 100)).round()}%',
+                                            accent: const Color(0xFF475569),
+                                            active:
+                                                (shape?.opacity ?? ov.opacity) <
+                                                0.99,
+                                            onTap: () {
+                                              tracker.recordToolUse(
+                                                'ctx:opacity',
+                                              );
+                                              ctrl.cycleOpacity(id);
+                                            },
+                                          ),
                                         ),
-                                        icon: Icons.flip_rounded,
-                                        label: 'Flip H',
-                                        accent: const Color(0xFF2563EB),
-                                        active: ov.imgFlipH,
-                                        onTap: () => ctrl.updateElement(
-                                          id,
-                                          ov.copyWith(imgFlipH: !ov.imgFlipH),
+                                        (
+                                          id: 'ctx:position',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-position-btn',
+                                            ),
+                                            icon: Icons.layers_rounded,
+                                            label: 'Position',
+                                            accent: const Color(0xFF65A30D),
+                                            onTap: () {
+                                              tracker.recordToolUse(
+                                                'ctx:position',
+                                              );
+                                              ctrl.togglePositionPanel();
+                                            },
+                                          ),
                                         ),
-                                      ),
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-flipv-btn',
+                                        (
+                                          id: 'ctx:copystyle',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-copystyle-btn',
+                                            ),
+                                            icon: ctrl.canPasteStyle
+                                                ? Icons.format_paint_rounded
+                                                : Icons.copy_rounded,
+                                            label: ctrl.canPasteStyle
+                                                ? 'Paste Style'
+                                                : 'Copy Style',
+                                            accent: const Color(0xFF0284C7),
+                                            onTap: () {
+                                              tracker.recordToolUse(
+                                                'ctx:copystyle',
+                                              );
+                                              ctrl.canPasteStyle
+                                                  ? ctrl.pasteStyle(id)
+                                                  : ctrl.copyStyle(id);
+                                            },
+                                          ),
                                         ),
-                                        icon: Icons.swap_vert_rounded,
-                                        label: 'Flip V',
-                                        accent: const Color(0xFF2563EB),
-                                        active: ov.imgFlipV,
-                                        onTap: () => ctrl.updateElement(
-                                          id,
-                                          ov.copyWith(imgFlipV: !ov.imgFlipV),
+                                        if (shape != null)
+                                          (
+                                            id: 'ctx:duplicate',
+                                            pill: _CtxPill(
+                                              key: const ValueKey(
+                                                'canva-ctx-duplicate-btn',
+                                              ),
+                                              icon: Icons
+                                                  .control_point_duplicate_rounded,
+                                              label: 'Duplicate',
+                                              accent: const Color(0xFF059669),
+                                              onTap: () {
+                                                tracker.recordToolUse(
+                                                  'ctx:duplicate',
+                                                );
+                                                ctrl.duplicateShape(shape.id);
+                                              },
+                                            ),
+                                          ),
+                                        (
+                                          id: 'ctx:lock',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-lock-btn',
+                                            ),
+                                            icon: isLocked
+                                                ? Icons.lock_rounded
+                                                : Icons.lock_open_rounded,
+                                            label: isLocked ? 'Locked' : 'Lock',
+                                            accent: const Color(0xFFD97706),
+                                            active: isLocked,
+                                            onTap: () {
+                                              tracker.recordToolUse('ctx:lock');
+                                              shape != null
+                                                  ? ctrl.toggleShapeLocked(
+                                                      shape.id,
+                                                    )
+                                                  : ctrl.toggleElementLock(id);
+                                            },
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                    if (isText) ...[
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-font-btn',
+                                        (
+                                          id: 'ctx:hide',
+                                          pill: _CtxPill(
+                                            key: const ValueKey(
+                                              'canva-ctx-hide-btn',
+                                            ),
+                                            icon: isHidden
+                                                ? Icons.visibility_rounded
+                                                : Icons.visibility_off_rounded,
+                                            label: isHidden ? 'Show' : 'Hide',
+                                            accent: const Color(0xFFDC2626),
+                                            active: isHidden,
+                                            onTap: () {
+                                              tracker.recordToolUse('ctx:hide');
+                                              ctrl.updateElement(
+                                                id,
+                                                ov.copyWith(hidden: !ov.hidden),
+                                              );
+                                            },
+                                          ),
                                         ),
-                                        icon: Icons.text_fields_rounded,
-                                        label: 'Font',
-                                        accent: const Color(0xFF0284C7),
-                                        onTap: () => ctrl
-                                            .openInspectorForSelected(tab: 1),
-                                      ),
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-textfx-btn',
-                                        ),
-                                        icon: Icons.blur_on_rounded,
-                                        label:
-                                            'FX: ${kCanvaTextFxNames[ov.textFxStyle.clamp(0, kCanvaTextFxNames.length - 1)]}',
-                                        accent: const Color(0xFFDB2777),
-                                        active: ov.textFxStyle > 0,
-                                        onTap: () =>
-                                            ctrl.cycleTextEffectPreset(id),
-                                      ),
-                                    ],
-                                    _CtxPill(
-                                      key: const ValueKey(
-                                        'canva-ctx-corner-btn',
-                                      ),
-                                      icon: Icons.rounded_corner_rounded,
-                                      label:
-                                          'R:${((shape?.cornerRadius ?? ov.borderRadius ?? 0)).round()}',
-                                      accent: const Color(0xFFD97706),
-                                      active:
-                                          (shape?.cornerRadius ??
-                                              ov.borderRadius ??
-                                              0) >
-                                          0.5,
-                                      onTap: () => ctrl.cycleCornerRadius(id),
-                                    ),
-                                    _CtxPill(
-                                      key: const ValueKey(
-                                        'canva-ctx-opacity-btn',
-                                      ),
-                                      icon: Icons.opacity_rounded,
-                                      label:
-                                          '${(((shape?.opacity ?? ov.opacity) * 100)).round()}%',
-                                      accent: const Color(0xFF475569),
-                                      active:
-                                          (shape?.opacity ?? ov.opacity) < 0.99,
-                                      onTap: () => ctrl.cycleOpacity(id),
-                                    ),
-                                    _CtxPill(
-                                      key: const ValueKey(
-                                        'canva-ctx-position-btn',
-                                      ),
-                                      icon: Icons.layers_rounded,
-                                      label: 'Position',
-                                      accent: const Color(0xFF65A30D),
-                                      onTap: ctrl.togglePositionPanel,
-                                    ),
-                                    _CtxPill(
-                                      key: const ValueKey(
-                                        'canva-ctx-copystyle-btn',
-                                      ),
-                                      icon: ctrl.canPasteStyle
-                                          ? Icons.format_paint_rounded
-                                          : Icons.copy_rounded,
-                                      label: ctrl.canPasteStyle
-                                          ? 'Paste Style'
-                                          : 'Copy Style',
-                                      accent: const Color(0xFF0284C7),
-                                      onTap: () => ctrl.canPasteStyle
-                                          ? ctrl.pasteStyle(id)
-                                          : ctrl.copyStyle(id),
-                                    ),
-                                    if (shape != null)
-                                      _CtxPill(
-                                        key: const ValueKey(
-                                          'canva-ctx-duplicate-btn',
-                                        ),
-                                        icon: Icons
-                                            .control_point_duplicate_rounded,
-                                        label: 'Duplicate',
-                                        accent: const Color(0xFF059669),
-                                        onTap: () =>
-                                            ctrl.duplicateShape(shape.id),
-                                      ),
-                                    _CtxPill(
-                                      key: const ValueKey('canva-ctx-lock-btn'),
-                                      icon: isLocked
-                                          ? Icons.lock_rounded
-                                          : Icons.lock_open_rounded,
-                                      label: isLocked ? 'Locked' : 'Lock',
-                                      accent: const Color(0xFFD97706),
-                                      active: isLocked,
-                                      onTap: () => shape != null
-                                          ? ctrl.toggleShapeLocked(shape.id)
-                                          : ctrl.toggleElementLock(id),
-                                    ),
-                                    _CtxPill(
-                                      key: const ValueKey('canva-ctx-hide-btn'),
-                                      icon: isHidden
-                                          ? Icons.visibility_rounded
-                                          : Icons.visibility_off_rounded,
-                                      label: isHidden ? 'Show' : 'Hide',
-                                      accent: const Color(0xFFDC2626),
-                                      active: isHidden,
-                                      onTap: () => ctrl.updateElement(
-                                        id,
-                                        ov.copyWith(hidden: !ov.hidden),
-                                      ),
-                                    ),
+                                      ];
+                                      return tracker
+                                          .sortItems(entries, (e) => e.id)
+                                          .map((e) => e.pill)
+                                          .toList();
+                                    }(),
                                   ],
                                 ),
                               ),
