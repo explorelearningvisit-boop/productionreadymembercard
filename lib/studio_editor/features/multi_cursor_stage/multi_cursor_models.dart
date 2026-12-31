@@ -11,6 +11,7 @@ enum AgentCursorPhase {
   mutating,
   verifying,
   handoff,
+  returning,
   paused,
   parked,
   dead,
@@ -70,6 +71,7 @@ extension AgentCursorPhaseLabel on AgentCursorPhase {
     AgentCursorPhase.mutating => 'EDIT',
     AgentCursorPhase.verifying => 'TEST',
     AgentCursorPhase.handoff => 'TALK',
+    AgentCursorPhase.returning => 'DONE',
     AgentCursorPhase.paused => 'PAUSE',
     AgentCursorPhase.parked => 'CHILL',
     AgentCursorPhase.dead => 'SLEEP',
@@ -82,6 +84,7 @@ extension AgentCursorPhaseLabel on AgentCursorPhase {
     AgentCursorPhase.mutating => RobotMood.editing,
     AgentCursorPhase.verifying => RobotMood.happy,
     AgentCursorPhase.handoff => RobotMood.talking,
+    AgentCursorPhase.returning => RobotMood.happy,
     AgentCursorPhase.paused => RobotMood.idle,
     AgentCursorPhase.parked => RobotMood.sleeping,
     AgentCursorPhase.dead => RobotMood.sleeping,
@@ -114,6 +117,9 @@ class AgentCursorEvent {
     this.confidence = 0.92,
     this.ttlSec = 10.0,
     this.isPreview = false,
+    this.diffSummary = '',
+    this.difficultyTier = '',
+    this.spawnedFromManager = true,
     this.source = 'live',
   });
 
@@ -140,6 +146,9 @@ class AgentCursorEvent {
   final double confidence;
   final double ttlSec;
   final bool isPreview;
+  final String diffSummary;
+  final String difficultyTier;
+  final bool spawnedFromManager;
   final String source;
 }
 
@@ -157,6 +166,8 @@ class CursorFramePose {
     this.assignmentLabel = '',
     this.targetAnchor,
     this.handoffTargetTip,
+    this.diffSummary = '',
+    this.difficultyTier = '',
   });
 
   final Offset tip;
@@ -170,6 +181,8 @@ class CursorFramePose {
   final String assignmentLabel;
   final Offset? targetAnchor;
   final Offset? handoffTargetTip;
+  final String diffSummary;
+  final String difficultyTier;
 }
 
 /// Live director state for the Main AI Manager Robot Companion HUD.
@@ -271,6 +284,9 @@ class AgentCursorState {
     this.handoffToBotId,
     this.handoffMessage,
     this.isPreview = false,
+    this.diffSummary = '',
+    this.difficultyTier = '',
+    this.maxTtl = 10.0,
     this.paused = false,
     this.velocity = Offset.zero,
     this.pillQuadrant = CursorPillQuadrant.br,
@@ -304,17 +320,22 @@ class AgentCursorState {
   int priority;
   double confidence;
   double ttl;
+  double maxTtl;
   String source;
   Offset? targetAnchor;
   String? handoffToBotId;
   String? handoffMessage;
   bool isPreview;
+  String diffSummary;
+  String difficultyTier;
   bool paused;
   CursorPillQuadrant pillQuadrant;
   Size pillSize;
   Offset pillOffset;
   int lastIntentUpdateMs;
   List<Offset> trail;
+
+  bool get isReturning => phase == AgentCursorPhase.returning;
 
   /// Top identity line: account + model + bot name (never silently hides model!).
   String get identityLine => accountAlias.isNotEmpty
@@ -328,6 +349,7 @@ class AgentCursorState {
     AgentCursorPhase.mutating => 92,
     AgentCursorPhase.verifying => 76,
     AgentCursorPhase.handoff => 68,
+    AgentCursorPhase.returning => 62,
     AgentCursorPhase.inspecting => 56,
     AgentCursorPhase.moving => 42,
     AgentCursorPhase.born => 38,

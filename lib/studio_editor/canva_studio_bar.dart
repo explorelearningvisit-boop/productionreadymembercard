@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'features/ai_stitch/canva_stitch_apps_drawer.dart';
@@ -5,8 +7,8 @@ import 'features/canva_shell/canva_contextual_bar.dart';
 import 'features/canva_shell/canva_theme.dart';
 import 'features/canva_shell/studio_chrome_geometry.dart';
 import 'features/layers_position/canva_position_panel.dart';
-import 'features/multi_cursor_stage/multi_cursor_demo_choreographer.dart';
 import 'features/multi_cursor_stage/multi_cursor_orchestrator.dart';
+import 'features/orchestrator/master_orchestrator.dart';
 import 'features/uploads_assets/canva_uploads_drawer.dart';
 import 'studio_controller.dart';
 import 'studio_models.dart';
@@ -679,17 +681,27 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
               onTap: MultiCursorOrchestrator.instance.toggleStage3d,
             ),
             CanvaMiniChip(
-              label: MultiCursorOrchestrator.instance.previewActive
+              label:
+                  MultiCursorOrchestrator.instance.previewActive ||
+                      MultiCursorOrchestrator.instance.activeCount > 0
                   ? 'AI Team: ON'
-                  : 'AI Team Patrol',
-              active: MultiCursorOrchestrator.instance.previewActive,
+                  : 'Run AI Team',
+              active:
+                  MultiCursorOrchestrator.instance.previewActive ||
+                  MultiCursorOrchestrator.instance.activeCount > 0,
               onTap: () {
-                if (MultiCursorOrchestrator.instance.previewActive) {
+                if (MultiCursorOrchestrator.instance.previewActive ||
+                    MultiCursorOrchestrator.instance.activeCount > 0) {
                   MultiCursorOrchestrator.instance.stopAll(
                     includePreview: true,
                   );
                 } else {
-                  MultiCursorDemoChoreographer.instance.start();
+                  unawaited(
+                    MasterOrchestrator.instance.runNaturalGoal(
+                      'Audit contrast, spacing & borders cleanly',
+                      ctrl: ctrl,
+                    ),
+                  );
                 }
               },
             ),

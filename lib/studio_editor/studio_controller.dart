@@ -5592,6 +5592,40 @@ class LayoutDebugController extends ChangeNotifier {
     if (!keepHistory) _activeDrawerId = null;
   }
 
+  /// Auto-dodges/collapses any open Studio drawer or floating inspector sheet
+  /// so autonomous cursor edits to [targetId] stay clearly visible instead of
+  /// being occluded behind chrome panels.
+  String? dodgeObstructionsForTarget(String targetId) {
+    final hadDrawer =
+        _canvaRailIndex >= 0 ||
+        _panelExpanded ||
+        _assetsTrayOpen ||
+        _layersPanelOpen ||
+        _positionPanelOpen ||
+        _focusedToolTrayOpen ||
+        _teamPanelOpen ||
+        _aiPanelOpen ||
+        _pinterestPanelOpen ||
+        _shapesPanelOpen ||
+        _refKitsPanelOpen ||
+        _pagesPanelOpen ||
+        _featuresPanelOpen ||
+        _proToolsPanelOpen ||
+        _codePanelOpen ||
+        _motionPanelOpen ||
+        _menuPanelOpen ||
+        _quickThemeTrayOpen ||
+        _canvaResizeOpen;
+    if (!hadDrawer) return null;
+    final closedTab = _canvaRailIndex >= 0
+        ? 'Canva drawer'
+        : 'open Studio menu';
+    _closeOtherDrawers();
+    _canvaRailIndex = -1;
+    notifyListeners();
+    return 'Dodged $closedTab for $targetId';
+  }
+
   void togglePanel() {
     _panelExpanded = !_panelExpanded;
     if (_panelExpanded) {

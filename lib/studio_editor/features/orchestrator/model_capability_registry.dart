@@ -272,6 +272,56 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     return candidates.first;
   }
 
+  /// Smart Difficulty-Tier routing (`T1·0TOK` -> `T2·FAST` -> `T3·PRO`):
+  /// - **Tier 1 (`light`)**: Single border, padding, contrast, or bounds repair
+  ///   -> zero-token local Dart coordinator (`0-Tok`).
+  /// - **Tier 2 (`medium`)**: Multi-property style/typography/glass polish
+  ///   -> fast quota-frugal model (`opencode/muse-ember-1.1-free` / fast cloud).
+  /// - **Tier 3 (`heavy`)**: Multi-card layout, vision verification, or complex
+  ///   repair -> Pro model (`gemini-4-hydrogen` / `gpt-6-luna`), with automatic
+  ///   local fallback if budget/offline blocks cloud inference.
+  ({String tierBadge, ModelCapabilityProfile profile}) selectForDifficulty({
+    required AgentCapability capability,
+    required String difficulty,
+    bool offlineOnly = false,
+    bool requiresVision = false,
+  }) {
+    final norm = difficulty.trim().toLowerCase();
+    if (norm == 'light' || norm == 'easy' || norm == 't1') {
+      return (tierBadge: 'T1·0TOK', profile: _profiles.first);
+    }
+    if (norm == 'medium' || norm == 't2') {
+      if (!offlineOnly) {
+        final fastCandidates = _profiles.where((p) {
+          if (!p.available || p.quotaRemainingPct <= 0.02) return false;
+          if (requiresVision && !p.visionSupport) return false;
+          return !p.isLocal && p.estimatedCostTier <= 2;
+        }).toList();
+        if (fastCandidates.isNotEmpty) {
+          fastCandidates.sort(
+            (a, b) => _score(b, capability).compareTo(_score(a, capability)),
+          );
+          return (tierBadge: 'T2·FAST', profile: fastCandidates.first);
+        }
+      }
+      final fallback = selectBestModel(
+        capability,
+        offlineOnly: offlineOnly,
+        requiresVision: requiresVision,
+      );
+      return (
+        tierBadge: fallback.isLocal ? 'T1·0TOK' : 'T2·FAST',
+        profile: fallback,
+      );
+    }
+    final pro = selectBestModel(
+      capability,
+      offlineOnly: offlineOnly,
+      requiresVision: requiresVision,
+    );
+    return (tierBadge: pro.isLocal ? 'T1·0TOK' : 'T3·PRO', profile: pro);
+  }
+
   double _score(ModelCapabilityProfile p, AgentCapability cap) {
     final quotaBonus = p.quotaRemainingPct * 25.0;
     final costPenalty = p.estimatedCostTier * 6.0;

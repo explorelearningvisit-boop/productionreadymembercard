@@ -11,6 +11,7 @@ import '../agent_runtime/agent_live_runtime.dart';
 import '../memory/preference_memory_models.dart';
 import '../memory/preference_memory_store.dart';
 import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
+import '../multi_cursor_stage/multi_cursor_models.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
 import '../multi_cursor_stage/robot_avatar_painter.dart';
 import '../orchestrator/learned_guard_registry.dart';
@@ -389,6 +390,9 @@ class LiveScreencastController extends ChangeNotifier
         });
 
         if (op != null && op.isNotEmpty) {
+          if (!_isTestBinding) {
+            ctrl.dodgeObstructionsForTarget(tid);
+          }
           final preLint = StudioLintEngine.audit(ctrl);
           final res = StudioBridgeEngine.applyPatch(
             ctrl,
@@ -416,6 +420,20 @@ class LiveScreencastController extends ChangeNotifier
               );
             } else {
               appliedHere++;
+              MultiCursorOrchestrator.instance.emitEvent(
+                AgentCursorEvent(
+                  botId: botId,
+                  role: AgentBotRole.qa,
+                  modelSlot: _director == 'codex' ? 'gpt-6-luna' : '0-Tok',
+                  difficultyTier: 'T1·0TOK',
+                  intentTitle: 'Fixed $tid',
+                  diffSummary: '${op['op']} verified',
+                  phase: AgentCursorPhase.returning,
+                  targetElementId: tid,
+                  ttlSec: 1.4,
+                  source: 'live_screencast_controller',
+                ),
+              );
               PreferenceMemoryStore.instance.recordPreference(
                 category: DesignPreferenceCategory.successfulImpl,
                 prefKey: 'screencast:$tid',

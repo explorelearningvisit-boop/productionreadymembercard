@@ -105,6 +105,7 @@ class CursorCollisionSolver {
       }
       final anchor = a.targetAnchor ?? a.position;
       final k = switch (a.phase) {
+        AgentCursorPhase.returning => 260.0,
         AgentCursorPhase.handoff => 210.0,
         AgentCursorPhase.parked => 96.0,
         _ => 152.0,

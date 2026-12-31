@@ -60,6 +60,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   double _aiControlRemainingSec = 0.0;
   String? _selectedBotId;
   ManagerRobotState _managerState = const ManagerRobotState();
+  Offset? _managerHubCenter;
   Offset? _ownerThumbPos;
   Offset? Function(String elementId, int slotIndex)? _rectResolver;
   List<CursorObstacleRect> _obstacles = const [];
@@ -83,6 +84,13 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   double get aiControlRemainingSec => _aiControlRemainingSec;
   String? get selectedBotId => _selectedBotId;
   ManagerRobotState get managerState => _managerState;
+  Offset? get managerHubCenter => _managerHubCenter;
+
+  /// Records the live center of [ManagerDirectorHud] so bots can emerge from
+  /// the Manager Core on dispatch and glide smoothly back into it on Done.
+  void setManagerHubAnchor(Offset? center) {
+    _managerHubCenter = center;
+  }
 
   /// Updates the Main AI Manager Robot Companion HUD state and wakes ticker.
   void setManagerState({
@@ -283,7 +291,10 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     final cleanAssign = e.assignmentLabel.trim();
     if (state == null) {
       _evictOverflowIfNeeded(reserveOne: true);
-      final spawnPos = _spawnEdgePoint(_cursors.length);
+      final hub = _managerHubCenter;
+      final spawnPos = (e.spawnedFromManager && hub != null)
+          ? hub
+          : _spawnEdgePoint(_cursors.length);
       final initialAssign = cleanAssign.isNotEmpty
           ? cleanAssign
           : (e.targetElementId?.trim() ?? '');
@@ -312,11 +323,15 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         priority: AgentCursorState.priorityForPhase(e.phase),
         confidence: e.confidence,
         ttl: e.ttlSec,
+        maxTtl: e.ttlSec,
         source: e.source,
         targetElementId: e.targetElementId,
         handoffToBotId: e.handoffToBotId,
         handoffMessage: e.handoffMessage,
         isPreview: e.isPreview,
+        diffSummary: e.diffSummary,
+        difficultyTier: e.difficultyTier,
+        trail: <Offset>[spawnPos],
         pillSize: AgentCursorState.estimatePillSize(
           '${e.modelSlot} · ${e.role.displayName} · ${e.intentTitle}',
           hasAssignment: initialAssign.isNotEmpty,
@@ -335,6 +350,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
           animPhase: _animClock,
           haloProgress: _haloProgressFor(state, nowMs),
           assignmentLabel: state.assignmentLabel,
+          diffSummary: state.diffSummary,
+          difficultyTier: state.difficultyTier,
         ),
       );
     } else {
@@ -376,11 +393,20 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       state.phase = e.phase;
       state.priority = AgentCursorState.priorityForPhase(e.phase);
       state.confidence = e.confidence;
-      state.ttl = math.max(state.ttl, e.ttlSec);
+      state.ttl = e.phase == AgentCursorPhase.returning
+          ? math.min(e.ttlSec, 1.5)
+          : math.max(state.ttl, e.ttlSec);
+      state.maxTtl = math.max(state.ttl, 0.5);
       state.targetElementId = e.targetElementId ?? state.targetElementId;
       state.handoffToBotId = e.handoffToBotId;
       state.handoffMessage = e.handoffMessage;
       state.isPreview = e.isPreview;
+      if (e.diffSummary.isNotEmpty) {
+        state.diffSummary = e.diffSummary;
+      }
+      if (e.difficultyTier.isNotEmpty) {
+        state.difficultyTier = e.difficultyTier;
+      }
       if (phaseChanged || (nowMs - state.lastIntentUpdateMs) >= 220) {
         state.intentTitle = e.intentTitle;
         state.actionDetail = e.actionDetail;
@@ -567,6 +593,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   }
 
   Offset? _resolveAnchorFor(AgentCursorState state) {
+    if (state.phase == AgentCursorPhase.returning) {
+      return _managerHubCenter ?? _spawnEdgePoint(0);
+    }
     if (state.phase == AgentCursorPhase.parked) {
       final laneIdx = _cursors.keys.toList().indexOf(state.id).clamp(0, 6);
       return Offset(
@@ -652,12 +681,35 @@ class MultiCursorOrchestrator extends ChangeNotifier {
 
     final expired = <String>[];
     bool anyMoving = false;
+    final hub = _managerHubCenter;
     for (final c in _cursors.values) {
       if (!c.paused) {
-        c.ttl -= dt;
-        if (c.ttl <= 0) {
+        if (c.phase == AgentCursorPhase.returning &&
+            hub != null &&
+            (c.position - hub).distance <= 18.0) {
           expired.add(c.id);
           continue;
+        }
+        c.ttl -= dt;
+        if (c.ttl <= 0) {
+          if (c.phase != AgentCursorPhase.returning &&
+              !c.isPreview &&
+              !_reducedMotion &&
+              hub != null) {
+            c.phase = AgentCursorPhase.returning;
+            c.mood = RobotMood.happy;
+            c.priority = AgentCursorState.priorityForPhase(c.phase);
+            c.ttl = 1.15;
+            c.maxTtl = 1.15;
+            c.intentTitle = c.diffSummary.isNotEmpty
+                ? 'Done · ${c.diffSummary}'
+                : 'Done · Merging';
+            c.thought = 'Returning into Manager Core';
+            c.targetAnchor = hub;
+          } else {
+            expired.add(c.id);
+            continue;
+          }
         }
       }
       if (c.velocity.distance > 0.6) anyMoving = true;
@@ -665,7 +717,10 @@ class MultiCursorOrchestrator extends ChangeNotifier {
 
     if (expired.isNotEmpty) {
       for (final id in expired) {
-        killBot(id, reason: 'TTL complete -> DORMANT');
+        final doneReason = _cursors[id]?.phase == AgentCursorPhase.returning
+            ? 'Merged inside Manager Core'
+            : 'TTL complete -> DORMANT';
+        killBot(id, reason: doneReason);
       }
       if (!_needsTicker) return;
     }
@@ -762,20 +817,32 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     if (c.phase == AgentCursorPhase.handoff && c.handoffToBotId != null) {
       handoffTip = _cursors[c.handoffToBotId!]?.position;
     }
+    final double poseOpacity = switch (c.phase) {
+      AgentCursorPhase.returning => (c.ttl / math.max(0.4, c.maxTtl)).clamp(
+        0.08,
+        0.92,
+      ),
+      AgentCursorPhase.verifying when c.ttl < 1.2 => (c.ttl / 1.2).clamp(
+        0.48,
+        1.0,
+      ),
+      AgentCursorPhase.parked => 0.62,
+      _ => c.paused ? 0.85 : 1.0,
+    };
     n.value = CursorFramePose(
       tip: c.position,
       pillOffset: c.pillOffset,
       quadrant: c.pillQuadrant,
       pillSize: c.pillSize,
       phase: c.phase,
-      opacity: c.phase == AgentCursorPhase.parked
-          ? 0.72
-          : (c.paused ? 0.85 : 1.0),
+      opacity: poseOpacity,
       animPhase: _animClock,
       haloProgress: _haloProgressFor(c, ts),
       assignmentLabel: c.assignmentLabel,
       targetAnchor: c.targetAnchor,
       handoffTargetTip: handoffTip,
+      diffSummary: c.diffSummary,
+      difficultyTier: c.difficultyTier,
     );
   }
 

@@ -139,6 +139,8 @@ class MasterOrchestrator extends ChangeNotifier {
     String? targetId,
     Offset? cursorCoords,
     String? note,
+    String diffSummary = '',
+    String difficultyTier = '',
   }) {
     agent.status = next;
     if (targetId != null) agent.activeTargetId = targetId;
@@ -157,11 +159,49 @@ class MasterOrchestrator extends ChangeNotifier {
         assignmentLabel: '${agent.modelId} → ${taskTitleOrAgent(agent)}',
         targetElementId: agent.activeTargetId,
         phase: _phaseForState(next),
-        ttlSec: next.isTerminal ? 2.5 : 14.0,
+        ttlSec: next == AgentLifecycleState.completed
+            ? 1.4
+            : (next.isTerminal ? 2.5 : 14.0),
+        diffSummary: diffSummary,
+        difficultyTier: difficultyTier,
         source: 'master_orchestrator',
       ),
     );
     notifyListeners();
+  }
+
+  static String _formatCompactDiff({
+    required String targetId,
+    required Map deltaMap,
+    dynamic contrastRatio,
+  }) {
+    if (deltaMap.isEmpty) {
+      if (contrastRatio is num && contrastRatio > 0) {
+        return 'Contrast ${contrastRatio.toStringAsFixed(1)}:1';
+      }
+      return '$targetId OK';
+    }
+    String fmtNum(dynamic v) =>
+        v is num ? v.toStringAsFixed(v % 1 == 0 ? 0 : 1) : '$v';
+    if (deltaMap['borderWidth'] is Map) {
+      final m = deltaMap['borderWidth'] as Map;
+      return 'Border ${fmtNum(m['from'])}→${fmtNum(m['to'])}dp';
+    }
+    if (deltaMap['borderRadius'] is Map) {
+      final m = deltaMap['borderRadius'] as Map;
+      return 'Radius ${fmtNum(m['from'])}→${fmtNum(m['to'])}dp';
+    }
+    if (deltaMap['textColorValue'] != null ||
+        deltaMap['bgColorValue'] != null) {
+      final cr = contrastRatio is num ? contrastRatio.toStringAsFixed(1) : 'OK';
+      return 'Contrast $cr:1';
+    }
+    if (deltaMap['frostBlur'] is Map) {
+      final m = deltaMap['frostBlur'] as Map;
+      return 'Blur ${fmtNum(m['from'])}→${fmtNum(m['to'])}';
+    }
+    final firstKey = deltaMap.keys.first.toString();
+    return '$firstKey tuned';
   }
 
   static String taskTitleOrAgent(AgentRuntimeRecord a) =>
@@ -332,6 +372,21 @@ class MasterOrchestrator extends ChangeNotifier {
     }
   }
 
+  String _classifyDifficulty(OrchestratorTaskNode task) {
+    if (task.requiresVision || task.capability == AgentCapability.vision) {
+      return 'heavy';
+    }
+    if (task.capability == AgentCapability.coordination ||
+        task.capability == AgentCapability.qa) {
+      return 'light';
+    }
+    final op = task.patchOp;
+    if (op != null && (op['op'] == 'autoFixContrast' || op.keys.length <= 4)) {
+      return 'light';
+    }
+    return task.requiresCloud ? 'medium' : 'light';
+  }
+
   Future<void> _executeSingleTask(
     OrchestratorTaskNode task, {
     LayoutDebugController? ctrl,
@@ -347,6 +402,7 @@ class MasterOrchestrator extends ChangeNotifier {
       return;
     }
 
+    final difficulty = _classifyDifficulty(task);
     final budgetCheck = ResourceBudgetGuard.instance.checkTaskBudget(
       requiresCloud: task.requiresCloud,
       estimatedTokens: task.requiresCloud ? 900 : 0,
@@ -360,12 +416,30 @@ class MasterOrchestrator extends ChangeNotifier {
     }
 
     final registry = ModelCapabilityRegistry.instance;
-    final model = registry.selectBestModel(
-      task.capability,
-      requiresVision: task.requiresVision,
-      offlineOnly: !OfflineTaskQueue.instance.isOnline,
-      preferredModelId: task.preferredModelId,
-    );
+    final routed = task.preferredModelId != null
+        ? (
+            tierBadge: difficulty == 'heavy' ? 'T3·PRO' : 'T2·FAST',
+            profile: registry.selectBestModel(
+              task.capability,
+              requiresVision: task.requiresVision,
+              offlineOnly: !OfflineTaskQueue.instance.isOnline,
+              preferredModelId: task.preferredModelId,
+            ),
+          )
+        : registry.selectForDifficulty(
+            capability: task.capability,
+            difficulty: difficulty,
+            requiresVision: task.requiresVision,
+            offlineOnly: !OfflineTaskQueue.instance.isOnline,
+          );
+    final model = routed.profile;
+    final tierBadge = routed.tierBadge;
+
+    // Auto-dodge obstructing Canva drawers / Studio sheets before moving to target
+    if (ctrl != null && task.targetElementId != null && !_isTestBinding) {
+      final dodged = ctrl.dodgeObstructionsForTarget(task.targetElementId!);
+      if (dodged != null) _log(dodged);
+    }
 
     final agentId = 'agent_${task.taskId}';
     final agent = _agents.putIfAbsent(
@@ -658,10 +732,26 @@ class MasterOrchestrator extends ChangeNotifier {
             ok: true,
             note: summary,
           );
-          final deltaKeys = (diff['deltas'] as Map).keys.join(',');
+          final deltaMap = (diff['deltas'] as Map?) ?? const {};
+          final deltaKeys = deltaMap.keys.join(',');
+          final compactDiff = _formatCompactDiff(
+            targetId: targetId,
+            deltaMap: deltaMap,
+            contrastRatio: diff['contrastRatio'],
+          );
           summary =
               '$summary (deltas=${deltaKeys.isEmpty ? "none" : deltaKeys}, lint=${lint.score})';
           agent.recordEvent('Verified diff=$deltaKeys lint=${lint.score}');
+          task.status = AgentLifecycleState.completed;
+          _transitionAgent(
+            agent,
+            AgentLifecycleState.completed,
+            targetId: targetId,
+            note: compactDiff,
+            diffSummary: compactDiff,
+            difficultyTier: tierBadge,
+          );
+          return;
         } else {
           agent.recordEvent('Verified lint score=${lint.score}');
         }
@@ -673,6 +763,8 @@ class MasterOrchestrator extends ChangeNotifier {
         AgentLifecycleState.completed,
         targetId: targetId,
         note: summary,
+        diffSummary: '$targetId checked',
+        difficultyTier: tierBadge,
       );
     } finally {
       if (targetId != null) {
@@ -898,7 +990,7 @@ class MasterOrchestrator extends ChangeNotifier {
     AgentLifecycleState.navigating => AgentCursorPhase.moving,
     AgentLifecycleState.executing => AgentCursorPhase.mutating,
     AgentLifecycleState.verifying => AgentCursorPhase.verifying,
-    AgentLifecycleState.completed => AgentCursorPhase.verifying,
+    AgentLifecycleState.completed => AgentCursorPhase.returning,
     AgentLifecycleState.paused => AgentCursorPhase.paused,
     AgentLifecycleState.blocked => AgentCursorPhase.paused,
     AgentLifecycleState.failed => AgentCursorPhase.dead,

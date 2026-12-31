@@ -229,6 +229,9 @@ class MultiCursorEventBridge {
         handoffMessage: data['message']?.toString(),
         ttlSec: (ttlRaw?.toDouble() ?? 8.0).clamp(1.0, 60.0),
         isPreview: data['isPreview'] == true,
+        diffSummary: (data['diffSummary'] ?? data['diff'] ?? '').toString(),
+        difficultyTier: (data['difficultyTier'] ?? data['tier'] ?? '')
+            .toString(),
         source: (data['source'] ?? 'external_cli').toString(),
       ),
     );

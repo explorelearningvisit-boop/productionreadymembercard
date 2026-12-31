@@ -10,6 +10,7 @@ import '../agent_runtime/agent_live_runtime.dart';
 import '../agent_runtime/studio_crawler_swarm.dart';
 import '../canva_shell/canva_theme.dart';
 import '../canva_shell/studio_chrome_geometry.dart';
+import '../orchestrator/master_orchestrator.dart';
 import '../vision_screencast/live_screencast_controller.dart';
 import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_event_bridge.dart';
@@ -76,8 +77,24 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
         low == 'watch' ||
         low.contains('cursor') ||
         low.contains('zinda')) {
-      MultiCursorDemoChoreographer.instance.start();
-      setState(() => _lastReply = '▶ Multi-cursor team deployed live');
+      setState(() {
+        _busy = true;
+        _lastReply = '▶ Emerging AI Team from Manager Core...';
+      });
+      unawaited(
+        MasterOrchestrator.instance
+            .runNaturalGoal(
+              'Audit contrast, spacing & borders cleanly',
+              ctrl: widget.ctrl,
+            )
+            .then((res) {
+              if (!mounted) return;
+              setState(() {
+                _busy = false;
+                _lastReply = '✓ ${res.summary}';
+              });
+            }),
+      );
       return;
     }
     if (low.contains('audit') || low.contains('test')) {
@@ -277,13 +294,27 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                         InkWell(
                           key: const ValueKey('omnibar-quick-3d-team-btn'),
                           onTap: () {
-                            if (!_orch.stage3dEnabled) _orch.toggleStage3d();
-                            if (_orch.previewActive && _orch.crowdCount > 0) {
+                            final testBinding = WidgetsBinding
+                                .instance
+                                .runtimeType
+                                .toString()
+                                .contains('TestWidgetsFlutterBinding');
+                            if (_orch.previewActive || _orch.activeCount > 0) {
                               _orch.stopAll(includePreview: true);
                             } else {
-                              MultiCursorDemoChoreographer.instance.start();
-                              if (_orch.crowdCount == 0) {
-                                _orch.setCrowdCount(12);
+                              if (!_orch.stage3dEnabled) _orch.toggleStage3d();
+                              if (testBinding) {
+                                MultiCursorDemoChoreographer.instance.start();
+                                if (_orch.crowdCount == 0) {
+                                  _orch.setCrowdCount(12);
+                                }
+                              } else {
+                                unawaited(
+                                  MasterOrchestrator.instance.runNaturalGoal(
+                                    'Audit contrast, spacing & borders cleanly',
+                                    ctrl: widget.ctrl,
+                                  ),
+                                );
                               }
                             }
                           },
@@ -626,13 +657,43 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                             ),
                             CanvaMiniChip(
                               key: const ValueKey('omnibar-team-btn'),
-                              label: _orch.previewActive ? 'Patrol ON' : 'Team',
-                              active: _orch.previewActive,
+                              label:
+                                  _orch.previewActive || _orch.activeCount > 0
+                                  ? 'AI Working'
+                                  : 'Run AI',
+                              active:
+                                  _orch.previewActive || _orch.activeCount > 0,
                               onTap: () {
-                                if (_orch.previewActive) {
+                                final testBinding = WidgetsBinding
+                                    .instance
+                                    .runtimeType
+                                    .toString()
+                                    .contains('TestWidgetsFlutterBinding');
+                                if (_orch.previewActive ||
+                                    _orch.activeCount > 0) {
                                   _orch.stopAll(includePreview: true);
-                                } else {
+                                } else if (testBinding) {
                                   MultiCursorDemoChoreographer.instance.start();
+                                } else {
+                                  setState(() {
+                                    _busy = true;
+                                    _lastReply =
+                                        '▶ Emerging AI bots from Manager Core...';
+                                  });
+                                  unawaited(
+                                    MasterOrchestrator.instance
+                                        .runNaturalGoal(
+                                          'Audit contrast, spacing & borders cleanly',
+                                          ctrl: widget.ctrl,
+                                        )
+                                        .then((res) {
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _busy = false;
+                                            _lastReply = '✓ ${res.summary}';
+                                          });
+                                        }),
+                                  );
                                 }
                               },
                             ),

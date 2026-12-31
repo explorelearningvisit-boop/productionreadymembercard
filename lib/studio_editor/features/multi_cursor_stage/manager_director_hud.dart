@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import '../canva_shell/studio_chrome_geometry.dart';
+import '../orchestrator/resource_budget_guard.dart';
+import 'agent_pool_ledger.dart';
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
 import 'robot_avatar_painter.dart';
@@ -37,15 +39,43 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
   bool _minimized = false;
   bool _userExpandedOverride = false;
 
+  @override
+  void dispose() {
+    widget.orch.setManagerHubAnchor(null);
+    super.dispose();
+  }
+
+  String _liveQuotaSummary() {
+    final accs = AgentPoolLedger.instance.accounts;
+    double bestPct = 1.0;
+    for (final a in accs) {
+      if (a.provider != 'Local' && a.remainingPct < bestPct) {
+        bestPct = a.remainingPct;
+      }
+    }
+    final budget = ResourceBudgetGuard.instance;
+    final remTok = (budget.limits.maxTokensPerHour - budget.tokensSpentWindow)
+        .clamp(0, budget.limits.maxTokensPerHour);
+    final poolPct = (bestPct * 100).round();
+    final active = widget.orch.activeCursors;
+    final topTier = active.isNotEmpty && active.first.difficultyTier.isNotEmpty
+        ? active.first.difficultyTier
+        : 'T1·0TOK';
+    if (remTok <= 0 || budget.mode == AutonomyPowerMode.lowPower) {
+      return '$topTier · 0-Tok';
+    }
+    return '$topTier · $poolPct%';
+  }
+
   void _reportHudRect() {
-    final c = widget.ctrl;
-    if (c == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final ro = _hudKey.currentContext?.findRenderObject();
       if (ro is RenderBox && ro.hasSize) {
         final tl = ro.localToGlobal(Offset.zero);
-        c.reportShellRect('ManagerDirectorHud', tl & ro.size);
+        final rect = tl & ro.size;
+        widget.orch.setManagerHubAnchor(rect.center);
+        widget.ctrl?.reportShellRect('ManagerDirectorHud', rect);
       }
     });
   }
@@ -95,6 +125,7 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
         _reportHudRect();
 
         final badge = _resolveStatusBadge(state);
+        final quotaLabel = _liveQuotaSummary();
         final seesText = state.screenSummary.trim().isNotEmpty
             ? state.screenSummary.trim()
             : (state.targetElementId?.trim().isNotEmpty == true
@@ -207,25 +238,26 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  Wrap(
+                                    spacing: 4,
+                                    runSpacing: 2,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
-                                      const Flexible(
-                                        child: Text(
-                                          'AI MANAGER',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: Color(0xFFF8FAFC),
-                                            fontSize: 8.4,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: 0.35,
-                                          ),
+                                      const Text(
+                                        'AI MANAGER',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Color(0xFFF8FAFC),
+                                          fontSize: 8.4,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.35,
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
                                       ConstrainedBox(
                                         constraints: const BoxConstraints(
-                                          maxWidth: 76,
+                                          maxWidth: 72,
                                         ),
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
@@ -256,6 +288,32 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                                               fontWeight: FontWeight.w900,
                                               letterSpacing: 0.3,
                                             ),
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.5,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF132136),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0x5538BDF8),
+                                            width: 0.7,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          quotaLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Color(0xFF93C5FD),
+                                            fontSize: 6.5,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                       ),

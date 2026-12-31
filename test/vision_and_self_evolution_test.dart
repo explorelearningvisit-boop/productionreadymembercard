@@ -12,9 +12,11 @@ import 'package:bad_gym_member_intelligence/studio_editor/features/memory/prefer
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/agent_lifecycle_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/learned_guard_registry.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/master_orchestrator.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/model_capability_registry.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/cursor_collision_solver.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_orchestrator.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/live_pixel_inspector.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/spatial_overlap_auditor.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_screencast/live_screencast_controller.dart';
@@ -287,8 +289,8 @@ void main() {
   test(
     '302 BADGYM: rail_tab resolves string tabs, drawer clears HUD, and 3+ cursors switch to compact pills',
     () {
-      expect(kAppVersionBadge, '302 BADGYM');
-      expect(kAppVersionShortBadge, 'v302');
+      expect(kAppVersionBadge, matches(RegExp(r'^\d+ BADGYM$')));
+      expect(kAppVersionShortBadge, matches(RegExp(r'^v\d+$')));
 
       final ctrl = LayoutDebugController.instance..resetAll();
       if (!ctrl.enabled) ctrl.toggleEnabled();
@@ -424,6 +426,103 @@ void main() {
       expect(ms.targetElementId, isNull);
       expect(ms.calledBotName, isNull);
       expect(ms.thoughtText, contains('0 AI tokens'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    '303 BADGYM: Cursors emerge from Manager Core, show tier + verified diffSummary, glide back to merge inside Manager, auto-dodge open drawers, and keep CurvedQuotaEdgeDock clear of CanvaRightRail',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.reportViewport(const Size(360, 780));
+      ctrl.reportRect('PassFrame', const Rect.fromLTWH(16, 86, 300, 180));
+      expect(kAppVersionBadge, '303 BADGYM');
+      expect(kAppVersionShortBadge, 'v303');
+      if (ctrl.canvaRailIndex != 0) ctrl.selectCanvaRailTab(0);
+      expect(ctrl.canvaRailIndex, 0);
+
+      // Dodging open drawer before editing
+      final dodgeMsg = ctrl.dodgeObstructionsForTarget('PassFrame');
+      expect(dodgeMsg, isNotNull);
+      expect(ctrl.canvaRailIndex, -1);
+
+      // CurvedQuotaEdgeDock must stay hidden on stage when CanvaRightRail is visible
+      final t1 = ModelCapabilityRegistry.instance.selectForDifficulty(
+        capability: AgentCapability.qa,
+        difficulty: 'light',
+      );
+      expect(t1.tierBadge, 'T1·0TOK');
+      expect(t1.profile.isLocal, isTrue);
+
+      final orch = MultiCursorOrchestrator.instance..stopAll();
+      orch.toggleStage3d();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [MultiCursorStageOverlay(ctrl: ctrl)],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      orch.setManagerHubAnchor(const Offset(180, 92));
+      orch.emitEvent(
+        const AgentCursorEvent(
+          botId: 'b303_bot',
+          role: AgentBotRole.qa,
+          modelSlot: '0-Tok',
+          difficultyTier: 'T1·0TOK',
+          intentTitle: 'Fix border width',
+          diffSummary: 'Border 1.0→2.2dp',
+          phase: AgentCursorPhase.mutating,
+          targetElementId: 'PassFrame',
+          ttlSec: 3.0,
+        ),
+      );
+      expect(orch.activeCursors.first.position, const Offset(180, 92));
+      expect(orch.activeCursors.first.trail.first, const Offset(180, 92));
+      orch.debugStepSeconds(0.5);
+      await tester.pump();
+      expect(
+        orch.poseNotifierFor('b303_bot')!.value.diffSummary,
+        'Border 1.0→2.2dp',
+      );
+      expect(orch.poseNotifierFor('b303_bot')!.value.difficultyTier, 'T1·0TOK');
+      expect(
+        find.byKey(const ValueKey('curved-quota-edge-dock')),
+        findsNothing,
+      );
+      expect(find.textContaining('Border 1.0→2.2dp'), findsOneWidget);
+      expect(find.text('T1·0TOK'), findsOneWidget);
+
+      // Transition to returning glides smoothly back to Manager hub & clears
+      orch.emitEvent(
+        const AgentCursorEvent(
+          botId: 'b303_bot',
+          role: AgentBotRole.qa,
+          modelSlot: '0-Tok',
+          difficultyTier: 'T1·0TOK',
+          intentTitle: 'Done · Border 1.0→2.2dp',
+          diffSummary: 'Border 1.0→2.2dp',
+          phase: AgentCursorPhase.returning,
+          targetElementId: 'PassFrame',
+          ttlSec: 1.2,
+        ),
+      );
+      expect(orch.activeCursors.first.isReturning, isTrue);
+      orch.debugStepSeconds(0.6);
+      expect(
+        orch.poseNotifierFor('b303_bot')!.value.phase,
+        AgentCursorPhase.returning,
+      );
+      orch.stopAll();
+      orch.setManagerHubAnchor(null);
       expect(tester.takeException(), isNull);
     },
   );

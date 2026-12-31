@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../agent_runtime/menu_friction_tracker.dart';
 import '../canva_shell/canva_theme.dart';
-import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_orchestrator.dart';
 
 /// In-app **AI Council & Persistent ChatGPT (`gpt-6-luna`) Boss Drawer**.
@@ -183,8 +182,6 @@ class _AiCouncilDrawerCardState extends State<AiCouncilDrawerCard> {
   Future<void> _wake3dAndAudit() async {
     final orch = MultiCursorOrchestrator.instance;
     if (!orch.stage3dEnabled) orch.toggleStage3d();
-    MultiCursorDemoChoreographer.instance.start();
-    if (orch.crowdCount == 0) orch.setCrowdCount(12);
     final res = await _request(
       'POST',
       '/swarm/value-audit',
@@ -193,8 +190,8 @@ class _AiCouncilDrawerCardState extends State<AiCouncilDrawerCard> {
     if (!mounted) return;
     setState(() {
       _statusLine = res != null
-          ? '✓ Side Workspace + Team + Crowd 12 + Value Audit running'
-          : '✓ Side Workspace + Team + Crowd 12 live locally (bridge offline)';
+          ? '✓ Clean Side Workspace + Value Audit running'
+          : '✓ Clean Side Workspace active locally (bridge offline)';
     });
   }
 
