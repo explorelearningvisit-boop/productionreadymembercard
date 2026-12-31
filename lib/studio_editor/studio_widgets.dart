@@ -150,7 +150,7 @@ class StudioZoomCanvas extends StatelessWidget {
                     ),
                     Positioned(
                       left: 10,
-                      bottom: 84,
+                      bottom: 136,
                       child: SpatialOrbitHud(ctrl: ctrl),
                     ),
                   ],
@@ -2731,6 +2731,16 @@ class _ToolBarGripHandleState extends State<_ToolBarGripHandle> {
               ),
             ),
             miniIconBtn(
+              key: const ValueKey('toolbar-peek-btn'),
+              icon: ctrl.toolBarPeek
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+              bg: ctrl.toolBarPeek
+                  ? const Color(0xFF0EA5E9).withValues(alpha: 0.42)
+                  : null,
+              onTap: ctrl.toggleToolBarPeek,
+            ),
+            miniIconBtn(
               key: const ValueKey('toolbar-minimize-btn'),
               icon: ctrl.toolBarMinimized
                   ? Icons.expand_less_rounded
@@ -4739,80 +4749,88 @@ class DebugInspectorOverlay extends StatelessWidget {
                             ),
                           )
                         : ctrl.enabled
-                        ? Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              ClipRRect(
-                                key: const ValueKey('studio-toolbar-glass'),
-                                borderRadius: BorderRadius.circular(14),
-                                child: BackdropFilter(
-                                  filter: ui.ImageFilter.blur(
-                                    sigmaX: glass.blurSigma,
-                                    sigmaY: glass.blurSigma,
-                                  ),
-                                  child: Container(
-                                    width: tbW,
-                                    height: ctrl.toolBarMinimized ? null : tbH,
-                                    constraints: BoxConstraints(
-                                      maxWidth: tbMaxW,
+                        ? AnimatedOpacity(
+                            opacity: ctrl.toolBarPeek ? 0.24 : 1.0,
+                            duration: const Duration(milliseconds: 140),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                ClipRRect(
+                                  key: const ValueKey('studio-toolbar-glass'),
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: BackdropFilter(
+                                    filter: ui.ImageFilter.blur(
+                                      sigmaX: glass.blurSigma,
+                                      sigmaY: glass.blurSigma,
                                     ),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          glass.gradientTop,
-                                          glass.gradientBottom,
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
+                                    child: Container(
+                                      width: tbW,
+                                      height: ctrl.toolBarMinimized
+                                          ? null
+                                          : tbH,
+                                      constraints: BoxConstraints(
+                                        maxWidth: tbMaxW,
                                       ),
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: glass.borderColor,
-                                        width: 1.0,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            glass.gradientTop,
+                                            glass.gradientBottom,
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: glass.borderColor,
+                                          width: 1.0,
+                                        ),
                                       ),
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        _ToolBarGripHandle(ctrl: ctrl),
-                                        if (!ctrl.toolBarMinimized)
-                                          Flexible(
-                                            fit: tbH != null
-                                                ? FlexFit.tight
-                                                : FlexFit.loose,
-                                            child: SingleChildScrollView(
-                                              key: const ValueKey(
-                                                'studio-toolbar-control-rail',
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          _ToolBarGripHandle(ctrl: ctrl),
+                                          if (!ctrl.toolBarMinimized)
+                                            Flexible(
+                                              fit: tbH != null
+                                                  ? FlexFit.tight
+                                                  : FlexFit.loose,
+                                              child: SingleChildScrollView(
+                                                key: const ValueKey(
+                                                  'studio-toolbar-control-rail',
+                                                ),
+                                                physics:
+                                                    const BouncingScrollPhysics(
+                                                      parent:
+                                                          AlwaysScrollableScrollPhysics(),
+                                                    ),
+                                                scrollDirection:
+                                                    Axis.horizontal,
+                                                padding:
+                                                    const EdgeInsets.fromLTRB(
+                                                      6,
+                                                      4,
+                                                      28,
+                                                      6,
+                                                    ),
+                                                child: wrapPills,
                                               ),
-                                              physics: const BouncingScrollPhysics(
-                                                parent:
-                                                    AlwaysScrollableScrollPhysics(),
-                                              ),
-                                              scrollDirection: Axis.horizontal,
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(
-                                                    6,
-                                                    4,
-                                                    28,
-                                                    6,
-                                                  ),
-                                              child: wrapPills,
                                             ),
-                                          ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              if (!ctrl.toolBarMinimized)
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: _ToolBarResizeHandle(ctrl: ctrl),
-                                ),
-                            ],
+                                if (!ctrl.toolBarMinimized)
+                                  Positioned(
+                                    right: 0,
+                                    bottom: 0,
+                                    child: _ToolBarResizeHandle(ctrl: ctrl),
+                                  ),
+                              ],
+                            ),
                           )
                         : ConstrainedBox(
                             constraints: BoxConstraints(

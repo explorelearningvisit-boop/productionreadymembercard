@@ -16,6 +16,7 @@ import '../memory/preference_memory_models.dart';
 import '../memory/preference_memory_store.dart';
 import '../multi_cursor_stage/multi_cursor_event_bridge.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
+import '../multi_cursor_stage/robot_avatar_painter.dart';
 import '../orchestrator/agent_lifecycle_models.dart';
 import '../orchestrator/ecosystem_event_bus.dart';
 import '../orchestrator/master_orchestrator.dart';
@@ -28,6 +29,7 @@ import '../reference_tracing/reconstruction_pipeline.dart';
 import '../reference_tracing/reference_layer_stack.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
+import 'spatial_navigation_graph.dart';
 import 'studio_crawler_swarm.dart';
 
 /// Embedded **Live AI Agent Runtime** living *inside* the running BAD GYM Studio app
@@ -584,6 +586,41 @@ class AgentLiveRuntime {
         return;
       }
 
+      if (req.method == 'GET' && path == '/agent/spatial-map') {
+        await _sendJson(req, 200, buildSpatialMapSnapshot());
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/manager-state') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final moodStr = (data['mood'] ?? '').toString().toLowerCase();
+        final mood = moodStr.isEmpty
+            ? null
+            : RobotMood.values.firstWhere(
+                (m) => m.name == moodStr,
+                orElse: () => RobotMood.thinking,
+              );
+        MultiCursorOrchestrator.instance.setManagerState(
+          active: data['active'] is bool ? data['active'] as bool : true,
+          status: data['status']?.toString(),
+          screenSummary: data['screenSummary']?.toString(),
+          thoughtText: data['thoughtText']?.toString(),
+          spokenCommand: data['spokenCommand']?.toString(),
+          targetElementId: data['targetElementId']?.toString(),
+          calledBotName: data['calledBotName']?.toString(),
+          mood: mood,
+        );
+        await _sendJson(
+          req,
+          200,
+          MultiCursorOrchestrator.instance.buildSnapshot(),
+        );
+        return;
+      }
+
       if (req.method == 'POST' && path == '/agent/ui-action') {
         final body = await utf8.decoder.bind(req).join();
         final data = jsonDecode(body) as Map<String, dynamic>;
@@ -744,6 +781,92 @@ class AgentLiveRuntime {
     };
   }
 
+  /// Zero-token compact 3D screen spatial dataset for live AI awareness:
+  /// reports exact toolbar obstruction bands, element rects/depths, lint gaps,
+  /// and complete Studio navigation paths so agents need 0 full screenshots.
+  Map<String, dynamic> buildSpatialMapSnapshot() {
+    final ctrl = LayoutDebugController.instance;
+    final orch = MultiCursorOrchestrator.instance;
+    final sp = SpatialSceneController.instance;
+    final vp = ctrl.viewportSize;
+    final zMap = <String, double>{for (final n in sp.nodes) n.id: n.zDepth};
+
+    final topOccludeY = !ctrl.enabled || ctrl.toolBarHidden
+        ? 0.0
+        : (ctrl.topBarMinimized
+              ? 34.0
+              : (ctrl.selectedId != null ? 76.0 : 38.0));
+    final bottomOccludeY = !ctrl.enabled || ctrl.toolBarHidden
+        ? (vp.height > 0 ? vp.height : 800.0)
+        : (vp.height > 120
+              ? vp.height - (ctrl.toolBarMinimized ? 44.0 : 80.0)
+              : 720.0);
+
+    final els = <String, dynamic>{};
+    for (final id in ctrl.registeredIds) {
+      final r = ctrl.rectFor(id);
+      if (r == null || r.isEmpty) continue;
+      String? occludedBy;
+      if (ctrl.enabled && !ctrl.toolBarHidden) {
+        if (r.top < topOccludeY && r.bottom > 4) {
+          occludedBy = ctrl.selectedId != null && r.top >= 36
+              ? 'contextualBar'
+              : 'topBar';
+        } else if (r.bottom > bottomOccludeY) {
+          occludedBy = 'bottomDragBar';
+        } else if (ctrl.canvaRailIndex >= 0 && r.right > (vp.width - 210)) {
+          occludedBy = 'categoryDrawer';
+        }
+      }
+      els[id] = <String, dynamic>{
+        'x': r.left.round(),
+        'y': r.top.round(),
+        'w': r.width.round(),
+        'h': r.height.round(),
+        'cx': r.center.dx.round(),
+        'cy': r.center.dy.round(),
+        'zDepth': zMap[id] ?? 16.0,
+        if (occludedBy != null) 'occludedBy': occludedBy,
+      };
+    }
+
+    return <String, dynamic>{
+      'ok': true,
+      'app': kAppVersionBadge,
+      'mutationSeq': ctrl.mutationSeq,
+      'viewport': <String, int>{
+        'width': vp.width.round(),
+        'height': vp.height.round(),
+      },
+      'studioEnabled': ctrl.enabled,
+      'activeToolbars': <String, dynamic>{
+        'hidden': ctrl.toolBarHidden,
+        'peek': ctrl.toolBarPeek,
+        'topBar': <String, dynamic>{
+          'visible': ctrl.enabled && !ctrl.toolBarHidden,
+          'minimized': ctrl.topBarMinimized,
+        },
+        'contextualBar': <String, dynamic>{
+          'visible':
+              ctrl.enabled && !ctrl.toolBarHidden && ctrl.selectedId != null,
+          'selectedId': ctrl.selectedId,
+        },
+        'rightRail': <String, dynamic>{
+          'visible': ctrl.enabled && !ctrl.toolBarHidden,
+          'collapsed': ctrl.canvaRailCollapsed,
+          'activeTab': ctrl.canvaRailIndex,
+        },
+        'focusedTray': ctrl.focusedToolTrayOpen,
+        'dragBarMinimized': ctrl.toolBarMinimized,
+        'spatialHud': sp.spatialMode,
+      },
+      'managerState': orch.managerState.toJson(),
+      'elementCount': els.length,
+      'elements': els,
+      'navigationCatalog': SpatialNavigationGraph.instance.exportCatalogJson(),
+    };
+  }
+
   /// Applies 1-1 dp / color / typography / surface overrides to any target element(s).
   Map<String, dynamic> applyDpEditJson(Map<String, dynamic> data) {
     final ctrl = LayoutDebugController.instance;
@@ -854,6 +977,18 @@ class AgentLiveRuntime {
       case 'preview_width':
         if (!ctrl.enabled) ctrl.toggleEnabled();
         ctrl.setPreviewWidth((data['width'] as num?)?.toDouble() ?? 0.0);
+      case 'toggle_peek':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleToolBarPeek();
+      case 'toggle_top_min':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleTopBarMinimized();
+      case 'toggle_hide_toolbar':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleToolBarHidden();
+      case 'toggle_focused_tray':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleFocusedToolTray();
       case 'undo':
         ctrl.undo();
       case 'redo':

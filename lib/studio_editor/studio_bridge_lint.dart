@@ -85,8 +85,9 @@ class StudioLintEngine {
 
       final rect = ctrl.rectFor(id);
       if (rect != null && rect.width > 1 && rect.height > 1) {
-        final effW = rect.width * ov.widthScale * ov.scale;
-        final effH = rect.height * ov.heightScale * ov.scale;
+        final rawSize = ctrl.sizeFor(id) ?? rect.size;
+        final effW = rawSize.width * ov.widthScale * ov.scale;
+        final effH = rawSize.height * ov.heightScale * ov.scale;
         if ((ctrl.targetKindFor(id) == 'icon' || id.endsWith('Btn')) &&
             (effW < 40.0 || effH < 40.0)) {
           smallTargets++;
@@ -101,14 +102,18 @@ class StudioLintEngine {
           );
         }
         if (vp.width > 100 &&
-            (rect.left + ov.dx < -4.0 || rect.right + ov.dx > vp.width + 4.0)) {
+            (rect.left < -4.0 ||
+                rect.right > vp.width + 4.0 ||
+                rect.top < -4.0 ||
+                (vp.height > 120 && rect.bottom > vp.height + 4.0))) {
           boundsWarns++;
           issues.add(
             StudioCanvasLintIssue(
               elementId: id,
               category: 'bounds',
               severity: 'warn',
-              message: 'Horizontal edge clip outside ${vp.width.round()}dp',
+              message:
+                  'Viewport edge clip outside ${vp.width.round()}×${vp.height.round()}dp',
             ),
           );
         }

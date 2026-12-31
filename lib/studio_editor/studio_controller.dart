@@ -170,6 +170,9 @@ class LayoutDebugController extends ChangeNotifier {
   final List<String> _pinterestExtractedAssets = [];
   bool _teamPanelOpen = false;
   bool _toolBarHidden = false;
+  bool _toolBarPeek = false;
+  bool _topBarMinimized = false;
+  int _mutationSeq = 0;
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
   bool _wireframeMode = false;
@@ -659,6 +662,9 @@ class LayoutDebugController extends ChangeNotifier {
   int get glassSkin => _glassSkin;
   bool get toolBarMinimized => _toolBarMinimized;
   bool get toolBarMaximized => _toolBarMaximized;
+  bool get toolBarPeek => _toolBarPeek;
+  bool get topBarMinimized => _topBarMinimized;
+  int get mutationSeq => _mutationSeq;
   Size? get toolBarSize => _toolBarSize;
   bool get showHudBanner => _showHudBanner;
 
@@ -1460,9 +1466,10 @@ class LayoutDebugController extends ChangeNotifier {
   double contrastRatioForElement(String id) {
     final ov = overrideFor(id);
     final theme = effectiveDesignTheme;
+    final baseBg = Color(theme.cardSurfaceTop);
     final bg = ov.bgColorValue != null
-        ? Color(ov.bgColorValue!)
-        : Color(theme.cardSurfaceTop);
+        ? Color.alphaBlend(Color(ov.bgColorValue!), baseBg)
+        : baseBg;
     final fg = ov.textColorValue != null
         ? Color(ov.textColorValue!)
         : (bg.computeLuminance() > 0.48
@@ -2130,6 +2137,16 @@ class LayoutDebugController extends ChangeNotifier {
 
   void toggleToolBarHidden() {
     _toolBarHidden = !_toolBarHidden;
+    notifyListeners();
+  }
+
+  void toggleToolBarPeek() {
+    _toolBarPeek = !_toolBarPeek;
+    notifyListeners();
+  }
+
+  void toggleTopBarMinimized() {
+    _topBarMinimized = !_topBarMinimized;
     notifyListeners();
   }
 
@@ -11897,5 +11914,11 @@ class LayoutDebugController extends ChangeNotifier {
       }
     }
     return b.toString();
+  }
+
+  @override
+  void notifyListeners() {
+    _mutationSeq++;
+    super.notifyListeners();
   }
 }

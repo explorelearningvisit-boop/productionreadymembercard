@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'cursor_collision_solver.dart';
 import 'multi_cursor_models.dart';
+import 'robot_avatar_painter.dart';
 
 /// Singleton live multi-cursor AI coordinator.
 ///
@@ -58,6 +59,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   String _aiControlTask = 'Live edit';
   double _aiControlRemainingSec = 0.0;
   String? _selectedBotId;
+  ManagerRobotState _managerState = const ManagerRobotState();
   Offset? _ownerThumbPos;
   Offset? Function(String elementId, int slotIndex)? _rectResolver;
   List<CursorObstacleRect> _obstacles = const [];
@@ -74,11 +76,44 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   bool get omnibarExpanded => _omnibarExpanded;
   int get crowdCount => _crowdCount;
   double get crowdTimeSec => _crowdTimeSec;
+  double get animClock => _animClock;
   bool get aiControlling => _aiControlling;
   String get aiControlModel => _aiControlModel;
   String get aiControlTask => _aiControlTask;
   double get aiControlRemainingSec => _aiControlRemainingSec;
   String? get selectedBotId => _selectedBotId;
+  ManagerRobotState get managerState => _managerState;
+
+  /// Updates the Main AI Manager Robot Companion HUD state and wakes ticker.
+  void setManagerState({
+    bool? active,
+    String? status,
+    String? screenSummary,
+    String? thoughtText,
+    String? spokenCommand,
+    String? targetElementId,
+    String? calledBotName,
+    RobotMood? mood,
+  }) {
+    _managerState = _managerState.copyWith(
+      active: active,
+      status: status,
+      screenSummary: screenSummary,
+      thoughtText: thoughtText,
+      spokenCommand: spokenCommand,
+      targetElementId: targetElementId,
+      calledBotName: calledBotName,
+      mood: mood,
+      updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+    if (_managerState.active) {
+      _ensureTicking();
+    } else if (!_needsTicker) {
+      _ticker?.stop();
+      _lastElapsed = null;
+    }
+    notifyListeners();
+  }
 
   /// Enters Chrome-MCP style **Live AI Control Lock**: wraps the dashboard in
   /// a soft yellow/amber perimeter glow, shows an `AI is controlling` pill,
@@ -131,7 +166,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         _lastElapsed = null;
         t.start();
       }
-    } else if (_crowdCount == 0 && _cursors.isEmpty) {
+    } else if (!_needsTicker) {
       _ticker?.stop();
       _lastElapsed = null;
     }
@@ -158,7 +193,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   }
 
   void resumeFromBackground() {
-    if (_cursors.isNotEmpty && !_reducedMotion) {
+    if (_needsTicker && !_reducedMotion) {
       _ensureTicking();
     }
   }
@@ -219,7 +254,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   void attachTicker(TickerProvider vsync) {
     if (_ticker != null) return;
     _ticker = vsync.createTicker(_onTick);
-    if (_cursors.isNotEmpty && !_reducedMotion) {
+    if (_needsTicker && !_reducedMotion) {
       _ensureTicking();
     }
   }
@@ -241,9 +276,13 @@ class MultiCursorOrchestrator extends ChangeNotifier {
 
     var state = _cursors[e.botId];
     final isNew = state == null;
+    final cleanAssign = e.assignmentLabel.trim();
     if (state == null) {
       _evictOverflowIfNeeded(reserveOne: true);
       final spawnPos = _spawnEdgePoint(_cursors.length);
+      final initialAssign = cleanAssign.isNotEmpty
+          ? cleanAssign
+          : (e.targetElementId?.trim() ?? '');
       state = AgentCursorState(
         id: e.botId,
         botName: e.role.displayName,
@@ -256,6 +295,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         quotaPct: e.quotaPct,
         windowLabel: e.windowLabel,
         thought: e.thought,
+        assignmentLabel: initialAssign,
+        assignedAtMs: nowMs,
+        assignmentDurationSec: e.assignmentDurationSec,
         intentTitle: e.intentTitle,
         actionDetail: e.actionDetail,
         phase: e.phase == AgentCursorPhase.born
@@ -271,6 +313,10 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         handoffToBotId: e.handoffToBotId,
         handoffMessage: e.handoffMessage,
         isPreview: e.isPreview,
+        pillSize: AgentCursorState.estimatePillSize(
+          '${e.modelSlot} · ${e.role.displayName} · ${e.intentTitle}',
+          hasAssignment: initialAssign.isNotEmpty,
+        ),
         lastIntentUpdateMs: nowMs,
       );
       _cursors[e.botId] = state;
@@ -283,10 +329,33 @@ class MultiCursorOrchestrator extends ChangeNotifier {
           phase: state.phase,
           opacity: 1.0,
           animPhase: _animClock,
+          haloProgress: _haloProgressFor(state, nowMs),
+          assignmentLabel: state.assignmentLabel,
         ),
       );
     } else {
       final phaseChanged = state.phase != e.phase;
+      final targetChanged =
+          e.targetElementId != null &&
+          e.targetElementId != state.targetElementId;
+      final triggerHalo =
+          cleanAssign.isNotEmpty ||
+          targetChanged ||
+          e.phase == AgentCursorPhase.born ||
+          e.phase == AgentCursorPhase.handoff;
+      if (triggerHalo) {
+        state.assignedAtMs = nowMs;
+        state.assignmentDurationSec = e.assignmentDurationSec;
+      }
+      if (cleanAssign.isNotEmpty) {
+        state.assignmentLabel = cleanAssign;
+      } else if (targetChanged &&
+          (e.targetElementId?.trim().isNotEmpty ?? false)) {
+        state.assignmentLabel = e.targetElementId!.trim();
+      } else if (state.assignmentLabel.isEmpty &&
+          (e.targetElementId?.trim().isNotEmpty ?? false)) {
+        state.assignmentLabel = e.targetElementId!.trim();
+      }
       state.role = e.role;
       state.botName = e.role.displayName;
       state.modelSlot = e.modelSlot;
@@ -393,7 +462,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       );
       notifyListeners();
     }
-    if (_cursors.isEmpty && _crowdCount == 0) {
+    if (!_needsTicker) {
       _ticker?.stop();
       _lastElapsed = null;
     }
@@ -415,6 +484,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     _selectedBotId = null;
     _aiControlling = false;
     _aiControlRemainingSec = 0.0;
+    _managerState = const ManagerRobotState();
     _ticker?.stop();
     _lastElapsed = null;
     trailPaintTick.value++;
@@ -427,6 +497,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     'aiControlling': _aiControlling,
     'aiControlModel': _aiControlModel,
     'aiControlTask': _aiControlTask,
+    'managerState': _managerState.toJson(),
     'activeCount': activeCount,
     'maxVisible': maxVisible,
     'previewActive': _previewActive,
@@ -439,6 +510,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
             'phase': c.phase.name,
             'intent': c.intentTitle,
             'detail': c.actionDetail,
+            'assignmentLabel': c.assignmentLabel,
             'target': c.targetElementId,
             'x': c.position.dx.round(),
             'y': c.position.dy.round(),
@@ -529,15 +601,29 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     return Offset(18.0 + g.dx * usableW, _topChrome + 34.0 + g.dy * usableH);
   }
 
+  double _haloProgressFor(AgentCursorState c, int nowMs) {
+    if (c.assignedAtMs <= 0 || c.assignmentDurationSec <= 0) return 1.0;
+    return ((nowMs - c.assignedAtMs) / (c.assignmentDurationSec * 1000.0))
+        .clamp(0.0, 1.0);
+  }
+
+  bool _hasActiveHalo(int nowMs) =>
+      _cursors.values.any((c) => _haloProgressFor(c, nowMs) < 1.0);
+
+  bool get _needsTicker {
+    if (_aiControlling || _managerState.active || _crowdCount > 0) return true;
+    if (_cursors.isEmpty) return false;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    return _hasActiveHalo(nowMs) || !_cursors.values.every((c) => c.paused);
+  }
+
   void _ensureTicking() {
     if (_reducedMotion) {
       _solveOnceInstant();
       return;
     }
     final t = _ticker;
-    if (t != null &&
-        !t.isActive &&
-        (_aiControlling || _cursors.isNotEmpty || _crowdCount > 0)) {
+    if (t != null && !t.isActive && _needsTicker) {
       _lastElapsed = null;
       t.start();
     }
@@ -577,9 +663,10 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       for (final id in expired) {
         killBot(id, reason: 'TTL complete -> DORMANT');
       }
-      if (_cursors.isEmpty && _crowdCount == 0) return;
+      if (!_needsTicker) return;
     }
 
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final list = _cursors.values.toList();
     _solver.step(
       list,
@@ -592,20 +679,24 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       ownerThumbPos: _ownerThumbPos,
     );
 
+    bool anyHaloActive = false;
     for (final c in list) {
       if (c.trail.isEmpty || (c.position - c.trail.last).distance > 5.0) {
         final next = List<Offset>.from(c.trail)..add(c.position);
         if (next.length > kMaxTrailPoints) next.removeAt(0);
         c.trail = next;
       }
-      _pushPose(c);
+      _pushPose(c, nowMs: nowMs);
       if (c.velocity.distance > 0.6) anyMoving = true;
+      if (_haloProgressFor(c, nowMs) < 1.0) anyHaloActive = true;
     }
     trailPaintTick.value++;
 
-    // Keep ticker alive cleanly so moving/TTL cursors or AI lock lease animate across frames.
+    // Keep ticker alive cleanly while manager, halos, moving bots, crowd, or AI lock animate.
     if (!_aiControlling &&
+        !_managerState.active &&
         !anyMoving &&
+        !anyHaloActive &&
         _crowdCount == 0 &&
         _cursors.values.every((c) => c.paused)) {
       _ticker?.stop();
@@ -617,6 +708,12 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   void debugStepSeconds(double sec) {
     final steps = math.max(1, (sec / 0.016).round());
     final list = _cursors.values.toList();
+    final shiftMs = (sec * 1000.0).round();
+    for (final c in list) {
+      if (c.assignedAtMs > 0) {
+        c.assignedAtMs -= shiftMs;
+      }
+    }
     for (int i = 0; i < steps; i++) {
       _solver.step(
         list,
@@ -629,8 +726,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         ownerThumbPos: _ownerThumbPos,
       );
     }
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     for (final c in list) {
-      _pushPose(c);
+      _pushPose(c, nowMs: nowMs);
     }
     trailPaintTick.value++;
   }
@@ -645,15 +743,17 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       rightChrome: _rightChrome,
       obstacles: _obstacles,
     );
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     for (final c in list) {
-      _pushPose(c);
+      _pushPose(c, nowMs: nowMs);
     }
     trailPaintTick.value++;
   }
 
-  void _pushPose(AgentCursorState c) {
+  void _pushPose(AgentCursorState c, {int? nowMs}) {
     final n = _poseNotifiers[c.id];
     if (n == null) return;
+    final ts = nowMs ?? DateTime.now().millisecondsSinceEpoch;
     Offset? handoffTip;
     if (c.phase == AgentCursorPhase.handoff && c.handoffToBotId != null) {
       handoffTip = _cursors[c.handoffToBotId!]?.position;
@@ -668,6 +768,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
           ? 0.72
           : (c.paused ? 0.85 : 1.0),
       animPhase: _animClock,
+      haloProgress: _haloProgressFor(c, ts),
+      assignmentLabel: c.assignmentLabel,
       targetAnchor: c.targetAnchor,
       handoffTargetTip: handoffTip,
     );

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
@@ -8,9 +10,12 @@ import 'cursor_collision_solver.dart';
 import 'cursor_tool_painters.dart';
 import 'crowd_swarm_painter.dart';
 import 'agent_work_rail.dart';
+import 'manager_director_hud.dart';
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
 import 'robot_avatar_painter.dart';
+
+export 'manager_director_hud.dart';
 
 /// Sibling GPU-composited multi-cursor overlay mounted inside
 /// `DebugInspectorOverlay` without ever triggering dashboard rebuilds.
@@ -112,7 +117,11 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                 final cursors = _orch.activeCursors;
                 final crowdCount = _orch.crowdCount;
                 final aiControlling = _orch.aiControlling;
-                if (!aiControlling && cursors.isEmpty && crowdCount == 0) {
+                final managerActive = _orch.managerState.active;
+                if (!aiControlling &&
+                    !managerActive &&
+                    cursors.isEmpty &&
+                    crowdCount == 0) {
                   return const SizedBox.shrink();
                 }
                 final crowdAgents = crowdCount > 0
@@ -367,6 +376,13 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         ),
                         onClose: () => _orch.selectBot(null),
                       ),
+                    // 5. Draggable Main AI Manager Robot Companion HUD
+                    if (managerActive)
+                      ManagerDirectorHud(
+                        orch: _orch,
+                        topOffset: topChrome + 6,
+                        rightChrome: rightChrome,
+                      ),
                   ],
                 );
               },
@@ -399,15 +415,75 @@ class _MultiCursorEffectsPainter extends CustomPainter {
           canvas.drawLine(c.trail[i - 1], c.trail[i], paint);
         }
       }
-      // Subtle active ring around tip when inspecting / mutating / verifying
-      if (c.phase == AgentCursorPhase.mutating ||
-          c.phase == AgentCursorPhase.inspecting ||
-          c.phase == AgentCursorPhase.verifying) {
+      final pose = orch.poseNotifierFor(c.id)?.value;
+      final p = (pose?.haloProgress ?? 1.0).clamp(0.0, 1.0);
+      // Expanding & smoothly fading Assignment Halo Circle driven by pose.haloProgress
+      if (p < 1.0) {
+        final outerR = 10.0 + p * 30.0;
+        final innerR = 6.0 + p * 18.0;
         paint
-          ..color = c.accentColor.withValues(alpha: 0.30)
-          ..strokeWidth = 1.4
+          ..color = c.accentColor.withValues(
+            alpha: ((1.0 - p) * 0.88).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = (2.2 - p * 1.0).clamp(1.0, 2.2)
           ..style = PaintingStyle.stroke;
-        canvas.drawCircle(c.position, 11.0, paint);
+        canvas.drawCircle(c.position, outerR, paint);
+
+        paint
+          ..color = c.accentColor.withValues(
+            alpha: ((1.0 - p) * 0.35).clamp(0.0, 1.0),
+          )
+          ..style = PaintingStyle.fill;
+        canvas.drawCircle(c.position, innerR, paint);
+
+        if (p < 0.72) {
+          final pillAlpha = (1.0 - (p / 0.72)).clamp(0.0, 1.0);
+          final tp = TextPainter(
+            text: TextSpan(
+              text: 'ASSIGNED',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: pillAlpha),
+                fontSize: 7.0,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.45,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final pillW = tp.width + 10.0;
+          final pillH = tp.height + 4.0;
+          final maxCx = math.max(pillW / 2 + 4.0, size.width - pillW / 2 - 4.0);
+          final pillCx = c.position.dx.clamp(pillW / 2 + 4.0, maxCx);
+          final pillBottom = (c.position.dy - outerR - 4.0).clamp(
+            pillH + 4.0,
+            math.max(pillH + 4.0, size.height - 4.0),
+          );
+          final pillRect = Rect.fromLTWH(
+            pillCx - pillW / 2,
+            pillBottom - pillH,
+            pillW,
+            pillH,
+          );
+          final pillRRect = RRect.fromRectAndRadius(
+            pillRect,
+            const Radius.circular(999),
+          );
+          canvas.drawRRect(
+            pillRRect,
+            Paint()
+              ..color = const Color(
+                0xFF0B1220,
+              ).withValues(alpha: pillAlpha * 0.92),
+          );
+          canvas.drawRRect(
+            pillRRect,
+            Paint()
+              ..color = c.accentColor.withValues(alpha: pillAlpha * 0.88)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.0,
+          );
+          tp.paint(canvas, Offset(pillRect.left + 5.0, pillRect.top + 2.0));
+        }
       }
       // Thin leader line when collision solver displaced pill away from tip
       if (c.pillOffset.distance > 18.0) {
@@ -420,7 +496,6 @@ class _MultiCursorEffectsPainter extends CustomPainter {
         canvas.drawLine(c.position, pillEdge, paint);
       }
       // Handoff arc + glowing traveling data-packet bead between talking bots
-      final pose = orch.poseNotifierFor(c.id)?.value;
       if (pose?.handoffTargetTip != null) {
         paint
           ..color = c.accentColor.withValues(alpha: 0.72)
@@ -473,6 +548,9 @@ class _SingleBotCursorView extends StatelessWidget {
     return ValueListenableBuilder<CursorFramePose>(
       valueListenable: poseListenable!,
       builder: (_, pose, _) {
+        final assignText = pose.assignmentLabel.isNotEmpty
+            ? pose.assignmentLabel
+            : cursor.assignmentLabel;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -554,6 +632,17 @@ class _SingleBotCursorView extends StatelessWidget {
                                       fontSize: 7,
                                     ),
                                   ),
+                                  if (assignText.isNotEmpty)
+                                    Text(
+                                      assignText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: cursor.accentColor,
+                                        fontSize: 6.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
@@ -617,7 +706,9 @@ class _SingleBotCursorView extends StatelessWidget {
                           ),
                         Container(
                           width: pose.pillSize.width,
-                          height: pose.pillSize.height,
+                          constraints: BoxConstraints(
+                            minHeight: pose.pillSize.height,
+                          ),
                           padding: const EdgeInsets.fromLTRB(3, 2, 6, 2),
                           decoration: BoxDecoration(
                             color: const Color(0xF20B1220),
@@ -742,6 +833,41 @@ class _SingleBotCursorView extends StatelessWidget {
                                         ),
                                       ],
                                     ),
+                                    if (assignText.isNotEmpty) ...[
+                                      const SizedBox(height: 1.5),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 0.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: cursor.accentColor.withValues(
+                                            alpha: 0.18,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                          border: Border.all(
+                                            color: cursor.accentColor
+                                                .withValues(alpha: 0.45),
+                                            width: 0.6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          assignText,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.94,
+                                            ),
+                                            fontSize: 6.4,
+                                            fontWeight: FontWeight.w800,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                     const SizedBox(height: 2),
                                     // Liquid color-fill quota gauge inside every bot pill
                                     ClipRRect(

@@ -131,11 +131,25 @@ class MultiCursorEventBridge {
   }
 
   static void emitFromJson(Map<String, dynamic> data) {
-    final roleName = (data['role'] ?? 'manager').toString().toLowerCase();
+    final subagentRaw = data['subagent'];
+    final subagentName = subagentRaw is String
+        ? subagentRaw.trim()
+        : (subagentRaw is Map
+              ? (subagentRaw['name'] ?? subagentRaw['id'] ?? '')
+                    .toString()
+                    .trim()
+              : '');
+    final roleName =
+        (data['role'] ?? (subagentName.isNotEmpty ? subagentName : 'manager'))
+            .toString()
+            .trim()
+            .toLowerCase();
     final phaseName = (data['phase'] ?? 'inspecting').toString().toLowerCase();
     final role = AgentBotRole.values.firstWhere(
-      (r) => r.name == roleName,
-      orElse: () => AgentBotRole.manager,
+      (r) => r.name == roleName || r.displayName.toLowerCase() == roleName,
+      orElse: () => subagentName.isNotEmpty
+          ? _roleFromBotId(subagentName)
+          : AgentBotRole.manager,
     );
     final phase = AgentCursorPhase.values.firstWhere(
       (p) => p.name == phaseName,
@@ -176,10 +190,26 @@ class MultiCursorEventBridge {
     final intent = (data['intent'] ?? data['intentTitle'] ?? 'Working')
         .toString();
     final target = (data['target'] ?? data['targetElementId'])?.toString();
+    final explicitBotId = data['botId']?.toString().trim() ?? '';
+    final subagentSlug = subagentName
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9_]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final botId = explicitBotId.isNotEmpty
+        ? explicitBotId
+        : (subagentSlug.isNotEmpty ? 'sub_$subagentSlug' : 'ext_${role.name}');
+    final assignmentLabel =
+        (data['assignmentLabel'] ?? data['assignment'] ?? '').toString().trim();
+    final assignDurRaw =
+        data['assignmentDurationSec'] ?? data['haloDurationSec'];
+    final assignDurParsed = assignDurRaw is num
+        ? assignDurRaw.toDouble()
+        : double.tryParse(assignDurRaw?.toString() ?? '');
+    final assignmentDurationSec = (assignDurParsed ?? 1.8).clamp(0.4, 10.0);
     final ttlRaw = (data['ttlSec'] ?? data['ttl']) as num?;
     MultiCursorOrchestrator.instance.emitEvent(
       AgentCursorEvent(
-        botId: (data['botId'] ?? 'ext_${role.name}').toString(),
+        botId: botId,
         role: role,
         modelSlot: modelSlot,
         accountAlias: accountAlias,
@@ -191,6 +221,8 @@ class MultiCursorEventBridge {
         thought: (data['thought'] ?? '').toString(),
         intentTitle: intent,
         actionDetail: (data['detail'] ?? '').toString(),
+        assignmentLabel: assignmentLabel,
+        assignmentDurationSec: assignmentDurationSec,
         phase: phase,
         targetElementId: target,
         handoffToBotId: data['handoffTo']?.toString(),

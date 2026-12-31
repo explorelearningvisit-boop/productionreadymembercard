@@ -61,127 +61,167 @@ class _CanvaRightVerticalRailState extends State<CanvaRightVerticalRail> {
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
     if (!_shouldShow) return const SizedBox.shrink();
-    final size = MediaQuery.sizeOf(context);
-    final baseTop = ctrl.selectedId != null ? 78.0 : 42.0;
-    final maxRight = (size.width - 58.0).clamp(4.0, size.width);
-    final rightPos = (4.0 - _dragDx).clamp(4.0, maxRight);
-    final topPos = (baseTop + _dragDy).clamp(
-      40.0,
-      (size.height - 200.0).clamp(44.0, size.height),
-    );
+    final baseTop = ctrl.selectedId != null
+        ? 78.0
+        : (ctrl.topBarMinimized ? 38.0 : 42.0);
 
-    if (ctrl.canvaRailCollapsed) {
-      return Positioned(
-        right: 4,
-        top: topPos + 16,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: const ValueKey('canva-rail-expand-btn'),
-            onTap: ctrl.toggleCanvaRailCollapsed,
-            borderRadius: BorderRadius.circular(18),
-            child: const CanvaLiquidGlassSurface(
-              borderRadius: 14,
-              blurSigma: 10,
-              child: SizedBox(
-                width: 28,
-                height: 44,
-                child: Icon(
-                  Icons.chevron_left_rounded,
-                  color: CanvaStudioTokens.headerViolet,
-                  size: 18,
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          if (size.width < 16 || size.height < 16) {
+            return const SizedBox.shrink();
+          }
+          final maxRight = (size.width - 58.0).clamp(4.0, size.width);
+          final maxTop = (size.height - 200.0).clamp(44.0, size.height);
+          final rightPos = (4.0 - _dragDx).clamp(4.0, maxRight);
+          final topPos = (baseTop + _dragDy).clamp(40.0, maxTop);
+
+          if (ctrl.canvaRailCollapsed) {
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  right: 4,
+                  top: topPos + 16,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const ValueKey('canva-rail-expand-btn'),
+                      onTap: ctrl.toggleCanvaRailCollapsed,
+                      borderRadius: BorderRadius.circular(18),
+                      child: const CanvaLiquidGlassSurface(
+                        borderRadius: 14,
+                        blurSigma: 10,
+                        child: SizedBox(
+                          width: 28,
+                          height: 44,
+                          child: Icon(
+                            Icons.chevron_left_rounded,
+                            color: CanvaStudioTokens.headerViolet,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                right: rightPos,
+                top: topPos,
+                bottom: ctrl.toolBarMinimized ? 54 : 84,
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: AnimatedOpacity(
+                    opacity: ctrl.toolBarPeek ? 0.28 : 1.0,
+                    duration: const Duration(milliseconds: 140),
+                    child: Material(
+                      key: const ValueKey('canva-right-vertical-rail'),
+                      color: Colors.transparent,
+                      child: CanvaLiquidGlassSurface(
+                        borderRadius: 14,
+                        blurSigma: 10,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 5,
+                          horizontal: 3,
+                        ),
+                        child: SizedBox(
+                          width: 50,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onPanUpdate: (d) => setState(() {
+                                  _dragDx = (_dragDx + d.delta.dx).clamp(
+                                    4.0 - maxRight,
+                                    0.0,
+                                  );
+                                  _dragDy = (_dragDy + d.delta.dy).clamp(
+                                    40.0 - baseTop,
+                                    maxTop - baseTop,
+                                  );
+                                }),
+                                onDoubleTap: () => setState(() {
+                                  _dragDx = 0;
+                                  _dragDy = 0;
+                                }),
+                                child: InkWell(
+                                  key: const ValueKey(
+                                    'canva-rail-collapse-btn',
+                                  ),
+                                  onTap: ctrl.toggleCanvaRailCollapsed,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    width: 46,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      color: CanvaStudioTokens.surfaceSoft,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.drag_indicator_rounded,
+                                          size: 11,
+                                          color: CanvaStudioTokens.inkMuted,
+                                        ),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 13,
+                                          color: CanvaStudioTokens.inkSecondary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Flexible(
+                                child: SingleChildScrollView(
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      for (final item in _railItems)
+                                        _RailCategoryButton(
+                                          key: ValueKey(
+                                            'canva-rail-tab-${item.idx}',
+                                          ),
+                                          icon: item.icon,
+                                          label: item.label,
+                                          active:
+                                              ctrl.canvaRailIndex == item.idx,
+                                          badgeProgress: item.idx == 3
+                                              ? ctrl.uploadProgress
+                                              : null,
+                                          onTap: () =>
+                                              ctrl.selectCanvaRailTab(item.idx),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Positioned(
-      right: rightPos,
-      top: topPos,
-      bottom: ctrl.toolBarMinimized ? 54 : 84,
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Material(
-          key: const ValueKey('canva-right-vertical-rail'),
-          color: Colors.transparent,
-          child: CanvaLiquidGlassSurface(
-            borderRadius: 14,
-            blurSigma: 10,
-            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 3),
-            child: SizedBox(
-              width: 50,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onPanUpdate: (d) => setState(() {
-                      _dragDx += d.delta.dx;
-                      _dragDy += d.delta.dy;
-                    }),
-                    onDoubleTap: () => setState(() {
-                      _dragDx = 0;
-                      _dragDy = 0;
-                    }),
-                    child: InkWell(
-                      key: const ValueKey('canva-rail-collapse-btn'),
-                      onTap: ctrl.toggleCanvaRailCollapsed,
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        width: 46,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: CanvaStudioTokens.surfaceSoft,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.drag_indicator_rounded,
-                              size: 11,
-                              color: CanvaStudioTokens.inkMuted,
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 13,
-                              color: CanvaStudioTokens.inkSecondary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final item in _railItems)
-                            _RailCategoryButton(
-                              key: ValueKey('canva-rail-tab-${item.idx}'),
-                              icon: item.icon,
-                              label: item.label,
-                              active: ctrl.canvaRailIndex == item.idx,
-                              badgeProgress: item.idx == 3
-                                  ? ctrl.uploadProgress
-                                  : null,
-                              onTap: () => ctrl.selectCanvaRailTab(item.idx),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -246,14 +286,19 @@ class _RailCategoryButton extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  color: active ? Colors.white : CanvaStudioTokens.inkSecondary,
-                  fontSize: 8.2,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w700,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: active
+                        ? Colors.white
+                        : CanvaStudioTokens.inkSecondary,
+                    fontSize: 8.2,
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w700,
+                  ),
                 ),
               ),
             ],

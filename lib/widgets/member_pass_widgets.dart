@@ -1745,7 +1745,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                                             null
                                                                                         ? spColor
                                                                                         : const Color(
-                                                                                            0xFF15803D,
+                                                                                            0xFF0F5132,
                                                                                           ),
                                                                                     fontWeight: FontWeight.w900,
                                                                                   ),

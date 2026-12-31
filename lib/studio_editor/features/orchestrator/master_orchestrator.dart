@@ -8,6 +8,7 @@ import '../../studio_bridge_lint.dart';
 import '../../studio_controller.dart';
 import '../multi_cursor_stage/multi_cursor_models.dart';
 import '../multi_cursor_stage/multi_cursor_orchestrator.dart';
+import '../multi_cursor_stage/robot_avatar_painter.dart';
 import '../spatial_stage/canvas_coordinate_mapper.dart';
 import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
@@ -149,6 +150,7 @@ class MasterOrchestrator extends ChangeNotifier {
             ? agent.displayName
             : agent.currentTask,
         thought: note ?? next.label,
+        assignmentLabel: '${agent.modelId} → ${taskTitleOrAgent(agent)}',
         targetElementId: agent.activeTargetId,
         phase: _phaseForState(next),
         ttlSec: next.isTerminal ? 2.5 : 14.0,
@@ -157,6 +159,9 @@ class MasterOrchestrator extends ChangeNotifier {
     );
     notifyListeners();
   }
+
+  static String taskTitleOrAgent(AgentRuntimeRecord a) =>
+      a.currentTask.isEmpty ? a.displayName : a.currentTask;
 
   /// Decomposes a natural-language owner goal and runs the multi-agent DAG.
   Future<({bool ok, AgentLifecycleState state, String summary})> runNaturalGoal(
@@ -212,6 +217,16 @@ class MasterOrchestrator extends ChangeNotifier {
         model: 'MasterOrchestrator',
         task: goal,
         autoReleaseSec: 30.0,
+      );
+      MultiCursorOrchestrator.instance.setManagerState(
+        active: true,
+        status: 'thinking',
+        screenSummary:
+            'Viewport ${ctrl?.viewportSize.width.round() ?? 360}dp · ${ctrl?.registeredIds.length ?? 0} nodes',
+        thoughtText:
+            'Decomposing goal into ${taskNodes.length} specialist steps',
+        spokenCommand: 'Waking swarm for "$goal"',
+        mood: RobotMood.thinking,
       );
     }
 
@@ -297,6 +312,11 @@ class MasterOrchestrator extends ChangeNotifier {
       );
     } finally {
       if (showControlLock) {
+        MultiCursorOrchestrator.instance.setManagerState(
+          active: false,
+          status: 'idle',
+          mood: RobotMood.idle,
+        );
         MultiCursorOrchestrator.instance.releaseAiControl(clearStage: false);
       }
     }
@@ -368,6 +388,22 @@ class MasterOrchestrator extends ChangeNotifier {
       },
     );
     task.assignedAgentId = agentId;
+
+    if (MultiCursorOrchestrator.instance.aiControlling) {
+      MultiCursorOrchestrator.instance.setManagerState(
+        active: true,
+        status: 'delegating',
+        screenSummary:
+            'Target: ${task.targetElementId ?? "Canvas"} (${task.capability.name})',
+        thoughtText:
+            'Inspecting bounds & contrast on ${task.targetElementId ?? "canvas"}',
+        spokenCommand:
+            'Calling ${agent.displayName} (${model.modelId}) -> ${task.title}',
+        targetElementId: task.targetElementId,
+        calledBotName: agent.displayName,
+        mood: RobotMood.talking,
+      );
+    }
 
     final targetId = task.targetElementId;
     final rect = (ctrl != null && targetId != null)

@@ -239,6 +239,7 @@ class CursorCollisionSolver {
       c.pillSize = AgentCursorState.estimatePillSize(
         c.badgeLabel,
         compact: compact,
+        hasAssignment: c.assignmentLabel.isNotEmpty,
       );
       final w = math.min(
         c.pillSize.width,

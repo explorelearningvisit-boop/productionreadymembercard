@@ -1116,7 +1116,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             compact: compact,
             value: _member.attendance,
             trend: _member.attendanceTrend,
-            trendColor: const Color(0xFF008E50),
+            trendColor: const Color(0xFF046C4E),
             trendPillColor: const Color(0x2800B96B),
             valueColor: const Color(0xFF1D0F3D),
             labelColor: const Color(0xFF1D0F3D),
@@ -1146,7 +1146,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             compact: compact,
             value: _member.workout,
             trend: _member.workoutTrend,
-            trendColor: const Color(0xFF008E50),
+            trendColor: const Color(0xFF046C4E),
             trendPillColor: const Color(0x2800B96B),
             valueColor: const Color(0xFF1D0F3D),
             labelColor: const Color(0xFF1D0F3D),
@@ -1178,8 +1178,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             valueSuffix: paymentIsDue ? 'Due' : null,
             trend: paymentIsDue ? 'SBI • 5% OFF' : 'Paid',
             trendColor: paymentIsDue
-                ? const Color(0xFF1D7FE0)
-                : const Color(0xFF008E50),
+                ? const Color(0xFF1D4ED8)
+                : const Color(0xFF046C4E),
             trendPillColor: paymentIsDue
                 ? const Color(0x282695ED)
                 : const Color(0x2800B96B),
@@ -1989,8 +1989,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   height: compact ? 20 : 22,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [palette.accent, palette.railSelected],
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF047857), Color(0xFF065F46)],
                     ),
                     borderRadius: BorderRadius.circular(999),
                   ),

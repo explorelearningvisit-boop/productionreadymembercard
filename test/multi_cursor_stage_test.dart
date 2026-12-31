@@ -443,7 +443,7 @@ void main() {
         'ai_council',
       );
       expect(route['drawer'], 'Apps');
-      expect(route['hops'], 3);
+      expect(route['hops'], 4);
       expect(friction.recommendations.length, 1);
       friction.pinByOwner('ai_council');
       expect(friction.recommendations, isEmpty);
@@ -583,6 +583,83 @@ void main() {
       await tester.tapAt(const Offset(180, 400));
       await tester.pump();
       expect(canvasTaps, 2);
+    },
+  );
+
+  testWidgets(
+    'ManagerDirectorHud displays Sees/Thinks/Calls & assigned cursor halo expands then fades cleanly',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      final orch = MultiCursorOrchestrator.instance;
+      orch.stopAll(includePreview: true);
+
+      orch.setManagerState(
+        active: true,
+        status: 'delegating',
+        screenSummary: '360dp · 113 nodes · 0 overlap',
+        thoughtText: 'Checking PassFrame contrast & border alignment',
+        spokenCommand: 'Calling LayoutBot -> Fix toolbar & contrast',
+        calledBotName: 'LayoutBot',
+        mood: RobotMood.talking,
+      );
+      orch.emitEvent(
+        const AgentCursorEvent(
+          botId: 'subagent_layout_1',
+          role: AgentBotRole.layout,
+          modelSlot: 'SubAgent#1',
+          intentTitle: 'Fix toolbar & contrast',
+          assignmentLabel: 'Owner: SubAgent#1 · Toolbar',
+          assignmentDurationSec: 1.5,
+          phase: AgentCursorPhase.born,
+          targetElementId: 'PassFrame',
+        ),
+      );
+
+      final initialPose = orch.poseNotifierFor('subagent_layout_1')!.value;
+      expect(initialPose.haloProgress, lessThan(1.0));
+      expect(initialPose.assignmentLabel, 'Owner: SubAgent#1 · Toolbar');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [MultiCursorStageOverlay(ctrl: ctrl)],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('manager-director-hud')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Checking PassFrame contrast'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Calling LayoutBot'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('bot-cursor-subagent_layout_1')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('manager-hud-min-btn')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('manager-director-hud')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('manager-hud-close-btn')));
+      await tester.pump();
+      expect(orch.managerState.active, isFalse);
+      expect(find.byKey(const ValueKey('manager-director-hud')), findsNothing);
     },
   );
 }

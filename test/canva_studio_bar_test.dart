@@ -293,4 +293,85 @@ void main() {
       expect(ctrl.overrideFor('Title').textFxStyle, 1);
     },
   );
+
+  testWidgets(
+    '298 BADGYM toolbars drag, minimize, peek, hide & expose zero-token spatial map at 320dp',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.reportViewport(const Size(320, 720));
+      ctrl.selectElement('PassFrame', openPanel: false);
+      ctrl.selectCanvaRailTab(0); // Open Design drawer
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: ctrl,
+              builder: (_, _) => Stack(
+                children: [
+                  const SizedBox.expand(),
+                  CanvaTopWorkspaceBar(ctrl: ctrl),
+                  CanvaContextualActionBar(
+                    ctrl: ctrl,
+                    onOpenCutout: (_) async {},
+                  ),
+                  CanvaRightVerticalRail(ctrl: ctrl),
+                  CanvaCategoryDrawer(
+                    ctrl: ctrl,
+                    onOpenCutout: (_) async {},
+                    onOpenPhotoLab: () {},
+                    onOpenHub: () {},
+                  ),
+                  CanvaFocusedToolTray(ctrl: ctrl),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Peek toggle turns overlays translucent cleanly
+      expect(find.byKey(const ValueKey('canva-top-peek-btn')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('canva-top-peek-btn')));
+      await tester.pump();
+      expect(ctrl.toolBarPeek, isTrue);
+
+      // Drawer Peek + Minimize toggle works cleanly
+      expect(
+        find.byKey(const ValueKey('canva-drawer-peek-btn')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('canva-drawer-min-btn')));
+      await tester.pumpAndSettle();
+
+      // Top bar minimize & restore pill works cleanly
+      await tester.tap(find.byKey(const ValueKey('canva-top-min-btn')));
+      await tester.pumpAndSettle();
+      expect(ctrl.topBarMinimized, isTrue);
+      expect(
+        find.byKey(const ValueKey('canva-top-minimized-pill')),
+        findsOneWidget,
+      );
+
+      // Contextual bar minimize & close works cleanly
+      await tester.tap(find.byKey(const ValueKey('canva-ctx-min-btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('canva-ctx-close-btn')));
+      await tester.pumpAndSettle();
+      expect(ctrl.selectedId, isNull);
+
+      // Zero-token spatial map + 25+ routes catalog
+      final mapSnap = AgentLiveRuntime.instance.buildSpatialMapSnapshot();
+      expect(mapSnap['ok'], isTrue);
+      expect((mapSnap['mutationSeq'] as int), greaterThan(0));
+      final routes = mapSnap['navigationCatalog'] as List;
+      expect(routes.length, greaterThanOrEqualTo(24));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

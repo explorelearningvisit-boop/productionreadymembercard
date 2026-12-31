@@ -1,0 +1,446 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'multi_cursor_models.dart';
+import 'multi_cursor_orchestrator.dart';
+import 'robot_avatar_painter.dart';
+
+/// Draggable floating **Main AI Manager Robot Companion HUD** displayed on the
+/// Studio stage whenever [MultiCursorOrchestrator.managerState.active] is true.
+///
+/// Zero `BackdropFilter` for locked 60/90/120fps performance on mobile GPUs.
+class ManagerDirectorHud extends StatefulWidget {
+  const ManagerDirectorHud({
+    super.key,
+    required this.orch,
+    this.topOffset = 56.0,
+    this.rightChrome = 0.0,
+  });
+
+  final MultiCursorOrchestrator orch;
+  final double topOffset;
+  final double rightChrome;
+
+  @override
+  State<ManagerDirectorHud> createState() => _ManagerDirectorHudState();
+}
+
+class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
+  double _dragDx = 0.0;
+  double _dragDy = 0.0;
+  bool _minimized = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.orch,
+      builder: (context, _) {
+        final state = widget.orch.managerState;
+        if (!state.active) {
+          return const SizedBox.shrink();
+        }
+
+        final screen = MediaQuery.sizeOf(context);
+        final capWidth = screen.width <= 340.0 ? 224.0 : 230.0;
+        final hudWidth = (screen.width - widget.rightChrome - 18.0).clamp(
+          176.0,
+          capWidth,
+        );
+        final maxLeft = math.max(
+          8.0,
+          screen.width - widget.rightChrome - hudWidth - 8.0,
+        );
+        final maxTop = math.max(widget.topOffset, screen.height - 134.0);
+        final left = (10.0 + _dragDx).clamp(8.0, maxLeft);
+        final top = (widget.topOffset + _dragDy).clamp(8.0, maxTop);
+
+        final badge = _resolveStatusBadge(state);
+        final seesText = state.screenSummary.trim().isNotEmpty
+            ? state.screenSummary.trim()
+            : (state.targetElementId?.trim().isNotEmpty == true
+                  ? 'Focusing ${state.targetElementId!.trim()}'
+                  : 'Scanning Studio canvas');
+        final thinksText = state.thoughtText.trim().isNotEmpty
+            ? state.thoughtText.trim()
+            : 'Planning next agent pass';
+        final callsText = _formatCallsLine(state);
+
+        return Positioned(
+          left: left,
+          top: top,
+          width: hudWidth,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanUpdate: (details) {
+              setState(() {
+                final nextLeft = (left + details.delta.dx).clamp(8.0, maxLeft);
+                final nextTop = (top + details.delta.dy).clamp(8.0, maxTop);
+                _dragDx = nextLeft - 10.0;
+                _dragDy = nextTop - widget.topOffset;
+              });
+            },
+            child: Semantics(
+              label: 'Main AI Manager Robot Companion, status ${badge.label}',
+              child: Material(
+                key: const ValueKey('manager-director-hud'),
+                color: Colors.transparent,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF50B1120),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: badge.isCalling
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFF6366F1),
+                      width: 1.25,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x406366F1),
+                        blurRadius: 12,
+                        offset: Offset(0, 3),
+                      ),
+                      BoxShadow(
+                        color: Color(0x2CF59E0B),
+                        blurRadius: 8,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0x33F59E0B), Color(0x386366F1)],
+                              ),
+                              border: Border.all(
+                                color: const Color(0x88F59E0B),
+                                width: 0.9,
+                              ),
+                            ),
+                            child: ValueListenableBuilder<int>(
+                              valueListenable: widget.orch.trailPaintTick,
+                              builder: (_, _, _) => SizedBox(
+                                width: 32,
+                                height: 34,
+                                child: CustomPaint(
+                                  painter: ExpressiveRobotPainter(
+                                    accentColor: badge.robotAccent,
+                                    mood: state.mood,
+                                    animPhase: widget.orch.animClock,
+                                    paused: !state.active,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Flexible(
+                                      child: Text(
+                                        'AI MANAGER',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Color(0xFFF8FAFC),
+                                          fontSize: 8.4,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.35,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 76,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: badge.color.withValues(
+                                            alpha: 0.2,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                          border: Border.all(
+                                            color: badge.color.withValues(
+                                              alpha: 0.85,
+                                            ),
+                                            width: 0.75,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          badge.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: badge.color,
+                                            fontSize: 6.8,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.3,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (state.targetElementId?.trim().isNotEmpty ==
+                                    true)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 1.5),
+                                    child: Text(
+                                      'Target · ${state.targetElementId!.trim()}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFFA5B4FC),
+                                        fontSize: 7.2,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Semantics(
+                            button: true,
+                            label: _minimized
+                                ? 'Expand manager companion'
+                                : 'Minimize manager companion',
+                            child: InkWell(
+                              key: const ValueKey('manager-hud-min-btn'),
+                              onTap: () =>
+                                  setState(() => _minimized = !_minimized),
+                              borderRadius: BorderRadius.circular(6),
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Icon(
+                                  _minimized
+                                      ? Icons.keyboard_arrow_down_rounded
+                                      : Icons.keyboard_arrow_up_rounded,
+                                  size: 16,
+                                  color: const Color(0xFFCBD5E1),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Semantics(
+                            button: true,
+                            label: 'Close manager companion',
+                            child: InkWell(
+                              key: const ValueKey('manager-hud-close-btn'),
+                              onTap: () =>
+                                  widget.orch.setManagerState(active: false),
+                              borderRadius: BorderRadius.circular(6),
+                              child: const Padding(
+                                padding: EdgeInsets.all(3),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 15,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (!_minimized) ...[
+                        const SizedBox(height: 5),
+                        Container(
+                          height: 0.8,
+                          color: const Color(0xFF6366F1).withValues(alpha: 0.3),
+                        ),
+                        const SizedBox(height: 4),
+                        _ManagerLine(
+                          prefix: 'Sees: ',
+                          value: seesText,
+                          prefixColor: const Color(0xFF38BDF8),
+                        ),
+                        const SizedBox(height: 2),
+                        _ManagerLine(
+                          prefix: 'Thinks: ',
+                          value: thinksText,
+                          prefixColor: const Color(0xFFA5B4FC),
+                        ),
+                        const SizedBox(height: 2),
+                        _ManagerLine(
+                          prefix: 'Calls: ',
+                          value: callsText,
+                          prefixColor: const Color(0xFFFBBF24),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static String _formatCallsLine(ManagerRobotState s) {
+    final bot = s.calledBotName?.trim() ?? '';
+    final cmd = s.spokenCommand.trim();
+    if (bot.isNotEmpty && cmd.isNotEmpty) {
+      if (cmd.toLowerCase().startsWith(bot.toLowerCase())) {
+        return cmd;
+      }
+      return '$bot · $cmd';
+    }
+    if (cmd.isNotEmpty) return cmd;
+    if (bot.isNotEmpty) return bot;
+    return 'Standby';
+  }
+
+  static _ManagerBadgeStyle _resolveStatusBadge(ManagerRobotState s) {
+    final st = s.status.trim().toLowerCase();
+    if (st == 'calling' || st == 'handoff' || st == 'delegating') {
+      return const _ManagerBadgeStyle(
+        label: 'CALLING',
+        color: Color(0xFFFBBF24),
+        robotAccent: Color(0xFFF59E0B),
+        isCalling: true,
+      );
+    }
+    if (st == 'thinking' || st == 'planning') {
+      return const _ManagerBadgeStyle(
+        label: 'THINKING',
+        color: Color(0xFFF59E0B),
+        robotAccent: Color(0xFFF59E0B),
+        isCalling: false,
+      );
+    }
+    if (st == 'verifying' || st == 'checking' || st == 'done') {
+      return const _ManagerBadgeStyle(
+        label: 'VERIFYING',
+        color: Color(0xFF34D399),
+        robotAccent: Color(0xFF818CF8),
+        isCalling: false,
+      );
+    }
+    if (st == 'watching' || st == 'scanning' || st == 'observing') {
+      return const _ManagerBadgeStyle(
+        label: 'WATCHING',
+        color: Color(0xFF818CF8),
+        robotAccent: Color(0xFF6366F1),
+        isCalling: false,
+      );
+    }
+    if (st.isNotEmpty && st != 'idle') {
+      return _ManagerBadgeStyle(
+        label: st.toUpperCase(),
+        color: const Color(0xFF818CF8),
+        robotAccent: const Color(0xFF6366F1),
+        isCalling: false,
+      );
+    }
+    return switch (s.mood) {
+      RobotMood.talking => const _ManagerBadgeStyle(
+        label: 'CALLING',
+        color: Color(0xFFFBBF24),
+        robotAccent: Color(0xFFF59E0B),
+        isCalling: true,
+      ),
+      RobotMood.thinking => const _ManagerBadgeStyle(
+        label: 'THINKING',
+        color: Color(0xFFF59E0B),
+        robotAccent: Color(0xFFF59E0B),
+        isCalling: false,
+      ),
+      RobotMood.happy => const _ManagerBadgeStyle(
+        label: 'VERIFYING',
+        color: Color(0xFF34D399),
+        robotAccent: Color(0xFF818CF8),
+        isCalling: false,
+      ),
+      _ => const _ManagerBadgeStyle(
+        label: 'WATCHING',
+        color: Color(0xFF818CF8),
+        robotAccent: Color(0xFF6366F1),
+        isCalling: false,
+      ),
+    };
+  }
+}
+
+class _ManagerBadgeStyle {
+  const _ManagerBadgeStyle({
+    required this.label,
+    required this.color,
+    required this.robotAccent,
+    required this.isCalling,
+  });
+
+  final String label;
+  final Color color;
+  final Color robotAccent;
+  final bool isCalling;
+}
+
+class _ManagerLine extends StatelessWidget {
+  const _ManagerLine({
+    required this.prefix,
+    required this.value,
+    required this.prefixColor,
+  });
+
+  final String prefix;
+  final String value;
+  final Color prefixColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: prefix,
+            style: TextStyle(
+              color: prefixColor,
+              fontSize: 8.3,
+              fontWeight: FontWeight.w800,
+              height: 1.25,
+            ),
+          ),
+          TextSpan(
+            text: value,
+            style: const TextStyle(
+              color: Color(0xFFF1F5F9),
+              fontSize: 8.3,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+            ),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}

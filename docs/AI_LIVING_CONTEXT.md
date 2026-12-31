@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-31 08:36:05 IST
+- Last work-log update: 2026-12-31 09:32:43 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: fix — 297 BADGYM: fixed :8766 port collision between FleetSyncService (LAN beacon) & AgentLiveRuntime (/agent/* endpoints) via onAgentHttpRequest delegate + aligned /swarm/dispatch provider_used field; verified 21/21 Python + 28/28 Flutter tests
+- Latest event: feature — 298 BADGYM: built ManagerDirectorHud (live Sees/Thinks/Calls robot), expanding/fading Assignment Halo circle + subagent responsibility badges, draggable/minimizable/peekable CanvaTopWorkspaceBar + CanvaContextualActionBar + CanvaFocusedToolTray + CanvaCategoryDrawer + SpatialOrbitHud (moved to bottom:136), zero-token GET /agent/spatial-map & POST /agent/manager-state, fixed User Pass contrast (5.4:1), KPI trend AA contrast & lint double-transform bug; 21/21 Python + 30/30 targeted Flutter tests pass
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

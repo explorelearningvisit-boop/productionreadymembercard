@@ -105,6 +105,8 @@ class AgentCursorEvent {
     this.windowLabel = '4h 12m',
     this.thought = '',
     this.actionDetail = '',
+    this.assignmentLabel = '',
+    this.assignmentDurationSec = 1.8,
     this.phase = AgentCursorPhase.moving,
     this.targetElementId,
     this.handoffToBotId,
@@ -129,6 +131,8 @@ class AgentCursorEvent {
   final String thought; // shown inside floating thought bubble above robot
   final String intentTitle;
   final String actionDetail;
+  final String assignmentLabel;
+  final double assignmentDurationSec;
   final AgentCursorPhase phase;
   final String? targetElementId;
   final String? handoffToBotId;
@@ -149,6 +153,8 @@ class CursorFramePose {
     required this.phase,
     required this.opacity,
     required this.animPhase,
+    this.haloProgress = 1.0,
+    this.assignmentLabel = '',
     this.targetAnchor,
     this.handoffTargetTip,
   });
@@ -160,8 +166,78 @@ class CursorFramePose {
   final AgentCursorPhase phase;
   final double opacity;
   final double animPhase;
+  final double haloProgress;
+  final String assignmentLabel;
   final Offset? targetAnchor;
   final Offset? handoffTargetTip;
+}
+
+/// Live director state for the Main AI Manager Robot Companion HUD.
+@immutable
+class ManagerRobotState {
+  const ManagerRobotState({
+    this.active = false,
+    this.status = 'idle',
+    this.screenSummary = '',
+    this.thoughtText = '',
+    this.spokenCommand = '',
+    this.targetElementId,
+    this.calledBotName,
+    this.mood = RobotMood.idle,
+    this.updatedAtMs = 0,
+  });
+
+  final bool active;
+  final String status;
+  final String screenSummary;
+  final String thoughtText;
+  final String spokenCommand;
+  final String? targetElementId;
+  final String? calledBotName;
+  final RobotMood mood;
+  final int updatedAtMs;
+
+  ManagerRobotState copyWith({
+    bool? active,
+    String? status,
+    String? screenSummary,
+    String? thoughtText,
+    String? spokenCommand,
+    String? targetElementId,
+    bool clearTargetElementId = false,
+    String? calledBotName,
+    bool clearCalledBotName = false,
+    RobotMood? mood,
+    int? updatedAtMs,
+  }) {
+    return ManagerRobotState(
+      active: active ?? this.active,
+      status: status ?? this.status,
+      screenSummary: screenSummary ?? this.screenSummary,
+      thoughtText: thoughtText ?? this.thoughtText,
+      spokenCommand: spokenCommand ?? this.spokenCommand,
+      targetElementId: clearTargetElementId
+          ? null
+          : (targetElementId ?? this.targetElementId),
+      calledBotName: clearCalledBotName
+          ? null
+          : (calledBotName ?? this.calledBotName),
+      mood: mood ?? this.mood,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'active': active,
+    'status': status,
+    'screenSummary': screenSummary,
+    'thoughtText': thoughtText,
+    'spokenCommand': spokenCommand,
+    'targetElementId': targetElementId,
+    'calledBotName': calledBotName,
+    'mood': mood.name,
+    'updatedAtMs': updatedAtMs,
+  };
 }
 
 /// Full metadata state for a living mini-robot AI cursor on the canvas.
@@ -187,6 +263,9 @@ class AgentCursorState {
     this.quotaPct = 0.85,
     this.windowLabel = '4h 12m',
     this.thought = '',
+    this.assignmentLabel = '',
+    this.assignedAtMs = 0,
+    this.assignmentDurationSec = 1.8,
     this.targetElementId,
     this.targetAnchor,
     this.handoffToBotId,
@@ -212,6 +291,9 @@ class AgentCursorState {
   double quotaPct;
   String windowLabel;
   String thought;
+  String assignmentLabel;
+  int assignedAtMs;
+  double assignmentDurationSec;
   String intentTitle;
   String actionDetail;
   AgentCursorPhase phase;
@@ -255,10 +337,14 @@ class AgentCursorState {
   };
 
   /// Reserves space for the mini-robot avatar, 2-line badge & liquid quota bar.
-  static Size estimatePillSize(String text, {bool compact = false}) {
+  static Size estimatePillSize(
+    String text, {
+    bool compact = false,
+    bool hasAssignment = false,
+  }) {
     final maxW = compact ? 132.0 : 192.0;
     final estimated = (text.length * 4.1 + 62.0).clamp(118.0, maxW);
-    return Size(estimated, 42.0);
+    return Size(estimated, hasAssignment ? 54.0 : 42.0);
   }
 }
 
