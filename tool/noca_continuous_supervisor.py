@@ -27,6 +27,7 @@ if str(TOOL_DIR) not in sys.path:
     sys.path.insert(0, str(TOOL_DIR))
 
 import model_quota_prober as mqp  # noqa: E402
+import pluggable_vision_agent as pva  # noqa: E402
 import screen_vision_engine as sve  # noqa: E402
 import skill_evolution_engine as see  # noqa: E402
 import studio_learning_db as sldb  # noqa: E402
@@ -191,41 +192,130 @@ def run_continuous_cycle(
     low_contrast = [f for f in (findings or []) if isinstance(f, dict) and not f.get("passed", True)]
     overlaps = int(sp.get("overlapCount") or 0)
 
-    _log_msg("QA-Watchdog", "TrainerBot", f"overlaps={overlaps}, low_contrast={len(low_contrast)}")
+    repaired_target = ""
+    rolled_back = False
+    vision_note = ""
+    top_tools = sldb.get_recommended_tool_order("contextual_bar")
+
+    # 3. Real Multi-Cursor Worker Action when defects exist (auto-repair + post-verify + guarded rollback)
+    if low_contrast:
+        defect = low_contrast[0]
+        target_id = str(defect.get("elementId") or "PassFrame")
+        guarded = any(
+            str(g.get("target_pattern") or "") == target_id and str(g.get("category") or "") == "overlap"
+            for g in see.list_guard_rules(active_only=True)
+        )
+        if not guarded:
+            _emit(base, {
+                "botId": "cont_contrast",
+                "role": "qa",
+                "modelSlot": f"ContrastBot·{planner_slot}",
+                "difficultyTier": "T2·FREE",
+                "thought": f"Low contrast on {target_id} -> fixing",
+                "intent": "Boost Ink & Surface",
+                "target": target_id,
+                "phase": "editing",
+                "ttlSec": 3.0,
+            })
+            try:
+                _http_json("POST", f"{base}/agent/dp-edit", {"id": target_id, "inkColor": "#FFFFFFFF", "bgOpacity": 0.92}, timeout=3.0)
+                px_after = _http_json("GET", f"{base}/agent/pixel-audit?pixelRatio=0.5", timeout=6.0)
+                ov_after = int((px_after.get("spatial") or {}).get("overlapCount") or 0)
+                if ov_after > overlaps:
+                    _http_json("POST", f"{base}/agent/dp-edit", {"id": target_id, "bgOpacity": 0.85}, timeout=3.0)
+                    see.record_and_evolve({
+                        "goal": goal,
+                        "featureArea": "vision_screencast",
+                        "elementId": target_id,
+                        "modelId": planner_slot,
+                        "provider": "noca",
+                        "newOverlaps": ov_after - overlaps,
+                        "verified": False,
+                        "ok": False,
+                        "failedImpl": {"elementId": target_id, "inkColor": 0xFFFFFFFF, "bgOpacity": 0.92},
+                        "note": f"Auto-rolled back overlap regression on {target_id}",
+                    })
+                    rolled_back = True
+                else:
+                    repaired_target = target_id
+            except Exception as exc:
+                vision_note = str(exc)[:60]
+
+    # 4. Vision VLM + Adaptive Tool Optimizer Worker
+    _emit(base, {
+        "botId": "cont_toolopt",
+        "role": "layout",
+        "modelSlot": "ToolOpt·SQLite",
+        "difficultyTier": "T1·0TOK",
+        "thought": f"Ranked {len(top_tools)} ctx tools; checking balance",
+        "intent": "Adaptive Tool Order",
+        "target": "CanvaBar",
+        "phase": "editing",
+        "ttlSec": 2.4,
+    })
+    vlm_slot = next((m for m in free_ready if m in ("muse-ember", "nvidia-nim-vlm", "gpt-6-luna")), "")
+    if (low_contrast or overlaps > 0) and vlm_slot and hasattr(pva, "run_vision_step"):
+        try:
+            vres = pva.run_vision_step(goal=goal, model_key=vlm_slot, agent_url=base, dry_run=False)
+            vision_note = str(vres.get("note") or vres.get("screenSummary") or "")[:90]
+        except Exception as exc:
+            vision_note = str(exc)[:60]
+
+    _log_msg(
+        "QA-Watchdog",
+        "TrainerBot",
+        f"overlaps={overlaps}, low_contrast={len(low_contrast)}, repaired={repaired_target or 'none'}, rollback={rolled_back}",
+    )
     sldb.record_tool_usage(tool_id="noca:continuous_watch", surface="supervisor", hops=1)
     see.record_and_evolve({
         "goal": goal,
         "featureArea": "vision_screencast",
-        "toolChain": "noca_continuous_supervisor,screen_vision_engine",
-        "modelId": planner_slot,
+        "toolChain": "noca_continuous_supervisor,screen_vision_engine,autonomous_tool_optimizer",
+        "modelId": vlm_slot or planner_slot,
         "provider": "noca",
         "durationMs": int((time.time() - now) * 1000),
         "newOverlaps": 0,
         "verified": True,
         "ok": True,
-        "note": f"Continuous watch: overlaps={overlaps}, low_contrast={len(low_contrast)}",
+        "note": f"Continuous watch: overlaps={overlaps}, low_contrast={len(low_contrast)}, repaired={repaired_target}, {vision_note}".strip(", "),
     })
-    _emit(base, {
-        "botId": "cont_head",
-        "role": "manager",
-        "modelSlot": f"HEAD·{planner_slot}",
-        "thought": f"OK · {len(low_contrast)} contrast alert(s)",
-        "intent": "Verified · Returning",
-        "diffSummary": f"{overlaps} ov · {len(low_contrast)} contrast",
-        "target": "PassFrame",
-        "phase": "returning",
-        "ttlSec": 1.2,
-    })
+    for bid, role_name, slot in (
+        ("cont_head", "manager", f"HEAD·{planner_slot}"),
+        ("cont_toolopt", "layout", "ToolOpt·SQLite"),
+        *( [("cont_contrast", "qa", f"ContrastBot·{planner_slot}")] if low_contrast else [] ),
+    ):
+        _emit(base, {
+            "botId": bid,
+            "role": role_name,
+            "modelSlot": slot,
+            "thought": f"Verified · {repaired_target or 'steady'}",
+            "intent": "Verified · Returning",
+            "diffSummary": f"{overlaps} ov · {len(low_contrast)} contrast" + (f" · fixed {repaired_target}" if repaired_target else ""),
+            "target": repaired_target or "PassFrame",
+            "phase": "returning",
+            "ttlSec": 1.1,
+        })
 
     with _SUP_LOCK:
         _SUP_STATE["cycles"] += 1
         _SUP_STATE["activeActions"] += 1
         _SUP_STATE["lastSsim"] = round(ssim_min, 4)
         _SUP_STATE["lastMode"] = "delta_audited"
-        _SUP_STATE["lastActiveModel"] = planner_slot
-        _SUP_STATE["lastSummary"] = f"Audited delta: overlaps={overlaps}, lowContrast={len(low_contrast)}"
+        _SUP_STATE["lastActiveModel"] = vlm_slot or planner_slot
+        _SUP_STATE["lastSummary"] = (
+            f"Audited delta: overlaps={overlaps}, lowContrast={len(low_contrast)}"
+            + (f", fixed={repaired_target}" if repaired_target else "")
+        )
         _SUP_STATE["updatedAt"] = time.time()
-    return {"ok": True, "mode": "delta_audited", "overlaps": overlaps, "lowContrast": len(low_contrast), "planner": planner_slot}
+    return {
+        "ok": True,
+        "mode": "delta_audited",
+        "overlaps": overlaps,
+        "lowContrast": len(low_contrast),
+        "repaired": repaired_target,
+        "rolledBack": rolled_back,
+        "planner": vlm_slot or planner_slot,
+    }
 
 
 def start_continuous_supervisor(

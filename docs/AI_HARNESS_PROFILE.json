@@ -164,16 +164,6 @@
   ],
   "reinforcement_log": [
     {
-      "ts": "2026-12-30 12:43:29 IST",
-      "kind": "preference",
-      "note": "Zero-bill GitHub Free guard active; Simple Clean Canva Liquid Glass dock + focused slider tray + Embedded Agent :8766 + 279 BADGYM naming"
-    },
-    {
-      "ts": "2026-12-30 13:08:01 IST",
-      "kind": "invariant",
-      "note": "Never repurpose simpleCreativeMode for Canva dock (keep canvaDockOnly separate so b196 passes); always give bottom trays rightPad=64dp to clear CanvaRightVerticalRail; always call clearUndoThrottleForProbe() in AgentLiveRuntime probes."
-    },
-    {
       "ts": "2026-12-31 10:18:09 IST",
       "kind": "invariant",
       "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
@@ -360,6 +350,16 @@
     },
     {
       "ts": "2027-01-01 01:02:19 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2027-01-01 01:09:05 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2027-01-01 01:10:27 IST",
       "kind": "invariant",
       "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
     }

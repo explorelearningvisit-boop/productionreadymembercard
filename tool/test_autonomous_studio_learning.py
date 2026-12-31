@@ -130,6 +130,25 @@ class TestAutonomousStudioLearning(unittest.TestCase):
                     c2 = ncs.run_continuous_cycle(force=False)
                     self.assertEqual(c2["mode"], "zero_token_idle_skip")
 
+                # Verify real multi-cursor contrast repair when defect detected
+                dp_calls = []
+
+                def fake_defect_http(method, url, payload=None, timeout=4.0):
+                    if "dp-edit" in url:
+                        dp_calls.append(payload)
+                        return {"ok": True}
+                    if "full-screenshot" in url:
+                        return {"ok": True, "pngBase64": b64}
+                    if "pixel-audit" in url:
+                        return {"ok": True, "spatial": {"overlapCount": 0}, "pixels": {"findings": [{"elementId": "GoldPlan", "passed": False, "measuredContrast": 2.1}]}}
+                    return {"ok": True}
+
+                with mock.patch.object(ncs, "_http_json", side_effect=fake_defect_http):
+                    c3 = ncs.run_continuous_cycle(goal="Fix contrast", force=True)
+                    self.assertEqual(c3["mode"], "delta_audited")
+                    self.assertEqual(c3["repaired"], "GoldPlan")
+                    self.assertTrue(any(p.get("id") == "GoldPlan" for p in dp_calls))
+
         # Verify Cloud NOCA script defaults AntiGem OFF and exposes reverse-tunnel bridge
         cloud_script = (Path(__file__).resolve().parent.parent / "scripts" / "start-cloud-studio.sh").read_text(encoding="utf-8")
         self.assertIn('START_ANTIGEM="${BADGYM_START_ANTIGEM:-0}"', cloud_script)
