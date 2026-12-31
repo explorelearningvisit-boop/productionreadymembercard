@@ -11,6 +11,7 @@ import '../agent_runtime/studio_crawler_swarm.dart';
 import '../canva_shell/canva_theme.dart';
 import '../canva_shell/studio_chrome_geometry.dart';
 import '../orchestrator/master_orchestrator.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 import '../vision_screencast/live_screencast_controller.dart';
 import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_event_bridge.dart';
@@ -197,7 +198,8 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
-    if (!ctrl.enabled ||
+    if (!LiveUiSchemaEngine.instance.showOmnibar ||
+        !ctrl.enabled ||
         ctrl.panelExpanded ||
         ctrl.panelMaximized ||
         ctrl.teamPanelOpen ||
@@ -216,6 +218,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
         _orch,
         StudioAiCopilotEngine.instance,
         LiveScreencastController.instance,
+        LiveUiSchemaEngine.instance,
       ]),
       builder: (context, _) {
         final size = MediaQuery.sizeOf(context);

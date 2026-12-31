@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 import 'canva_theme.dart';
 
 /// Canva-authentic translucent Liquid Glass **Draggable Vertical Category Rail**
@@ -23,6 +24,7 @@ class _CanvaRightVerticalRailState extends State<CanvaRightVerticalRail> {
   bool get _shouldShow {
     final ctrl = widget.ctrl;
     if (!ctrl.enabled || ctrl.toolBarHidden) return false;
+    if (!LiveUiSchemaEngine.instance.showRightRail) return false;
     if (!ctrl.editMode && ctrl.canvaRailIndex < 0) return false;
     if (ctrl.panelExpanded ||
         ctrl.panelMaximized ||

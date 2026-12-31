@@ -115,10 +115,12 @@ DL_DIR="$(mktemp -d "$TMP_ROOT/badgym-ci-${RUN_ID}.XXXXXX")"
 trap 'rm -rf "$DL_DIR"' EXIT
 
 RELEASE_TAG="latest-qa"
+REL_PATTERN="bad-gym-member-card-arm64-release.apk*"
 if [ "$EDITION" = "user" ]; then
   RELEASE_TAG="latest-user"
+  REL_PATTERN="bad-gym-user-member-arm64-release.apk*"
 fi
-gh release download "$RELEASE_TAG" -p '*.apk' -p '*.sha256' -D "$DL_DIR"
+gh release download "$RELEASE_TAG" -p "$REL_PATTERN" -D "$DL_DIR"
 APK="$(find "$DL_DIR" -maxdepth 1 -name '*.apk' | head -n 1)"
 SHA_FILE="$(find "$DL_DIR" -maxdepth 1 -name '*.sha256' | head -n 1)"
 

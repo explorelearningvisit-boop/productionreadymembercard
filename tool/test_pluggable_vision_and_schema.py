@@ -11,10 +11,31 @@ if str(TOOL_DIR) not in sys.path:
 
 import export_schema_to_dart as esd  # noqa: E402
 import live_vision_screencast as lvs  # noqa: E402
+import noca_mobile_controllers as nmc  # noqa: E402
 import pluggable_vision_agent as pva  # noqa: E402
 
 
 class TestPluggableVisionAndSchema(unittest.TestCase):
+    def test_noca_controllers_browser_fetch_and_schema_patch(self):
+        with tempfile.TemporaryDirectory() as td:
+            sp = Path(td) / "live_ui_schema.json"
+            with mock.patch.object(nmc, "SCHEMA_PATH", sp), mock.patch.object(nmc, "_http_json", return_value={"ok": True}):
+                res = nmc.terminal_patch_schema({"topBarTitle": "NOCA Studio", "showDragBar": False})
+                self.assertTrue(res["ok"])
+                saved = json.loads(sp.read_text(encoding="utf-8"))
+                self.assertEqual(saved["topBarTitle"], "NOCA Studio")
+                self.assertFalse(saved["showDragBar"])
+                self.assertEqual(saved["revision"], 1)
+
+        bad = nmc.browser_fetch("file:///etc/passwd")
+        self.assertFalse(bad["ok"])
+        parser = nmc._HTMLTextExtractor()
+        parser.feed("<html><head><title>NOCA Test</title></head><body><a href='https://example.com'>Go</a>Hello UI</body></html>")
+        self.assertEqual(parser.title, "NOCA Test")
+        self.assertIn("https://example.com", parser.links)
+        self.assertIn("Hello UI", " ".join(parser.chunks))
+        self.assertIsNotNone(nmc._safe_repo_path("tool/noca_mobile_controllers.py"))
+        self.assertIsNone(nmc._safe_repo_path("/etc/shadow"))
     def test_nemotron_and_pluggable_models_resolve_cleanly(self):
         models = {m["key"]: m for m in pva.list_pluggable_models()}
         self.assertIn("nemotron-super-vl", models)
@@ -22,8 +43,47 @@ class TestPluggableVisionAndSchema(unittest.TestCase):
             models["nemotron-super-vl"]["model_id"],
             "opencode/nemotron-3.5-super-vl-free",
         )
-        self.assertTrue(models["nemotron-super-vl"]["vision"])
+        self.assertFalse(models["nemotron-super-vl"]["vision"])
+        self.assertEqual(models["nemotron-super-vl"]["pairedVisionModel"], "gpt-6-luna")
+        self.assertTrue(models["gpt-6-luna"]["vision"])
+        self.assertTrue(models["nvidia-nim-vlm"]["vision"])
         self.assertIn("nemotron-lightning", models)
+
+        # Verify official NOCA TOML generator + OpenAI-compatible router + Lottie fetcher
+        with tempfile.TemporaryDirectory() as td:
+            toml_p = Path(td) / "agent.toml"
+            out_toml = pva.write_noca_agent_toml(out_path=toml_p)
+            body = out_toml.read_text(encoding="utf-8")
+            self.assertIn("computer_use_port = 8000", body)
+            self.assertIn("[models.vision]", body)
+
+        comp = pva.openai_chat_completion({
+            "model": "local-zero-token",
+            "messages": [{"role": "user", "content": "audit layout"}],
+        })
+        self.assertIn("choices", comp)
+        self.assertEqual(comp["choices"][0]["message"]["role"], "assistant")
+
+        # Verify auto-fallback when opencode reports image unsupported
+        fake_res = mock.Mock(returncode=0, stdout="I can't process image input", stderr="")
+        with mock.patch("shutil.which", return_value="/usr/bin/opencode"), mock.patch("subprocess.run", return_value=fake_res):
+            ok, reason, parsed, _ = pva._ask_plugged_model_raw(
+                models["nemotron-super-vl"],
+                "inspect image",
+                Path(__file__),
+            )
+            self.assertFalse(ok)
+            self.assertIn("opencode_unsupported_or_quota", reason)
+            self.assertIsNone(parsed)
+
+        # Verify Lottie validator rejects plain text & accepts valid Lottie JSON
+        with mock.patch("urllib.request.urlopen") as m_open:
+            resp_cm = m_open.return_value.__enter__.return_value
+            resp_cm.read.return_value = json.dumps({"v": "5.9.0", "nm": "Pulse", "layers": [{"nm": "bg"}]}).encode()
+            lot = nmc.browser_fetch_lottie("https://assets.example.com/pulse.json")
+            self.assertTrue(lot["ok"])
+            self.assertEqual(lot["name"], "Pulse")
+            self.assertEqual(lot["layersCount"], 1)
 
         key, custom = pva.resolve_model_spec("openrouter/qwen/qwen-2.5-vl-72b:free")
         self.assertEqual(custom["runner"], "opencode")

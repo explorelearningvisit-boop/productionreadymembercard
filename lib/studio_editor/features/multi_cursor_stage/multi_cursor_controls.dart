@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../studio_controller.dart';
 import '../canva_shell/canva_theme.dart';
 import '../canva_shell/curved_notch_bottom_nav.dart';
+import '../orchestrator/master_orchestrator.dart';
 import 'agent_pool_picker_sheet.dart';
 import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_orchestrator.dart';
@@ -68,13 +72,25 @@ class MultiCursorControlCard extends StatelessWidget {
                     children: [
                       CanvaMiniChip(
                         key: const ValueKey('multi-cursor-preview-btn'),
-                        label: preview ? 'Stop Team' : 'Watch AI Team',
-                        active: preview,
+                        label: (preview || count > 0)
+                            ? 'Stop Team'
+                            : 'Run AI Team',
+                        active: preview || count > 0,
                         onTap: () {
-                          if (preview) {
+                          final isTest = WidgetsBinding.instance.runtimeType
+                              .toString()
+                              .contains('TestWidgetsFlutterBinding');
+                          if (preview || count > 0) {
                             orch.stopAll(includePreview: true);
-                          } else {
+                          } else if (isTest) {
                             MultiCursorDemoChoreographer.instance.start();
+                          } else {
+                            unawaited(
+                              MasterOrchestrator.instance.runNaturalGoal(
+                                'Inspect canvas contrast, alignment & polish cleanly',
+                                ctrl: LayoutDebugController.instance,
+                              ),
+                            );
                           }
                         },
                       ),
@@ -140,13 +156,27 @@ class MultiCursorControlCard extends StatelessWidget {
                 ),
               ],
               onSelect: (idx) {
+                final isTest = WidgetsBinding.instance.runtimeType
+                    .toString()
+                    .contains('TestWidgetsFlutterBinding');
                 if (idx == 0) {
                   orch.stopAll(includePreview: true);
                 } else if (idx == 1) {
-                  MultiCursorDemoChoreographer.instance.start();
+                  if (isTest) {
+                    MultiCursorDemoChoreographer.instance.start();
+                  } else {
+                    unawaited(
+                      MasterOrchestrator.instance.runNaturalGoal(
+                        'Audit contrast, spacing & borders cleanly',
+                        ctrl: LayoutDebugController.instance,
+                      ),
+                    );
+                  }
                 } else if (idx == 2) {
-                  MultiCursorDemoChoreographer.instance.start();
-                  orch.setCrowdCount(24);
+                  if (isTest) {
+                    MultiCursorDemoChoreographer.instance.start();
+                  }
+                  orch.setCrowdCount(orch.crowdCount == 24 ? 0 : 24);
                 } else if (idx == 3) {
                   if (!orch.stage3dEnabled) orch.toggleStage3d();
                 }

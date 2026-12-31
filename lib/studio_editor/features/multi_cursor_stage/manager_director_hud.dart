@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../studio_controller.dart';
 import '../canva_shell/studio_chrome_geometry.dart';
 import '../orchestrator/resource_budget_guard.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 import 'agent_pool_ledger.dart';
 import 'multi_cursor_models.dart';
 import 'multi_cursor_orchestrator.dart';
@@ -244,11 +245,13 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     children: [
-                                      const Text(
-                                        'AI MANAGER',
+                                      Text(
+                                        LiveUiSchemaEngine
+                                            .instance
+                                            .managerTitle,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
+                                        style: const TextStyle(
                                           color: Color(0xFFF8FAFC),
                                           fontSize: 8.4,
                                           fontWeight: FontWeight.w900,

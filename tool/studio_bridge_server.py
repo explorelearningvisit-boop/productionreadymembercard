@@ -1476,6 +1476,18 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             self._send_json(200, {"ok": True, "roles": _pva.load_noca_roles()})
             return
+        if parsed.path == "/noca/toml":
+            import pluggable_vision_agent as _pva
+
+            toml_p = _pva.write_noca_agent_toml()
+            self._send_json(200, {"ok": True, "path": str(toml_p), "toml": toml_p.read_text(encoding="utf-8")})
+            return
+        if parsed.path == "/v1/models":
+            import pluggable_vision_agent as _pva
+
+            data_list = [{"id": m["model_id"], "key": m["key"], "object": "model"} for m in _pva.list_pluggable_models()]
+            self._send_json(200, {"object": "list", "data": data_list})
+            return
         if parsed.path == "/pinterest-inbox":
             self._send_json(200, {"images": _scan_pinterest_inbox()})
             return
@@ -1795,7 +1807,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
             res = _pva.save_noca_roles(
                 data.get("roles") if isinstance(data.get("roles"), dict) else data
             )
+            _pva.write_noca_agent_toml()
             self._send_json(200, res)
+            return
+
+        if self.path == "/v1/chat/completions":
+            import pluggable_vision_agent as _pva
+
+            self._send_json(200, _pva.openai_chat_completion(data if isinstance(data, dict) else {}))
             return
 
         if self.path in ("/vision-agent/start", "/noca/start"):

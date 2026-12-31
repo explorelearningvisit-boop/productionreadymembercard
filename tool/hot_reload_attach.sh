@@ -32,5 +32,14 @@ if [ -z "$DEV" ]; then
   exit 2
 fi
 
-echo "[hot-reload] Attaching flutter to ADB device: $DEV (press r to hot-reload, R to restart, q to quit)"
-exec flutter attach -d "$DEV" --target-file lib/main.dart
+TMP_ROOT="${TMPDIR:-/tmp}"
+FIFO="$TMP_ROOT/badgym_flutter_attach.fifo"
+rm -f "$FIFO"
+mkfifo "$FIFO"
+echo "[hot-reload] Attaching flutter to ADB device: $DEV (FIFO ready at $FIFO for NOCA :8002/hot-reload; press r/R/q)"
+# Keep FIFO open read-write in background fd 3 so :8002/hot-reload writes never EOF flutter attach.
+exec 3<>"$FIFO"
+if [ -t 0 ]; then
+  (while IFS= read -r line; do printf '%s\n' "$line" >&3; done) &
+fi
+exec flutter attach -d "$DEV" --target-file lib/main.dart <&3

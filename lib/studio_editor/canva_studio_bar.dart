@@ -388,7 +388,10 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
                                               onOpenFullLayers:
                                                   ctrl.toggleLayersPanel,
                                             ),
-                                            6 => _buildMotionTab(ctrl),
+                                            6 => _buildMotionTab(
+                                              ctrl,
+                                              onOpenHub,
+                                            ),
                                             _ => CanvaStitchAppsDrawer(
                                               ctrl: ctrl,
                                               onOpenHub: onOpenHub,
@@ -728,7 +731,7 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
     );
   }
 
-  Widget _buildMotionTab(LayoutDebugController ctrl) {
+  Widget _buildMotionTab(LayoutDebugController ctrl, VoidCallback onOpenHub) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -736,6 +739,14 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
           label: 'Open Motion & 3D Studio',
           icon: Icons.animation_rounded,
           onTap: ctrl.toggleMotionPanel,
+        ),
+        const SizedBox(height: 6),
+        CanvaDrawerPrimaryCta(
+          key: const ValueKey('canva-motion-lottie-hub-btn'),
+          label: 'Lottie & SVG Motion Hub',
+          icon: Icons.auto_awesome_motion_rounded,
+          gradient: false,
+          onTap: onOpenHub,
         ),
         const SizedBox(height: 8),
         const Text(
@@ -757,7 +768,7 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
               onTap: ctrl.toggleQuickTransformDock,
             ),
             CanvaMiniChip(
-              label: 'Pro Tools (Framer/Spline)',
+              label: 'Pro Tools (Stitch/Framer)',
               onTap: ctrl.toggleProToolsPanel,
             ),
           ],

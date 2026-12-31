@@ -596,8 +596,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 780));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '305 BADGYM');
-      expect(kAppVersionShortBadge, 'v305');
+      expect(kAppVersionBadge, '306 BADGYM');
+      expect(kAppVersionShortBadge, 'v306');
 
       final ctrl = LayoutDebugController.instance..resetAll();
       if (!ctrl.enabled) ctrl.toggleEnabled();
@@ -704,6 +704,36 @@ void main() {
       expect(find.text('Plug: Gemini 3.8'), findsOneWidget);
       await schema.reset(persist: false);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'Zero fake idle cursor animations or unprompted cast on boot/idle',
+    () async {
+      final orch = MultiCursorOrchestrator.instance
+        ..stopAll(includePreview: true);
+      final cast = LiveScreencastController.instance..stop(clearCursors: true);
+      expect(orch.activeCursors, isEmpty);
+      expect(orch.crowdCount, 0);
+      expect(orch.aiControlling, isFalse);
+      expect(orch.previewActive, isFalse);
+      expect(cast.active, isFalse);
+
+      // Runtime UI Schema controls showDragBar, showRightRail, showOmnibar cleanly
+      final schema = LiveUiSchemaEngine.instance;
+      await schema.reset(persist: false);
+      expect(schema.showDragBar, isTrue);
+      expect(schema.showRightRail, isTrue);
+      expect(schema.showOmnibar, isTrue);
+      await schema.applyPatch(<String, dynamic>{
+        'showDragBar': false,
+        'showRightRail': false,
+        'showOmnibar': false,
+      }, persist: false);
+      expect(schema.showDragBar, isFalse);
+      expect(schema.showRightRail, isFalse);
+      expect(schema.showOmnibar, isFalse);
+      await schema.reset(persist: false);
     },
   );
 }

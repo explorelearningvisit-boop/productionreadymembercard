@@ -89,12 +89,22 @@ jobs:
             fi
           fi
           FAST="false"
+          SMART="false"
           if [ "${{ inputs.fast_apk_only }}" = "true" ] || echo "${{ github.event.head_commit.message }}" | grep -q '\[fast\]'; then
             FAST="true"
           fi
+          if echo "${{ github.event.head_commit.message }}" | grep -q '\[smart-test\]'; then
+            SMART="true"
+          fi
+          DBG="false"
+          if [ "${{ inputs.build_debug_hotreload }}" = "true" ] || echo "${{ github.event.head_commit.message }}" | grep -q '\[debug\]'; then
+            DBG="true"
+          fi
           echo "vault_changed=$CHANGED" >> "$GITHUB_OUTPUT"
           echo "fast_mode=$FAST" >> "$GITHUB_OUTPUT"
-          echo "vault_changed=$CHANGED fast_mode=$FAST"
+          echo "smart_mode=$SMART" >> "$GITHUB_OUTPUT"
+          echo "debug_mode=$DBG" >> "$GITHUB_OUTPUT"
+          echo "vault_changed=$CHANGED fast_mode=$FAST smart_mode=$SMART debug_mode=$DBG"
 
       - name: Resolve Flutter dependencies
         run: flutter pub get
@@ -144,12 +154,17 @@ jobs:
       - name: Flutter static analysis
         run: flutter analyze
 
-      - name: Flutter widget tests with coverage
+      - name: Flutter widget tests (smart incremental when [smart-test], full on release)
         if: ${{ steps.meta.outputs.fast_mode != 'true' }}
-        run: flutter test --reporter expanded --coverage
+        run: |
+          if [ "${{ steps.meta.outputs.smart_mode }}" = "true" ]; then
+            bash tool/smart_test_select.sh
+          else
+            flutter test --reporter expanded --coverage
+          fi
 
       - name: Upload Flutter test coverage
-        if: ${{ steps.meta.outputs.fast_mode != 'true' }}
+        if: ${{ steps.meta.outputs.fast_mode != 'true' && steps.meta.outputs.smart_mode != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-flutter-test-coverage
@@ -160,8 +175,8 @@ jobs:
       - name: Build optimized ARM64 release QA APK
         run: flutter build apk --release --target-platform android-arm64
 
-      - name: Build ARM64 Hot-Reload Debug APK (same debug.keystore for instant flutter attach)
-        if: ${{ github.ref == 'refs/heads/grok/purple-neon-member-dashboard' && (github.event_name == 'push' || inputs.build_debug_hotreload != false) }}
+      - name: Build ARM64 Hot-Reload Debug APK (only on workflow_dispatch or [debug] tag)
+        if: ${{ github.ref == 'refs/heads/grok/purple-neon-member-dashboard' && steps.meta.outputs.debug_mode == 'true' }}
         run: |
           flutter build apk --debug --target-platform android-arm64
           du -h build/app/outputs/flutter-apk/app-debug.apk
@@ -226,7 +241,7 @@ jobs:
           retention-days: 3
 
       - name: Upload ARM64 Hot-Reload Debug APK
-        if: ${{ github.ref == 'refs/heads/grok/purple-neon-member-dashboard' && (github.event_name == 'push' || inputs.build_debug_hotreload != false) }}
+        if: ${{ github.ref == 'refs/heads/grok/purple-neon-member-dashboard' && steps.meta.outputs.debug_mode == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: bad-gym-hotreload-arm64-debug

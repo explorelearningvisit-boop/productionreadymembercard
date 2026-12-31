@@ -38,23 +38,23 @@ FALLBACK_NOCA_CONFIG_PATH = REPO_ROOT / ".antigem" / "noca_config.json"
 DEFAULT_NOCA_ROLES: dict[str, dict[str, Any]] = {
     "planner": {
         "model": "nemotron-lightning",
-        "base_url": "opencode://local",
+        "base_url": "http://127.0.0.1:8765/v1",
     },
     "vision": {
-        "model": "nemotron-super-vl",
-        "base_url": "opencode://local",
+        "model": "gpt-6-luna",
+        "base_url": "http://127.0.0.1:8765/v1",
     },
     "computer_use": {
         "model": "nemotron-super-vl",
-        "controller": "http://127.0.0.1:8766",
+        "controller": "http://127.0.0.1:8000",
     },
     "browser_use": {
         "model": "nemotron-lightning",
-        "controller": "http://127.0.0.1:8765/browser",
+        "controller": "http://127.0.0.1:8001",
     },
     "terminal_use": {
         "model": "nemotron-lightning",
-        "controller": "http://127.0.0.1:8765",
+        "controller": "http://127.0.0.1:8002",
     },
 }
 
@@ -62,8 +62,9 @@ PLUGGABLE_MODELS: dict[str, dict[str, Any]] = {
     "nemotron-super-vl": {
         "runner": "opencode",
         "model_id": "opencode/nemotron-3.5-super-vl-free",
-        "label": "NVIDIA Nemotron 3.5 Super VL (Free)",
-        "vision": True,
+        "label": "NVIDIA Nemotron 3.5 Super (Free Planner · Vision->Luna)",
+        "vision": False,
+        "pairedVisionModel": "gpt-6-luna",
         "free": True,
     },
     "nemotron-lightning": {
@@ -105,6 +106,14 @@ PLUGGABLE_MODELS: dict[str, dict[str, Any]] = {
         "runner": "opencode",
         "model_id": "opencode/muse-ember-1.1-free",
         "label": "OpenCode Muse Ember (Free)",
+        "vision": True,
+        "free": True,
+    },
+    "nvidia-nim-vlm": {
+        "runner": "openai_http",
+        "model_id": os.environ.get("NVIDIA_NIM_VLM_MODEL", "nvidia/nemotron-nano-12b-v2-vl"),
+        "base_url": "https://integrate.api.nvidia.com/v1",
+        "label": "NVIDIA NIM Nemotron VLM (API Key)",
         "vision": True,
         "free": True,
     },
@@ -184,14 +193,129 @@ def save_noca_roles(roles: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "savedTo": saved_to, "roles": merged}
 
 
+NOCA_TOML_PATH = REPO_ROOT / ".noca" / "agent.toml"
+
+
+def get_noca_cli_health() -> dict[str, Any]:
+    """Probes cloned official NVIDIA/NOCA repo & ARM64 binary via Termux proot."""
+    bin_path = REPO_ROOT / ".noca" / "bin" / "noca"
+    has_repo = (REPO_ROOT / ".noca" / "agent" / "src" / "noca_agent").is_dir()
+    if not bin_path.exists():
+        return {"ok": False, "hasRepo": has_repo, "binExists": False, "version": ""}
+    try:
+        proc = subprocess.run(
+            ["proot", "--kill-on-exit", str(bin_path), "version"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        ver = (proc.stdout or proc.stderr or "").strip().splitlines()[0] if (proc.stdout or proc.stderr) else ""
+        return {"ok": proc.returncode == 0, "hasRepo": has_repo, "binExists": True, "version": ver}
+    except Exception as exc:
+        return {"ok": False, "hasRepo": has_repo, "binExists": True, "error": str(exc)}
+
+
+def write_noca_agent_toml(roles: dict[str, dict[str, Any]] | None = None, out_path: Path = NOCA_TOML_PATH) -> Path:
+    """Writes an official `.noca/agent` TOML config binding NOCA roles & :8000/:8001/:8002."""
+    r = roles or load_noca_roles()
+    vis = r.get("vision") or DEFAULT_NOCA_ROLES["vision"]
+    plan = r.get("planner") or DEFAULT_NOCA_ROLES["planner"]
+    comp = r.get("computer_use") or DEFAULT_NOCA_ROLES["computer_use"]
+    brow = r.get("browser_use") or DEFAULT_NOCA_ROLES["browser_use"]
+    term = r.get("terminal_use") or DEFAULT_NOCA_ROLES["terminal_use"]
+    state_dir = str((REPO_ROOT / ".noca" / "agent-state").resolve())
+    toml_body = (
+        f'state_dir = "{state_dir}"\n\n'
+        "[models.default]\n"
+        f'model = "{plan.get("model", "nemotron-lightning")}"\n'
+        f'base_url = "{plan.get("base_url", "http://127.0.0.1:8765/v1")}"\n'
+        "temperature = 0.2\n\n"
+        "[models.vision]\n"
+        f'model = "{vis.get("model", "gpt-6-luna")}"\n'
+        f'base_url = "{vis.get("base_url", "http://127.0.0.1:8765/v1")}"\n\n'
+        "[models.planner]\n"
+        f'model = "{plan.get("model", "nemotron-lightning")}"\n'
+        f'base_url = "{plan.get("base_url", "http://127.0.0.1:8765/v1")}"\n\n'
+        "[models.computer_use]\n"
+        f'model = "{comp.get("model", "nemotron-super-vl")}"\n'
+        'base_url = "http://127.0.0.1:8765/v1"\n\n'
+        "[models.browser_use]\n"
+        f'model = "{brow.get("model", "nemotron-lightning")}"\n'
+        'base_url = "http://127.0.0.1:8765/v1"\n\n'
+        "[models.terminal_use]\n"
+        f'model = "{term.get("model", "nemotron-lightning")}"\n'
+        'base_url = "http://127.0.0.1:8765/v1"\n\n'
+        "[services]\n"
+        'base_host = "127.0.0.1"\n'
+        "computer_use_port = 8000\n"
+        "browser_port = 8001\n"
+        "terminal_use_port = 8002\n\n"
+        "[limits]\n"
+        "max_steps = 120\n"
+        "concurrency = 4\n"
+        "request_timeout_seconds = 60\n"
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(toml_body, encoding="utf-8")
+    return out_path
+
+
 def list_pluggable_models() -> list[dict[str, Any]]:
     return [{"key": k, **v} for k, v in PLUGGABLE_MODELS.items()]
 
 
 def get_agent_status() -> dict[str, Any]:
     load_noca_roles()
+    cli = get_noca_cli_health()
     with _STATE_LOCK:
-        return {"ok": True, **_AGENT_STATE, "models": list_pluggable_models()}
+        return {"ok": True, **_AGENT_STATE, "nocaCli": cli, "models": list_pluggable_models()}
+
+
+def openai_chat_completion(payload: dict[str, Any]) -> dict[str, Any]:
+    """OpenAI-compatible `/v1/chat/completions` router for NOCA & external multi-model callers."""
+    model_req = str(payload.get("model") or "nemotron-lightning")
+    _, spec = resolve_model_spec(model_req)
+    msgs = payload.get("messages") if isinstance(payload.get("messages"), list) else []
+    prompt_parts: list[str] = []
+    img_path: Path | None = None
+    tmp_img: Path | None = None
+    for m in msgs:
+        if not isinstance(m, dict):
+            continue
+        c = m.get("content")
+        if isinstance(c, str):
+            prompt_parts.append(f"{m.get('role', 'user')}: {c}")
+        elif isinstance(c, list):
+            for item in c:
+                if not isinstance(item, dict):
+                    continue
+                if item.get("type") == "text":
+                    prompt_parts.append(str(item.get("text") or ""))
+                elif item.get("type") == "image_url" and img_path is None:
+                    url = str(((item.get("image_url") or {}).get("url")) or "")
+                    if url.startswith("data:image/") and ";base64," in url:
+                        b64 = url.split(";base64,", 1)[1]
+                        tmp_img = Path(tempfile.gettempdir()) / f"noca_v1_{os.getpid()}.png"
+                        tmp_img.write_bytes(base64.b64decode(b64))
+                        img_path = tmp_img
+    prompt = "\n".join(prompt_parts).strip() or "Respond with valid JSON."
+    try:
+        ok, used, parsed, raw_text = _ask_plugged_model_raw(spec, prompt, img_path)
+    finally:
+        if tmp_img and tmp_img.exists():
+            try:
+                tmp_img.unlink()
+            except Exception:
+                pass
+    content = raw_text.strip() or json.dumps(parsed or {"ok": ok, "note": used})
+    return {
+        "id": f"noca-{int(time.time())}",
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": spec["model_id"],
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+        "nocaUsed": used,
+    }
 
 
 def _http_json(
@@ -266,27 +390,31 @@ def _parse_json_reply(text: str) -> dict[str, Any] | None:
         return None
 
 
-def _ask_plugged_model(
+def _ask_plugged_model_raw(
     spec: dict[str, Any],
     prompt: str,
     image_path: Path | None,
     *,
     timeout: int = 55,
-) -> tuple[bool, str, dict[str, Any] | None]:
+) -> tuple[bool, str, dict[str, Any] | None, str]:
     runner = spec["runner"]
     model_id = spec["model_id"]
 
     if runner == "local":
-        return True, "local-zero-token", {
+        obj = {
             "thought": "Local deterministic spatial + UI audit",
             "actions": [{"type": "self_test"}],
         }
+        return True, "local-zero-token", obj, json.dumps(obj)
 
     if runner == "openai_http":
-        base_url = os.environ.get("BADGYM_CUSTOM_VLM_URL", "").strip()
-        api_key = os.environ.get("BADGYM_CUSTOM_VLM_KEY", "").strip()
+        base_url = (spec.get("base_url") or os.environ.get("BADGYM_CUSTOM_VLM_URL", "")).strip()
+        api_key = (
+            os.environ.get("NVIDIA_API_KEY")
+            or os.environ.get("BADGYM_CUSTOM_VLM_KEY", "")
+        ).strip()
         if not base_url:
-            return False, "BADGYM_CUSTOM_VLM_URL unset", None
+            return False, "BADGYM_CUSTOM_VLM_URL unset", None, ""
         content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
         if image_path and image_path.exists() and spec.get("vision"):
             b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
@@ -306,28 +434,29 @@ def _ask_plugged_model(
                 data = json.loads(resp.read().decode("utf-8"))
             text = str((((data.get("choices") or [{}])[0].get("message") or {}).get("content")) or "")
             parsed = _parse_json_reply(text)
-            return parsed is not None, f"openai_http:{model_id}", parsed
+            return parsed is not None, f"openai_http:{model_id}", parsed, text
         except Exception as exc:
-            return False, f"openai_http_err:{exc}", None
+            return False, f"openai_http_err:{exc}", None, str(exc)
 
     if runner == "codex":
         codex_bin = shutil.which("codex")
         if not codex_bin:
-            return False, "codex CLI missing", None
+            return False, "codex CLI missing", None, ""
         cmd = [codex_bin, "exec", "--skip-git-repo-check", "-C", str(REPO_ROOT), "-m", model_id, "-s", "read-only", "-c", 'approval_policy="never"']
         if image_path and image_path.exists() and spec.get("vision"):
             cmd.extend(["-i", str(image_path)])
         cmd.append("-")
         try:
             proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
-            parsed = _parse_json_reply((proc.stdout or "") + "\n" + (proc.stderr or ""))
-            return parsed is not None, f"codex:{model_id}", parsed
+            raw_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+            parsed = _parse_json_reply(raw_out)
+            return parsed is not None, f"codex:{model_id}", parsed, raw_out
         except Exception as exc:
-            return False, f"codex_err:{exc}", None
+            return False, f"codex_err:{exc}", None, str(exc)
 
     oc_bin = shutil.which("opencode")
     if not oc_bin:
-        return False, "opencode CLI missing", None
+        return False, "opencode CLI missing", None, ""
     cmd = [oc_bin, "run", "-m", model_id]
     if image_path and image_path.exists() and spec.get("vision"):
         cmd.extend(["--file", str(image_path)])
@@ -341,10 +470,31 @@ def _ask_plugged_model(
             text=True,
             timeout=timeout,
         )
-        parsed = _parse_json_reply((proc.stdout or "") + "\n" + (proc.stderr or "")) if proc.returncode == 0 else None
-        return parsed is not None, f"opencode:{model_id}", parsed
+        raw_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        low = raw_out.lower()
+        if "can't process image" in low or "cannot process image" in low or "quota exceeded" in low:
+            return False, f"opencode_unsupported_or_quota:{model_id}", None, raw_out
+        parsed = _parse_json_reply(raw_out) if proc.returncode == 0 else None
+        return parsed is not None, f"opencode:{model_id}", parsed, raw_out
     except Exception as exc:
-        return False, f"opencode_err:{exc}", None
+        return False, f"opencode_err:{exc}", None, str(exc)
+
+
+def _ask_plugged_model(
+    spec: dict[str, Any],
+    prompt: str,
+    image_path: Path | None,
+    *,
+    timeout: int = 55,
+) -> tuple[bool, str, dict[str, Any] | None]:
+    ok, used, parsed, _ = _ask_plugged_model_raw(spec, prompt, image_path, timeout=timeout)
+    if (not ok or not parsed) and image_path is not None and not spec.get("vision"):
+        pair_key = str(spec.get("pairedVisionModel") or "gpt-6-luna")
+        _, pair_spec = resolve_model_spec(pair_key)
+        p_ok, p_used, p_parsed, _ = _ask_plugged_model_raw(pair_spec, prompt, image_path, timeout=timeout)
+        if p_ok and p_parsed:
+            return True, f"{p_used}+{spec['model_id']}", p_parsed
+    return ok, used, parsed
 
 
 def _execute_action(
@@ -356,6 +506,31 @@ def _execute_action(
 ) -> dict[str, Any]:
     kind = str(act.get("type") or "").strip().lower()
     base = agent_url.rstrip("/")
+
+    # Route cleanly through NOCA Mobile Controllers (:8000 / :8001 / :8002) when up
+    if kind in ("dp_edit", "ui_action", "ui_schema", "self_test", "adb_tap", "adb_swipe", "adb_text"):
+        if kind.startswith("adb_") and not allow_adb:
+            return {"type": kind, "ok": False, "error": "ADB actions disabled"}
+        try:
+            res = _http_json("POST", "http://127.0.0.1:8000/act", act, timeout=12.0)
+            if res.get("ok"):
+                return res
+        except Exception:
+            pass
+
+    if kind == "web_fetch" and allow_web:
+        try:
+            res = _http_json("POST", "http://127.0.0.1:8001/fetch", {"url": act.get("url")}, timeout=12.0)
+            if res.get("ok"):
+                return {"type": kind, **res}
+        except Exception:
+            pass
+
+    if kind == "hot_reload":
+        try:
+            return _http_json("POST", "http://127.0.0.1:8002/hot-reload", {"fullRestart": bool(act.get("fullRestart", False))}, timeout=4.0)
+        except Exception as exc:
+            return {"type": kind, "ok": False, "error": str(exc)}
 
     if kind == "dp_edit":
         fields = act.get("fields") if isinstance(act.get("fields"), dict) else {}
@@ -424,7 +599,8 @@ def run_vision_step(
 ) -> dict[str, Any]:
     """Single NOCA Observe -> Role-Bound VLM/Planner -> Multi-Cursor Act -> Verify cycle."""
     roles = load_noca_roles()
-    chosen_vision = model_key.strip() or str((roles.get("vision") or {}).get("model") or "nemotron-super-vl")
+    chosen_vision = model_key.strip() or str((roles.get("vision") or {}).get("model") or "gpt-6-luna")
+    planner_model = str((roles.get("planner") or {}).get("model") or "nemotron-lightning")
     resolved_key, spec = resolve_model_spec(chosen_vision)
     cap = capture_live_screen(agent_url) if not dry_run else {"ok": True, "source": "dry_run", "path": None}
     img_path = Path(cap["path"]) if cap.get("ok") and cap.get("path") else None
@@ -448,7 +624,7 @@ def run_vision_step(
             {
                 "botId": "vlm_director",
                 "role": "qa",
-                "modelSlot": spec["model_id"],
+                "modelSlot": f"{spec['model_id']} + {planner_model}",
                 "difficultyTier": "T2·FREE" if spec.get("free") else "T3·PRO",
                 "thought": f"Observing ({cap.get('source', 'screen')}) via {spec['label']}",
                 "intent": f"Vision scan: {goal[:48]}",

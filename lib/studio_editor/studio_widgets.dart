@@ -16,6 +16,7 @@ import '../services/fleet_sync_service.dart';
 import 'canva_studio_bar.dart';
 import 'external_workspace_sheet.dart';
 import 'features/canva_shell/studio_chrome_geometry.dart';
+import 'features/runtime_ui_schema/live_ui_schema_engine.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_ecosystem_engines.dart';
@@ -4171,7 +4172,8 @@ class DebugInspectorOverlay extends StatelessWidget {
                   ],
                 ),
               )
-            else if (!ctrl.uiAuraPearlMode || ctrl.enabled)
+            else if ((!ctrl.uiAuraPearlMode || ctrl.enabled) &&
+                LiveUiSchemaEngine.instance.showDragBar)
               Builder(
                 builder: (context) {
                   final glass = StudioGlassSpec.resolve(
