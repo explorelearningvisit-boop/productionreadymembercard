@@ -22,7 +22,10 @@ from pathlib import Path
 AG_CLI = Path.home() / ".gemini" / "antigravity-cli"
 TOKEN_FILE = Path.home() / ".config" / "badgym-workstation" / "token"
 DEFAULT_BASE = os.environ.get("BADGYM_MONITOR_URL", "https://codespaces-6760ae.tail91cd24.ts.net:8443")
-MAX_BYTES = 48 * 1024 * 1024
+MAX_BYTES = 512 * 1024 * 1024
+SINGLE_PUSH_BYTES = 8 * 1024 * 1024
+CHUNK_RAW_BYTES = 4 * 1024 * 1024
+_LAST_LARGE_SYNC: dict[str, float] = {}
 
 
 def load_token() -> str:
@@ -89,25 +92,61 @@ def sync_once(base_url: str, token: str) -> dict:
     pulled = []
 
     now = time.time()
-    # 1. Push newer local DBs (<48MB) to Codespace (missing remotely, or active in last 30m & newer)
+    # 1. Push newer local DBs to Codespace (chunks >8MB DBs automatically so 396MB active chats never skip!)
     for rel, path in locals_map.items():
         lst = path.stat()
         if lst.st_size > MAX_BYTES:
             continue
         rm = remote_files.get(rel)
-        is_recent = (now - lst.st_mtime) < 1800
+        is_recent = (now - lst.st_mtime) < 3600
+        if lst.st_size >= 48 * 1024 * 1024 and (now - _LAST_LARGE_SYNC.get(rel, 0.0)) < 45.0:
+            continue
         if rm is None or (is_recent and lst.st_mtime > float(rm.get("mtime", 0)) + 3.0 and lst.st_size != int(rm.get("size", -1))):
             gz = backup_and_gzip(path)
-            b64 = base64.b64encode(gz).decode("ascii")
-            pst, _ = http_req(
-                f"{base_url.rstrip('/')}/api/sync/push-db",
-                token,
-                method="POST",
-                json_body={"rel": rel, "data_gzip_b64": b64},
-                timeout=30,
-            )
-            if pst == 200:
-                pushed.append(rel)
+            if len(gz) <= SINGLE_PUSH_BYTES:
+                b64 = base64.b64encode(gz).decode("ascii")
+                pst, _ = http_req(
+                    f"{base_url.rstrip('/')}/api/sync/push-db",
+                    token,
+                    method="POST",
+                    json_body={"rel": rel, "data_gzip_b64": b64},
+                    timeout=35,
+                )
+                if pst == 200:
+                    pushed.append(rel)
+                    _LAST_LARGE_SYNC[rel] = now
+            else:
+                import uuid
+                upload_id = f"u_{uuid.uuid4().hex[:16]}"
+                parts = [gz[i : i + CHUNK_RAW_BYTES] for i in range(0, len(gz), CHUNK_RAW_BYTES)]
+                ok_all = True
+                for idx, chunk in enumerate(parts):
+                    st_c, _ = http_req(
+                        f"{base_url.rstrip('/')}/api/sync/push-chunk",
+                        token,
+                        method="POST",
+                        json_body={
+                            "rel": rel,
+                            "uploadId": upload_id,
+                            "index": idx,
+                            "chunkB64": base64.b64encode(chunk).decode("ascii"),
+                        },
+                        timeout=45,
+                    )
+                    if st_c != 200:
+                        ok_all = False
+                        break
+                if ok_all:
+                    st_fin, _ = http_req(
+                        f"{base_url.rstrip('/')}/api/sync/commit-chunks",
+                        token,
+                        method="POST",
+                        json_body={"rel": rel, "uploadId": upload_id, "total": len(parts)},
+                        timeout=60,
+                    )
+                    if st_fin == 200:
+                        pushed.append(f"{rel} ({len(parts)} chunks)")
+                        _LAST_LARGE_SYNC[rel] = now
 
     # 2. Pull newer remote DBs (<48MB) from Codespace to Phone (missing locally, or active in last 30m & newer)
     for rel, rm in remote_files.items():

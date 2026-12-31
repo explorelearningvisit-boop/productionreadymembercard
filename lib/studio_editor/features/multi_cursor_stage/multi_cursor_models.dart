@@ -342,9 +342,16 @@ class AgentCursorState {
     bool compact = false,
     bool hasAssignment = false,
   }) {
-    final maxW = compact ? 132.0 : 192.0;
-    final estimated = (text.length * 4.1 + 62.0).clamp(118.0, maxW);
-    return Size(estimated, hasAssignment ? 54.0 : 42.0);
+    final maxW = compact ? 132.0 : 186.0;
+    final estimated =
+        (text.length * (compact ? 3.5 : 4.1) + (compact ? 48.0 : 62.0)).clamp(
+          compact ? 104.0 : 118.0,
+          maxW,
+        );
+    return Size(
+      estimated,
+      compact ? (hasAssignment ? 36.0 : 30.0) : (hasAssignment ? 52.0 : 40.0),
+    );
   }
 }
 

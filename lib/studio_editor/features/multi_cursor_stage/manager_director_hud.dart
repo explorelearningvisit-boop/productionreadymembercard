@@ -67,7 +67,11 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
         final screen = MediaQuery.sizeOf(context);
         final ctrl = widget.ctrl;
         final defaults = ctrl != null
-            ? StudioChromeGeometry.managerHudDefaults(ctrl, screen)
+            ? StudioChromeGeometry.managerHudDefaults(
+                ctrl,
+                screen,
+                aiLocked: widget.orch.aiControlling,
+              )
             : (
                 top: widget.topOffset,
                 left: 10.0,
@@ -128,7 +132,12 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                   color: Colors.transparent,
                   child: Container(
                     key: _hudKey,
-                    padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+                    padding: EdgeInsets.fromLTRB(
+                      8,
+                      effectiveMinimized ? 4.5 : 7,
+                      8,
+                      effectiveMinimized ? 4.5 : 7,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xF50B1120),
                       borderRadius: BorderRadius.circular(14),
@@ -158,8 +167,8 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                         Row(
                           children: [
                             Container(
-                              width: 34,
-                              height: 36,
+                              width: effectiveMinimized ? 26 : 34,
+                              height: effectiveMinimized ? 26 : 36,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(10),
@@ -179,8 +188,8 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                               child: ValueListenableBuilder<int>(
                                 valueListenable: widget.orch.trailPaintTick,
                                 builder: (_, _, _) => SizedBox(
-                                  width: 32,
-                                  height: 34,
+                                  width: effectiveMinimized ? 24 : 32,
+                                  height: effectiveMinimized ? 24 : 34,
                                   child: CustomPaint(
                                     painter: ExpressiveRobotPainter(
                                       accentColor: badge.robotAccent,
@@ -252,10 +261,11 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                                       ),
                                     ],
                                   ),
-                                  if (state.targetElementId
-                                          ?.trim()
-                                          .isNotEmpty ==
-                                      true)
+                                  if (!effectiveMinimized &&
+                                      state.targetElementId
+                                              ?.trim()
+                                              .isNotEmpty ==
+                                          true)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 1.5),
                                       child: Text(

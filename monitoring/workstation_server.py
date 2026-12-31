@@ -1173,6 +1173,68 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "rel": rel, "bytes": len(raw_db)})
             return
 
+        if path == "/api/sync/push-chunk":
+            import base64
+            rel = str(body.get("rel", "")).strip()
+            upload_id = str(body.get("uploadId", "")).strip()
+            idx = int(body.get("index", -1))
+            chunk_b64 = str(body.get("chunkB64", "")).strip()
+            if not re.fullmatch(r"[A-Za-z0-9_-]{8,48}", upload_id) or idx < 0 or not chunk_b64:
+                self._send_json(400, {"error": "Invalid uploadId, index, or chunkB64"})
+                return
+            if rel != "conversation_summaries.db" and not (
+                rel.startswith("conversations/") and re.fullmatch(r"conversations/[A-Za-z0-9._-]+\.db", rel)
+            ):
+                self._send_json(400, {"error": "Invalid rel path"})
+                return
+            chunk_dir = STATE_DIR / ".sync_chunks" / upload_id
+            chunk_dir.mkdir(parents=True, exist_ok=True)
+            raw_chunk = base64.b64decode(chunk_b64)
+            (chunk_dir / f"{idx:05d}.part").write_bytes(raw_chunk)
+            self._send_json(200, {"ok": True, "index": idx, "bytes": len(raw_chunk)})
+            return
+
+        if path == "/api/sync/commit-chunks":
+            import gzip
+            import shutil
+            import tempfile
+            rel = str(body.get("rel", "")).strip()
+            upload_id = str(body.get("uploadId", "")).strip()
+            total = int(body.get("total", 0))
+            if not re.fullmatch(r"[A-Za-z0-9_-]{8,48}", upload_id) or total <= 0:
+                self._send_json(400, {"error": "Invalid uploadId or total"})
+                return
+            ag_dir = Path.home() / ".gemini" / "antigravity-ide"
+            if rel == "conversation_summaries.db":
+                target = ag_dir / "conversation_summaries.db"
+            elif rel.startswith("conversations/") and re.fullmatch(r"conversations/[A-Za-z0-9._-]+\.db", rel):
+                target = ag_dir / rel
+            else:
+                self._send_json(400, {"error": "Invalid rel path"})
+                return
+            chunk_dir = STATE_DIR / ".sync_chunks" / upload_id
+            parts = [chunk_dir / f"{i:05d}.part" for i in range(total)]
+            if any(not p.is_file() for p in parts):
+                self._send_json(400, {"error": "Missing chunk parts"})
+                return
+            try:
+                assembled = b"".join(p.read_bytes() for p in parts)
+                raw_db = gzip.decompress(assembled)
+                if not raw_db.startswith(b"SQLite format 3\x00"):
+                    self._send_json(400, {"error": "Invalid assembled SQLite payload"})
+                    return
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(dir=str(target.parent), prefix=".sync_", suffix=".db", delete=False) as tf:
+                    tf.write(raw_db)
+                    tmp_path = tf.name
+                os.replace(tmp_path, target)
+                for suf in ("-wal", "-shm"):
+                    Path(str(target) + suf).unlink(missing_ok=True)
+                self._send_json(200, {"ok": True, "rel": rel, "bytes": len(raw_db), "chunks": total})
+            finally:
+                shutil.rmtree(chunk_dir, ignore_errors=True)
+            return
+
         if path == "/api/webview/cmd":
             cid = secrets.token_hex(8)
             ev = threading.Event()

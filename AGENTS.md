@@ -114,9 +114,10 @@ AI model/tool is running):
    `dumpsys package`. If Shizuku/ADB is unavailable, record device verification
    as pending and keep the single staged APK for the user to install.
 
-## Permanent Shared Phone Asset Vault & Gallery Sync (Owner directive — 2026-12-19)
+## Permanent Shared Phone Asset Vault & Gallery Sync (Owner directive — 2026-12-19, Extended 2026-12-31)
 1. Never delete `/sdcard/Download/BADGYM_ASSETS_INBOX/` (`shared_vault/`, `gallery_selected/`, `drop_here/`, `from_chat/`, `from_github_assets/`) or `/sdcard/Pictures/BADGYM_Studio/`. These persist across app uninstalls so every AI session and any future app build sees the user's past, present, and future assets.
-2. When syncing assets or pushing updates, run `bash tool/sync_shared_vault.sh` to inspect and deduplicate new assets from `shared_vault/`, `gallery_selected/`, `drop_here/`, and `Pictures/BADGYM_Studio/` into `assets/material_pack/inbox/PulseVault/shared_vault/` and commit them cleanly to GitHub.
+2. When syncing assets or pushing updates, run `bash tool/sync_shared_vault.sh` and `python3 tool/github_continuity_sync.py --sync-github` so all new uploaded assets (`shared_vault/`), scrubbed session summaries (`docs/MOBILE_SESSION_SNAPSHOT.json`), worklog (`docs/AI_WORK_LOG.md`), and handoff state (`docs/CLOUD_MOBILE_HANDOFF.json`) are saved cleanly to GitHub (`[skip ci]`, secret-free).
+3. **Codespace Boot-First Continuity (`2026-12-31`)**: `scripts/start-cloud-studio.sh` MUST fetch GitHub continuity memory/assets FIRST and pull missed mobile conversation DBs via encrypted Tailscale (`phone_remote_daemon.py` `/sync/pull-db` + chunked `live_session_sync.py` supporting `>48MB` active chats) BEFORE launching Cloud AntiGem Web (`:1270`). Never commit raw `.db` files or tokens to the public GitHub repo.
 
 ## AI-Native Feature Folders, SQLite Repo Graph & Self-Optimizing Harness (Owner directive — 2026-12-30)
 1. New Studio & dashboard UI code MUST go under feature sub-folders (`lib/studio_editor/features/<feature>/`, documented in `docs/AI_FEATURE_ARCHITECTURE.md`) instead of appending to monolithic files (`studio_widgets.dart`, `studio_controller.dart`, `ref_51_catalog.dart`).

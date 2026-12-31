@@ -254,15 +254,24 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                       ),
                     ),
                     // 2. Pooled Transform.translate pointer tips + clickable pills
-                    for (final c in cursors)
+                    for (int idx = 0; idx < cursors.length; idx++)
                       Opacity(
                         opacity: peekOpacity,
                         child: _SingleBotCursorView(
-                          key: ValueKey('bot-cursor-${c.id}'),
-                          cursor: c,
-                          poseListenable: _orch.poseNotifierFor(c.id),
-                          selected: c.id == selectedId,
-                          onTap: () => _orch.selectBot(c.id),
+                          key: ValueKey('bot-cursor-${cursors[idx].id}'),
+                          cursor: cursors[idx],
+                          poseListenable: _orch.poseNotifierFor(
+                            cursors[idx].id,
+                          ),
+                          selected: cursors[idx].id == selectedId,
+                          compactMode:
+                              cursors.length >= 3 || stageSize.width < 350.0,
+                          showThought:
+                              (cursors.length < 3 &&
+                                  stageSize.width >= 350.0) ||
+                              cursors[idx].id == selectedId ||
+                              idx == 0,
+                          onTap: () => _orch.selectBot(cursors[idx].id),
                         ),
                       ),
                     // Keep Edge Quota Dock strictly clear when a Canva drawer is open
@@ -558,12 +567,16 @@ class _SingleBotCursorView extends StatelessWidget {
     required this.poseListenable,
     required this.selected,
     required this.onTap,
+    this.compactMode = false,
+    this.showThought = true,
   });
 
   final AgentCursorState cursor;
   final ValueNotifier<CursorFramePose>? poseListenable;
   final bool selected;
   final VoidCallback onTap;
+  final bool compactMode;
+  final bool showThought;
 
   @override
   Widget build(BuildContext context) {
@@ -689,7 +702,7 @@ class _SingleBotCursorView extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (cursor.thought.isNotEmpty)
+                        if (showThought && cursor.thought.isNotEmpty)
                           Container(
                             margin: const EdgeInsets.only(left: 20, bottom: 2),
                             padding: const EdgeInsets.symmetric(
@@ -758,8 +771,8 @@ class _SingleBotCursorView extends StatelessWidget {
                             children: [
                               // Animated blinking/emoting mini-robot companion
                               SizedBox(
-                                width: 26,
-                                height: 28,
+                                width: compactMode ? 20 : 26,
+                                height: compactMode ? 22 : 28,
                                 child: CustomPaint(
                                   painter: ExpressiveRobotPainter(
                                     accentColor: cursor.accentColor,

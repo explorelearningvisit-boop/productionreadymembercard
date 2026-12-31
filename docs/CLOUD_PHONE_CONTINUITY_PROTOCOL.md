@@ -17,5 +17,7 @@ This protocol guarantees that **Phone AntiGem** and **Codespace Cloud AntiGem** 
   `bash scripts/sync-cloud-to-phone.sh`
   Pulls updated `conversation_summaries.db`, small changed `.db`s (`<32MB`), `brain/` summaries, Codex index, and `.antigem/memory` from Codespace back to Phone when run manually or on Wi-Fi.
 
-## 3. Mandatory Agent Boot Check
-All AI tools (Gemini, Codex, OpenCode, Claude) check `docs/CLOUD_MOBILE_HANDOFF.json` + `docs/AI_LIVING_CONTEXT.md` + tail of `docs/AI_WORK_LOG.md` at startup, and update `tool/handoff_sync.py` at major handoff points.
+## 3. Mandatory Agent Boot Check & Boot-First Codespace Sync (2026-12-31)
+- All AI tools (Gemini, Codex, OpenCode, Claude) check `docs/CLOUD_MOBILE_HANDOFF.json` + `docs/MOBILE_SESSION_SNAPSHOT.json` + `docs/AI_LIVING_CONTEXT.md` + tail of `docs/AI_WORK_LOG.md` at startup.
+- **Phone -> GitHub Continuity (`tool/github_continuity_sync.py --sync-github`)**: Immediately snapshots newly uploaded vault images (`shared_vault/`), `owner_snapshot_spec.json`, worklogs, and secret-scrubbed conversation titles/timestamps into GitHub (`[skip ci]`). Raw `.db` chat payloads stay out of public Git and travel encrypted over Tailscale (`live_session_sync.py` chunked `>48MB` support + `sync-phone-sessions.sh`).
+- **Codespace Boot-First Pull (`scripts/start-cloud-studio.sh`)**: Pulls latest GitHub memory/assets and pulls missed mobile DBs from `phone_remote_daemon.py` (`/sync/pull-db`), then refreshes `cloud-titles.json` BEFORE booting AntiGem Web (`:1270`).

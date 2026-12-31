@@ -9,15 +9,18 @@ from __future__ import annotations
 
 import argparse
 import base64
+import gzip
 import hmac
 import json
 import os
 import re
 import secrets
 import shlex
+import sqlite3
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -166,6 +169,52 @@ def make_handler(expected_token: str):
                     self._send_json(200, {"count": len(nodes), "nodes": nodes})
                 except Exception as exc:
                     self._send_json(500, {"error": str(exc)})
+                return
+            if self.path == "/sync/manifest":
+                ag_dir = Path.home() / ".gemini" / "antigravity-cli"
+                files: dict[str, dict[str, float | int]] = {}
+                csum = ag_dir / "conversation_summaries.db"
+                if csum.is_file():
+                    st = csum.stat()
+                    files["conversation_summaries.db"] = {"size": st.st_size, "mtime": round(st.st_mtime, 3)}
+                cdir = ag_dir / "conversations"
+                if cdir.is_dir():
+                    for p in cdir.glob("*.db"):
+                        if p.is_file():
+                            st = p.stat()
+                            files[f"conversations/{p.name}"] = {"size": st.st_size, "mtime": round(st.st_mtime, 3)}
+                self._send_json(200, {"ok": True, "files": files})
+                return
+            if self.path.startswith("/sync/pull-db"):
+                parsed = urllib.parse.urlparse(self.path)
+                rel = (urllib.parse.parse_qs(parsed.query).get("rel") or [""])[0].strip()
+                ag_dir = Path.home() / ".gemini" / "antigravity-cli"
+                if rel == "conversation_summaries.db":
+                    target = ag_dir / "conversation_summaries.db"
+                elif rel.startswith("conversations/") and re.fullmatch(r"conversations/[A-Za-z0-9._-]+\.db", rel):
+                    target = ag_dir / rel
+                else:
+                    self._send_json(400, {"error": "Invalid rel path"})
+                    return
+                if not target.is_file():
+                    self._send_json(404, {"error": "DB not found"})
+                    return
+                with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf:
+                    tmp_db = tf.name
+                try:
+                    c1 = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
+                    c2 = sqlite3.connect(tmp_db)
+                    c1.backup(c2)
+                    c1.close()
+                    c2.close()
+                    gz = gzip.compress(Path(tmp_db).read_bytes(), compresslevel=1)
+                finally:
+                    Path(tmp_db).unlink(missing_ok=True)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/gzip")
+                self.send_header("Content-Length", str(len(gz)))
+                self.end_headers()
+                self.wfile.write(gz)
                 return
             self._send_json(404, {"error": "Not found"})
 

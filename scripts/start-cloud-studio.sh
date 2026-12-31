@@ -64,6 +64,24 @@ else
   echo "[cloud-studio] Tailscale CLI not found."
 fi
 
+# 0. Boot-First Continuity Fetch: pull latest GitHub memory/assets & missed Phone DBs BEFORE AntiGem starts
+echo "[cloud-studio] 0/6 Boot-first GitHub continuity fetch..."
+git fetch origin grok/purple-neon-member-dashboard >/dev/null 2>&1 || true
+if [ -z "$(git status --porcelain --untracked-files=no 2>/dev/null || true)" ]; then
+  git merge --ff-only origin/grok/purple-neon-member-dashboard >/dev/null 2>&1 || true
+else
+  mkdir -p "$ROOT/.workstation/remote_handoff"
+  git show origin/grok/purple-neon-member-dashboard:docs/CLOUD_MOBILE_HANDOFF.json > "$ROOT/.workstation/remote_handoff/CLOUD_MOBILE_HANDOFF.json" 2>/dev/null || true
+  git show origin/grok/purple-neon-member-dashboard:docs/MOBILE_SESSION_SNAPSHOT.json > "$ROOT/.workstation/remote_handoff/MOBILE_SESSION_SNAPSHOT.json" 2>/dev/null || true
+  git show origin/grok/purple-neon-member-dashboard:docs/AI_LIVING_CONTEXT.md > "$ROOT/.workstation/remote_handoff/AI_LIVING_CONTEXT.md" 2>/dev/null || true
+fi
+if [ -f "$ROOT/tool/github_continuity_sync.py" ]; then
+  python3 "$ROOT/tool/github_continuity_sync.py" --cloud-boot-pull >/dev/null 2>&1 || true
+fi
+if [ -f "$ROOT/scripts/patch_cloud_antigem_web.py" ] && [ -d "$HOME/.antigem-web/app/dist" ]; then
+  python3 -c "import sys; sys.path.insert(0, '$ROOT/scripts'); import patch_cloud_antigem_web as p; p.hydrate_titles()" >/dev/null 2>&1 || true
+fi
+
 # 3. AntiGem Web UI (:1270) + Connect-to-PC protocol ports (1244/1245/1250)
 if command -v antigem >/dev/null 2>&1; then
   if [ "$RESTART_MODE" = "1" ]; then

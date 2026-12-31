@@ -137,7 +137,7 @@ abstract final class StudioChromeGeometry {
     final left = (stageSize.width - rightPos - maxW)
         .clamp(8.0, math.max<double>(8.0, stageSize.width - 80.0))
         .toDouble();
-    final top = topChrome(ctrl) + (managerActive ? 44.0 : 4.0);
+    final top = topChrome(ctrl) + (managerActive ? 50.0 : 4.0);
     final bottomReserve = ctrl.focusedToolTrayOpen && ctrl.selectedId != null
         ? focusedTrayBottom(ctrl) + 124.0
         : (ctrl.toolBarMinimized ? 54.0 : 84.0);

@@ -150,6 +150,43 @@ def _parse_json_block(text: str) -> dict[str, Any] | None:
         return None
 
 
+def _call_gemini_api_vision(
+    image_path: Path,
+    *,
+    prompt: str,
+) -> tuple[bool, str, dict[str, Any] | None]:
+    """Optional direct Google Gemini API vision call if GEMINI_API_KEY / GOOGLE_API_KEY is exported."""
+    api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    if not api_key or not image_path.exists():
+        return False, "gemini_api_key_unset", None
+    model = os.environ.get("BADGYM_GEMINI_VISION_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
+    body = json.dumps(
+        {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": prompt},
+                        {"inline_data": {"mime_type": "image/png", "data": b64}},
+                    ]
+                }
+            ],
+            "generationConfig": {"temperature": 0.15, "maxOutputTokens": 900},
+        }
+    ).encode("utf-8")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
+        text = "\n".join(str(p.get("text") or "") for p in parts)
+        parsed = _parse_json_block(text)
+        return parsed is not None, f"gemini_api:{model}", parsed
+    except Exception as exc:
+        return False, f"gemini_api_err:{exc}", None
+
+
 def _call_pro_vision_cli(
     image_path: Path,
     *,
@@ -157,9 +194,7 @@ def _call_pro_vision_cli(
     spatial_summary: str,
     director: str,
 ) -> tuple[bool, str, dict[str, Any] | None]:
-    """Dispatches cropped screenshot to logged-in OpenCode (Gemini) or Codex (GPT-6)."""
-    chosen = "codex" if director == "codex" else "opencode"
-    model_id = "gpt-6-luna" if chosen == "codex" else "google/gemini-helium"
+    """Dispatches cropped screenshot to Gemini Vision API (if configured), OpenCode (Gemini 3.8 Flash), or Codex."""
     prompt = (
         f"You are BAD GYM Live Screencast Vision Director.\n"
         f"Owner Goal: {goal or 'Audit visible screen contrast, spacing, alignment & polish'}\n"
@@ -170,6 +205,13 @@ def _call_pro_vision_cli(
         '"op":{"op":"autoFixContrast|setStyle|setClip","targetId":"<elementId>",'
         '"borderRadius":18,"borderWidth":1.5,"padding":6}}]}'
     )
+    if director in ("auto", "gemini_api"):
+        ok_api, lbl_api, parsed_api = _call_gemini_api_vision(image_path, prompt=prompt)
+        if ok_api and parsed_api:
+            return True, lbl_api, parsed_api
+
+    chosen = "codex" if director == "codex" else "opencode"
+    model_id = "gpt-6-luna" if chosen == "codex" else "google/gemini-3.8-flash"
     if chosen == "codex":
         bin_path = bridge._find_tool_bin("codex")
         if not bin_path:

@@ -12,6 +12,8 @@ import 'package:bad_gym_member_intelligence/studio_editor/features/memory/prefer
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/agent_lifecycle_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/learned_guard_registry.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/master_orchestrator.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/cursor_collision_solver.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/live_pixel_inspector.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/spatial_overlap_auditor.dart';
@@ -160,8 +162,8 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final ctrl = LayoutDebugController.instance..resetAll();
-      expect(kAppVersionBadge, '300 BADGYM');
-      expect(kAppVersionShortBadge, 'v300');
+      expect(kAppVersionBadge, matches(RegExp(r'^\d+ BADGYM$')));
+      expect(kAppVersionShortBadge, matches(RegExp(r'^v\d+$')));
       expect(kAllBuiltinDesignThemes.any((t) => t.name == 'Neon Iron'), isTrue);
 
       // Enclosing container shell (PassFrame enclosing CheckIn) must NOT trigger fake sibling overlap
@@ -279,6 +281,67 @@ void main() {
       expect(cast.active, isTrue);
       cast.stop();
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    '301 BADGYM: rail_tab resolves string tabs, drawer clears HUD, and 3+ cursors switch to compact pills',
+    () {
+      expect(kAppVersionBadge, '301 BADGYM');
+      expect(kAppVersionShortBadge, 'v301');
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      final res = AgentLiveRuntime.instance.applyUiActionJson(<String, dynamic>{
+        'op': 'rail_tab',
+        'tab': 'apps',
+      });
+      expect(res['ok'], isTrue);
+      expect(ctrl.canvaRailIndex, 7);
+
+      final hud = StudioChromeGeometry.managerHudDefaults(
+        ctrl,
+        const Size(360, 740),
+        aiLocked: true,
+      );
+      final drawer = StudioChromeGeometry.drawerRect(
+        ctrl,
+        const Size(360, 740),
+        managerActive: true,
+      );
+      expect(hud.forceCompact, isTrue);
+      expect(drawer, isNotNull);
+      expect(
+        drawer!.top,
+        greaterThanOrEqualTo(StudioChromeGeometry.topChrome(ctrl) + 48.0),
+      );
+
+      final cursors = List<AgentCursorState>.generate(
+        4,
+        (i) => AgentCursorState(
+          id: 'b_$i',
+          botName: 'Bot$i',
+          role: AgentBotRole.layout,
+          modelSlot: 'Flash',
+          intentTitle: 'Checking layout spacing on viewport',
+          actionDetail: '',
+          phase: AgentCursorPhase.mutating,
+          position: Offset(40.0 + i * 30.0, 220.0),
+          accentColor: const Color(0xFF38BDF8),
+          priority: 80 - i,
+          confidence: 0.9,
+          ttl: 8.0,
+          source: 'test',
+        ),
+      );
+      const CursorCollisionSolver().solvePills(
+        cursors,
+        stageSize: const Size(360, 740),
+        topChrome: 100,
+        bottomChrome: 80,
+      );
+      expect(cursors.first.pillSize.width, lessThanOrEqualTo(132.0));
+      expect(cursors.first.pillSize.height, lessThanOrEqualTo(36.0));
     },
   );
 }

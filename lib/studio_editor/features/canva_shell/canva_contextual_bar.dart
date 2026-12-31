@@ -217,6 +217,7 @@ class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
                                   ),
                                 ),
                                 const SizedBox(width: 2),
+                                const SizedBox(width: 4),
                                 _buildCloseButton(ctrl),
                               ],
                             ),
@@ -279,6 +280,7 @@ class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
                               child: SingleChildScrollView(
                                 scrollDirection: Axis.horizontal,
                                 physics: const BouncingScrollPhysics(),
+                                padding: const EdgeInsets.only(right: 6),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -509,6 +511,7 @@ class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 4),
                             _buildCloseButton(ctrl),
                           ],
                         ),

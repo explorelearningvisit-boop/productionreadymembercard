@@ -16,6 +16,8 @@ if str(TOOL_DIR) not in sys.path:
     sys.path.insert(0, str(TOOL_DIR))
 
 import ai_harness  # noqa: E402
+import github_continuity_sync as gcs  # noqa: E402
+import live_session_sync as lss  # noqa: E402
 import live_vision_screencast as lvs  # noqa: E402
 import screen_vision_engine as sve  # noqa: E402
 import skill_evolution_engine as see  # noqa: E402
@@ -192,6 +194,11 @@ class VisionAndSelfEvolutionTests(unittest.TestCase):
                 lvs.LAST_FRAME_PATH = orig_prev
                 lvs.CURR_FRAME_PATH = orig_curr
                 lvs.CROP_DIR = orig_crops
+
+    def test_continuity_snapshot_scrubs_secrets_and_chunk_limit_supports_large_dbs(self) -> None:
+        self.assertGreaterEqual(lss.MAX_BYTES, 256 * 1024 * 1024)
+        self.assertEqual(gcs.scrub("Check token=abc123456789xyz live"), "Check [REDACTED] live")
+        self.assertEqual(gcs.scrub("ghp_1234567890abcdef1234 secret"), "[REDACTED] secret")
 
 
 if __name__ == "__main__":

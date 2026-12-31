@@ -1057,7 +1057,20 @@ class AgentLiveRuntime {
         ctrl.selectElement(id, openPanel: data['openPanel'] == true);
       case 'rail_tab':
         if (!ctrl.enabled) ctrl.toggleEnabled();
-        ctrl.selectCanvaRailTab((data['index'] as num?)?.toInt() ?? 0);
+        const railTabNames = <String, int>{
+          'design': 0,
+          'elements': 1,
+          'type': 2,
+          'uploads': 3,
+          'canvas': 4,
+          'stack': 5,
+          'animate': 6,
+          'apps': 7,
+        };
+        final rawTab = (data['tab'] ?? '').toString().trim().toLowerCase();
+        final resolvedIdx =
+            (data['index'] as num?)?.toInt() ?? railTabNames[rawTab] ?? 0;
+        ctrl.selectCanvaRailTab(resolvedIdx);
       case 'open_pinterest':
         if (!ctrl.enabled) ctrl.toggleEnabled();
         if (!ctrl.pinterestPanelOpen) ctrl.togglePinterestPanel();

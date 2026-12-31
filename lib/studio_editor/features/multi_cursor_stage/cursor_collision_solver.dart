@@ -241,7 +241,7 @@ class CursorCollisionSolver {
     List<CursorObstacleRect> obstacles = const [],
     int relaxPasses = 2,
   }) {
-    final compact = stageSize.width < 350.0;
+    final compact = stageSize.width < 350.0 || sortedActive.length >= 3;
     final usableRight = math.max(
       96.0,
       stageSize.width - rightChrome - viewportPadX,
@@ -258,7 +258,8 @@ class CursorCollisionSolver {
     );
 
     final placed = <Rect>[];
-    for (final c in sortedActive) {
+    for (int idx = 0; idx < sortedActive.length; idx++) {
+      final c = sortedActive[idx];
       c.pillSize = AgentCursorState.estimatePillSize(
         c.badgeLabel,
         compact: compact,
@@ -270,7 +271,8 @@ class CursorCollisionSolver {
       );
       final h = c.pillSize.height;
       c.pillSize = Size(w, h);
-      final thoughtReserve = c.thought.isNotEmpty ? 18.0 : 0.0;
+      final showThoughtReserve = c.thought.isNotEmpty && (!compact || idx == 0);
+      final thoughtReserve = showThoughtReserve ? 18.0 : 0.0;
 
       var bestQ = c.pillQuadrant;
       var bestCost = double.infinity;

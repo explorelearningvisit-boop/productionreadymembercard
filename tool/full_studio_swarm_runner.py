@@ -191,9 +191,9 @@ def run_full_studio_swarm(base_url: str = DEFAULT_AGENT, *, step_delay: float = 
         results["frost_glass_tests"].append({"id": el_id, "bgHex": f"0x{bg:08X}", "frostBlur": blur, "note": note, "ok": bool(r.get("ok"))})
         time.sleep(step_delay)
 
-    # 4. TypeBot (AGY·Helium): Real Canva Text FX 0..7 cycle + clean restore!
+    # 4. TypeBot (AGY·Flash): Real Canva Text FX 0..7 cycle + clean restore!
     for fx in (1, 3, 5, 7, 0):
-        _emit(base_url, {"botId": "fs_type", "role": "type", "modelSlot": "AGY·Helium", "accountAlias": "#3", "effort": "high", "mood": "editing", "thought": f"Testing TextFX preset #{fx}", "intent": f"TextFX #{fx} probe", "target": "Workout", "phase": "mutating", "ttlSec": 30})
+        _emit(base_url, {"botId": "fs_type", "role": "type", "modelSlot": "AGY·Flash", "accountAlias": "#3", "effort": "high", "mood": "editing", "thought": f"Testing TextFX preset #{fx}", "intent": f"TextFX #{fx} probe", "target": "Workout", "phase": "mutating", "ttlSec": 30})
         r = _dp(base_url, "PassFrame", textFxStyle=fx, textGlow=(fx == 7))
         results["text_fx_tests"].append({"preset": fx, "ok": bool(r.get("ok"))})
         time.sleep(0.38)
@@ -235,7 +235,7 @@ def run_full_studio_swarm(base_url: str = DEFAULT_AGENT, *, step_delay: float = 
     qa_ok = bool(results["self_test"].get("ok")) and results["self_test"].get("newFlutterErrors", 0) == 0
     _emit(base_url, {"botId": "fs_qa", "role": "qa", "modelSlot": "0-Tok", "accountAlias": "Local", "effort": "local", "mood": "happy" if qa_ok else "warning", "thought": f"Done! {results['self_test'].get('passed', 0)}/7 · {results['crawlers'].get('pass', 0)}/5 GREEN!", "intent": "Full audit verified", "target": "PayKPI", "phase": "verifying", "ttlSec": 18})
     _emit(base_url, {"botId": "fs_tools", "role": "tools", "modelSlot": "OpenCode", "accountAlias": "CLI", "effort": "low", "mood": "sleeping", "thought": "All 8 tabs tested · Zzz", "intent": "Idle · resting", "target": "Body", "phase": "parked", "ttlSec": 12})
-    _emit(base_url, {"botId": "fs_type", "role": "type", "modelSlot": "AGY·Helium", "accountAlias": "#3", "effort": "med", "mood": "happy", "thought": "TextFX 0..7 verified!", "intent": "Done -> sleeping", "target": "Workout", "phase": "dead", "ttlSec": 0})
+    _emit(base_url, {"botId": "fs_type", "role": "type", "modelSlot": "AGY·Flash", "accountAlias": "#3", "effort": "med", "mood": "happy", "thought": "TextFX 0..7 verified!", "intent": "Done -> sleeping", "target": "Workout", "phase": "dead", "ttlSec": 0})
     _emit(base_url, {"botId": "fs_stroke", "role": "stroke", "modelSlot": "Codex", "accountAlias": "#3", "effort": "med", "mood": "happy", "thought": "Border & alpha crisp!", "intent": "Settled 1.6dp", "target": "PassFrame", "phase": "verifying", "ttlSec": 16})
     _emit(base_url, {"botId": "fs_pal", "role": "palette", "modelSlot": "Claude", "accountAlias": "#2", "effort": "high", "mood": "happy", "thought": "Glass frost tuned!", "intent": "88% carbon glass", "target": "CheckIn", "phase": "verifying", "ttlSec": 16})
 
@@ -267,7 +267,23 @@ def main() -> int:
     parser.add_argument("--url", default=DEFAULT_AGENT)
     parser.add_argument("--delay", type=float, default=0.55)
     parser.add_argument("--run", action="store_true")
+    parser.add_argument("--continuous-minutes", type=float, default=0.0, help="Run continuous autonomous multi-cursor + screencast vision loop for N minutes")
     args = parser.parse_args()
+
+    if args.continuous_minutes > 0:
+        deadline = time.time() + args.continuous_minutes * 60.0
+        cycle = 0
+        last_res: dict = {"ok": True}
+        while time.time() < deadline:
+            cycle += 1
+            last_res = run_full_studio_swarm(args.url, step_delay=args.delay)
+            try:
+                _req("POST", "/agent/screencast/scan", {"active": True, "forceAnalyze": False, "goal": f"Continuous cycle #{cycle} live polish"}, base_url=args.url, timeout=15.0)
+            except Exception:
+                pass
+            time.sleep(2.0)
+        print(json.dumps({"ok": last_res.get("ok"), "cycles": cycle, "last": last_res}, indent=2, ensure_ascii=False))
+        return 0 if last_res.get("ok") else 1
 
     res = run_full_studio_swarm(args.url, step_delay=args.delay)
     print(json.dumps(res, indent=2, ensure_ascii=False))
