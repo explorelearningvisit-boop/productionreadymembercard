@@ -107,6 +107,7 @@ class FleetSyncService extends ChangeNotifier {
   final Map<String, _PendingChunkGroup> _pendingChunks = {};
 
   void Function(String specJson)? onRemoteSpecReceived;
+  Future<bool> Function(HttpRequest req)? onAgentHttpRequest;
 
   String get deviceId {
     if (_deviceId.isEmpty) {
@@ -726,7 +727,11 @@ class FleetSyncService extends ChangeNotifier {
     try {
       HttpServer server;
       try {
-        server = await HttpServer.bind(InternetAddress.anyIPv4, defaultLanPort);
+        server = await HttpServer.bind(
+          InternetAddress.anyIPv4,
+          defaultLanPort,
+          shared: true,
+        );
       } catch (_) {
         server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
       }
@@ -734,6 +739,12 @@ class FleetSyncService extends ChangeNotifier {
       _lanPort = server.port;
       server.listen((req) async {
         req.response.headers.set('Access-Control-Allow-Origin', '*');
+        if (req.uri.path.startsWith('/agent/')) {
+          final handler = onAgentHttpRequest;
+          if (handler != null && await handler(req)) {
+            return;
+          }
+        }
         if (req.uri.path == '/sync') {
           req.response.headers.contentType = ContentType.json;
           req.response.write(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
+import 'package:bad_gym_member_intelligence/services/fleet_sync_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/canva_studio_bar.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
 
@@ -390,7 +391,7 @@ void main() {
                 req.uri.path == '/swarm/dispatch') {
               req.response
                 ..statusCode = 200
-                ..write('{"ok":true,"adapter":"local_test_adapter"}');
+                ..write('{"ok":true,"provider_used":"local_test_adapter"}');
             } else if (req.method == 'POST' &&
                 req.uri.path == '/ecosystem/reconstruct-verify') {
               req.response
@@ -467,6 +468,44 @@ void main() {
           );
           expect(recPix['report']['verificationMode'], 'pixel_bridge');
           expect(recPix['report']['metrics']['structuralSimilarity'], 0.93);
+
+          // 4. Verify FleetSyncService /agent/* delegate forwards cleanly to AgentLiveRuntime
+          final fleetServer = await HttpServer.bind(
+            InternetAddress.loopbackIPv4,
+            0,
+          );
+          try {
+            FleetSyncService.instance.onAgentHttpRequest =
+                AgentLiveRuntime.instance.handleExternalHttpRequest;
+            fleetServer.listen((req) async {
+              if (req.uri.path.startsWith('/agent/')) {
+                final handler = FleetSyncService.instance.onAgentHttpRequest;
+                if (handler != null && await handler(req)) return;
+              }
+              req.response
+                ..statusCode = 200
+                ..write('{"edition":"STUDIO"}');
+              await req.response.close();
+            });
+            final c = HttpClient();
+            try {
+              final agentReq = await c.getUrl(
+                Uri.parse('http://127.0.0.1:${fleetServer.port}/agent/health'),
+              );
+              final agentResp = await agentReq.close();
+              final agentJson =
+                  jsonDecode(await utf8.decodeStream(agentResp))
+                      as Map<String, dynamic>;
+              expect(agentResp.statusCode, 200);
+              expect(agentJson['ok'], isTrue);
+              expect(agentJson['app'], isNotNull);
+            } finally {
+              c.close(force: true);
+            }
+          } finally {
+            FleetSyncService.instance.onAgentHttpRequest = null;
+            await fleetServer.close(force: true);
+          }
         } finally {
           await server.close(force: true);
         }

@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-31 01:20:09 IST
+- Last work-log update: 2026-12-31 08:36:05 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: code — 296 BADGYM: wired Native CompanionWebView + AiAlertService observer bridge, LayoutDebugController->EcosystemEventBus, SQLite PreferenceMemoryStore bi-directional sync, MasterOrchestrator /swarm/dispatch + honest pixel_bridge/geometry_lint verify, ReferenceGuideOverlayPainter + SpatialOrbitHud +Z/-Z; 21/21 Python + 28/28 targeted Flutter tests pass
+- Latest event: fix — 297 BADGYM: fixed :8766 port collision between FleetSyncService (LAN beacon) & AgentLiveRuntime (/agent/* endpoints) via onAgentHttpRequest delegate + aligned /swarm/dispatch provider_used field; verified 21/21 Python + 28/28 Flutter tests
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

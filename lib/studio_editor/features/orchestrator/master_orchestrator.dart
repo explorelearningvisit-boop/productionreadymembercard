@@ -656,8 +656,12 @@ class MasterOrchestrator extends ChangeNotifier {
       final body = await utf8.decodeStream(resp);
       if (resp.statusCode >= 200 && resp.statusCode < 300) {
         final m = jsonDecode(body) as Map<String, dynamic>;
-        final adapter = (m['adapter'] ?? m['provider'] ?? 'bridge_swarm')
-            .toString();
+        final adapter =
+            (m['provider_used'] ??
+                    m['adapter'] ??
+                    m['provider'] ??
+                    'bridge_swarm')
+                .toString();
         final ok = m['ok'] != false;
         return (ok: ok, summary: 'Dispatched via $adapter', adapter: adapter);
       }

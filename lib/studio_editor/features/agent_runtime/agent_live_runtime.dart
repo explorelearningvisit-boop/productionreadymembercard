@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app_edition.dart';
+import '../../../services/fleet_sync_service.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
 import '../curiosity/agent_proposal_council.dart';
@@ -44,23 +45,33 @@ class AgentLiveRuntime {
 
   HttpServer? _server;
   bool _starting = false;
+  bool _attachedToFleetServer = false;
   bool _errorHooked = false;
   final List<String> _recentErrors = <String>[];
   Map<String, dynamic>? _lastSelfTestReport;
 
-  bool get isRunning => _server != null;
+  bool get isRunning => _server != null || _attachedToFleetServer;
   List<String> get recentErrors => List.unmodifiable(_recentErrors);
   Map<String, dynamic>? get lastSelfTestReport => _lastSelfTestReport;
+
+  /// Handles `/agent/*` requests forwarded by [FleetSyncService] when both
+  /// Fleet Sync and the Agent Live Runtime share LAN/loopback port `:8766`.
+  Future<bool> handleExternalHttpRequest(HttpRequest req) async {
+    await _handleRequest(req);
+    return true;
+  }
 
   /// Starts the loopback agent server cleanly in Studio Edition (`!kIsUserEdition`),
   /// automatically skipping headless `flutter_test` environments.
   Future<void> startIfSupported({int port = defaultPort}) async {
     if (kIsUserEdition || kIsWeb) return;
-    if (_server != null || _starting) return;
+    if (isRunning || _starting) return;
     final bindingName = WidgetsBinding.instance.runtimeType.toString();
     if (bindingName.contains('TestWidgetsFlutterBinding')) return;
 
     _starting = true;
+    // Register /agent/* delegate immediately so FleetSyncService never shadows routes.
+    FleetSyncService.instance.onAgentHttpRequest = handleExternalHttpRequest;
     try {
       _hookFlutterErrors();
       await ResourceBudgetGuard.instance.loadFromFile();
@@ -69,6 +80,13 @@ class AgentLiveRuntime {
       await MasterOrchestrator.instance.restoreCheckpointFromDisk();
       WakeUpScheduler.instance.startListening();
       CompanionObserverClient.instance.bindAlertChannel();
+      if (FleetSyncService.instance.lanPort == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      if (FleetSyncService.instance.lanPort == port) {
+        _attachedToFleetServer = true;
+        return;
+      }
       _server = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
         port,
@@ -77,12 +95,18 @@ class AgentLiveRuntime {
       _server!.listen(_handleRequest, onError: (_) {});
     } catch (_) {
       _server = null;
+      _attachedToFleetServer = FleetSyncService.instance.lanPort == port;
     } finally {
       _starting = false;
     }
   }
 
   Future<void> stop() async {
+    if (FleetSyncService.instance.onAgentHttpRequest ==
+        handleExternalHttpRequest) {
+      FleetSyncService.instance.onAgentHttpRequest = null;
+    }
+    _attachedToFleetServer = false;
     final s = _server;
     _server = null;
     if (s != null) {
