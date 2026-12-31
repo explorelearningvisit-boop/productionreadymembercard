@@ -96,6 +96,8 @@ if [ "$START_ANTIGEM" = "1" ] && command -v antigem >/dev/null 2>&1; then
   echo "[cloud-studio] AntiGem auth URL stored locally via 'antigem --key' (not printed in shared logs)."
 else
   echo "[cloud-studio] AntiGem Web OFF by default (NOCA-only Cloud mode saves RAM/CPU; pass --with-antigem to enable)."
+  pkill -f "[w]eb-server\.js" >/dev/null 2>&1 || true
+  pkill -f "[a]ntigem-bridge" >/dev/null 2>&1 || true
 fi
 
 # 4. Studio Live Bridge (:8765) + NOCA 3-Controller Stack (:8000/:8001/:8002)

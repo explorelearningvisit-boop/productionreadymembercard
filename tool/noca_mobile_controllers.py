@@ -296,14 +296,14 @@ def computer_device_status() -> dict[str, Any]:
     if dev:
         try:
             proc = subprocess.run(
-                ["adb", "-s", dev, "shell", "echo $(getprop ro.build.version.release)|$(getprop ro.build.version.sdk)|$(getprop ro.product.model)"],
+                ["adb", "-s", dev, "shell", "getprop ro.build.version.release; getprop ro.build.version.sdk; getprop ro.product.model"],
                 capture_output=True,
                 text=True,
                 timeout=3,
             )
-            parts = (proc.stdout or "").strip().split("|")
-            if len(parts) == 3:
-                android_ver, sdk, model = (p.strip() for p in parts)
+            parts = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
+            if len(parts) >= 3:
+                android_ver, sdk, model = parts[0], parts[1], parts[2]
         except Exception:
             pass
     try:

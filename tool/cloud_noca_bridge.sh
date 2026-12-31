@@ -53,18 +53,34 @@ ${ANTIGEM_ENV} bash scripts/start-cloud-studio.sh --daemon
 "
 
 echo "[cloud-noca] Opening Reverse Tunnel: Cloud :18766 -> Phone Studio :8766 | Cloud :15037 -> Phone ADB :5037"
+VM_DEBUG_ARG=""
+AUTH_PATH=""
 if [ "$ATTACH_HOTRELOAD" = "1" ]; then
+  DEV_LOCAL=$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')
+  VM_URI=""
+  if [ -n "$DEV_LOCAL" ]; then
+    VM_URI=$(adb -s "$DEV_LOCAL" logcat -d 2>/dev/null | grep -oE 'http://127\.0\.0\.1:[0-9]+/[^/ ]+/?' | tail -n 1 || true)
+    if [ -n "$VM_URI" ]; then
+      DEV_PORT=$(echo "$VM_URI" | sed -E 's|http://127\.0\.0\.1:([0-9]+)/.*|\1|')
+      AUTH_PATH=$(echo "$VM_URI" | sed -E 's|http://127\.0\.0\.1:[0-9]+(/.*)|\1|')
+      adb -s "$DEV_LOCAL" forward --remove tcp:38766 >/dev/null 2>&1 || true
+      adb -s "$DEV_LOCAL" forward tcp:38766 "tcp:${DEV_PORT}" >/dev/null 2>&1 || true
+      VM_DEBUG_ARG="export BADGYM_DEBUG_URL='http://127.0.0.1:38766${AUTH_PATH}';"
+    fi
+  fi
   gh codespace ssh -c "$CS" -- -N -T \
     -o ExitOnForwardFailure=yes \
     -o ServerAliveInterval=20 \
     -R 18766:127.0.0.1:8766 \
-    -R 15037:127.0.0.1:5037 &
+    -R 15037:127.0.0.1:5037 \
+    -R 38766:127.0.0.1:38766 &
   TUN_PID=$!
   trap 'kill "$TUN_PID" 2>/dev/null || true' EXIT
   sleep 2
   gh codespace ssh -c "$CS" -- "
     cd /workspaces/productionreadymembercard
     export ADB_SERVER_SOCKET=tcp:127.0.0.1:15037
+    ${VM_DEBUG_ARG}
     DEV=\$(adb devices | awk 'NR>1 && \$2==\"device\" {print \$1; exit}')
     echo \"[cloud-noca] Cloud sees Phone ADB=\$DEV; starting Continuous NOCA + Hot-Reload FIFO...\"
     curl -fsS -X POST http://127.0.0.1:8765/noca/start -H 'Content-Type: application/json' -d '{\"goal\":\"Cloud NOCA live watch & UI fix\",\"agentUrl\":\"http://127.0.0.1:18766\",\"intervalSec\":2.5,\"maxSteps\":120}' >/dev/null || true

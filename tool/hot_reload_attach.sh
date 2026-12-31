@@ -42,4 +42,8 @@ exec 3<>"$FIFO"
 if [ -t 0 ]; then
   (while IFS= read -r line; do printf '%s\n' "$line" >&3; done) &
 fi
-exec flutter attach -d "$DEV" --target-file lib/main.dart <&3
+ATTACH_ARGS=(-d "$DEV" -t lib/main.dart)
+if [ -n "${BADGYM_DEBUG_URL:-}" ]; then
+  ATTACH_ARGS+=(--debug-url="$BADGYM_DEBUG_URL")
+fi
+exec flutter attach "${ATTACH_ARGS[@]}" <&3
