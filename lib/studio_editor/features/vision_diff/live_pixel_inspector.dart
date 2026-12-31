@@ -169,8 +169,13 @@ abstract final class LivePixelInspector {
       final y1 = (rect.bottom * pixelRatio).ceil().clamp(y0 + 1, height);
       if (x1 - x0 < 3 || y1 - y0 < 3) continue;
 
-      final stepX = ((x1 - x0) / 16).ceil().clamp(1, 3);
-      final stepY = ((y1 - y0) / 12).ceil().clamp(1, 3);
+      final pixelCount = (x1 - x0) * (y1 - y0);
+      final stepX = pixelCount <= 2600
+          ? 1
+          : ((x1 - x0) / 28).ceil().clamp(1, 2);
+      final stepY = pixelCount <= 2600
+          ? 1
+          : ((y1 - y0) / 18).ceil().clamp(1, 2);
       final lums = <double>[];
       double borderDiffSum = 0.0;
       int borderSamples = 0;
@@ -192,9 +197,10 @@ abstract final class LivePixelInspector {
       }
       if (lums.length < 4) continue;
       lums.sort();
-      final p10 = lums[(lums.length * 0.10).floor().clamp(0, lums.length - 1)];
-      final p90 = lums[(lums.length * 0.90).floor().clamp(0, lums.length - 1)];
-      final ratio = (p90 + 0.05) / (p10 + 0.05);
+      final pLow = lums[(lums.length * 0.02).floor().clamp(0, lums.length - 1)];
+      final pHigh =
+          lums[(lums.length * 0.98).floor().clamp(0, lums.length - 1)];
+      final ratio = (pHigh + 0.05) / (pLow + 0.05);
       final clipEnergy = borderSamples > 0
           ? borderDiffSum / borderSamples
           : 0.0;
@@ -203,12 +209,12 @@ abstract final class LivePixelInspector {
         PixelContrastFinding(
           elementId: id,
           measuredContrast: ratio,
-          fgLuminance: p90,
-          bgLuminance: p10,
+          fgLuminance: pHigh,
+          bgLuminance: pLow,
           edgeClipEnergy: clipEnergy,
           passed: ok,
           message: ok
-              ? 'Rendered P10/P90 contrast ${ratio.toStringAsFixed(2)}:1'
+              ? 'Rendered P02/P98 contrast ${ratio.toStringAsFixed(2)}:1'
               : 'Rendered pixel contrast ${ratio.toStringAsFixed(2)}:1 (<${minWcagRatio.toStringAsFixed(1)}:1)',
         ),
       );

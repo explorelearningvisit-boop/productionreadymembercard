@@ -113,7 +113,9 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
       ctrl.reportShellRect('CanvaCategoryDrawer', null);
       return const SizedBox.shrink();
     }
-    final baseTop = StudioChromeGeometry.topChrome(ctrl) + 4.0;
+    final managerActive = MultiCursorOrchestrator.instance.managerState.active;
+    final baseTop =
+        StudioChromeGeometry.topChrome(ctrl) + (managerActive ? 54.0 : 4.0);
     final bottomY = ctrl.focusedToolTrayOpen && ctrl.selectedId != null
         ? StudioChromeGeometry.focusedTrayBottom(ctrl) + 124.0
         : (ctrl.toolBarMinimized ? 54.0 : 84.0);

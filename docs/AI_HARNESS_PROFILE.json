@@ -159,7 +159,8 @@
     "Auto-hide right-edge vertical rail when !ctrl.editMode so Tap-mode prototype gestures hit right-side dashboard cards.",
     "Hide top-right corner version pill when Studio CanvaTopWorkspaceBar is open so Done button never overlaps.",
     "Never repurpose simpleCreativeMode for Canva dock (keep canvaDockOnly separate so b196 passes); always give bottom trays rightPad=64dp to clear CanvaRightVerticalRail; always call clearUndoThrottleForProbe() in AgentLiveRuntime probes.",
-    "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)",
+    "Guard guard_invariant_passframe: prevent invariant regression on PassFrame (Apply targeted surface/border polish to PassFrame)"
   ],
   "reinforcement_log": [
     {
@@ -209,6 +210,21 @@
     },
     {
       "ts": "2026-12-31 10:30:54 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2026-12-31 11:20:52 IST",
+      "kind": "invariant",
+      "note": "Guard guard_invariant_passframe: prevent invariant regression on PassFrame (Apply targeted surface/border polish to PassFrame)"
+    },
+    {
+      "ts": "2026-12-31 11:27:37 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2026-12-31 11:30:28 IST",
       "kind": "invariant",
       "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
     }

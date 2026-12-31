@@ -12,8 +12,11 @@ import 'package:bad_gym_member_intelligence/studio_editor/features/memory/prefer
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/agent_lifecycle_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/learned_guard_registry.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/master_orchestrator.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/live_pixel_inspector.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/spatial_overlap_auditor.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/vision_screencast/live_screencast_controller.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/vision_screencast/screencast_vision_card.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_bridge_lint.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
@@ -157,8 +160,14 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final ctrl = LayoutDebugController.instance..resetAll();
-      expect(kAppVersionBadge, '299 BADGYM');
+      expect(kAppVersionBadge, '300 BADGYM');
+      expect(kAppVersionShortBadge, 'v300');
       expect(kAllBuiltinDesignThemes.any((t) => t.name == 'Neon Iron'), isTrue);
+
+      // Enclosing container shell (PassFrame enclosing CheckIn) must NOT trigger fake sibling overlap
+      ctrl.reportRect('PassFrame', const Rect.fromLTWH(8, 34, 344, 240));
+      ctrl.reportRect('CheckIn', const Rect.fromLTWH(14, 42, 160, 62));
+      expect(SpatialOverlapAuditor.countOverlapsFor(ctrl, 'PassFrame'), 0);
       final graphite = kAllBuiltinDesignThemes.firstWhere(
         (t) => t.name == 'Training Floor Graphite',
       );
@@ -210,6 +219,65 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    '300 BADGYM: LiveScreencastController skips idle, repairs defects via cursors & ScreencastVisionCard renders cleanly',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.reportViewport(const Size(320, 720));
+      ctrl.reportRect('CheckIn:Title', const Rect.fromLTWH(18, 48, 88, 16));
+      ctrl.updateElement(
+        'CheckIn:Title',
+        const ElementOverride(
+          bgColorValue: 0xFF1F2937,
+          textColorValue: 0xFF334155,
+        ),
+      );
+      final cast = LiveScreencastController.instance..stop();
+      cast.setDirector('local_only');
+
+      // Idle signature stability
+      final bytes = Uint8List(32 * 32 * 4);
+      final sig = LiveScreencastController.computeLumaSignature(bytes, 32, 32);
+      expect(sig.length, 64);
+
+      final res = await cast.tickOnce(ctrl, forceAnalyze: true);
+      expect(res['ok'], isTrue);
+      expect((res['steps'] as int), greaterThanOrEqualTo(1));
+      expect(
+        ctrl.contrastRatioForElement('CheckIn:Title'),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(MultiCursorOrchestrator.instance.managerState.active, isTrue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 240,
+                child: ScreencastVisionCard(ctrl: ctrl),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('screencast-vision-card')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('screencast-toggle-btn')));
+      await tester.pump();
+      expect(cast.active, isTrue);
+      cast.stop();
       expect(tester.takeException(), isNull);
     },
   );

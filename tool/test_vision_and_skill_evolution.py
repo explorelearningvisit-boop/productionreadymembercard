@@ -16,6 +16,7 @@ if str(TOOL_DIR) not in sys.path:
     sys.path.insert(0, str(TOOL_DIR))
 
 import ai_harness  # noqa: E402
+import live_vision_screencast as lvs  # noqa: E402
 import screen_vision_engine as sve  # noqa: E402
 import skill_evolution_engine as see  # noqa: E402
 
@@ -140,6 +141,57 @@ class VisionAndSelfEvolutionTests(unittest.TestCase):
                 see.pref_mem.DB_PATH = orig_pm_db
                 see.repo_db.DB_PATH = orig_rd_db
                 ai_harness.DB_PATH = orig_ah_db
+
+    def test_screencast_tick_idle_gate_and_contrast_repair(self) -> None:
+        import base64
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            orig_prev, orig_curr, orig_crops = lvs.LAST_FRAME_PATH, lvs.CURR_FRAME_PATH, lvs.CROP_DIR
+            lvs.LAST_FRAME_PATH = td_p / "prev.png"
+            lvs.CURR_FRAME_PATH = td_p / "curr.png"
+            lvs.CROP_DIR = td_p / "crops"
+            try:
+                img = Image.new("RGB", (160, 160), (24, 30, 38))
+                raw_p = td_p / "sample.png"
+                img.save(raw_p)
+                b64 = base64.b64encode(raw_p.read_bytes()).decode("ascii")
+
+                r1 = lvs.process_screencast_tick(
+                    {
+                        "active": True,
+                        "director": "local_only",
+                        "pngBase64": b64,
+                        "spatialMap": {"viewport": {"width": 160, "height": 160}, "elements": {}},
+                        "pixelAudit": {
+                            "pixels": {
+                                "findings": [
+                                    {"elementId": "Pay+Promo:Label", "measuredContrast": 1.9, "passed": False}
+                                ]
+                            }
+                        },
+                    }
+                )
+                self.assertTrue(r1["ok"])
+                self.assertEqual(len(r1["steps"]), 1)
+                self.assertEqual(r1["steps"][0]["op"]["op"], "autoFixContrast")
+
+                # Unchanged static second frame without defects -> watching_idle at 0 tokens
+                r2 = lvs.process_screencast_tick(
+                    {
+                        "active": True,
+                        "director": "local_only",
+                        "pngBase64": b64,
+                        "spatialMap": {"viewport": {"width": 160, "height": 160}, "elements": {}},
+                        "pixelAudit": {"pixels": {"findings": []}},
+                    }
+                )
+                self.assertTrue(r2["ok"])
+                self.assertEqual(r2["mode"], "watching_idle")
+                self.assertEqual(r2["steps"], [])
+            finally:
+                lvs.LAST_FRAME_PATH = orig_prev
+                lvs.CURR_FRAME_PATH = orig_curr
+                lvs.CROP_DIR = orig_crops
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ import '../agent_runtime/studio_swarm_console.dart';
 import '../multi_cursor_stage/ai_council_drawer.dart';
 import '../multi_cursor_stage/multi_cursor_controls.dart';
 import '../orchestrator/master_ecosystem_panel.dart';
+import '../vision_screencast/screencast_vision_card.dart';
 import '../canva_shell/canva_theme.dart';
 
 /// Canva-style Apps & AI Studio drawer integrating Google Stitch AI Design,
@@ -242,6 +243,8 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
             ],
           ),
         ),
+        const SizedBox(height: 6),
+        ScreencastVisionCard(ctrl: ctrl),
         const SizedBox(height: 6),
         StudioSwarmConsoleCard(ctrl: ctrl),
         const SizedBox(height: 6),

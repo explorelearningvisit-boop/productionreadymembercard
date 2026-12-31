@@ -113,8 +113,13 @@ abstract final class StudioChromeGeometry {
           ctrl.pinterestPanelOpen ||
           ctrl.aiPanelOpen);
 
-  /// Computes exact [CanvaCategoryDrawer] rectangle using actual drawer sizing.
-  static Rect? drawerRect(LayoutDebugController ctrl, Size stageSize) {
+  /// Computes exact [CanvaCategoryDrawer] rectangle using actual drawer sizing,
+  /// leaving a top band below [ManagerDirectorHud] when active.
+  static Rect? drawerRect(
+    LayoutDebugController ctrl,
+    Size stageSize, {
+    bool managerActive = false,
+  }) {
     if (!ctrl.enabled ||
         ctrl.toolBarHidden ||
         ctrl.canvaRailCollapsed ||
@@ -132,31 +137,37 @@ abstract final class StudioChromeGeometry {
     final left = (stageSize.width - rightPos - maxW)
         .clamp(8.0, math.max<double>(8.0, stageSize.width - 80.0))
         .toDouble();
-    final top = ctrl.selectedId != null ? 82.0 : 44.0;
-    final bottomReserve = ctrl.toolBarMinimized ? 54.0 : 84.0;
+    final top = topChrome(ctrl) + (managerActive ? 44.0 : 4.0);
+    final bottomReserve = ctrl.focusedToolTrayOpen && ctrl.selectedId != null
+        ? focusedTrayBottom(ctrl) + 124.0
+        : (ctrl.toolBarMinimized ? 54.0 : 84.0);
     final height = (stageSize.height - top - bottomReserve)
         .clamp(120.0, stageSize.height)
         .toDouble();
     return Rect.fromLTWH(left, top, maxW, height);
   }
 
-  /// Resolves default `(top, left, width)` for [ManagerDirectorHud] so it clears
-  /// contextual bars and shrinks gracefully when a right drawer is open.
-  static ({double top, double left, double width}) managerHudDefaults(
+  /// Resolves default `(top, left, width, forceCompact)` for [ManagerDirectorHud]
+  /// so it clears contextual bars and compacts cleanly above open drawers.
+  static ({double top, double left, double width, bool forceCompact})
+  managerHudDefaults(
     LayoutDebugController ctrl,
     Size stageSize, {
     bool aiLocked = false,
   }) {
-    final baseTop = topChrome(ctrl) + 6.0 + (aiLocked ? 34.0 : 0.0);
+    final baseTop = topChrome(ctrl) + 4.0 + (aiLocked ? 34.0 : 0.0);
     final rightPad = rightChrome(ctrl);
-    final dRect = drawerRect(ctrl, stageSize);
-    if (dRect != null && dRect.left > 120.0) {
-      final clearW = (dRect.left - 16.0).clamp(104.0, 214.0);
-      return (top: baseTop, left: 8.0, width: clearW);
-    }
+    final drawerOpen = anyDrawerOpen(ctrl) && !ctrl.canvaRailCollapsed;
     final capW = stageSize.width <= 340.0 ? 216.0 : 228.0;
     final avail = (stageSize.width - rightPad - 18.0).clamp(164.0, capW);
-    return (top: baseTop, left: 10.0, width: avail);
+    return (
+      top: baseTop,
+      left: 10.0,
+      width: drawerOpen
+          ? (stageSize.width - rightPad - 18.0).clamp(164.0, 280.0)
+          : avail,
+      forceCompact: drawerOpen,
+    );
   }
 
   /// Aggregates active shell obstacles (drawers, trays, telemetry, omnibar,
@@ -178,7 +189,8 @@ abstract final class StudioChromeGeometry {
     final bottomPad = bottomChromeOverride ?? dragBarTopFromBottom(ctrl);
 
     final dRect =
-        ctrl.shellRects['CanvaCategoryDrawer'] ?? drawerRect(ctrl, stageSize);
+        ctrl.shellRects['CanvaCategoryDrawer'] ??
+        drawerRect(ctrl, stageSize, managerActive: includeManagerHud);
     if (dRect != null && !dRect.isEmpty) {
       obs.add(CursorObstacleRect(rect: dRect, weight: 10.0));
     }

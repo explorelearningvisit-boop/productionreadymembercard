@@ -35,6 +35,7 @@ class CanvaContextualActionBar extends StatefulWidget {
 }
 
 class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
+  final GlobalKey _ctxKey = GlobalKey();
   double _dragDx = 0.0;
   double _dragDy = 0.0;
   bool _minimized = false;
@@ -107,11 +108,19 @@ class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_shouldShow) return const SizedBox.shrink();
+    if (!_shouldShow) {
+      widget.ctrl.reportShellRect('CanvaContextualBar', null);
+      return const SizedBox.shrink();
+    }
     final ctrl = widget.ctrl;
     final id = ctrl.selectedId!;
     final targetLabel = id.replaceFirst('Shape:', '⬡ ');
     final defaultTop = StudioChromeGeometry.contextualBarTop(ctrl);
+    StudioChromeGeometry.scheduleReportRect(
+      ctrl,
+      'CanvaContextualBar',
+      _ctxKey,
+    );
 
     return Positioned.fill(
       child: LayoutBuilder(
@@ -248,6 +257,7 @@ class _CanvaContextualActionBarState extends State<CanvaContextualActionBar> {
                       key: const ValueKey('canva-contextual-action-bar'),
                       color: Colors.transparent,
                       child: Container(
+                        key: _ctxKey,
                         height: 34,
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         decoration: BoxDecoration(

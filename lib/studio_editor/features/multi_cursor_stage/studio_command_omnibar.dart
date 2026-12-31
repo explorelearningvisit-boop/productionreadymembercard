@@ -10,6 +10,7 @@ import '../agent_runtime/agent_live_runtime.dart';
 import '../agent_runtime/studio_crawler_swarm.dart';
 import '../canva_shell/canva_theme.dart';
 import '../canva_shell/studio_chrome_geometry.dart';
+import '../vision_screencast/live_screencast_controller.dart';
 import 'multi_cursor_demo_choreographer.dart';
 import 'multi_cursor_event_bridge.dart';
 import 'multi_cursor_models.dart';
@@ -194,10 +195,12 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
         widget.ctrl,
         _orch,
         StudioAiCopilotEngine.instance,
+        LiveScreencastController.instance,
       ]),
       builder: (context, _) {
         final size = MediaQuery.sizeOf(context);
         final listening = StudioAiCopilotEngine.instance.isVoiceListening;
+        final cast = LiveScreencastController.instance;
         final latest = _orch.latestThought;
         final expanded = _orch.omnibarExpanded;
         final active = _orch.activeCount;
@@ -205,15 +208,24 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
         final peekOpacity = ctrl.toolBarPeek ? 0.24 : 1.0;
 
         if (!expanded) {
+          final colLeft = (10.0 + _dragDx)
+              .clamp(6.0, (size.width - 170.0).clamp(6.0, size.width))
+              .toDouble();
+          final colBot = (bottomPad + _dragDy)
+              .clamp(10.0, (size.height - 96.0).clamp(20.0, size.height))
+              .toDouble();
+          ctrl.reportShellRect(
+            'StudioCommandOmnibar',
+            Rect.fromLTWH(
+              colLeft,
+              (size.height - colBot - 34.0).clamp(0.0, size.height),
+              164.0,
+              34.0,
+            ),
+          );
           return Positioned(
-            left: (10.0 + _dragDx).clamp(
-              6.0,
-              (size.width - 150.0).clamp(6.0, size.width),
-            ),
-            bottom: (bottomPad + _dragDy).clamp(
-              10.0,
-              (size.height - 96.0).clamp(20.0, size.height),
-            ),
+            left: colLeft,
+            bottom: colBot,
             child: AnimatedOpacity(
               opacity: peekOpacity,
               duration: const Duration(milliseconds: 140),
@@ -292,6 +304,50 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
                                 fontSize: 9.2,
                                 fontWeight: FontWeight.w900,
                               ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        InkWell(
+                          key: const ValueKey('omnibar-live-cast-btn'),
+                          onTap: () =>
+                              cast.active ? cast.stop() : cast.start(ctrl),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: cast.active
+                                  ? const Color(0xFF059669)
+                                  : CanvaStudioTokens.surfaceMuted,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  cast.active
+                                      ? Icons.cast_connected_rounded
+                                      : Icons.visibility_rounded,
+                                  size: 11,
+                                  color: cast.active
+                                      ? Colors.white
+                                      : CanvaStudioTokens.headerViolet,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  cast.active ? 'CAST' : 'Watch',
+                                  style: TextStyle(
+                                    color: cast.active
+                                        ? Colors.white
+                                        : CanvaStudioTokens.inkPrimary,
+                                    fontSize: 8.8,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

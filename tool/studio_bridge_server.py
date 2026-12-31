@@ -1483,6 +1483,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             self._send_json(200, {"ok": True, "guards": _see.list_guard_rules(True)})
             return
+        if parsed.path == "/ecosystem/screencast-status":
+            import live_vision_screencast as _lvs
+
+            self._send_json(200, _lvs.get_status())
+            return
         if parsed.path == "/swarm/status":
             import sqlite3 as _sq
             import swarm_manager as _sm
@@ -1729,6 +1734,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(200 if res.get("ok") else 400, res)
             return
 
+        if self.path == "/ecosystem/screencast-tick":
+            import live_vision_screencast as _lvs
+
+            res = _lvs.process_screencast_tick(data if isinstance(data, dict) else {})
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
         if self.path == "/ecosystem/memory/learn":
             import skill_evolution_engine as _see
 

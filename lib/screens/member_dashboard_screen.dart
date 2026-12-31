@@ -1930,7 +1930,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                     ),
                     child: Text(
-                      kAppVersionBadge,
+                      kAppVersionShortBadge,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

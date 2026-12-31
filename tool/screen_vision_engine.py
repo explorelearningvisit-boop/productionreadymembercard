@@ -227,9 +227,9 @@ def sample_box_contrast_and_clip(
         crop = crop.resize((48, max(8, int(48 * ch / max(1, cw)))), Image.Resampling.BILINEAR)
     pixels = _image_data(crop)
     lums = sorted(_srgb_lum(r, g, b) for (r, g, b) in pixels)
-    p10 = lums[max(0, int(len(lums) * 0.10))]
-    p90 = lums[min(len(lums) - 1, int(len(lums) * 0.90))]
-    contrast = (p90 + 0.05) / (p10 + 0.05)
+    p02 = lums[max(0, int(len(lums) * 0.02))]
+    p98 = lums[min(len(lums) - 1, int(len(lums) * 0.98))]
+    contrast = (p98 + 0.05) / (p02 + 0.05)
 
     # Edge energy on perimeter strip hints at text/artwork being cleanly sliced
     edges = crop.convert("L").filter(ImageFilter.FIND_EDGES)
@@ -244,8 +244,8 @@ def sample_box_contrast_and_clip(
     return {
         "ok": True,
         "contrast": round(contrast, 2),
-        "p10Lum": round(p10, 3),
-        "p90Lum": round(p90, 3),
+        "p10Lum": round(p02, 3),
+        "p90Lum": round(p98, 3),
         "borderClipScore": round(border_energy, 3),
     }
 

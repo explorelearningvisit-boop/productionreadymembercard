@@ -4923,9 +4923,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                           TextStyle(
                                                             color:
                                                                 useWhitePayText
-                                                                ? const Color(
-                                                                    0xFFFEF08A,
-                                                                  )
+                                                                ? Colors.white
                                                                 : paymentIsDue
                                                                 ? const Color(
                                                                     0xFFD6336C,

@@ -35,6 +35,7 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
   double _dragDx = 0.0;
   double _dragDy = 0.0;
   bool _minimized = false;
+  bool _userExpandedOverride = false;
 
   void _reportHudRect() {
     final c = widget.ctrl;
@@ -74,7 +75,10 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                   176.0,
                   screen.width <= 340.0 ? 224.0 : 230.0,
                 ),
+                forceCompact: false,
               );
+        final effectiveMinimized =
+            _minimized || (defaults.forceCompact && !_userExpandedOverride);
         final hudWidth = defaults.width;
         final maxLeft = math.max(
           8.0,
@@ -271,18 +275,25 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                             const SizedBox(width: 2),
                             Semantics(
                               button: true,
-                              label: _minimized
+                              label: effectiveMinimized
                                   ? 'Expand manager companion'
                                   : 'Minimize manager companion',
                               child: InkWell(
                                 key: const ValueKey('manager-hud-min-btn'),
-                                onTap: () =>
-                                    setState(() => _minimized = !_minimized),
+                                onTap: () => setState(() {
+                                  if (defaults.forceCompact) {
+                                    _userExpandedOverride =
+                                        !_userExpandedOverride;
+                                    _minimized = !_userExpandedOverride;
+                                  } else {
+                                    _minimized = !_minimized;
+                                  }
+                                }),
                                 borderRadius: BorderRadius.circular(6),
                                 child: Padding(
                                   padding: const EdgeInsets.all(3),
                                   child: Icon(
-                                    _minimized
+                                    effectiveMinimized
                                         ? Icons.keyboard_arrow_down_rounded
                                         : Icons.keyboard_arrow_up_rounded,
                                     size: 16,
@@ -311,7 +322,7 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                             ),
                           ],
                         ),
-                        if (!_minimized) ...[
+                        if (!effectiveMinimized) ...[
                           const SizedBox(height: 5),
                           Container(
                             height: 0.8,

@@ -106,6 +106,25 @@ abstract final class SpatialOverlapAuditor {
     }
     if (_containerShells.contains(a) && b.startsWith('$a:')) return true;
     if (_containerShells.contains(b) && a.startsWith('$b:')) return true;
+    // Any container shell enclosing a nested child/badge (e.g. PassFrame enclosing CheckIn/Info/BellBadge)
+    if (_containerShells.contains(a) || _containerShells.contains(b)) {
+      final ra = ctrl.rectFor(a);
+      final rb = ctrl.rectFor(b);
+      if (ra != null && rb != null && !ra.isEmpty && !rb.isEmpty) {
+        final inter = ra.intersect(rb);
+        if (!inter.isEmpty) {
+          final interArea = inter.width * inter.height;
+          final areaA = ra.width * ra.height;
+          final areaB = rb.width * rb.height;
+          final innerIsB = _containerShells.contains(a) && areaA > areaB * 1.15;
+          final innerIsA = _containerShells.contains(b) && areaB > areaA * 1.15;
+          if ((innerIsB && interArea / areaB >= 0.65) ||
+              (innerIsA && interArea / areaA >= 0.65)) {
+            return true;
+          }
+        }
+      }
+    }
     return false;
   }
 

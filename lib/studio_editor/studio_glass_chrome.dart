@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -70,7 +71,11 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final id = ctrl.selectedId;
-    if (!ctrl.enabled || !ctrl.showHudBanner || id == null) {
+    if (!ctrl.enabled ||
+        !ctrl.showHudBanner ||
+        ctrl.toolBarHidden ||
+        id == null) {
+      ctrl.reportShellRect('StudioTelemetryHud', null);
       return const SizedBox.shrink();
     }
     final ov = ctrl.overrideFor(id);
@@ -119,155 +124,172 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
       left: 8,
       right: 8,
       bottom: tbBottom.clamp(44.0, 380.0),
-      child: Center(
-        child: AnimatedOpacity(
-          opacity: ctrl.toolBarPeek ? 0.24 : 1.0,
-          duration: const Duration(milliseconds: 140),
-          child: ClipRRect(
-            key: const ValueKey('studio-telemetry-hud'),
-            borderRadius: BorderRadius.circular(10),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(
-                sigmaX: spec.blurSigma,
-                sigmaY: spec.blurSigma,
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [spec.gradientTop, spec.gradientBottom],
+      child: Builder(
+        builder: (hudCtx) {
+          final szHud = MediaQuery.sizeOf(hudCtx);
+          ctrl.reportShellRect(
+            'StudioTelemetryHud',
+            Rect.fromLTWH(
+              8.0,
+              math.max(0.0, szHud.height - tbBottom.clamp(44.0, 380.0) - 28.0),
+              math.max(80.0, szHud.width - 16.0),
+              28.0,
+            ),
+          );
+          return Center(
+            child: AnimatedOpacity(
+              opacity: ctrl.toolBarPeek ? 0.24 : 1.0,
+              duration: const Duration(milliseconds: 140),
+              child: ClipRRect(
+                key: const ValueKey('studio-telemetry-hud'),
+                borderRadius: BorderRadius.circular(10),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(
+                    sigmaX: spec.blurSigma,
+                    sigmaY: spec.blurSigma,
                   ),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: spec.borderColor, width: 0.9),
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      chip(
-                        id,
-                        color: const Color(0xFF7DD3FC),
-                        bg: const Color(0xFF0284C7).withValues(alpha: 0.28),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [spec.gradientTop, spec.gradientBottom],
                       ),
-                      const SizedBox(width: 4),
-                      InkWell(
-                        key: const ValueKey('hud-clip-toggle'),
-                        onTap: () =>
-                            ctrl.setSyncedClipContent([id], !isClipped),
-                        borderRadius: BorderRadius.circular(6),
-                        child: chip(
-                          isClipped ? 'Clip:IN' : 'Ovfl:ON',
-                          color: isClipped
-                              ? const Color(0xFF86EFAC)
-                              : const Color(0xFFFDBA74),
-                          bg:
-                              (isClipped
-                                      ? const Color(0xFF16A34A)
-                                      : const Color(0xFFD97706))
-                                  .withValues(alpha: 0.28),
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      for (final edge in const [
-                        ('T', 'top'),
-                        ('R', 'right'),
-                        ('B', 'bottom'),
-                        ('L', 'left'),
-                      ]) ...[
-                        InkWell(
-                          key: ValueKey('hud-edge-${edge.$2}'),
-                          onTap: () {
-                            final cur = ov.effectiveEdgeClip(true, edge.$2);
-                            ctrl.setPerEdgeClip(
-                              [id],
-                              top: edge.$2 == 'top' ? !cur : null,
-                              right: edge.$2 == 'right' ? !cur : null,
-                              bottom: edge.$2 == 'bottom' ? !cur : null,
-                              left: edge.$2 == 'left' ? !cur : null,
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(5),
-                          child: chip(
-                            '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
-                            color: ov.effectiveEdgeClip(true, edge.$2)
-                                ? const Color(0xFF94A3B8)
-                                : const Color(0xFFFDE047),
-                            bg: ov.effectiveEdgeClip(true, edge.$2)
-                                ? Colors.black.withValues(alpha: 0.24)
-                                : const Color(
-                                    0xFFD97706,
-                                  ).withValues(alpha: 0.34),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: spec.borderColor, width: 0.9),
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          chip(
+                            id,
+                            color: const Color(0xFF7DD3FC),
+                            bg: const Color(0xFF0284C7).withValues(alpha: 0.28),
                           ),
-                        ),
-                        const SizedBox(width: 2),
-                      ],
-                      const SizedBox(width: 4),
-                      chip(
-                        'Δ(${ov.dx >= 0 ? '+' : ''}${ov.dx.toStringAsFixed(0)},${ov.dy >= 0 ? '+' : ''}${ov.dy.toStringAsFixed(0)})dp',
-                        color: const Color(0xFFFDE68A),
-                      ),
-                      if (sz != null) ...[
-                        const SizedBox(width: 4),
-                        chip(
-                          '${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}dp',
-                        ),
-                      ],
-                      if (rect != null) ...[
-                        const SizedBox(width: 4),
-                        chip(
-                          'X:${rect.left.toStringAsFixed(0)} Y:${rect.top.toStringAsFixed(0)}',
-                        ),
-                      ],
-                      const SizedBox(width: 4),
-                      chip('${effectiveScale.toStringAsFixed(2)}x'),
-                      if (hasFont) ...[
-                        const SizedBox(width: 4),
-                        chip(
-                          '${fontSp.toStringAsFixed(1)}sp',
-                          color: const Color(0xFFC4B5FD),
-                        ),
-                      ],
-                      if (ov.borderWidth != null) ...[
-                        const SizedBox(width: 4),
-                        chip('B:${ov.borderWidth!.toStringAsFixed(1)}dp'),
-                      ],
-                      if (activeHex != null) ...[
-                        const SizedBox(width: 4),
-                        chip(activeHex),
-                      ],
-                      if (parentId != null) ...[
-                        const SizedBox(width: 4),
-                        InkWell(
-                          onTap: () => ctrl.selectElement(parentId),
-                          borderRadius: BorderRadius.circular(6),
-                          child: chip(
-                            '↑$parentId',
-                            color: const Color(0xFF5EEAD4),
+                          const SizedBox(width: 4),
+                          InkWell(
+                            key: const ValueKey('hud-clip-toggle'),
+                            onTap: () =>
+                                ctrl.setSyncedClipContent([id], !isClipped),
+                            borderRadius: BorderRadius.circular(6),
+                            child: chip(
+                              isClipped ? 'Clip:IN' : 'Ovfl:ON',
+                              color: isClipped
+                                  ? const Color(0xFF86EFAC)
+                                  : const Color(0xFFFDBA74),
+                              bg:
+                                  (isClipped
+                                          ? const Color(0xFF16A34A)
+                                          : const Color(0xFFD97706))
+                                      .withValues(alpha: 0.28),
+                            ),
                           ),
-                        ),
-                      ],
-                      const SizedBox(width: 4),
-                      InkWell(
-                        key: const ValueKey('hud-close-btn'),
-                        onTap: ctrl.toggleHudBanner,
-                        borderRadius: BorderRadius.circular(6),
-                        child: const Padding(
-                          padding: EdgeInsets.all(2),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 12,
-                            color: Colors.white70,
+                          const SizedBox(width: 3),
+                          for (final edge in const [
+                            ('T', 'top'),
+                            ('R', 'right'),
+                            ('B', 'bottom'),
+                            ('L', 'left'),
+                          ]) ...[
+                            InkWell(
+                              key: ValueKey('hud-edge-${edge.$2}'),
+                              onTap: () {
+                                final cur = ov.effectiveEdgeClip(true, edge.$2);
+                                ctrl.setPerEdgeClip(
+                                  [id],
+                                  top: edge.$2 == 'top' ? !cur : null,
+                                  right: edge.$2 == 'right' ? !cur : null,
+                                  bottom: edge.$2 == 'bottom' ? !cur : null,
+                                  left: edge.$2 == 'left' ? !cur : null,
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(5),
+                              child: chip(
+                                '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
+                                color: ov.effectiveEdgeClip(true, edge.$2)
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFFFDE047),
+                                bg: ov.effectiveEdgeClip(true, edge.$2)
+                                    ? Colors.black.withValues(alpha: 0.24)
+                                    : const Color(
+                                        0xFFD97706,
+                                      ).withValues(alpha: 0.34),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                          ],
+                          const SizedBox(width: 4),
+                          chip(
+                            'Δ(${ov.dx >= 0 ? '+' : ''}${ov.dx.toStringAsFixed(0)},${ov.dy >= 0 ? '+' : ''}${ov.dy.toStringAsFixed(0)})dp',
+                            color: const Color(0xFFFDE68A),
                           ),
-                        ),
+                          if (sz != null) ...[
+                            const SizedBox(width: 4),
+                            chip(
+                              '${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}dp',
+                            ),
+                          ],
+                          if (rect != null) ...[
+                            const SizedBox(width: 4),
+                            chip(
+                              'X:${rect.left.toStringAsFixed(0)} Y:${rect.top.toStringAsFixed(0)}',
+                            ),
+                          ],
+                          const SizedBox(width: 4),
+                          chip('${effectiveScale.toStringAsFixed(2)}x'),
+                          if (hasFont) ...[
+                            const SizedBox(width: 4),
+                            chip(
+                              '${fontSp.toStringAsFixed(1)}sp',
+                              color: const Color(0xFFC4B5FD),
+                            ),
+                          ],
+                          if (ov.borderWidth != null) ...[
+                            const SizedBox(width: 4),
+                            chip('B:${ov.borderWidth!.toStringAsFixed(1)}dp'),
+                          ],
+                          if (activeHex != null) ...[
+                            const SizedBox(width: 4),
+                            chip(activeHex),
+                          ],
+                          if (parentId != null) ...[
+                            const SizedBox(width: 4),
+                            InkWell(
+                              onTap: () => ctrl.selectElement(parentId),
+                              borderRadius: BorderRadius.circular(6),
+                              child: chip(
+                                '↑$parentId',
+                                color: const Color(0xFF5EEAD4),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 4),
+                          InkWell(
+                            key: const ValueKey('hud-close-btn'),
+                            onTap: ctrl.toggleHudBanner,
+                            borderRadius: BorderRadius.circular(6),
+                            child: const Padding(
+                              padding: EdgeInsets.all(2),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 12,
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

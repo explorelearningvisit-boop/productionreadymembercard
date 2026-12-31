@@ -31,6 +31,7 @@ import '../spatial_stage/spatial_scene_layer.dart';
 import '../vision_diff/element_diff_engine.dart';
 import '../vision_diff/live_pixel_inspector.dart';
 import '../vision_diff/spatial_overlap_auditor.dart';
+import '../vision_screencast/live_screencast_controller.dart';
 import 'spatial_navigation_graph.dart';
 import 'studio_crawler_swarm.dart';
 
@@ -649,6 +650,44 @@ class AgentLiveRuntime {
           if (pixelReport == null)
             'pixels': <String, dynamic>{'unavailable': true},
         });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/screencast/status') {
+        final c = LiveScreencastController.instance;
+        await _sendJson(req, 200, <String, dynamic>{
+          'ok': true,
+          'app': kAppVersionBadge,
+          'active': c.active,
+          'director': c.director,
+          'status': c.status,
+          'lastMode': c.lastMode,
+          'ticks': c.ticks,
+          'fixesApplied': c.fixesApplied,
+        });
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/screencast/scan') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final c = LiveScreencastController.instance;
+        if (data['director'] != null) {
+          c.setDirector(data['director'].toString());
+        }
+        if (data['active'] == true && !c.active) {
+          c.start(LayoutDebugController.instance);
+        } else if (data['active'] == false && c.active) {
+          c.stop();
+        }
+        final res = await c.tickOnce(
+          LayoutDebugController.instance,
+          goal: (data['goal'] ?? '').toString(),
+          forceAnalyze: data['forceAnalyze'] != false,
+        );
+        await _sendJson(req, 200, res);
         return;
       }
 
