@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 00:05:38 IST
+- Last work-log update: 2027-01-01 00:18:00 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: device — 307 BADGYM (a074188) CI 53016000502 GREEN (182/182), installed on 21091116I (versionCode=307) & visually verified: 3 multi-model bots live-swept PassFrame sliders (radius/blur with auto-revert), Viewport Zoom (0.78-1.15), NOCA vision verify, 7/7 in-app self-test & clean return to 0 idle cursors with zero crashes
+- Latest event: code_edit — Added 10-role Continuous NOCA Screen Supervisor (tool/noca_continuous_supervisor.py) with 8x8 tile-SSIM 0-token idle gate, /noca/org + /noca/start + /noca/tick endpoints & 503 surface-paused fallback
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

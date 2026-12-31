@@ -1463,8 +1463,16 @@ class BridgeHandler(BaseHTTPRequestHandler):
             return
         if parsed.path in ("/vision-agent/status", "/noca/status"):
             import pluggable_vision_agent as _pva
+            import noca_continuous_supervisor as _ncs
 
-            self._send_json(200, _pva.get_agent_status())
+            st = _pva.get_agent_status()
+            st["supervisor"] = _ncs.get_org_chart().get("supervisor")
+            self._send_json(200, st)
+            return
+        if parsed.path == "/noca/org":
+            import noca_continuous_supervisor as _ncs
+
+            self._send_json(200, _ncs.get_org_chart())
             return
         if parsed.path in ("/vision-agent/models", "/noca/models"):
             import pluggable_vision_agent as _pva
@@ -1896,24 +1904,35 @@ class BridgeHandler(BaseHTTPRequestHandler):
             return
 
         if self.path in ("/vision-agent/start", "/noca/start"):
-            import pluggable_vision_agent as _pva
+            import noca_continuous_supervisor as _ncs
 
-            res = _pva.start_continuous_loop(
-                goal=str(data.get("goal") or "Continuously monitor screen, fix UI/layout issues, and report clean diffs"),
-                model_key=str(data.get("model") or "nemotron-super-vl"),
-                interval_sec=float(data.get("intervalSec", 3.0)),
-                max_steps=int(data.get("maxSteps", 20)),
-                agent_url=str(data.get("agentUrl") or _pva.DEFAULT_AGENT),
-                allow_adb=bool(data.get("allowAdb", False)),
-                allow_web=bool(data.get("allowWeb", False)),
+            res = _ncs.start_continuous_supervisor(
+                goal=str(data.get("goal") or "Continuously monitor live Studio screen, fix UI/layout issues, and report clean diffs"),
+                interval_sec=float(data.get("intervalSec", 2.5)),
+                max_steps=int(data.get("maxSteps", 30)),
+                agent_url=str(data.get("agentUrl") or _ncs.DEFAULT_AGENT),
+            )
+            self._send_json(200, res)
+            return
+
+        if self.path == "/noca/tick":
+            import noca_continuous_supervisor as _ncs
+
+            res = _ncs.run_continuous_cycle(
+                goal=str(data.get("goal") or "Single NOCA continuous tick"),
+                agent_url=str(data.get("agentUrl") or _ncs.DEFAULT_AGENT),
+                force=bool(data.get("force", True)),
+                dry_run=bool(data.get("dryRun", False)),
             )
             self._send_json(200, res)
             return
 
         if self.path in ("/vision-agent/stop", "/noca/stop"):
+            import noca_continuous_supervisor as _ncs
             import pluggable_vision_agent as _pva
 
-            self._send_json(200, _pva.stop_continuous_loop())
+            _pva.stop_continuous_loop()
+            self._send_json(200, _ncs.stop_continuous_supervisor())
             return
 
         if self.path == "/ecosystem/screencast-tick":

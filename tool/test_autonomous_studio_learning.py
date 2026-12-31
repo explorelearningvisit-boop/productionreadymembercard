@@ -10,6 +10,7 @@ if str(TOOL_DIR) not in sys.path:
 
 import autonomous_tool_optimizer as ato  # noqa: E402
 import model_quota_prober as mqp  # noqa: E402
+import noca_continuous_supervisor as ncs  # noqa: E402
 import studio_learning_db as sldb  # noqa: E402
 
 
@@ -92,6 +93,42 @@ class TestAutonomousStudioLearning(unittest.TestCase):
                 self.assertEqual(res["sliderExperiments"][2]["verdict"], "reverted")
                 self.assertTrue(any(c[2] == {"op": "undo"} for c in calls))
                 self.assertEqual(len(res["zoomExperiments"]), 3)
+
+    def test_noca_continuous_supervisor_org_and_zero_token_idle_gate(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "knowledge.db"
+            prev_p = Path(td) / "prev.png"
+            curr_p = Path(td) / "curr.png"
+            with mock.patch.object(sldb, "DB_PATH", db), mock.patch.object(mqp, "DB_PATH", db), mock.patch.object(ncs, "PREV_FRAME", prev_p), mock.patch.object(ncs, "CURR_FRAME", curr_p):
+                org = ncs.get_org_chart()
+                self.assertTrue(org["ok"])
+                self.assertGreaterEqual(len(org["roles"]), 9)
+
+                dry = ncs.run_continuous_cycle(goal="Watch studio", dry_run=True)
+                self.assertTrue(dry["ok"])
+                self.assertEqual(dry["mode"], "dry_run")
+
+                # Mock unchanged frames -> verify SSIM >= 0.992 skips at 0 API tokens
+                import base64
+                import io
+                from PIL import Image
+
+                buf = io.BytesIO()
+                Image.new("RGB", (32, 32), (24, 32, 48)).save(buf, format="PNG")
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+                def fake_http(method, url, payload=None, timeout=4.0):
+                    if "full-screenshot" in url:
+                        return {"ok": True, "pngBase64": b64}
+                    if "pixel-audit" in url:
+                        return {"ok": True, "spatial": {"overlapCount": 0}, "pixels": {"findings": []}}
+                    return {"ok": True}
+
+                with mock.patch.object(ncs, "_http_json", side_effect=fake_http):
+                    c1 = ncs.run_continuous_cycle(force=True)
+                    self.assertEqual(c1["mode"], "delta_audited")
+                    c2 = ncs.run_continuous_cycle(force=False)
+                    self.assertEqual(c2["mode"], "zero_token_idle_skip")
 
 
 if __name__ == "__main__":
