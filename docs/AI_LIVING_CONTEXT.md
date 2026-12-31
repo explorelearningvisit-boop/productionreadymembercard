@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-31 23:10:21 IST
+- Last work-log update: 2026-12-31 23:32:07 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: code_edit — 306 BADGYM: Official NVIDIA/NOCA CLI + .noca/agent.toml + OpenAI /v1 router, honest VLM+Planner fallback, zero fake/idle cursor animations, Canva Motion Lottie Hub link, and smart incremental test/CI selector
+- Latest event: device — 306 BADGYM (6e735cd) CI 53010228153 GREEN (181/181), SHA-256 verified, installed via ADB on 21091116I (versionCode=306), and visually verified clean boot (0 idle cursors) + live NOCA /noca/step + Lottie Motion Hub + 7/7 in-app self-test PASS
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
