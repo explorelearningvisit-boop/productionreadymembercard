@@ -44,6 +44,6 @@ if [ -t 0 ]; then
 fi
 ATTACH_ARGS=(-d "$DEV" -t lib/main.dart)
 if [ -n "${BADGYM_DEBUG_URL:-}" ]; then
-  ATTACH_ARGS+=(--debug-url="$BADGYM_DEBUG_URL")
+  ATTACH_ARGS+=(--no-dds --host-vmservice-port=38766 --debug-url="$BADGYM_DEBUG_URL")
 fi
 exec flutter attach "${ATTACH_ARGS[@]}" <&3

@@ -59,13 +59,12 @@ if [ "$ATTACH_HOTRELOAD" = "1" ]; then
   DEV_LOCAL=$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')
   VM_URI=""
   if [ -n "$DEV_LOCAL" ]; then
-    VM_URI=$(adb -s "$DEV_LOCAL" logcat -d 2>/dev/null | grep -oE 'http://127\.0\.0\.1:[0-9]+/[^/ ]+/?' | tail -n 1 || true)
+    VM_URI=$(adb -s "$DEV_LOCAL" logcat -d 2>/dev/null | grep -E "Dart VM service is listening" | grep -oE 'http://127\.0\.0\.1:[0-9]+/[^/ ]+/?' | tail -n 1 || true)
     if [ -n "$VM_URI" ]; then
       DEV_PORT=$(echo "$VM_URI" | sed -E 's|http://127\.0\.0\.1:([0-9]+)/.*|\1|')
-      AUTH_PATH=$(echo "$VM_URI" | sed -E 's|http://127\.0\.0\.1:[0-9]+(/.*)|\1|')
       adb -s "$DEV_LOCAL" forward --remove tcp:38766 >/dev/null 2>&1 || true
       adb -s "$DEV_LOCAL" forward tcp:38766 "tcp:${DEV_PORT}" >/dev/null 2>&1 || true
-      VM_DEBUG_ARG="export BADGYM_DEBUG_URL='http://127.0.0.1:38766${AUTH_PATH}';"
+      VM_DEBUG_ARG="export BADGYM_DEBUG_URL='${VM_URI}';"
     fi
   fi
   gh codespace ssh -c "$CS" -- -N -T \
