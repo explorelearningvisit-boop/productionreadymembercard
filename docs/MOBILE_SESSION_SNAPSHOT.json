@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "updated_at_utc": "2026-12-31T14:12:57Z",
+  "shared_vault_files": 76,
+  "recent_conversations": [
+    {
+      "id": "4a2a10e6-106",
+      "title": "GitHub Issue 15 Member Card Repair",
+      "steps": 25229,
+      "updated": "2026-12-31 14:10:50",
+      "agent": "AGY"
+    },
+    {
+      "id": "2b9853c1-9fb",
+      "title": "Active Studio Session",
+      "steps": 96,
+      "updated": "2026-12-31 04:33:09",
+      "agent": "self"
+    },
+    {
+      "id": "d4d1544e-2ea",
+      "title": "Active Studio Session",
+      "steps": 122,
+      "updated": "2026-12-31 04:32:45",
+      "agent": "self"
+    },
+    {
+      "id": "0bff08e1-c2c",
+      "title": "Active Studio Session",
+      "steps": 70,
+      "updated": "2026-12-31 04:31:36",
+      "agent": "self"
+    },
+    {
+      "id": "d071b89a-d27",
+      "title": "Active Studio Session",
+      "steps": 158,
+      "updated": "2026-12-31 03:40:06",
+      "agent": "research"
+    },
+    {
+      "id": "2d213bf9-9fe",
+      "title": "Active Studio Session",
+      "steps": 69,
+      "updated": "2026-12-31 03:39:59",
+      "agent": "cursor-manager-engineer"
+    },
+    {
+      "id": "deae6ec7-881",
+      "title": "Active Studio Session",
+      "steps": 53,
+      "updated": "2026-12-31 03:39:12",
+      "agent": "toolbar-ux-engineer"
+    },
+    {
+      "id": "bcd86cfd-f8d",
+      "title": "Active Studio Session",
+      "steps": 75,
+      "updated": "2026-12-30 10:07:03",
+      "agent": "research"
+    },
+    {
+      "id": "36b01efd-fd2",
+      "title": "Active Studio Session",
+      "steps": 54,
+      "updated": "2026-12-30 10:06:48",
+      "agent": "research"
+    },
+    {
+      "id": "a35a9ed2-9dc",
+      "title": "Active Studio Session",
+      "steps": 30,
+      "updated": "2026-12-30 10:05:55",
+      "agent": "research"
+    },
+    {
+      "id": "d115b9d3-db3",
+      "title": "Active Studio Session",
+      "steps": 94,
+      "updated": "2026-12-30 07:13:13",
+      "agent": "self"
+    },
+    {
+      "id": "824bb1e3-8a2",
+      "title": "Active Studio Session",
+      "steps": 27,
+      "updated": "2026-12-30 05:14:41",
+      "agent": "self"
+    },
+    {
+      "id": "1f5e0a52-670",
+      "title": "Active Studio Session",
+      "steps": 53,
+      "updated": "2026-12-30 04:17:01",
+      "agent": "research"
+    },
+    {
+      "id": "7dedb969-339",
+      "title": "Active Studio Session",
+      "steps": 123,
+      "updated": "2026-12-28 05:44:01",
+      "agent": "research"
+    },
+    {
+      "id": "0c503822-233",
+      "title": "Active Studio Session",
+      "steps": 98,
+      "updated": "2026-12-28 05:35:39",
+      "agent": "b274_ui_engineer"
+    },
+    {
+      "id": "a77025da-e09",
+      "title": "Active Studio Session",
+      "steps": 107,
+      "updated": "2026-12-28 05:35:37",
+      "agent": "b274_model_architect"
+    },
+    {
+      "id": "ef0efcfe-21d",
+      "title": "Active Studio Session",
+      "steps": 72,
+      "updated": "2026-12-28 05:28:26",
+      "agent": "catalog_builder"
+    },
+    {
+      "id": "c087b217-788",
+      "title": "Active Studio Session",
+      "steps": 33,
+      "updated": "2026-12-28 05:24:41",
+      "agent": "painter_engineer"
+    },
+    {
+      "id": "0a5dc451-19f",
+      "title": "Active Studio Session",
+      "steps": 41,
+      "updated": "2026-12-28 03:59:51",
+      "agent": "ui_toolbar_engineer"
+    },
+    {
+      "id": "a7feb26f-8f8",
+      "title": "Active Studio Session",
+      "steps": 62,
+      "updated": "2026-12-28 03:59:31",
+      "agent": "catalog_builder"
+    },
+    {
+      "id": "a3ad8ac0-fa6",
+      "title": "Active Studio Session",
+      "steps": 45,
+      "updated": "2026-12-28 03:59:28",
+      "agent": "model_architect"
+    },
+    {
+      "id": "e1c9a432-350",
+      "title": "Active Studio Session",
+      "steps": 32,
+      "updated": "2026-12-28 03:59:13",
+      "agent": "painter_engineer"
+    },
+    {
+      "id": "c6d0816d-01a",
+      "title": "Active Studio Session",
+      "steps": 97,
+      "updated": "2026-12-28 03:56:42",
+      "agent": "research"
+    },
+    {
+      "id": "202ab391-2de",
+      "title": "Active Studio Session",
+      "steps": 115,
+      "updated": "2026-12-28 03:51:34",
+      "agent": "ui_toolbar_engineer"
+    },
+    {
+      "id": "6e04910f-08c",
+      "title": "Active Studio Session",
+      "steps": 64,
+      "updated": "2026-12-28 03:51:33",
+      "agent": "ui_toolbar_engineer"
+    }
+  ],
+  "note": "Scrubbed metadata snapshot only; private SQLite DBs sync over encrypted Tailscale."
+}
