@@ -10,11 +10,13 @@ plus deterministic repair rules into parallel multi-cursor operations.
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -28,6 +30,27 @@ STATE_LOCK_TS = 0.0
 LAST_FRAME_PATH = Path(tempfile.gettempdir()) / "badgym_screencast_prev.png"
 CURR_FRAME_PATH = Path(tempfile.gettempdir()) / "badgym_screencast_curr.png"
 CROP_DIR = Path(tempfile.gettempdir()) / "badgym_screencast_crops"
+
+_TICK_LOCK = threading.Lock()
+_LAST_FIX_SIG = ""
+_ALLOWED_AI_OPS = frozenset(
+    {
+        "move",
+        "resize",
+        "setText",
+        "setClip",
+        "autoFixContrast",
+        "setStyle",
+        "setTypography",
+        "setImageFx",
+        "setBgImage",
+        "setImage",
+        "setSpring",
+        "setMotion",
+        "setTheme",
+        "addShape",
+    }
+)
 
 _STATE: dict[str, Any] = {
     "active": False,
@@ -46,6 +69,28 @@ def get_status() -> dict[str, Any]:
     return {"ok": True, **_STATE}
 
 
+def _validate_png_bytes(raw: bytes) -> bool:
+    if len(raw) < 33 or not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return False
+    if sve.HAS_PIL:
+        try:
+            with sve.Image.open(io.BytesIO(raw)) as im:
+                im.verify()
+        except Exception:
+            return False
+        return True
+    return b"IEND" in raw[-32:]
+
+
+def _decode_png_payload(png_b64: str) -> bytes | None:
+    """Decodes base64 and rejects non-PNG / corrupt frames before touching disk."""
+    try:
+        raw = base64.b64decode(png_b64, validate=False)
+    except Exception:
+        return None
+    return raw if _validate_png_bytes(raw) else None
+
+
 def capture_phone_frame(out_path: Path | None = None) -> dict[str, Any]:
     """Captures either `:8766/agent/screenshot` or system `adb`/`rish` screencap."""
     dest = out_path or CURR_FRAME_PATH
@@ -58,15 +103,22 @@ def capture_phone_frame(out_path: Path | None = None) -> dict[str, Any]:
         ) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         if payload.get("ok") and payload.get("pngBase64"):
-            dest.write_bytes(base64.b64decode(payload["pngBase64"]))
-            return {"ok": True, "source": "in_app_8766", "path": str(dest), "bytes": dest.stat().st_size}
+            raw = _decode_png_payload(str(payload["pngBase64"]))
+            if raw is not None:
+                dest.write_bytes(raw)
+                return {
+                    "ok": True,
+                    "source": "in_app_8766",
+                    "path": str(dest),
+                    "bytes": dest.stat().st_size,
+                }
     except Exception:
         pass
     # 2. Fallback to adb / Shizuku rish screen capture (works on external apps too)
     for cmd in (["adb", "exec-out", "screencap", "-p"], ["rish", "-c", "screencap -p"]):
         try:
             proc = subprocess.run(cmd, capture_output=True, timeout=6)
-            if proc.returncode == 0 and proc.stdout.startswith(b"\x89PNG"):
+            if proc.returncode == 0 and _validate_png_bytes(proc.stdout):
                 dest.write_bytes(proc.stdout)
                 return {"ok": True, "source": cmd[0], "path": str(dest), "bytes": len(proc.stdout)}
         except Exception:
@@ -88,8 +140,13 @@ def _build_deterministic_repairs(
         vision_audit.get("pixelContrastFailures") or []
     )
     for f in pixel_findings:
+        if not isinstance(f, dict):
+            continue
         passed = f.get("passed", False)
-        ratio = float(f.get("measuredContrast", f.get("contrast", 4.5)))
+        try:
+            ratio = float(f.get("measuredContrast", f.get("contrast", 4.5)))
+        except (TypeError, ValueError):
+            ratio = 4.5
         eid = str(f.get("elementId") or f.get("id") or "").strip()
         if not eid or passed or ratio >= 3.2 or eid in seen_targets:
             continue
@@ -109,14 +166,10 @@ def _build_deterministic_repairs(
         if len(steps) >= 3:
             break
 
-    # 2. Boundary / overflow / clip defects -> tighten padding & sync clip cleanly
-    for ov in (spatial_map.get("elements") or {}).items():
-        eid, info = ov
-        if not isinstance(info, dict):
-            continue
-        if info.get("isShell") or eid in seen_targets:
-            continue
+    # 2. Boundary / clip defects -> tighten padding so edge content clears bezel
     for clip_item in vision_audit.get("boundaryClipSuspects") or []:
+        if not isinstance(clip_item, dict):
+            continue
         eid = str(clip_item.get("id") or "").strip()
         if not eid or eid in seen_targets:
             continue
@@ -226,6 +279,8 @@ def _call_pro_vision_cli(
             model_id,
             "-s",
             "read-only",
+            "-c",
+            'approval_policy="never"',
             "-i",
             str(image_path),
             "-",
@@ -241,20 +296,25 @@ def _call_pro_vision_cli(
     # Stateless fast OpenCode Pro CLI with `--file <image>` (stdin closed so headless never hangs)
     oc_bin = bridge._find_tool_bin("opencode")
     if oc_bin:
-        try:
-            proc = subprocess.run(
-                [oc_bin, "run", "-m", model_id, "--file", str(image_path), "--", prompt],
-                cwd=str(image_path.parent),
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                timeout=70,
-            )
-            out = (proc.stdout or "") + "\n" + (proc.stderr or "")
-            parsed = _parse_json_block(out) if proc.returncode == 0 else None
-            return parsed is not None, f"opencode:{model_id}", parsed
-        except Exception as exc:
-            return False, f"opencode error: {exc}", None
+        for cand_model in (model_id, "google/gemini-4-hydrogen", "google/gemini-2.5-flash", "opencode/deepseek-v4.1-flash-free"):
+            try:
+                proc = subprocess.run(
+                    [oc_bin, "run", "-m", cand_model, "--file", str(image_path), "--", prompt],
+                    cwd=str(image_path.parent),
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=70,
+                )
+                out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+                parsed = _parse_json_block(out) if proc.returncode == 0 else None
+                if parsed is not None:
+                    return True, f"opencode:{cand_model}", parsed
+                if "Model unavailable" not in out:
+                    return False, f"opencode:{cand_model}", None
+            except Exception as exc:
+                return False, f"opencode error: {exc}", None
+        return False, "opencode:model_unavailable", None
 
     rc, used, out = bridge._run_cli_prompt(
         "opencode",
@@ -263,7 +323,7 @@ def _call_pro_vision_cli(
         effort="medium",
         turbo=False,
         full_access=False,
-        timeout=40,
+        timeout=45,
         attached_files=[str(image_path)],
     )
     parsed = _parse_json_block(out) if rc == 0 else None
@@ -271,8 +331,35 @@ def _call_pro_vision_cli(
 
 
 def process_screencast_tick(payload: dict[str, Any]) -> dict[str, Any]:
-    """Main entry point called by `:8765/ecosystem/screencast-tick`."""
-    global STATE_LOCK_TS
+    """Main entry point called by `:8765/ecosystem/screencast-tick`.
+
+    A slow Pro CLI vision call can run for up to 35 seconds, while the bridge
+    server handles requests on multiple threads. Non-blocking lock keeps a
+    second poll from stacking duplicate CLI dispatches or racing frame files.
+    """
+    if not _TICK_LOCK.acquire(blocking=False):
+        return {
+            "ok": True,
+            "mode": "skipped_busy",
+            "busy": True,
+            "changed": False,
+            "steps": [],
+            "manager": {
+                "status": "watching",
+                "screenSummary": _STATE.get("lastSummary") or "Vision tick in progress",
+                "thoughtText": "Previous vision tick still running - skipping duplicate frame",
+                "spokenCommand": "Busy",
+            },
+            "status": get_status(),
+        }
+    try:
+        return _process_screencast_tick_locked(payload)
+    finally:
+        _TICK_LOCK.release()
+
+
+def _process_screencast_tick_locked(payload: dict[str, Any]) -> dict[str, Any]:
+    global STATE_LOCK_TS, _LAST_FIX_SIG
     now = time.time()
     director = str(payload.get("director") or _STATE.get("director") or "auto")
     goal = str(payload.get("goal") or "").strip()
@@ -282,31 +369,37 @@ def process_screencast_tick(payload: dict[str, Any]) -> dict[str, Any]:
 
     _STATE["active"] = bool(payload.get("active", True))
     _STATE["director"] = director
-    _STATE["framesSeen"] = int(_STATE["framesSeen"]) + 1
     _STATE["lastUpdatedAt"] = now
 
     # Materialize incoming frame bytes (or capture directly if requested)
     png_b64 = str(payload.get("pngBase64") or "")
     frame_ok = False
     if png_b64:
-        try:
-            CURR_FRAME_PATH.parent.mkdir(parents=True, exist_ok=True)
-            CURR_FRAME_PATH.write_bytes(base64.b64decode(png_b64))
-            frame_ok = True
-        except Exception:
-            frame_ok = False
+        raw_frame = _decode_png_payload(png_b64)
+        if raw_frame is not None:
+            try:
+                CURR_FRAME_PATH.parent.mkdir(parents=True, exist_ok=True)
+                CURR_FRAME_PATH.write_bytes(raw_frame)
+                frame_ok = True
+            except Exception:
+                frame_ok = False
     elif bool(payload.get("captureSystem")):
         cap = capture_phone_frame(CURR_FRAME_PATH)
         frame_ok = bool(cap.get("ok"))
 
     if not frame_ok:
-        return {"ok": False, "error": "Missing or unreadable PNG frame", "status": _STATE}
+        return {"ok": False, "error": "Missing or unreadable PNG frame", "status": get_status()}
+
+    _STATE["framesSeen"] = int(_STATE["framesSeen"]) + 1
 
     # Zero-token 8x8 tile SSIM change gate
     min_ssim = 1.0
     changed = force_analyze or not LAST_FRAME_PATH.exists()
     if LAST_FRAME_PATH.exists():
-        diff = sve.grid_ssim_compare(LAST_FRAME_PATH, CURR_FRAME_PATH, tile_grid=(8, 8))
+        try:
+            diff = sve.grid_ssim_compare(LAST_FRAME_PATH, CURR_FRAME_PATH, tile_grid=(8, 8))
+        except Exception:
+            diff = {"ok": False}
         if diff.get("ok"):
             min_ssim = float(diff.get("min_tile_ssim", 1.0))
             changed = changed or bool(diff.get("changed"))
@@ -318,17 +411,21 @@ def process_screencast_tick(payload: dict[str, Any]) -> dict[str, Any]:
     except Exception:
         pass
 
-    vision_audit = sve.audit_screen_with_spatial_map(
-        CURR_FRAME_PATH,
-        spatial_map,
-        out_crop_dir=CROP_DIR,
-    )
+    try:
+        vision_audit = sve.audit_screen_with_spatial_map(
+            CURR_FRAME_PATH,
+            spatial_map,
+            out_crop_dir=CROP_DIR,
+        )
+    except Exception as exc:
+        return {"ok": False, "error": f"Vision audit failed: {exc}", "status": get_status()}
     local_steps = _build_deterministic_repairs(spatial_map, pixel_audit, vision_audit)
 
     # If screen is static and zero local defects and no explicit goal -> idle (0 tokens)
     if not changed and not local_steps and not force_analyze:
         _STATE["lastMode"] = "watching_idle"
         _STATE["lastSummary"] = f"Watching cleanly (tile SSIM {min_ssim:.3f} · 0 defects)"
+        _LAST_FIX_SIG = ""
         return {
             "ok": True,
             "mode": "watching_idle",
@@ -372,10 +469,36 @@ def process_screencast_tick(payload: dict[str, Any]) -> dict[str, Any]:
             ai_thought = str(parsed.get("thought") or "")
             raw_steps = parsed.get("steps")
             if isinstance(raw_steps, list):
-                ai_steps = [s for s in raw_steps if isinstance(s, dict) and s.get("op")]
+                for raw in raw_steps:
+                    if not isinstance(raw, dict):
+                        continue
+                    raw_op = raw.get("op")
+                    if not isinstance(raw_op, dict) or not raw_op:
+                        continue
+                    op_name = str(raw_op.get("op") or "").strip()
+                    if op_name not in _ALLOWED_AI_OPS:
+                        continue
+                    target = str(raw.get("targetId") or raw_op.get("targetId") or "").strip()
+                    if not target:
+                        continue
+                    op = dict(raw_op)
+                    op["op"] = op_name
+                    op["targetId"] = target
+                    step = dict(raw)
+                    step["targetId"] = target
+                    step["op"] = op
+                    step.setdefault("role", "design")
+                    step.setdefault("subagent", "VisionBot")
+                    step["thought"] = str(step.get("thought") or step.get("intentTitle") or f"Inspecting {target}")
+                    ai_steps.append(step)
+                    if len(ai_steps) >= 4:
+                        break
 
     merged_steps = ai_steps or local_steps
-    _STATE["fixesApplied"] = int(_STATE["fixesApplied"]) + len(merged_steps)
+    fix_sig = json.dumps(merged_steps, sort_keys=True, default=str) if merged_steps else ""
+    if fix_sig and fix_sig != _LAST_FIX_SIG:
+        _STATE["fixesApplied"] = int(_STATE["fixesApplied"]) + len(merged_steps)
+    _LAST_FIX_SIG = fix_sig
     _STATE["lastMode"] = mode
     _STATE["lastSummary"] = (
         ai_summary

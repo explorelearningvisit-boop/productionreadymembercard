@@ -244,6 +244,9 @@ def sample_box_contrast_and_clip(
     return {
         "ok": True,
         "contrast": round(contrast, 2),
+        "p02Lum": round(p02, 3),
+        "p98Lum": round(p98, 3),
+        # Legacy keys kept for older callers; values are now true P02/P98.
         "p10Lum": round(p02, 3),
         "p90Lum": round(p98, 3),
         "borderClipScore": round(border_energy, 3),

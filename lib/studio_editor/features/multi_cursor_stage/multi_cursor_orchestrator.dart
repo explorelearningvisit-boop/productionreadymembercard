@@ -93,6 +93,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     String? spokenCommand,
     String? targetElementId,
     String? calledBotName,
+    bool clearTargetElementId = false,
+    bool clearCalledBotName = false,
     RobotMood? mood,
   }) {
     _managerState = _managerState.copyWith(
@@ -103,6 +105,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       spokenCommand: spokenCommand,
       targetElementId: targetElementId,
       calledBotName: calledBotName,
+      clearTargetElementId: clearTargetElementId,
+      clearCalledBotName: clearCalledBotName,
       mood: mood,
       updatedAtMs: DateTime.now().millisecondsSinceEpoch,
     );

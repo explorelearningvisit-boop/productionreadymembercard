@@ -69,6 +69,14 @@ class VisionAndSelfEvolutionTests(unittest.TestCase):
             self.assertTrue(audit["ok"])
             self.assertGreaterEqual(len(audit["pixelContrastFailures"]), 1)
             self.assertGreaterEqual(len(audit["geometryOverlaps"]), 1)
+            sample = sve.sample_box_contrast_and_clip(
+                img_p, {"x": 20, "y": 115, "w": 110, "h": 22}, dpr=1.0
+            )
+            self.assertTrue(sample["ok"])
+            self.assertIn("p02Lum", sample)
+            self.assertIn("p98Lum", sample)
+            self.assertEqual(sample["p02Lum"], sample["p10Lum"])
+            self.assertEqual(sample["p98Lum"], sample["p90Lum"])
 
     def test_skill_evolution_promotion_and_guard_regression_loop(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -176,6 +184,28 @@ class VisionAndSelfEvolutionTests(unittest.TestCase):
                 self.assertTrue(r1["ok"])
                 self.assertEqual(len(r1["steps"]), 1)
                 self.assertEqual(r1["steps"][0]["op"]["op"], "autoFixContrast")
+                fixes_after_first = int(r1["status"]["fixesApplied"])
+                self.assertGreaterEqual(fixes_after_first, 1)
+
+                # Same static defect on consecutive poll must not inflate fixesApplied
+                r1b = lvs.process_screencast_tick(
+                    {
+                        "active": True,
+                        "director": "local_only",
+                        "pngBase64": b64,
+                        "spatialMap": {"viewport": {"width": 160, "height": 160}, "elements": {}},
+                        "pixelAudit": {
+                            "pixels": {
+                                "findings": [
+                                    {"elementId": "Pay+Promo:Label", "measuredContrast": 1.9, "passed": False}
+                                ]
+                            }
+                        },
+                    }
+                )
+                self.assertTrue(r1b["ok"])
+                self.assertEqual(len(r1b["steps"]), 1)
+                self.assertEqual(int(r1b["status"]["fixesApplied"]), fixes_after_first)
 
                 # Unchanged static second frame without defects -> watching_idle at 0 tokens
                 r2 = lvs.process_screencast_tick(
@@ -199,6 +229,129 @@ class VisionAndSelfEvolutionTests(unittest.TestCase):
         self.assertGreaterEqual(lss.MAX_BYTES, 256 * 1024 * 1024)
         self.assertEqual(gcs.scrub("Check token=abc123456789xyz live"), "Check [REDACTED] live")
         self.assertEqual(gcs.scrub("ghp_1234567890abcdef1234 secret"), "[REDACTED] secret")
+
+
+    def test_screencast_tick_rejects_malformed_png_and_preserves_previous_frame(self) -> None:
+        import base64
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            orig_prev, orig_curr, orig_crops = lvs.LAST_FRAME_PATH, lvs.CURR_FRAME_PATH, lvs.CROP_DIR
+            lvs.LAST_FRAME_PATH = td_p / "prev.png"
+            lvs.CURR_FRAME_PATH = td_p / "curr.png"
+            lvs.CROP_DIR = td_p / "crops"
+            try:
+                lvs.CURR_FRAME_PATH.write_bytes(b"previous-valid-placeholder")
+                seen_before = int(lvs._STATE["framesSeen"])
+                bad_payloads = [
+                    base64.b64encode(b"not-a-png").decode("ascii"),
+                    base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"corrupt-body").decode("ascii"),
+                    "!!!not-base64!!!",
+                ]
+                for b64 in bad_payloads:
+                    res = lvs.process_screencast_tick(
+                        {
+                            "active": True,
+                            "director": "local_only",
+                            "pngBase64": b64,
+                            "spatialMap": {"viewport": {"width": 160, "height": 160}, "elements": {}},
+                        }
+                    )
+                    self.assertFalse(res["ok"])
+                    self.assertIn("error", res)
+                self.assertEqual(lvs.CURR_FRAME_PATH.read_bytes(), b"previous-valid-placeholder")
+                self.assertEqual(int(lvs._STATE["framesSeen"]), seen_before)
+
+                img = Image.new("RGB", (120, 120), (24, 30, 38))
+                raw_p = td_p / "valid.png"
+                img.save(raw_p)
+                ok_res = lvs.process_screencast_tick(
+                    {
+                        "active": True,
+                        "director": "local_only",
+                        "pngBase64": base64.b64encode(raw_p.read_bytes()).decode("ascii"),
+                        "spatialMap": {"viewport": {"width": 120, "height": 120}, "elements": {}},
+                    }
+                )
+                self.assertTrue(ok_res["ok"])
+                self.assertEqual(int(lvs._STATE["framesSeen"]), seen_before + 1)
+            finally:
+                lvs.LAST_FRAME_PATH = orig_prev
+                lvs.CURR_FRAME_PATH = orig_curr
+                lvs.CROP_DIR = orig_crops
+
+    def test_screencast_tick_skips_when_busy_and_sanitizes_ai_steps(self) -> None:
+        import base64
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            orig_prev, orig_curr, orig_crops = lvs.LAST_FRAME_PATH, lvs.CURR_FRAME_PATH, lvs.CROP_DIR
+            orig_cli, orig_lock_ts, orig_sig = lvs._call_pro_vision_cli, lvs.STATE_LOCK_TS, lvs._LAST_FIX_SIG
+            lvs.LAST_FRAME_PATH = td_p / "prev.png"
+            lvs.CURR_FRAME_PATH = td_p / "curr.png"
+            lvs.CROP_DIR = td_p / "crops"
+            try:
+                img = Image.new("RGB", (140, 140), (24, 30, 38))
+                raw_p = td_p / "frame.png"
+                img.save(raw_p)
+                b64 = base64.b64encode(raw_p.read_bytes()).decode("ascii")
+                payload = {
+                    "active": True,
+                    "director": "opencode",
+                    "forceAnalyze": True,
+                    "pngBase64": b64,
+                    "spatialMap": {"viewport": {"width": 140, "height": 140}, "elements": {}},
+                    "pixelAudit": {"pixels": {"findings": []}},
+                }
+
+                # Busy lock -> non-blocking skip, no stacked CLI work, no file write
+                lvs.STATE_LOCK_TS = 0.0
+                lvs._LAST_FIX_SIG = ""
+                self.assertTrue(lvs._TICK_LOCK.acquire(blocking=False))
+                busy = lvs.process_screencast_tick(payload)
+                lvs._TICK_LOCK.release()
+                self.assertTrue(busy["ok"])
+                self.assertEqual(busy["mode"], "skipped_busy")
+                self.assertEqual(busy["steps"], [])
+                self.assertFalse(lvs.CURR_FRAME_PATH.exists())
+
+                # Malicious / malformed AI ops are filtered; valid op gets normalized targetId
+                calls = []
+
+                def fake_cli(image_path, *, goal, spatial_summary, director):
+                    calls.append((image_path, goal, director))
+                    return True, "fake", {
+                        "screenSummary": "Inspected live screen",
+                        "thought": "Testing sanitizer",
+                        "steps": [
+                            {"targetId": "Bad1", "op": {"op": "runShell", "command": "rm -rf /"}},
+                            {"targetId": "Bad2", "op": "not-a-map"},
+                            {"op": {"op": "autoFixContrast"}},
+                            {"op": "setStyle", "targetId": "PassFrame", "op": {"op": "setStyle", "padding": 6}},
+                            {"targetId": "Good1", "op": {"op": "autoFixContrast", "targetId": "Good1"}},
+                        ],
+                    }
+
+                lvs._call_pro_vision_cli = fake_cli
+                res = lvs.process_screencast_tick(payload)
+                self.assertTrue(res["ok"])
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(len(res["steps"]), 2)
+                self.assertEqual(res["steps"][0]["targetId"], "PassFrame")
+                self.assertEqual(
+                    res["steps"][0]["op"],
+                    {"op": "setStyle", "padding": 6, "targetId": "PassFrame"},
+                )
+                self.assertEqual(res["steps"][1]["targetId"], "Good1")
+                self.assertEqual(
+                    res["steps"][1]["op"],
+                    {"op": "autoFixContrast", "targetId": "Good1"},
+                )
+            finally:
+                lvs.LAST_FRAME_PATH = orig_prev
+                lvs.CURR_FRAME_PATH = orig_curr
+                lvs.CROP_DIR = orig_crops
+                lvs._call_pro_vision_cli = orig_cli
+                lvs.STATE_LOCK_TS = orig_lock_ts
+                lvs._LAST_FIX_SIG = orig_sig
 
 
 if __name__ == "__main__":

@@ -25,6 +25,10 @@ abstract final class StudioChromeGeometry {
 
   static bool isToolbarElementId(String id) => shellElementIds.contains(id);
 
+  /// Shared top offset (below [topChrome]) for the category drawer when the
+  /// Manager Director HUD is visibly docked above it.
+  static const double managerDrawerTopOffset = 54.0;
+
   /// Post-frame zero-rebuild global-rect reporter shared by floating shell widgets.
   static void scheduleReportRect(
     LayoutDebugController ctrl,
@@ -137,7 +141,8 @@ abstract final class StudioChromeGeometry {
     final left = (stageSize.width - rightPos - maxW)
         .clamp(8.0, math.max<double>(8.0, stageSize.width - 80.0))
         .toDouble();
-    final top = topChrome(ctrl) + (managerActive ? 50.0 : 4.0);
+    final top =
+        topChrome(ctrl) + (managerActive ? managerDrawerTopOffset : 4.0);
     final bottomReserve = ctrl.focusedToolTrayOpen && ctrl.selectedId != null
         ? focusedTrayBottom(ctrl) + 124.0
         : (ctrl.toolBarMinimized ? 54.0 : 84.0);

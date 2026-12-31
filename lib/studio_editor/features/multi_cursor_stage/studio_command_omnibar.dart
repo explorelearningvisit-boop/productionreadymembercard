@@ -33,6 +33,7 @@ class StudioCommandOmnibar extends StatefulWidget {
 
 class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
   final TextEditingController _input = TextEditingController();
+  final GlobalKey _expandedKey = GlobalKey();
   final MultiCursorOrchestrator _orch = MultiCursorOrchestrator.instance;
   bool _brainOpen = false;
   bool _busy = false;
@@ -45,6 +46,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
 
   @override
   void dispose() {
+    widget.ctrl.reportShellRect('StudioCommandOmnibar', null);
     _input.dispose();
     super.dispose();
   }
@@ -187,6 +189,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
         ctrl.pagesPanelOpen ||
         ctrl.assetsTrayOpen ||
         ctrl.pinterestPanelOpen) {
+      ctrl.reportShellRect('StudioCommandOmnibar', null);
       return const SizedBox.shrink();
     }
 
@@ -376,6 +379,11 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
 
         final width = (size.width - (ctrl.canvaRailCollapsed ? 42.0 : 66.0))
             .clamp(220.0, 340.0);
+        StudioChromeGeometry.scheduleReportRect(
+          ctrl,
+          'StudioCommandOmnibar',
+          _expandedKey,
+        );
 
         return Positioned(
           left: (8.0 + _dragDx).clamp(
@@ -388,6 +396,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
           ),
           width: width,
           child: AnimatedOpacity(
+            key: _expandedKey,
             opacity: peekOpacity,
             duration: const Duration(milliseconds: 140),
             child: Material(

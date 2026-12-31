@@ -254,8 +254,15 @@ void main() {
       );
       // Starts cleanly collapsed as a non-blocking AI+Mic orb pill; 1-tap expands.
       expect(find.byKey(const ValueKey('omnibar-expand-btn')), findsOneWidget);
+      final collapsedRect = ctrl.shellRects['StudioCommandOmnibar'];
+      expect(collapsedRect, isNotNull);
+      expect(collapsedRect!.height, closeTo(34.0, 0.01));
       await tester.tap(find.byKey(const ValueKey('omnibar-expand-btn')));
       await tester.pump();
+      final expandedRect = ctrl.shellRects['StudioCommandOmnibar'];
+      expect(expandedRect, isNotNull);
+      expect(expandedRect!.height, greaterThan(34.0));
+      expect(expandedRect.width, greaterThan(164.0));
       expect(find.byKey(const ValueKey('omnibar-voice-btn')), findsOneWidget);
       expect(find.byKey(const ValueKey('omnibar-input')), findsOneWidget);
       expect(find.byKey(const ValueKey('omnibar-3d-btn')), findsOneWidget);

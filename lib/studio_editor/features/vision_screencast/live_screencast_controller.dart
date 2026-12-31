@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../studio_bridge_lint.dart';
@@ -32,6 +32,9 @@ class LiveScreencastController extends ChangeNotifier
   static final LiveScreencastController instance = LiveScreencastController._();
 
   Timer? _loopTimer;
+  LayoutDebugController? _boundCtrl;
+  Duration _interval = const Duration(milliseconds: 1600);
+  int _session = 0;
   bool _active = false;
   bool _busy = false;
   bool _systemCapture = false;
@@ -44,6 +47,12 @@ class LiveScreencastController extends ChangeNotifier
   int _lastMutationSeq = -1;
   DateTime _lastExternalDispatch = DateTime.fromMillisecondsSinceEpoch(0);
   String bridgeUrl = 'http://127.0.0.1:8765';
+
+  @visibleForTesting
+  static bool debugAllowTimerInTests = false;
+
+  @visibleForTesting
+  bool get debugTimerActive => _loopTimer?.isActive ?? false;
 
   bool get active => _active;
   bool get busy => _busy;
@@ -85,6 +94,9 @@ class LiveScreencastController extends ChangeNotifier
   }) {
     if (_active) return;
     _active = true;
+    _boundCtrl = ctrl;
+    _interval = interval;
+    _session++;
     _status = 'Watching live canvas & layout (0 tok when steady)';
     WidgetsBinding.instance.addObserver(this);
     MultiCursorOrchestrator.instance.setManagerState(
@@ -93,16 +105,24 @@ class LiveScreencastController extends ChangeNotifier
       screenSummary: 'Live Screencast Vision ON',
       thoughtText: 'Observing frame changes, pixel contrast & overlaps',
       spokenCommand: 'Real-time watchers active',
+      clearTargetElementId: true,
+      clearCalledBotName: true,
       mood: RobotMood.idle,
     );
-    _loopTimer?.cancel();
-    if (!_isTestBinding) {
-      _loopTimer = Timer.periodic(interval, (_) {
-        if (!_active || _busy) return;
-        unawaited(tickOnce(ctrl));
-      });
-    }
+    _startTimer();
     notifyListeners();
+  }
+
+  void _startTimer() {
+    _loopTimer?.cancel();
+    _loopTimer = null;
+    if (_isTestBinding && !debugAllowTimerInTests) return;
+    final ctrl = _boundCtrl;
+    if (!_active || ctrl == null) return;
+    _loopTimer = Timer.periodic(_interval, (_) {
+      if (!_active || _busy) return;
+      unawaited(tickOnce(ctrl));
+    });
   }
 
   void stop({bool clearCursors = true}) {
@@ -112,6 +132,8 @@ class LiveScreencastController extends ChangeNotifier
       WidgetsBinding.instance.removeObserver(this);
     }
     _active = false;
+    _boundCtrl = null;
+    _session++;
     _busy = false;
     _status = 'Paused';
     if (clearCursors) {
@@ -119,6 +141,8 @@ class LiveScreencastController extends ChangeNotifier
         active: false,
         status: 'idle',
         mood: RobotMood.idle,
+        clearTargetElementId: true,
+        clearCalledBotName: true,
       );
     }
     notifyListeners();
@@ -126,12 +150,17 @@ class LiveScreencastController extends ChangeNotifier
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && _active) {
-      _loopTimer?.cancel();
-      _loopTimer = null;
-      _status = 'Background sleep (battery/quota saved)';
+    if (!_active) return;
+    if (state == AppLifecycleState.resumed) {
+      _status = 'Watching live canvas & layout (0 tok when steady)';
+      _startTimer();
       notifyListeners();
+      return;
     }
+    _loopTimer?.cancel();
+    _loopTimer = null;
+    _status = 'Background sleep (battery/quota saved)';
+    notifyListeners();
   }
 
   /// Computes a lightweight 64-bucket perceptual luma signature from raw RGBA.
@@ -161,6 +190,7 @@ class LiveScreencastController extends ChangeNotifier
     if (_busy) {
       return <String, dynamic>{'ok': true, 'skipped': 'busy'};
     }
+    final session = _session;
     _busy = true;
     _ticks++;
     notifyListeners();
@@ -196,6 +226,10 @@ class LiveScreencastController extends ChangeNotifier
         }
       }
 
+      if (session != _session) {
+        return <String, dynamic>{'ok': true, 'cancelled': true, 'steps': 0};
+      }
+
       final hasDefect =
           spatialSummary.overlapCount > 0 ||
           (pixelReport?.failures ?? 0) > 0 ||
@@ -213,6 +247,16 @@ class LiveScreencastController extends ChangeNotifier
           !hasDefect) {
         _lastMode = 'watching_idle';
         _status = 'Watching cleanly · 0 defects (0 AI tok)';
+        MultiCursorOrchestrator.instance.setManagerState(
+          active: true,
+          status: 'watching',
+          screenSummary: _status,
+          thoughtText: 'Screen steady & contrast OK (0 AI tokens used)',
+          spokenCommand: 'Standing by',
+          clearTargetElementId: true,
+          clearCalledBotName: true,
+          mood: RobotMood.idle,
+        );
         notifyListeners();
         return <String, dynamic>{
           'ok': true,
@@ -229,6 +273,10 @@ class LiveScreencastController extends ChangeNotifier
           (forceAnalyze ||
               now.difference(_lastExternalDispatch).inSeconds >= 5)) {
         _lastExternalDispatch = now;
+        _status = _director == 'local_only'
+            ? 'Analyzing live frame locally...'
+            : 'Analyzing live frame with vision director...';
+        notifyListeners();
         bridgePlan = await _postTickToBridge(
           pngBase64: pngBase64,
           spatialMap: AgentLiveRuntime.instance.buildSpatialMapSnapshot(),
@@ -241,9 +289,15 @@ class LiveScreencastController extends ChangeNotifier
         );
       }
 
+      if (session != _session) {
+        return <String, dynamic>{'ok': true, 'cancelled': true, 'steps': 0};
+      }
+
       final rawSteps = (bridgePlan?['steps'] is List)
           ? (bridgePlan!['steps'] as List)
-                .whereType<Map<String, dynamic>>()
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .where((s) => s['op'] == null || s['op'] is Map)
                 .toList()
           : _buildOnDeviceRepairSteps(
               ctrl,
@@ -252,7 +306,9 @@ class LiveScreencastController extends ChangeNotifier
               lintBefore,
             );
 
-      final managerMeta = bridgePlan?['manager'] as Map<String, dynamic>?;
+      final managerMeta = bridgePlan?['manager'] is Map
+          ? Map<String, dynamic>.from(bridgePlan!['manager'] as Map)
+          : null;
       if (rawSteps.isEmpty) {
         _lastMode = 'watching_clean';
         _status =
@@ -296,9 +352,19 @@ class LiveScreencastController extends ChangeNotifier
       var rolledBackHere = 0;
 
       for (int i = 0; i < rawSteps.length; i++) {
+        if (session != _session) {
+          return <String, dynamic>{
+            'ok': true,
+            'cancelled': true,
+            'steps': i,
+            'applied': appliedHere,
+            'rolledBack': rolledBackHere,
+          };
+        }
         final step = rawSteps[i];
         final tid = (step['targetId'] ?? 'PassFrame').toString();
-        final op = step['op'] as Map<String, dynamic>?;
+        final rawOp = step['op'];
+        final op = rawOp is Map ? Map<String, dynamic>.from(rawOp) : null;
         final botId = (step['botId'] ?? 'cast_bot_${i + 1}').toString();
         final role = (step['role'] ?? 'design').toString();
         final sub = (step['subagent'] ?? 'VisionBot').toString();
@@ -387,8 +453,12 @@ class LiveScreencastController extends ChangeNotifier
         'rolledBack': rolledBackHere,
       };
     } finally {
-      _busy = false;
-      notifyListeners();
+      // A stop()/start() cycle bumps [_session]; the cancelled run must not
+      // clear the busy flag owned by a newer run.
+      if (session == _session) {
+        _busy = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -477,11 +547,11 @@ class LiveScreencastController extends ChangeNotifier
     required bool forceAnalyze,
   }) async {
     final client = HttpClient()
-      ..connectionTimeout = const Duration(milliseconds: 1200);
+      ..connectionTimeout = const Duration(milliseconds: 1500);
     try {
       final req = await client
           .postUrl(Uri.parse('$bridgeUrl/ecosystem/screencast-tick'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 4));
       req.headers.contentType = ContentType.json;
       req.write(
         jsonEncode(<String, dynamic>{
@@ -495,7 +565,9 @@ class LiveScreencastController extends ChangeNotifier
           'pixelAudit': pixelAudit,
         }),
       );
-      final resp = await req.close().timeout(const Duration(seconds: 6));
+      // The bridge may run a multimodal CLI (up to 35s) before replying; the
+      // response timeout must exceed that CLI budget or every AI tick is lost.
+      final resp = await req.close().timeout(const Duration(seconds: 45));
       if (resp.statusCode != 200) return null;
       final body = await utf8.decodeStream(resp);
       final decoded = jsonDecode(body);

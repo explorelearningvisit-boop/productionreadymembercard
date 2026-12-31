@@ -285,10 +285,10 @@ void main() {
   );
 
   test(
-    '301 BADGYM: rail_tab resolves string tabs, drawer clears HUD, and 3+ cursors switch to compact pills',
+    '302 BADGYM: rail_tab resolves string tabs, drawer clears HUD, and 3+ cursors switch to compact pills',
     () {
-      expect(kAppVersionBadge, '301 BADGYM');
-      expect(kAppVersionShortBadge, 'v301');
+      expect(kAppVersionBadge, '302 BADGYM');
+      expect(kAppVersionShortBadge, 'v302');
 
       final ctrl = LayoutDebugController.instance..resetAll();
       if (!ctrl.enabled) ctrl.toggleEnabled();
@@ -342,6 +342,89 @@ void main() {
       );
       expect(cursors.first.pillSize.width, lessThanOrEqualTo(132.0));
       expect(cursors.first.pillSize.height, lessThanOrEqualTo(36.0));
+    },
+  );
+
+  testWidgets(
+    '300 BADGYM: screencast lifecycle resumes timer after background, idle tick resets manager HUD & drawer geometry matches HUD band',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.reportViewport(const Size(360, 780));
+      ctrl.selectCanvaRailTab(0);
+
+      MultiCursorOrchestrator.instance.setManagerState(
+        active: true,
+        status: 'watching',
+        screenSummary: 'Manager active',
+        thoughtText: 'Monitoring',
+        spokenCommand: 'Standby',
+      );
+      final drawer = StudioChromeGeometry.drawerRect(
+        ctrl,
+        const Size(360, 780),
+        managerActive: true,
+      );
+      expect(drawer, isNotNull);
+      expect(
+        drawer!.top,
+        closeTo(
+          StudioChromeGeometry.topChrome(ctrl) +
+              StudioChromeGeometry.managerDrawerTopOffset,
+          0.01,
+        ),
+      );
+
+      final cast = LiveScreencastController.instance..stop();
+      cast.setDirector('local_only');
+      LiveScreencastController.debugAllowTimerInTests = true;
+      addTearDown(() {
+        LiveScreencastController.debugAllowTimerInTests = false;
+        cast.stop();
+      });
+      cast.start(ctrl, interval: const Duration(seconds: 30));
+      expect(cast.active, isTrue);
+      expect(cast.debugTimerActive, isTrue);
+
+      cast.didChangeAppLifecycleState(AppLifecycleState.paused);
+      expect(cast.debugTimerActive, isFalse);
+      expect(cast.status, contains('Background sleep'));
+
+      cast.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(cast.active, isTrue);
+      expect(cast.debugTimerActive, isTrue);
+      expect(cast.status, contains('Watching live canvas'));
+
+      cast.didChangeAppLifecycleState(AppLifecycleState.inactive);
+      expect(cast.debugTimerActive, isFalse);
+      cast.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(cast.debugTimerActive, isTrue);
+      cast.stop();
+
+      // Idle tick must reset any stale CALLING/VERIFYING manager HUD state
+      await cast.tickOnce(ctrl);
+      MultiCursorOrchestrator.instance.setManagerState(
+        active: true,
+        status: 'calling',
+        screenSummary: 'Detected 2 live UI issue(s)',
+        thoughtText: 'Dispatching cursor bots',
+        spokenCommand: 'Dispatching 2 cursor bot(s)',
+        targetElementId: 'PassFrame',
+        calledBotName: 'VisionBot',
+      );
+      final idle = await cast.tickOnce(ctrl);
+      expect(idle['ok'], isTrue);
+      expect(idle['mode'], 'watching_idle');
+      final ms = MultiCursorOrchestrator.instance.managerState;
+      expect(ms.active, isTrue);
+      expect(ms.status, 'watching');
+      expect(ms.targetElementId, isNull);
+      expect(ms.calledBotName, isNull);
+      expect(ms.thoughtText, contains('0 AI tokens'));
+      expect(tester.takeException(), isNull);
     },
   );
 }

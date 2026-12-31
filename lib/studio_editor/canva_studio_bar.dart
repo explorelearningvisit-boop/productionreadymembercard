@@ -118,7 +118,7 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
     final aiBannerShift = orch.aiControlling ? 34.0 : 0.0;
     final baseTop =
         StudioChromeGeometry.topChrome(ctrl) +
-        (managerActive ? 52.0 : 4.0) +
+        (managerActive ? StudioChromeGeometry.managerDrawerTopOffset : 4.0) +
         aiBannerShift;
     final bottomY = ctrl.focusedToolTrayOpen && ctrl.selectedId != null
         ? StudioChromeGeometry.focusedTrayBottom(ctrl) + 124.0
