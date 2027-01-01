@@ -414,6 +414,25 @@ def run_hybrid_screencast_cycle(
                         ed = dict(raw_ed)
                         if "backgroundColor" in ed and "bgColor" not in ed:
                             ed["bgColor"] = ed.pop("backgroundColor")
+                        # Guard: never paint opaque bgColor directly onto leaf text elements
+                        # (DebugBoundsTag overlay covers text glyphs when bgColor is set on leaf text IDs).
+                        targets = list(ed.get("targets") or ([] if not ed.get("id") else [ed.get("id")]))
+                        text_suffixes = (":Days", ":Pct", ":Val", ":Title", ":Label", ":Name", ":Age", ":Gender", ":Badge", ":Sub", ":Date", ":Due", ":Left", ":Time", ":OfferLead", ":OfferVal")
+                        if ed.get("bgColor") and any(str(t).endswith(text_suffixes) for t in targets):
+                            card_targets = [t for t in targets if not str(t).endswith(text_suffixes)]
+                            text_targets = [t for t in targets if str(t).endswith(text_suffixes)]
+                            if card_targets:
+                                ed_card = {**ed, "targets": card_targets}
+                                ed_card.pop("id", None)
+                                res = _http_json("POST", f"{base_url}/agent/dp-edit", ed_card)
+                                applied_edits.append({"by": bot_id, "edit": ed_card, "ok": res.get("ok", False)})
+                            if text_targets:
+                                ed_txt = {k: v for k, v in ed.items() if k not in ("bgColor", "bg", "bgColorValue", "id", "targets")}
+                                ed_txt["targets"] = text_targets
+                                ed_txt["clearBg"] = True
+                                res = _http_json("POST", f"{base_url}/agent/dp-edit", ed_txt)
+                                applied_edits.append({"by": bot_id, "edit": ed_txt, "ok": res.get("ok", False)})
+                            continue
                         res = _http_json("POST", f"{base_url}/agent/dp-edit", ed)
                         applied_edits.append({"by": bot_id, "edit": ed, "ok": res.get("ok", False)})
             rec = {
