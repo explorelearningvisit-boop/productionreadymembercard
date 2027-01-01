@@ -6,6 +6,11 @@ import 'package:bad_gym_member_intelligence/studio_editor/features/vision_diff/s
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
 
+void _report(LayoutDebugController ctrl, String id, Rect rect) {
+  ctrl.reportRect(id, rect);
+  addTearDown(() => ctrl.releaseElement(id));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -17,51 +22,37 @@ void main() {
       // ~16% of Workspace and 54% of the Store child overlap: enough to
       // trip the sibling check, but below the generic 65% shell containment
       // exemption, so only the explicit Workspace/Store apply here.
-      ctrl.reportRect('Workspace', const Rect.fromLTWH(8, 300, 200, 200));
-      ctrl.reportRect(
-        'Store:SearchBar',
-        const Rect.fromLTWH(100, 400, 200, 60),
-      );
+      _report(ctrl, 'Workspace', const Rect.fromLTWH(8, 300, 200, 200));
+      _report(ctrl, 'Store:SearchBar', const Rect.fromLTWH(100, 400, 200, 60));
 
       expect(SpatialOverlapAuditor.audit(ctrl).overlapCount, 0);
-      ctrl.resetAll();
     });
 
     test('exempts Store:HeroBanner against Store:HeroImg', () {
       final ctrl = LayoutDebugController.instance..resetAll();
       ctrl.reportViewport(const Size(360, 780));
 
-      ctrl.reportRect(
-        'Store:HeroBanner',
-        const Rect.fromLTWH(10, 100, 340, 70),
-      );
-      ctrl.reportRect('Store:HeroImg', const Rect.fromLTWH(330, 120, 60, 60));
+      _report(ctrl, 'Store:HeroBanner', const Rect.fromLTWH(10, 100, 340, 70));
+      _report(ctrl, 'Store:HeroImg', const Rect.fromLTWH(330, 120, 60, 60));
 
       expect(SpatialOverlapAuditor.audit(ctrl).overlapCount, 0);
-      ctrl.resetAll();
     });
 
     test('exempts only matching Store:Week and Store:WeekArt ids', () {
       final ctrl = LayoutDebugController.instance..resetAll();
       ctrl.reportViewport(const Size(360, 780));
 
-      ctrl.reportRect(
-        'Store:Week:week-1',
-        const Rect.fromLTWH(10, 20, 120, 120),
-      );
-      ctrl.reportRect(
+      _report(ctrl, 'Store:Week:week-1', const Rect.fromLTWH(10, 20, 120, 120));
+      _report(
+        ctrl,
         'Store:WeekArt:week-1',
         const Rect.fromLTWH(16, 30, 54, 70),
       );
       expect(SpatialOverlapAuditor.audit(ctrl).overlapCount, 0);
+      ctrl.releaseElement('Store:WeekArt:week-1');
 
-      ctrl.resetAll();
-      ctrl.reportViewport(const Size(360, 780));
-      ctrl.reportRect(
-        'Store:Week:week-1',
-        const Rect.fromLTWH(10, 20, 120, 120),
-      );
-      ctrl.reportRect(
+      _report(
+        ctrl,
         'Store:WeekArt:week-2',
         const Rect.fromLTWH(16, 30, 54, 70),
       );
@@ -76,30 +67,23 @@ void main() {
         ),
         isTrue,
       );
-      ctrl.resetAll();
     });
 
     test('exempts only matching Store:Pick and Store:PickArt ids', () {
       final ctrl = LayoutDebugController.instance..resetAll();
       ctrl.reportViewport(const Size(360, 780));
 
-      ctrl.reportRect(
-        'Store:Pick:pick-1',
-        const Rect.fromLTWH(10, 20, 120, 120),
-      );
-      ctrl.reportRect(
+      _report(ctrl, 'Store:Pick:pick-1', const Rect.fromLTWH(10, 20, 120, 120));
+      _report(
+        ctrl,
         'Store:PickArt:pick-1',
         const Rect.fromLTWH(16, 30, 54, 70),
       );
       expect(SpatialOverlapAuditor.audit(ctrl).overlapCount, 0);
+      ctrl.releaseElement('Store:PickArt:pick-1');
 
-      ctrl.resetAll();
-      ctrl.reportViewport(const Size(360, 780));
-      ctrl.reportRect(
-        'Store:Pick:pick-1',
-        const Rect.fromLTWH(10, 20, 120, 120),
-      );
-      ctrl.reportRect(
+      _report(
+        ctrl,
         'Store:PickArt:pick-2',
         const Rect.fromLTWH(16, 30, 54, 70),
       );
@@ -114,7 +98,6 @@ void main() {
         ),
         isTrue,
       );
-      ctrl.resetAll();
     });
   });
 
