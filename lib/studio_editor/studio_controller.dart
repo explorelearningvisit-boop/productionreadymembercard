@@ -3539,6 +3539,13 @@ class LayoutDebugController extends ChangeNotifier {
       'Info:Age',
       'Info:Gender',
       'Pay+Promo',
+      'Pay+Promo:Label',
+      'Pay+Promo:Val',
+      'Pay+Promo:Sub',
+      'Pay+Promo:OfferLead',
+      'Pay+Promo:OfferVal',
+      'Pay+Promo:OfferSub',
+      'Pay+Promo:CTA',
       'Progress',
       'Progress:Bar',
       'Progress:Days',
@@ -4000,6 +4007,29 @@ class LayoutDebugController extends ChangeNotifier {
           'Portrait',
         ).copyWith(borderColorValue: 0xFFF472B6, borderWidth: 2.2),
       );
+    }
+    if (theme.isDarkPassCard) {
+      final payOv = overrideFor('Pay+Promo');
+      final hasLightPayPlate =
+          (payOv.bgColorValue != null &&
+              Color(payOv.bgColorValue!).computeLuminance() > 0.55) ||
+          (payOv.bgGradientValue != null &&
+              Color(payOv.bgGradientValue!).computeLuminance() > 0.55);
+      if (!hasLightPayPlate) {
+        for (final pid in const [
+          'Pay+Promo:Label',
+          'Pay+Promo:Val',
+          'Pay+Promo:Sub',
+          'Pay+Promo:OfferLead',
+          'Pay+Promo:OfferVal',
+        ]) {
+          final cur = overrideFor(pid);
+          if (cur.textColorValue == null ||
+              Color(cur.textColorValue!).computeLuminance() <= 0.55) {
+            _setOverrideDirect(pid, cur.copyWith(textColorValue: 0xFFFFFFFF));
+          }
+        }
+      }
     }
     final themeAnim = switch (theme.motionPreset) {
       StudioThemeMotionPreset.floatY => DebugAnimType.floatY,

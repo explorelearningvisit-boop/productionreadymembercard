@@ -37,8 +37,7 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
   final GlobalKey _hudKey = GlobalKey();
   double _dragDx = 0.0;
   double _dragDy = 0.0;
-  bool _minimized = false;
-  bool _userExpandedOverride = false;
+  bool? _userCompactOverride;
 
   @override
   void dispose() {
@@ -107,14 +106,23 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                 top: widget.topOffset,
                 left: 10.0,
                 width: (screen.width - widget.rightChrome - 18.0).clamp(
-                  176.0,
-                  screen.width <= 340.0 ? 224.0 : 230.0,
+                  156.0,
+                  196.0,
                 ),
                 forceCompact: false,
               );
+        final statusKey = state.status.trim().toLowerCase();
+        final passiveMode =
+            statusKey == 'watching' ||
+            statusKey == 'idle' ||
+            statusKey == 'observing' ||
+            statusKey == 'scanning';
         final effectiveMinimized =
-            _minimized || (defaults.forceCompact && !_userExpandedOverride);
-        final hudWidth = defaults.width;
+            _userCompactOverride ?? (defaults.forceCompact || passiveMode);
+        final maxCompactWidth = effectiveMinimized ? 182.0 : 196.0;
+        final hudWidth = math
+            .min(defaults.width, maxCompactWidth)
+            .clamp(152.0, maxCompactWidth);
         final maxLeft = math.max(
           8.0,
           screen.width - widget.rightChrome - hudWidth - 8.0,
@@ -165,30 +173,29 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                   child: Container(
                     key: _hudKey,
                     padding: EdgeInsets.fromLTRB(
-                      8,
-                      effectiveMinimized ? 4.5 : 7,
-                      8,
-                      effectiveMinimized ? 4.5 : 7,
+                      effectiveMinimized ? 6 : 7,
+                      effectiveMinimized ? 3.5 : 5,
+                      effectiveMinimized ? 4 : 6,
+                      effectiveMinimized ? 3.5 : 5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xF50B1120),
-                      borderRadius: BorderRadius.circular(14),
+                      color: effectiveMinimized
+                          ? const Color(0xC80B1120)
+                          : const Color(0xDC0B1120),
+                      borderRadius: BorderRadius.circular(
+                        effectiveMinimized ? 999 : 12,
+                      ),
                       border: Border.all(
                         color: badge.isCalling
                             ? const Color(0xFFF59E0B)
                             : const Color(0xFF6366F1),
-                        width: 1.25,
+                        width: 1.1,
                       ),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x406366F1),
-                          blurRadius: 12,
-                          offset: Offset(0, 3),
-                        ),
-                        BoxShadow(
-                          color: Color(0x2CF59E0B),
-                          blurRadius: 8,
-                          offset: Offset(0, 1),
+                          color: Color(0x366366F1),
+                          blurRadius: 10,
+                          offset: Offset(0, 2),
                         ),
                       ],
                     ),
@@ -199,11 +206,13 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                         Row(
                           children: [
                             Container(
-                              width: effectiveMinimized ? 26 : 34,
-                              height: effectiveMinimized ? 26 : 36,
+                              width: effectiveMinimized ? 22 : 26,
+                              height: effectiveMinimized ? 22 : 26,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(
+                                  effectiveMinimized ? 999 : 8,
+                                ),
                                 gradient: const LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -214,14 +223,14 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                                 ),
                                 border: Border.all(
                                   color: const Color(0x88F59E0B),
-                                  width: 0.9,
+                                  width: 0.85,
                                 ),
                               ),
                               child: ValueListenableBuilder<int>(
                                 valueListenable: widget.orch.trailPaintTick,
                                 builder: (_, _, _) => SizedBox(
-                                  width: effectiveMinimized ? 24 : 32,
-                                  height: effectiveMinimized ? 24 : 34,
+                                  width: effectiveMinimized ? 18 : 24,
+                                  height: effectiveMinimized ? 18 : 24,
                                   child: CustomPaint(
                                     painter: ExpressiveRobotPainter(
                                       accentColor: badge.robotAccent,
@@ -233,111 +242,112 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 7),
+                            const SizedBox(width: 5),
                             Expanded(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Wrap(
-                                    spacing: 4,
-                                    runSpacing: 2,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
+                                  Row(
                                     children: [
-                                      Text(
-                                        LiveUiSchemaEngine
-                                            .instance
-                                            .managerTitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Color(0xFFF8FAFC),
-                                          fontSize: 8.4,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.35,
-                                        ),
-                                      ),
-                                      ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 72,
-                                        ),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 1.5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: badge.color.withValues(
-                                              alpha: 0.2,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            border: Border.all(
-                                              color: badge.color.withValues(
-                                                alpha: 0.85,
-                                              ),
-                                              width: 0.75,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            badge.label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: badge.color,
-                                              fontSize: 6.8,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 0.3,
-                                            ),
+                                      Flexible(
+                                        child: Text(
+                                          LiveUiSchemaEngine
+                                              .instance
+                                              .managerTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Color(0xFFF8FAFC),
+                                            fontSize: 7.8,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.25,
                                           ),
                                         ),
                                       ),
+                                      const SizedBox(width: 3),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 4.5,
-                                          vertical: 1.5,
+                                          horizontal: 4,
+                                          vertical: 1,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF132136),
+                                          color: badge.color.withValues(
+                                            alpha: 0.2,
+                                          ),
                                           borderRadius: BorderRadius.circular(
-                                            4,
+                                            999,
                                           ),
                                           border: Border.all(
-                                            color: const Color(0x5538BDF8),
+                                            color: badge.color.withValues(
+                                              alpha: 0.85,
+                                            ),
                                             width: 0.7,
                                           ),
                                         ),
                                         child: Text(
-                                          quotaLabel,
+                                          badge.label,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Color(0xFF93C5FD),
-                                            fontSize: 6.5,
-                                            fontWeight: FontWeight.w800,
+                                          style: TextStyle(
+                                            color: badge.color,
+                                            fontSize: 6.2,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.2,
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                  if (!effectiveMinimized &&
-                                      state.targetElementId
-                                              ?.trim()
-                                              .isNotEmpty ==
-                                          true)
+                                  if (!effectiveMinimized)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 1.5),
-                                      child: Text(
-                                        'Target · ${state.targetElementId!.trim()}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Color(0xFFA5B4FC),
-                                          fontSize: 7.2,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 1,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF132136),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                              border: Border.all(
+                                                color: const Color(0x5538BDF8),
+                                                width: 0.7,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              quotaLabel,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Color(0xFF93C5FD),
+                                                fontSize: 6.2,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                          if (state.targetElementId
+                                                  ?.trim()
+                                                  .isNotEmpty ==
+                                              true) ...[
+                                            const SizedBox(width: 4),
+                                            Flexible(
+                                              child: Text(
+                                                state.targetElementId!.trim(),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Color(0xFFA5B4FC),
+                                                  fontSize: 6.8,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                     ),
                                 ],
@@ -352,22 +362,19 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                               child: InkWell(
                                 key: const ValueKey('manager-hud-min-btn'),
                                 onTap: () => setState(() {
-                                  if (defaults.forceCompact) {
-                                    _userExpandedOverride =
-                                        !_userExpandedOverride;
-                                    _minimized = !_userExpandedOverride;
-                                  } else {
-                                    _minimized = !_minimized;
-                                  }
+                                  _userCompactOverride = !effectiveMinimized;
                                 }),
-                                borderRadius: BorderRadius.circular(6),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(3),
+                                borderRadius: BorderRadius.circular(8),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 26,
+                                    minHeight: 26,
+                                  ),
                                   child: Icon(
                                     effectiveMinimized
                                         ? Icons.keyboard_arrow_down_rounded
                                         : Icons.keyboard_arrow_up_rounded,
-                                    size: 16,
+                                    size: 15,
                                     color: const Color(0xFFCBD5E1),
                                   ),
                                 ),
@@ -378,15 +385,27 @@ class _ManagerDirectorHudState extends State<ManagerDirectorHud> {
                               label: 'Close manager companion',
                               child: InkWell(
                                 key: const ValueKey('manager-hud-close-btn'),
-                                onTap: () =>
-                                    widget.orch.setManagerState(active: false),
-                                borderRadius: BorderRadius.circular(6),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(3),
-                                  child: Icon(
+                                onTap: () {
+                                  _dragDx = 0.0;
+                                  _dragDy = 0.0;
+                                  _userCompactOverride = null;
+                                  widget.orch.setManagerState(
+                                    active: false,
+                                    status: 'idle',
+                                    clearTargetElementId: true,
+                                    clearCalledBotName: true,
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(8),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 26,
+                                    minHeight: 26,
+                                  ),
+                                  child: const Icon(
                                     Icons.close_rounded,
-                                    size: 15,
-                                    color: Color(0xFF94A3B8),
+                                    size: 14,
+                                    color: Color(0xFFCBD5E1),
                                   ),
                                 ),
                               ),

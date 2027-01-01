@@ -4284,39 +4284,39 @@ class DebugInspectorOverlay extends StatelessWidget {
                           active: ctrl.editMode,
                           onTap: ctrl.toggleEditMode,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         _MiniPill(
                           key: const ValueKey('toolbar-zoom-out-btn'),
                           label: 'Z-',
                           active: false,
                           onTap: () => ctrl.adjustQuickZoom(-0.15),
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         _MiniPill(
                           key: const ValueKey('toolbar-zoom-in-btn'),
                           label: 'Z+',
                           active: false,
                           onTap: () => ctrl.adjustQuickZoom(0.15),
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         _MiniPill(
                           label: ctrl.showGrid ? 'Grid' : 'NoGrid',
                           active: ctrl.showGrid,
                           onTap: ctrl.toggleGrid,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         _MiniPill(
                           label: 'Box',
                           active: ctrl.showBounds,
                           onTap: ctrl.toggleBounds,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         _MiniPill(
                           label: 'Layers',
                           active: ctrl.layersPanelOpen,
                           onTap: ctrl.toggleLayersPanel,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         ValueListenableBuilder<bool>(
                           valueListenable: LayerExplorerState.visible,
                           builder: (_, explorerOpen, _) => _MiniPill(
@@ -4326,13 +4326,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                             onTap: LayerExplorerState.toggle,
                           ),
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         _MiniPill(
                           label: ctrl.panelExpanded ? 'Hide' : 'Tune',
                           active: ctrl.panelExpanded,
                           onTap: ctrl.togglePanel,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         _MiniPill(
                           label: ctrl.previewWidth == 0
                               ? 'W:Auto'
@@ -4929,25 +4929,41 @@ class DebugInspectorOverlay extends StatelessWidget {
                                               fit: tbH != null
                                                   ? FlexFit.tight
                                                   : FlexFit.loose,
-                                              child: SingleChildScrollView(
-                                                key: const ValueKey(
-                                                  'studio-toolbar-control-rail',
+                                              child: ShaderMask(
+                                                shaderCallback: (bounds) =>
+                                                    const LinearGradient(
+                                                      begin:
+                                                          Alignment.centerLeft,
+                                                      end:
+                                                          Alignment.centerRight,
+                                                      colors: [
+                                                        Colors.white,
+                                                        Colors.white,
+                                                        Colors.transparent,
+                                                      ],
+                                                      stops: [0.0, 0.94, 1.0],
+                                                    ).createShader(bounds),
+                                                blendMode: BlendMode.dstIn,
+                                                child: SingleChildScrollView(
+                                                  key: const ValueKey(
+                                                    'studio-toolbar-control-rail',
+                                                  ),
+                                                  physics:
+                                                      const BouncingScrollPhysics(
+                                                        parent:
+                                                            AlwaysScrollableScrollPhysics(),
+                                                      ),
+                                                  scrollDirection:
+                                                      Axis.horizontal,
+                                                  padding:
+                                                      const EdgeInsets.fromLTRB(
+                                                        6,
+                                                        4,
+                                                        20,
+                                                        6,
+                                                      ),
+                                                  child: wrapPills,
                                                 ),
-                                                physics:
-                                                    const BouncingScrollPhysics(
-                                                      parent:
-                                                          AlwaysScrollableScrollPhysics(),
-                                                    ),
-                                                scrollDirection:
-                                                    Axis.horizontal,
-                                                padding:
-                                                    const EdgeInsets.fromLTRB(
-                                                      6,
-                                                      4,
-                                                      28,
-                                                      6,
-                                                    ),
-                                                child: wrapPills,
                                               ),
                                             ),
                                         ],
@@ -4980,15 +4996,30 @@ class DebugInspectorOverlay extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(color: glass.borderColor),
                                 ),
-                                child: SingleChildScrollView(
-                                  key: const ValueKey(
-                                    'studio-toolbar-control-rail',
+                                child: ShaderMask(
+                                  shaderCallback: (bounds) =>
+                                      const LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        colors: [
+                                          Colors.white,
+                                          Colors.white,
+                                          Colors.transparent,
+                                        ],
+                                        stops: [0.0, 0.94, 1.0],
+                                      ).createShader(bounds),
+                                  blendMode: BlendMode.dstIn,
+                                  child: SingleChildScrollView(
+                                    key: const ValueKey(
+                                      'studio-toolbar-control-rail',
+                                    ),
+                                    physics: const BouncingScrollPhysics(
+                                      parent: AlwaysScrollableScrollPhysics(),
+                                    ),
+                                    scrollDirection: Axis.horizontal,
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: wrapPills,
                                   ),
-                                  physics: const BouncingScrollPhysics(
-                                    parent: AlwaysScrollableScrollPhysics(),
-                                  ),
-                                  scrollDirection: Axis.horizontal,
-                                  child: wrapPills,
                                 ),
                               ),
                             ),
@@ -7878,8 +7909,8 @@ class _MiniPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: active ? 8 : 7,
-            vertical: active ? 4.5 : 3.5,
+            horizontal: active ? 6.0 : 5.0,
+            vertical: active ? 4.0 : 3.0,
           ),
           decoration: BoxDecoration(
             color: active
@@ -7895,7 +7926,7 @@ class _MiniPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: Colors.white,
-              fontSize: active ? 9.2 : 8.5,
+              fontSize: active ? 8.6 : 8.0,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -8202,6 +8233,7 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                   parent: AlwaysScrollableScrollPhysics(),
                 ),
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 12),
                 child: Row(
                   children: [
                     for (final f in const [
@@ -8221,74 +8253,89 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                           onTap: () => setState(() => _filterMode = f.$1),
                         ),
                       ),
-                    _ActionChip(
-                      key: const ValueKey('layers-toggle-waves-btn'),
-                      label: ctrl.backdropWavesVisible
-                          ? 'Curves:ON (Hide)'
-                          : 'Curves:OFF',
-                      color: ctrl.backdropWavesVisible
-                          ? const Color(0xFF0EA5E9)
-                          : const Color(0xFF64748B),
-                      onTap: ctrl.toggleBackdropWavesVisible,
-                    ),
-                    const SizedBox(width: 4),
-                    _ActionChip(
-                      key: const ValueKey('layers-split-waves-btn'),
-                      label: 'Split Curves',
-                      color: const Color(0xFFA855F7),
-                      onTap: ctrl.convertBackdropWavesToEditableLayers,
-                    ),
-                    const SizedBox(width: 4),
-                    _ActionChip(
-                      key: const ValueKey('layers-kpi-stage-bg-btn'),
-                      label: ctrl.overrideFor('KPIStats:StageBg').hidden
-                          ? 'KPI BG:Hidden'
-                          : 'KPI Outer BG',
-                      color: const Color(0xFF22C55E),
-                      onTap: () => ctrl.selectElement('KPIStats:StageBg'),
-                    ),
-                    if (ctrl.selectedId != null) ...[
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Row(
+                    children: [
+                      _ActionChip(
+                        key: const ValueKey('layers-toggle-waves-btn'),
+                        label: ctrl.backdropWavesVisible
+                            ? 'Curves:ON (Hide)'
+                            : 'Curves:OFF',
+                        color: ctrl.backdropWavesVisible
+                            ? const Color(0xFF0EA5E9)
+                            : const Color(0xFF64748B),
+                        onTap: ctrl.toggleBackdropWavesVisible,
+                      ),
                       const SizedBox(width: 4),
                       _ActionChip(
-                        key: const ValueKey('layers-quick-copy-style-btn'),
-                        label: 'Copy Style',
-                        color: const Color(0xFF38BDF8),
-                        onTap: () => ctrl.copyStyle(ctrl.selectedId!),
+                        key: const ValueKey('layers-split-waves-btn'),
+                        label: 'Split Curves',
+                        color: const Color(0xFFA855F7),
+                        onTap: ctrl.convertBackdropWavesToEditableLayers,
                       ),
-                      if (ctrl.canPasteStyle) ...[
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        key: const ValueKey('layers-kpi-stage-bg-btn'),
+                        label: ctrl.overrideFor('KPIStats:StageBg').hidden
+                            ? 'KPI BG:Hidden'
+                            : 'KPI Outer BG',
+                        color: const Color(0xFF22C55E),
+                        onTap: () => ctrl.selectElement('KPIStats:StageBg'),
+                      ),
+                      if (ctrl.selectedId != null) ...[
                         const SizedBox(width: 4),
                         _ActionChip(
-                          key: const ValueKey('layers-quick-paste-style-btn'),
-                          label: 'Paste Style',
-                          color: const Color(0xFFF59E0B),
-                          onTap: () => ctrl.pasteStyle(ctrl.selectedId!),
+                          key: const ValueKey('layers-quick-copy-style-btn'),
+                          label: 'Copy Style',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () => ctrl.copyStyle(ctrl.selectedId!),
                         ),
-                      ],
-                      const SizedBox(width: 4),
-                      _ActionChip(
-                        key: const ValueKey('layers-quick-front-btn'),
-                        label: 'To Front',
-                        color: const Color(0xFF34D399),
-                        onTap: () => ctrl.bringToFront(ctrl.selectedId!),
-                      ),
-                      const SizedBox(width: 4),
-                      _ActionChip(
-                        key: const ValueKey('layers-quick-back-btn'),
-                        label: 'To Back',
-                        color: const Color(0xFF94A3B8),
-                        onTap: () => ctrl.sendToBack(ctrl.selectedId!),
-                      ),
-                      if (ctrl.selectedId!.startsWith('Shape:')) ...[
+                        if (ctrl.canPasteStyle) ...[
+                          const SizedBox(width: 4),
+                          _ActionChip(
+                            key: const ValueKey('layers-quick-paste-style-btn'),
+                            label: 'Paste Style',
+                            color: const Color(0xFFF59E0B),
+                            onTap: () => ctrl.pasteStyle(ctrl.selectedId!),
+                          ),
+                        ],
                         const SizedBox(width: 4),
                         _ActionChip(
-                          key: const ValueKey('layers-quick-dup-btn'),
-                          label: 'Dup Shape',
-                          color: const Color(0xFFEC4899),
-                          onTap: () => ctrl.duplicateShape(ctrl.selectedId!),
+                          key: const ValueKey('layers-quick-front-btn'),
+                          label: 'To Front',
+                          color: const Color(0xFF34D399),
+                          onTap: () => ctrl.bringToFront(ctrl.selectedId!),
                         ),
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('layers-quick-back-btn'),
+                          label: 'To Back',
+                          color: const Color(0xFF94A3B8),
+                          onTap: () => ctrl.sendToBack(ctrl.selectedId!),
+                        ),
+                        if (ctrl.selectedId!.startsWith('Shape:')) ...[
+                          const SizedBox(width: 4),
+                          _ActionChip(
+                            key: const ValueKey('layers-quick-dup-btn'),
+                            label: 'Dup Shape',
+                            color: const Color(0xFFEC4899),
+                            onTap: () => ctrl.duplicateShape(ctrl.selectedId!),
+                          ),
+                        ],
                       ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -12415,16 +12462,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           width: ctrl.panelSize?.width,
           height: ctrl.panelSize?.height,
           constraints: ctrl.panelSize == null
-              ? BoxConstraints(
-                  maxHeight:
-                      ((_tabIndex == 4 ||
-                              _tabIndex == 3 ||
-                              _tabIndex == 1 ||
-                              _showLayerTree) &&
-                          selectedId != null)
-                      ? 368
-                      : 300,
-                )
+              ? (ctrl.panelMaximized
+                    ? null
+                    : selectedId != null
+                    ? BoxConstraints(
+                        minHeight: (MediaQuery.sizeOf(context).height - 200.0)
+                            .clamp(220.0, 348.0),
+                        maxHeight: (MediaQuery.sizeOf(context).height - 200.0)
+                            .clamp(220.0, 348.0),
+                      )
+                    : const BoxConstraints(maxHeight: 300))
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
@@ -12510,9 +12557,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ),
                 ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
                   children: [
                     if (selectedId != null)
                       _HeaderBtn(
@@ -12901,6 +12950,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 const Divider(height: 8, color: Colors.white12),
               ],
               Flexible(
+                fit:
+                    (selectedId != null ||
+                        ctrl.panelSize != null ||
+                        ctrl.panelMaximized)
+                    ? FlexFit.tight
+                    : FlexFit.loose,
                 child: SingleChildScrollView(
                   controller: _bodyScrollController,
                   child: Column(
@@ -18647,28 +18702,24 @@ class _MultiGroupQuickStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'Groups ',
-            style: TextStyle(color: Colors.white60, fontSize: 9.5),
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        const Text(
+          'Groups ',
+          style: TextStyle(color: Colors.white60, fontSize: 9.5),
+        ),
+        for (final g in _groups)
+          _TabChip(
+            label: g.$1,
+            active:
+                ctrl.multiSelectedIds.length == g.$2.length &&
+                g.$2.every(ctrl.isMultiSelected),
+            onTap: () => ctrl.selectMultiGroup(g.$2),
           ),
-          for (final g in _groups)
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: _TabChip(
-                label: g.$1,
-                active:
-                    ctrl.multiSelectedIds.length == g.$2.length &&
-                    g.$2.every(ctrl.isMultiSelected),
-                onTap: () => ctrl.selectMultiGroup(g.$2),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -19962,10 +20013,11 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
       child: Row(
         children: [
           SizedBox(
-            width: 30,
+            width: 48,
             child: Text(
               label,
-              style: const TextStyle(color: Colors.white70, fontSize: 9),
+              maxLines: 1,
+              style: const TextStyle(color: Colors.white70, fontSize: 9.5),
             ),
           ),
           Expanded(
@@ -20280,7 +20332,7 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
               style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 9.5),
             ),
           if (widget.onLiveIntensity != null)
-            _slider('Int', _intensity, 0.15, 1.0, (v) {
+            _slider('Intensity', _intensity, 0.15, 1.0, (v) {
               setState(() => _intensity = v);
               widget.onLiveIntensity!(v);
             }),
@@ -20497,14 +20549,14 @@ class _SliderRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 54,
+            width: 68,
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 10,
+                fontSize: 9.8,
                 fontWeight: FontWeight.w600,
               ),
             ),

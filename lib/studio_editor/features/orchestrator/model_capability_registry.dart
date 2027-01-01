@@ -19,6 +19,9 @@ class ModelCapabilityProfile {
     this.quotaRemainingPct = 1.0,
     this.rateLimitRpm = 30,
     this.estimatedCostTier = 1, // 0=free/local, 1=included CLI, 2=metered API
+    this.priorityBias = 0.0,
+    this.cooldownUntilMs = 0,
+    this.consecutiveQuotaFailures = 0,
     this.isLocal = false,
     this.available = true,
   });
@@ -37,8 +40,19 @@ class ModelCapabilityProfile {
   double quotaRemainingPct;
   int rateLimitRpm;
   final int estimatedCostTier;
+  final double priorityBias;
+  int cooldownUntilMs;
+  int consecutiveQuotaFailures;
   final bool isLocal;
   bool available;
+
+  bool isCoolingDown([int? nowMs]) =>
+      !isLocal &&
+      cooldownUntilMs > (nowMs ?? DateTime.now().millisecondsSinceEpoch);
+
+  bool isHealthy([int? nowMs]) =>
+      available &&
+      (isLocal || (quotaRemainingPct > 0.02 && !isCoolingDown(nowMs)));
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'provider': provider,
@@ -54,6 +68,9 @@ class ModelCapabilityProfile {
     'quotaRemainingPct': quotaRemainingPct,
     'rateLimitRpm': rateLimitRpm,
     'estimatedCostTier': estimatedCostTier,
+    'priorityBias': priorityBias,
+    'cooldownUntilMs': cooldownUntilMs,
+    'consecutiveQuotaFailures': consecutiveQuotaFailures,
     'isLocal': isLocal,
     'available': available,
   };
@@ -92,6 +109,7 @@ class ModelCapabilityRegistry extends ChangeNotifier {
       streamingCapability: true,
       authMethod: 'cli_oauth',
       estimatedCostTier: 1,
+      priorityBias: 2.0,
     ),
     ModelCapabilityProfile(
       provider: 'antigravity',
@@ -108,6 +126,20 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     ),
     ModelCapabilityProfile(
       provider: 'antigravity',
+      modelId: 'gemini-3.5-flash-lite',
+      displayName: 'Google Gemini 3.5 Flash-Lite',
+      visionSupport: true,
+      codingAbility: 89,
+      reasoningAbility: 91,
+      toolCallingSupport: true,
+      contextCapacity: 1000000,
+      streamingCapability: true,
+      authMethod: 'cli_oauth',
+      estimatedCostTier: 1,
+      priorityBias: 3.0,
+    ),
+    ModelCapabilityProfile(
+      provider: 'antigravity',
       modelId: 'gemini-helium',
       displayName: 'Google Gemini Helium',
       visionSupport: true,
@@ -121,11 +153,25 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     ),
     ModelCapabilityProfile(
       provider: 'opencode',
+      modelId: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      displayName: 'NVIDIA Nemotron 3.5 Super VL 120B',
+      visionSupport: true,
+      codingAbility: 89,
+      reasoningAbility: 92,
+      toolCallingSupport: true,
+      contextCapacity: 128000,
+      streamingCapability: true,
+      authMethod: 'cli_oauth',
+      estimatedCostTier: 0,
+      priorityBias: 2.0,
+    ),
+    ModelCapabilityProfile(
+      provider: 'opencode',
       modelId: 'opencode/nemotron-3.5-super-vl-free',
       displayName: 'NVIDIA Nemotron 3.5 Super VL (Free)',
       visionSupport: true,
-      codingAbility: 90,
-      reasoningAbility: 92,
+      codingAbility: 88,
+      reasoningAbility: 91,
       toolCallingSupport: true,
       contextCapacity: 128000,
       streamingCapability: true,
@@ -148,15 +194,16 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     ModelCapabilityProfile(
       provider: 'opencode',
       modelId: 'opencode/muse-ember-1.1-free',
-      displayName: 'OpenCode Muse Ember',
+      displayName: 'OpenCode Muse Ember (Low Priority)',
       visionSupport: true,
-      codingAbility: 84,
-      reasoningAbility: 82,
+      codingAbility: 74,
+      reasoningAbility: 72,
       toolCallingSupport: true,
       contextCapacity: 128000,
       streamingCapability: true,
       authMethod: 'cli_oauth',
       estimatedCostTier: 0,
+      priorityBias: -35.0,
     ),
     ModelCapabilityProfile(
       provider: 'claude',
@@ -221,7 +268,11 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     for (final p in _profiles) {
       if (p.isLocal) {
         p.available = true;
+        p.cooldownUntilMs = 0;
         continue;
+      }
+      if (_lastSyncMs >= p.cooldownUntilMs) {
+        p.cooldownUntilMs = 0;
       }
       if (!bridgeOnline) {
         p.available = false;
@@ -253,6 +304,17 @@ class ModelCapabilityRegistry extends ChangeNotifier {
         p.available = available;
         if (quotaRemainingPct != null) {
           p.quotaRemainingPct = quotaRemainingPct.clamp(0.0, 1.0);
+          if (!p.isLocal && p.quotaRemainingPct <= 0.02) {
+            p.consecutiveQuotaFailures++;
+            p.cooldownUntilMs =
+                DateTime.now().millisecondsSinceEpoch +
+                const Duration(minutes: 5).inMilliseconds;
+          } else if (p.quotaRemainingPct > 0.02) {
+            p.cooldownUntilMs = 0;
+            p.consecutiveQuotaFailures = 0;
+          }
+        } else if (available) {
+          p.cooldownUntilMs = 0;
         }
         notifyListeners();
         return;
@@ -260,7 +322,37 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     }
   }
 
-  /// Selects the best authorized, in-quota model matching [capability].
+  /// Marks a cloud model as quota-exhausted (`quota == 0`) and puts it on
+  /// cooldown so subsequent routing skips it in favor of healthy models or
+  /// the deterministic `0-Tok` local fixer.
+  void markQuotaExhausted(
+    String modelId, {
+    Duration cooldown = const Duration(minutes: 5),
+  }) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final p in _profiles) {
+      if (p.modelId == modelId && !p.isLocal) {
+        p.quotaRemainingPct = 0.0;
+        p.consecutiveQuotaFailures++;
+        p.cooldownUntilMs = now + cooldown.inMilliseconds;
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  void clearCooldowns({bool restoreQuota = false}) {
+    for (final p in _profiles) {
+      p.cooldownUntilMs = 0;
+      p.consecutiveQuotaFailures = 0;
+      if (restoreQuota && !p.isLocal) {
+        p.quotaRemainingPct = 1.0;
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Selects the best authorized, in-quota, non-cooldown model matching [capability].
   ModelCapabilityProfile selectBestModel(
     AgentCapability capability, {
     bool requiresVision = false,
@@ -268,11 +360,11 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     String? preferredModelId,
     Set<String> excludeModelIds = const <String>{},
   }) {
+    final now = DateTime.now().millisecondsSinceEpoch;
     if (preferredModelId != null && preferredModelId.isNotEmpty) {
       for (final p in _profiles) {
         if (p.modelId == preferredModelId &&
-            p.available &&
-            p.quotaRemainingPct > 0.02 &&
+            p.isHealthy(now) &&
             (!offlineOnly || p.isLocal) &&
             !excludeModelIds.contains(p.modelId)) {
           return p;
@@ -281,7 +373,7 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     }
 
     final candidates = _profiles.where((p) {
-      if (!p.available || p.quotaRemainingPct <= 0.02) return false;
+      if (!p.isHealthy(now)) return false;
       if (offlineOnly && !p.isLocal) return false;
       if (requiresVision && !p.visionSupport) return false;
       if (excludeModelIds.contains(p.modelId)) return false;
@@ -302,10 +394,12 @@ class ModelCapabilityRegistry extends ChangeNotifier {
   /// - **Tier 1 (`light`)**: Single border, padding, contrast, or bounds repair
   ///   -> zero-token local Dart coordinator (`0-Tok`).
   /// - **Tier 2 (`medium`)**: Multi-property style/typography/glass polish
-  ///   -> fast quota-frugal model (`opencode/muse-ember-1.1-free` / fast cloud).
+  ///   -> healthy fast model (`gemini-3.5-flash-lite` /
+  ///      `nvidia/nemotron-3.5-super-vl-120b-a12b`), falling back to `0-Tok`.
   /// - **Tier 3 (`heavy`)**: Multi-card layout, vision verification, or complex
-  ///   repair -> Pro model (`gemini-4-hydrogen` / `gpt-6-luna`), with automatic
-  ///   local fallback if budget/offline blocks cloud inference.
+  ///   repair -> Pro/VL model (`gemini-4-hydrogen` / `gpt-6-luna` /
+  ///   `nvidia/nemotron-3.5-super-vl-120b-a12b`), with automatic `0-Tok` local
+  ///   fallback when budget, offline mode, or `quota == 0` blocks cloud inference.
   ({String tierBadge, ModelCapabilityProfile profile}) selectForDifficulty({
     required AgentCapability capability,
     required String difficulty,
@@ -316,10 +410,11 @@ class ModelCapabilityRegistry extends ChangeNotifier {
     if (norm == 'light' || norm == 'easy' || norm == 't1') {
       return (tierBadge: 'T1·0TOK', profile: _profiles.first);
     }
+    final now = DateTime.now().millisecondsSinceEpoch;
     if (norm == 'medium' || norm == 't2') {
       if (!offlineOnly) {
         final fastCandidates = _profiles.where((p) {
-          if (!p.available || p.quotaRemainingPct <= 0.02) return false;
+          if (!p.isHealthy(now)) return false;
           if (requiresVision && !p.visionSupport) return false;
           return !p.isLocal && p.estimatedCostTier <= 2;
         }).toList();
@@ -351,6 +446,7 @@ class ModelCapabilityRegistry extends ChangeNotifier {
   double _score(ModelCapabilityProfile p, AgentCapability cap) {
     final quotaBonus = p.quotaRemainingPct * 25.0;
     final costPenalty = p.estimatedCostTier * 6.0;
+    final failurePenalty = p.consecutiveQuotaFailures * 12.0;
     final base = switch (cap) {
       AgentCapability.coordination => p.isLocal ? 120.0 : 40.0,
       AgentCapability.qa =>
@@ -364,6 +460,6 @@ class ModelCapabilityRegistry extends ChangeNotifier {
       AgentCapability.tooling =>
         p.codingAbility * 0.7 + (p.toolCallingSupport ? 20.0 : 0.0),
     };
-    return base + quotaBonus - costPenalty;
+    return base + quotaBonus + p.priorityBias - costPenalty - failurePenalty;
   }
 }

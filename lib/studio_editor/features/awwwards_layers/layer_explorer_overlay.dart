@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../studio_controller.dart';
 import '../canva_shell/studio_chrome_geometry.dart';
+import '../runtime_ui_schema/live_ui_schema_engine.dart';
 
 /// Shared lightweight visibility state for [LayerExplorerOverlay] so Studio
 /// chrome pills and runtime hooks can toggle it cleanly without mutating
@@ -152,7 +153,11 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.ctrl, LayerExplorerState.visible]),
+      listenable: Listenable.merge([
+        widget.ctrl,
+        LayerExplorerState.visible,
+        LiveUiSchemaEngine.instance,
+      ]),
       builder: (context, _) {
         final isOpen = widget.visible ?? LayerExplorerState.visible.value;
         if (!widget.ctrl.enabled || !isOpen) {
@@ -189,8 +194,29 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
               final topExtra = _isTopElement(ctrl.selectedId) ? 38.0 : 0.0;
               final topPad =
                   StudioChromeGeometry.topChrome(ctrl) + 6.0 + topExtra;
-              final bottomPad =
+              final baseBottom =
                   StudioChromeGeometry.dragBarTopFromBottom(ctrl) + 8.0;
+              final omnibarVisible = _isOmnibarVisible(ctrl);
+              var bottomPad = omnibarVisible
+                  ? math.max(
+                      baseBottom,
+                      StudioChromeGeometry.omnibarBottom(ctrl) + 52.0,
+                    )
+                  : baseBottom;
+              final omniRect = ctrl.shellRects['StudioCommandOmnibar'];
+              if (omnibarVisible &&
+                  omniRect != null &&
+                  !omniRect.isEmpty &&
+                  omniRect.top >= stageSize.height * 0.45) {
+                bottomPad = math.max(
+                  bottomPad,
+                  stageSize.height - omniRect.top + 8.0,
+                );
+              }
+              bottomPad = bottomPad.clamp(
+                baseBottom,
+                math.max(baseBottom, stageSize.height - topPad - 132.0),
+              );
               final availH = (stageSize.height - topPad - bottomPad).clamp(
                 110.0,
                 stageSize.height,
@@ -325,6 +351,19 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
         id.startsWith('CheckIn:') ||
         id.startsWith('Freeze:');
   }
+
+  static bool _isOmnibarVisible(LayoutDebugController ctrl) =>
+      LiveUiSchemaEngine.instance.showOmnibar &&
+      ctrl.enabled &&
+      ctrl.canvaRailIndex < 0 &&
+      !ctrl.panelExpanded &&
+      !ctrl.panelMaximized &&
+      !ctrl.teamPanelOpen &&
+      !ctrl.aiPanelOpen &&
+      !ctrl.layersPanelOpen &&
+      !ctrl.pagesPanelOpen &&
+      !ctrl.assetsTrayOpen &&
+      !ctrl.pinterestPanelOpen;
 
   Widget _buildCloseIconButton() {
     return Semantics(

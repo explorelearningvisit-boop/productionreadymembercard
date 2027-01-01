@@ -130,6 +130,19 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _normalizeModelSlot(String raw, AgentBotRole role) {
+    final trimmed = raw.trim();
+    final lower = trimmed.toLowerCase();
+    if (trimmed.isEmpty ||
+        lower.contains('muse-ember') ||
+        lower.contains('muse_ember')) {
+      return role == AgentBotRole.manager
+          ? 'nvidia/nemotron-3.5-super-vl'
+          : 'gemini-3.5-flash-lite';
+    }
+    return trimmed;
+  }
+
   /// Enters Chrome-MCP style **Live AI Control Lock**: wraps the dashboard in
   /// a soft yellow/amber perimeter glow, shows an `AI is controlling` pill,
   /// and absorbs accidental user touches until [releaseAiControl] or timeout.
@@ -139,7 +152,13 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     double autoReleaseSec = 14.0,
   }) {
     _aiControlling = true;
-    _aiControlModel = model.trim().isEmpty ? 'Antigravity' : model.trim();
+    final trimmed = model.trim();
+    final lower = trimmed.toLowerCase();
+    _aiControlModel = trimmed.isEmpty
+        ? 'Antigravity'
+        : (lower.contains('muse-ember') || lower.contains('muse_ember'))
+        ? 'gemini-3.5-flash-lite'
+        : trimmed;
     _aiControlTask = task.trim().isEmpty
         ? 'Controlling dashboard'
         : task.trim();
@@ -365,6 +384,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
     var state = _cursors[e.botId];
     final isNew = state == null;
     final cleanAssign = e.assignmentLabel.trim();
+    final resolvedModelSlot = _normalizeModelSlot(e.modelSlot, e.role);
     if (state == null) {
       _evictOverflowIfNeeded(reserveOne: true);
       final hub = _managerHubCenter;
@@ -378,7 +398,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         id: e.botId,
         botName: e.role.displayName,
         role: e.role,
-        modelSlot: e.modelSlot,
+        modelSlot: resolvedModelSlot,
         accountAlias: e.accountAlias,
         effort: e.effort,
         mood: e.mood ?? e.phase.defaultMood,
@@ -412,7 +432,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         pinned: e.pinned,
         trail: <Offset>[spawnPos],
         pillSize: AgentCursorState.estimatePillSize(
-          '${e.modelSlot} · ${e.role.displayName} · ${e.intentTitle}',
+          '$resolvedModelSlot · ${e.role.displayName} · ${e.intentTitle}',
           hasAssignment: initialAssign.isNotEmpty,
         ),
         lastIntentUpdateMs: nowMs,
@@ -458,7 +478,7 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       }
       state.role = e.role;
       state.botName = e.role.displayName;
-      state.modelSlot = e.modelSlot;
+      state.modelSlot = resolvedModelSlot;
       state.accountAlias = e.accountAlias;
       state.effort = e.effort;
       state.mood = e.mood ?? e.phase.defaultMood;

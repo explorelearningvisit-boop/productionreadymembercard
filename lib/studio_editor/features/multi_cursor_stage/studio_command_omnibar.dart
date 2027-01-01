@@ -135,7 +135,7 @@ class _StudioCommandOmnibarState extends State<StudioCommandOmnibar> {
       AgentCursorEvent(
         botId: 'cmd_mgr',
         role: AgentBotRole.manager,
-        modelSlot: 'Nemotron+Luna',
+        modelSlot: 'nvidia/nemotron-3.5-super-vl',
         intentTitle: cmd.length > 24 ? '${cmd.substring(0, 22)}…' : cmd,
         phase: AgentCursorPhase.moving,
         targetElementId: widget.ctrl.selectedId ?? 'PassFrame',

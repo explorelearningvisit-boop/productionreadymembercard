@@ -97,18 +97,27 @@ class _ScreencastVisionCardState extends State<ScreencastVisionCard> {
                         : CanvaStudioTokens.headerViolet,
                   ),
                   const SizedBox(width: 5),
-                  const Expanded(
-                    child: Text(
-                      'Live Vision Cast · 0-Tok',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: CanvaStudioTokens.inkPrimary,
-                        fontSize: 9.8,
-                        fontWeight: FontWeight.w800,
+                  const Flexible(
+                    fit: FlexFit.tight,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Live Vision · 0-Tok',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: CanvaStudioTokens.inkPrimary,
+                            fontSize: 9.8,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 4),
                   InkWell(
                     key: const ValueKey('screencast-toggle-btn'),
                     onTap: () =>
@@ -157,7 +166,7 @@ class _ScreencastVisionCardState extends State<ScreencastVisionCard> {
                   for (final opt in const [
                     ('nemotron', 'Nemotron VL'),
                     ('auto', 'Auto'),
-                    ('opencode', 'Gemini CLI'),
+                    ('opencode', 'Gemini 3.5'),
                     ('codex', 'GPT-6'),
                     ('local_only', '0-Tok'),
                   ])

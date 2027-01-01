@@ -101,17 +101,17 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
 
     Widget chip(String text, {Color color = Colors.white, Color? bg}) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
         decoration: BoxDecoration(
           color: bg ?? Colors.black.withValues(alpha: 0.28),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(5),
           border: Border.all(color: color.withValues(alpha: 0.35), width: 0.7),
         ),
         child: Text(
           text,
           style: TextStyle(
             color: color,
-            fontSize: 9.0,
+            fontSize: 8.2,
             fontWeight: FontWeight.w700,
             height: 1.1,
           ),
@@ -150,7 +150,7 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                   ),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
+                      horizontal: 5,
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
@@ -162,6 +162,7 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                     ),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(right: 4),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -188,7 +189,7 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                                       .withValues(alpha: 0.28),
                             ),
                           ),
-                          const SizedBox(width: 3),
+                          const SizedBox(width: 2),
                           for (final edge in const [
                             ('T', 'top'),
                             ('R', 'right'),
@@ -220,44 +221,44 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                                       ).withValues(alpha: 0.34),
                               ),
                             ),
-                            const SizedBox(width: 2),
+                            const SizedBox(width: 1.5),
                           ],
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2.5),
                           chip(
                             'Δ(${ov.dx >= 0 ? '+' : ''}${ov.dx.toStringAsFixed(0)},${ov.dy >= 0 ? '+' : ''}${ov.dy.toStringAsFixed(0)})dp',
                             color: const Color(0xFFFDE68A),
                           ),
                           if (sz != null) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 2.5),
                             chip(
                               '${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}dp',
                             ),
                           ],
                           if (rect != null) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 2.5),
                             chip(
                               'X:${rect.left.toStringAsFixed(0)} Y:${rect.top.toStringAsFixed(0)}',
                             ),
                           ],
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2.5),
                           chip('${effectiveScale.toStringAsFixed(2)}x'),
                           if (hasFont) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 2.5),
                             chip(
                               '${fontSp.toStringAsFixed(1)}sp',
                               color: const Color(0xFFC4B5FD),
                             ),
                           ],
                           if (ov.borderWidth != null) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 2.5),
                             chip('B:${ov.borderWidth!.toStringAsFixed(1)}dp'),
                           ],
                           if (activeHex != null) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 2.5),
                             chip(activeHex),
                           ],
                           if (parentId != null) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 2.5),
                             InkWell(
                               onTap: () => ctrl.selectElement(parentId),
                               borderRadius: BorderRadius.circular(6),
@@ -267,7 +268,7 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                               ),
                             ),
                           ],
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2.5),
                           InkWell(
                             key: const ValueKey('hud-close-btn'),
                             onTap: ctrl.toggleHudBanner,

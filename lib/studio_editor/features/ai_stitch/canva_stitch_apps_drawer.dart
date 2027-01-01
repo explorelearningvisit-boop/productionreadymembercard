@@ -116,14 +116,20 @@ class _CanvaStitchAppsDrawerState extends State<CanvaStitchAppsDrawer> {
                   ),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text(
-                      agent.isRunning
-                          ? 'In-App Crawler Swarm · :8766 ON'
-                          : 'In-App Crawler Swarm (5 Bots)',
-                      style: const TextStyle(
-                        color: CanvaStudioTokens.inkPrimary,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        agent.isRunning
+                            ? 'Crawler Swarm :8766 ON'
+                            : 'Crawler Swarm (5 Bots)',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: const TextStyle(
+                          color: CanvaStudioTokens.inkPrimary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),

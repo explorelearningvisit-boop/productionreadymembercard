@@ -1,0 +1,101 @@
+{
+  "app_version": "316 BADGYM (1.0.5+316)",
+  "device": "21091116I (1080x2400 @ 440dpi, 393x873dp)",
+  "session_timestamp": "2027-01-01T21:00:00+05:30",
+  "human_tap_screens_captured": 52,
+  "tested_surfaces": [
+    "Themes & Visual Styles sheet (Themes, Edit Theme, Features, 260 Shades, Tune FX)",
+    "Edit Theme sliders (Radius, Border, Box/Rim/TextFX presets)",
+    "260 Shades sheet (Categories, Shades list, Stay Open, Done)",
+    "Nutrition & Wellness Store (Category filters, Featured, Current picks, Floating View plan)",
+    "Studio Mode top bar, CanvaContextualActionBar, CanvaRightVerticalRail (all 8 tabs)",
+    "Design & Themes drawer (1-tap themes, Rim 1.2dp, Soft R:18)",
+    "Elements & Shapes, Type & Effects (Font family, Size/Track/Weight, Text FX), Uploads & Vault",
+    "Canvas & Tools, Stack & Position, Motion & 3D, Apps & AI Swarm (Audit All, NOCA Step, Deploy 5 Swarm Bots)",
+    "Drag Bar (Editing, Grid, Box bounds, Layers, Layers 5, Tune/Properties)",
+    "AI Omnibar (Fit view, Run AI, Sweep·Lab, Brain drawer) & AI Manager HUD",
+    "Properties Inspector (Text, Move/Size, Box/BG, Icon, Img/Anim)"
+  ],
+  "defects_found": [
+    {
+      "id": "DEF-01",
+      "area": "Cosmic Neon Glass / Dark Pass Theme Contrast",
+      "severity": "P0",
+      "evidence": "human_test/00_initial_screen.png, 06_theme_sheet_reopened.png",
+      "description": "Pay+Promo Payment Due / ₹500 Due / 1st December & amazon badge render dark navy ink over dark violet-navy translucent glass.",
+      "owner": "Squad-1"
+    },
+    {
+      "id": "DEF-02",
+      "area": "Nutrition Store Floating View Plan CTA",
+      "severity": "P1",
+      "evidence": "human_test/03_tap_260_shades.png",
+      "description": "Floating green View plan pill overlaps Current picks cards and Add/7 previews row at bottom.",
+      "owner": "Squad-1"
+    },
+    {
+      "id": "DEF-03",
+      "area": "Properties Drawer Height Jump & Clipped Pills",
+      "severity": "P1",
+      "evidence": "human_test/32_tap_attend_card.png, 45_prop_move_size.png",
+      "description": "Switching Text -> Move/Size shifts Properties sub-tab bar by 187px (y=1179 -> y=1366) under user finger; Paste Style and 4 KPI Offers clip at right edge.",
+      "owner": "Squad-2"
+    },
+    {
+      "id": "DEF-04",
+      "area": "Drag Bar & Telemetry HUD Right-Edge Clipping",
+      "severity": "P1",
+      "evidence": "human_test/23_studio_mode_entered.png, 24_rail_design.png",
+      "description": "W:Auto clips to W:Aut on Drag Bar right edge; Telemetry HUD dimension pill clips (35x5c) on 393dp screen.",
+      "owner": "Squad-2"
+    },
+    {
+      "id": "DEF-05",
+      "area": "Edit Theme & 260 Shades Slider/Tab Label Truncation",
+      "severity": "P2",
+      "evidence": "human_test/14_tabs_end_revealed.png, 20_260_shades_exact.png",
+      "description": "Glass Fro... truncated; Tune FX, pearlAuroraWave, dualUnderGlow, Strawb, Intensity (Int) clip at edges.",
+      "owner": "Squad-2"
+    },
+    {
+      "id": "DEF-06",
+      "area": "Layers 5 Bottom Card Collides With AI Omnibar",
+      "severity": "P0",
+      "evidence": "human_test/34_tap_layers5_tree.png",
+      "description": "Layers 5 summary card (Size 320x218 px / Close) collides directly behind AI · 0 | FIT | Watch Omnibar pill.",
+      "owner": "Squad-3"
+    },
+    {
+      "id": "DEF-07",
+      "area": "AI Manager HUD Covers Member Identity & Gold Plan",
+      "severity": "P1",
+      "evidence": "human_test/40_apps_audit_and_noca.png, 43_dragbar_box_bounds.png",
+      "description": "AI MANAGER expanded card sits directly over Ashwani Kumar Singh, Gold Plan, and Pay+Promo; Close X toggles instead of cleanly hiding.",
+      "owner": "Squad-3"
+    },
+    {
+      "id": "DEF-08",
+      "area": "Stale OpenCode Free Model Strings & Predefined Crowd 24 Toggle",
+      "severity": "P1",
+      "evidence": "human_test/35_tap_ai_omnibar.png",
+      "description": "Omnibar displays exhausted opencode/muse-ember-1.1-free instead of Gemini-3.5-Flash-Lite + NVIDIA Nemotron-3.5-Super-VL.",
+      "owner": "Squad-3"
+    },
+    {
+      "id": "DEF-09",
+      "area": "Live Vision Cast Card Truncation & Swarm Copy",
+      "severity": "P2",
+      "evidence": "human_test/31_rail_apps.png",
+      "description": "Live Vision Cast · 0-T... truncates header and In-App Crawler Swarm wraps ON awkwardly.",
+      "owner": "Squad-4"
+    },
+    {
+      "id": "DEF-10",
+      "area": "Layers Drawer Right Filter Pill Clipping",
+      "severity": "P2",
+      "evidence": "human_test/42_dragbar_layers.png",
+      "description": "Curves chip clips partially at right edge of filter strip inside Layers drawer.",
+      "owner": "Squad-2"
+    }
+  ]
+}

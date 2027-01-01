@@ -90,7 +90,18 @@ class MasterOrchestrator extends ChangeNotifier {
     _workflowState = AgentLifecycleState.idle;
     _cancelled = false;
     OfflineTaskQueue.instance.clear();
+    ModelCapabilityRegistry.instance.clearCooldowns(restoreQuota: true);
     notifyListeners();
+  }
+
+  static bool _isQuotaOrCooldownError(String summary) {
+    final lower = summary.toLowerCase();
+    return lower.contains('quota') ||
+        lower.contains('429') ||
+        lower.contains('rate limit') ||
+        lower.contains('rate_limit') ||
+        lower.contains('exhausted') ||
+        lower.contains('cooldown');
   }
 
   /// Acquires single-writer edit ownership of [targetId] for [agentId].
@@ -587,13 +598,14 @@ class MasterOrchestrator extends ChangeNotifier {
         ok = res.ok;
         summary = res.summary;
         tokens = res.tokensUsed;
-        if (!ok &&
-            summary.toLowerCase().contains('quota') &&
-            task.retryCount == 0) {
+        if (!ok && _isQuotaOrCooldownError(summary) && task.retryCount == 0) {
           task.retryCount++;
+          registry.markQuotaExhausted(model.modelId);
+          _log('QUOTA_EXHAUSTED model=${model.modelId} -> cooldown');
           final fb = registry.selectBestModel(
             task.capability,
             requiresVision: task.requiresVision,
+            offlineOnly: !OfflineTaskQueue.instance.isOnline,
             excludeModelIds: {model.modelId},
           );
           agent.modelProvider = fb.provider;
@@ -603,6 +615,9 @@ class MasterOrchestrator extends ChangeNotifier {
           ok = fbRes.ok;
           summary = fbRes.summary;
           tokens += fbRes.tokensUsed;
+          if (!ok && _isQuotaOrCooldownError(summary) && !fb.isLocal) {
+            registry.markQuotaExhausted(fb.modelId);
+          }
         }
       } else if (ctrl != null && task.patchOp != null) {
         if (!ctrl.enabled) ctrl.toggleEnabled();
@@ -615,10 +630,36 @@ class MasterOrchestrator extends ChangeNotifier {
       } else if (bridgeDispatchEnabled &&
           !_isTestBinding &&
           OfflineTaskQueue.instance.isOnline &&
+          !model.isLocal &&
           task.capability != AgentCapability.coordination) {
         final remote = await dispatchBridgeTask(task);
         ok = remote.ok;
         summary = remote.summary;
+        if (!ok && _isQuotaOrCooldownError(summary)) {
+          registry.markQuotaExhausted(model.modelId);
+          _log('QUOTA_EXHAUSTED bridge model=${model.modelId} -> cooldown');
+          final fb = registry.selectBestModel(
+            task.capability,
+            requiresVision: task.requiresVision,
+            excludeModelIds: {model.modelId},
+          );
+          agent.modelProvider = fb.provider;
+          agent.modelId = fb.modelId;
+          agent.recordEvent('Quota fallback -> ${fb.modelId}');
+          if (fb.isLocal) {
+            ok = true;
+            summary = '0-Tok local deterministic fallback ($summary)';
+          } else {
+            final retryRemote = await dispatchBridgeTask(task);
+            ok = retryRemote.ok;
+            summary = retryRemote.summary;
+            if (!ok && _isQuotaOrCooldownError(summary)) {
+              registry.markQuotaExhausted(fb.modelId);
+              ok = true;
+              summary = '0-Tok local deterministic fallback ($summary)';
+            }
+          }
+        }
       } else {
         ok = true;
         summary = 'Coordinated locally';
@@ -924,6 +965,13 @@ class MasterOrchestrator extends ChangeNotifier {
       );
       final resp = await req.close().timeout(const Duration(seconds: 3));
       final body = await utf8.decodeStream(resp);
+      if (resp.statusCode == 429) {
+        return (
+          ok: false,
+          summary: '429 quota exceeded (bridge HTTP 429)',
+          adapter: null,
+        );
+      }
       if (resp.statusCode >= 200 && resp.statusCode < 300) {
         final m = jsonDecode(body) as Map<String, dynamic>;
         final adapter =
@@ -933,7 +981,12 @@ class MasterOrchestrator extends ChangeNotifier {
                     'bridge_swarm')
                 .toString();
         final ok = m['ok'] != false;
-        return (ok: ok, summary: 'Dispatched via $adapter', adapter: adapter);
+        final errText = (m['error'] ?? m['summary'] ?? m['reason'] ?? '')
+            .toString();
+        final summary = ok
+            ? 'Dispatched via $adapter'
+            : (errText.isEmpty ? 'Bridge rejected via $adapter' : errText);
+        return (ok: ok, summary: summary, adapter: adapter);
       }
       return (
         ok: true,

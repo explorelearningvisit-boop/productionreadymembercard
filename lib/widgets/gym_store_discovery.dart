@@ -648,24 +648,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
               ),
             ),
-            // Reserve strip only when View plan is overlaid in legacy/expanded modes.
-            if (!(LayoutDebugController.instance.uiAuraPearlMode &&
-                widget.onViewPlan != null &&
-                !_picksExpanded &&
-                _category == 'All' &&
-                _query.trim().isEmpty &&
-                picks.length >= 2))
-              const SizedBox(height: 46),
           ],
         );
-        final body = constraints.hasBoundedHeight
-            ? SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: content,
-                ),
-              )
-            : content;
         final inlineActive =
             LayoutDebugController.instance.uiAuraPearlMode &&
             widget.onViewPlan != null &&
@@ -673,14 +657,45 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             _category == 'All' &&
             _query.trim().isEmpty &&
             picks.length >= 2;
-        if (widget.onViewPlan == null || inlineActive) return body;
-        return Stack(
+        if (widget.onViewPlan == null || inlineActive) {
+          return constraints.hasBoundedHeight
+              ? SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: content,
+                  ),
+                )
+              : content;
+        }
+        if (!constraints.hasBoundedHeight) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              content,
+              const SizedBox(height: 6),
+              Center(child: _viewPlanPill()),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            body,
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 2,
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: LayoutBuilder(
+                  builder: (context, scrollBox) => ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: scrollBox.maxHeight),
+                    child: content,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
               child: Center(child: _viewPlanPill()),
             ),
           ],
