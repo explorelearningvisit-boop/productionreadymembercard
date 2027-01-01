@@ -147,7 +147,31 @@ class TestAutonomousStudioLearning(unittest.TestCase):
                     c3 = ncs.run_continuous_cycle(goal="Fix contrast", force=True)
                     self.assertEqual(c3["mode"], "delta_audited")
                     self.assertEqual(c3["repaired"], "GoldPlan")
-                    self.assertTrue(any(p.get("id") == "GoldPlan" for p in dp_calls))
+                    self.assertTrue(any(p.get("id") == "GoldPlan" and p.get("textColor") == "#FFFFFFFF" for p in dp_calls))
+
+                # Verify human iterative loop + dp_edit alias normalization
+                import pluggable_vision_agent as pva  # noqa: E402
+                norm = pva.normalize_dp_edit_fields({"id": "Pay+Promo:Label", "inkColor": "#FFFFFFFF", "bgOpacity": 0.9})
+                self.assertEqual(norm["textColor"], "#FFFFFFFF")
+                self.assertEqual(norm["glassOpacity"], 0.9)
+                self.assertNotIn("inkColor", norm)
+
+                audit_calls = {"n": 0}
+
+                def fake_human_http(method, url, payload=None, timeout=4.0):
+                    if "pixel-audit" in url:
+                        audit_calls["n"] += 1
+                        lows = [{"elementId": "Pay+Promo:Label", "measuredContrast": 2.84, "passed": False}] if audit_calls["n"] == 1 else []
+                        return {"ok": True, "spatial": {"overlapCount": 0}, "pixels": {"findings": lows}}
+                    return {"ok": True}
+
+                with mock.patch.object(ncs, "_http_json", side_effect=fake_human_http), \
+                     mock.patch.object(pva, "run_vision_step", return_value={"ok": True, "modelUsed": "opencode:nemotron-3.5-super-vl-free", "thought": "Boost contrast", "actions": [{"type": "dp_edit", "ok": True}]}):
+                    hres = ncs.run_human_optimize_session(goal="Fix all UI contrast", max_rounds=3, pause_sec=0.0)
+                    self.assertTrue(hres["ok"])
+                    self.assertEqual(hres["initialLowContrast"], 1)
+                    self.assertEqual(hres["finalLowContrast"], 0)
+                    self.assertEqual(hres["roundsCount"], 1)
 
         # Verify Cloud NOCA script defaults AntiGem OFF and exposes reverse-tunnel bridge
         cloud_script = (Path(__file__).resolve().parent.parent / "scripts" / "start-cloud-studio.sh").read_text(encoding="utf-8")

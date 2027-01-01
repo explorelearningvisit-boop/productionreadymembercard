@@ -218,11 +218,19 @@ def run_continuous_cycle(
                 "ttlSec": 3.0,
             })
             try:
-                _http_json("POST", f"{base}/agent/dp-edit", {"id": target_id, "inkColor": "#FFFFFFFF", "bgOpacity": 0.92}, timeout=3.0)
+                patch = pva.normalize_dp_edit_fields({
+                    "id": target_id,
+                    "textColor": "#FFFFFFFF",
+                    "bgColor": "#B80F172A",
+                    "borderRadius": 6.0,
+                    "save": True,
+                })
+                _http_json("POST", f"{base}/agent/ui-action", {"op": "select", "id": target_id, "openPanel": False}, timeout=2.5)
+                _http_json("POST", f"{base}/agent/dp-edit", patch, timeout=3.0)
                 px_after = _http_json("GET", f"{base}/agent/pixel-audit?pixelRatio=0.5", timeout=6.0)
                 ov_after = int((px_after.get("spatial") or {}).get("overlapCount") or 0)
                 if ov_after > overlaps:
-                    _http_json("POST", f"{base}/agent/dp-edit", {"id": target_id, "bgOpacity": 0.85}, timeout=3.0)
+                    _http_json("POST", f"{base}/agent/dp-edit", {"id": target_id, "clearBg": True}, timeout=3.0)
                     see.record_and_evolve({
                         "goal": goal,
                         "featureArea": "vision_screencast",
@@ -232,7 +240,7 @@ def run_continuous_cycle(
                         "newOverlaps": ov_after - overlaps,
                         "verified": False,
                         "ok": False,
-                        "failedImpl": {"elementId": target_id, "inkColor": 0xFFFFFFFF, "bgOpacity": 0.92},
+                        "failedImpl": {"elementId": target_id, "textColor": "#FFFFFFFF", "bgColor": "#B80F172A"},
                         "note": f"Auto-rolled back overlap regression on {target_id}",
                     })
                     rolled_back = True
@@ -354,8 +362,182 @@ def start_continuous_supervisor(
     return {"ok": True, "started": True, "rolesCount": len(ORG_ROLES)}
 
 
+def run_human_optimize_session(
+    *,
+    goal: str = "Observe live Studio UI, control AI cursors & fix all contrast/design issues until clean",
+    agent_url: str = DEFAULT_AGENT,
+    model_key: str = "nemotron-super-vl",
+    max_rounds: int = 4,
+    allow_adb: bool = True,
+    pause_sec: float = 0.45,
+) -> dict[str, Any]:
+    """Human-like iterative loop: Open Studio -> Observe -> Real AI Think -> Cursor Edit -> Re-Observe -> Verify."""
+    base = agent_url.rstrip("/")
+    try:
+        _http_json("POST", f"{base}/agent/ui-action", {"op": "enable_studio"}, timeout=4.0)
+    except Exception as exc:
+        return {"ok": False, "error": f"Studio runtime {base} unreachable: {exc}"}
+
+    rounds: list[dict[str, Any]] = []
+    history_notes: list[str] = []
+
+    def _audit() -> tuple[int, list[dict[str, Any]]]:
+        px = _http_json("GET", f"{base}/agent/pixel-audit?pixelRatio=0.5", timeout=7.0)
+        ov = int((px.get("spatial") or {}).get("overlapCount") or 0)
+        findings = (px.get("pixels") or {}).get("findings") if isinstance(px.get("pixels"), dict) else []
+        lows = [f for f in (findings or []) if isinstance(f, dict) and not f.get("passed", True)]
+        return (ov, lows)
+
+    ov0, low0 = _audit()
+    ov_cur, low_cur = ov0, low0
+
+    for idx in range(1, max(1, min(8, int(max_rounds))) + 1):
+        target_hint = str(low_cur[0].get("elementId")) if low_cur else "PassFrame"
+        _emit(base, {
+            "botId": "cont_head",
+            "role": "manager",
+            "modelSlot": f"HEAD·{model_key}",
+            "difficultyTier": "T2·FREE",
+            "thought": f"Round {idx}: inspecting {len(low_cur)} contrast, {ov_cur} ov",
+            "intent": f"Think & Fix R{idx}",
+            "target": target_hint,
+            "phase": "inspecting",
+            "ttlSec": 4.0,
+        })
+
+        extra = "; ".join(history_notes[-3:])
+        vres = pva.run_vision_step(
+            goal=f"[Round {idx}/{max_rounds}] {goal}",
+            model_key=model_key,
+            agent_url=base,
+            allow_adb=allow_adb,
+            dry_run=False,
+            extra_context=extra,
+        )
+        time.sleep(max(0.0, pause_sec))
+        ov_mid, low_mid = _audit()
+
+        rolled_back = False
+        repaired_fallback = ""
+        if ov_mid > ov_cur:
+            try:
+                _http_json("POST", f"{base}/agent/ui-action", {"op": "undo"}, timeout=3.0)
+                rolled_back = True
+                ov_mid, low_mid = _audit()
+            except Exception:
+                pass
+
+        # Deterministic high-contrast guard when AI edit still leaves <3.0:1 alert
+        if low_mid and not rolled_back:
+            fix_id = str(low_mid[0].get("elementId") or target_hint)
+            _emit(base, {
+                "botId": "cont_contrast",
+                "role": "qa",
+                "modelSlot": "ContrastBot·Guard",
+                "difficultyTier": "T1·0TOK",
+                "thought": f"Boosting {fix_id} contrast cleanly",
+                "intent": f"High-Contrast Scrim on {fix_id}",
+                "target": fix_id,
+                "phase": "editing",
+                "ttlSec": 2.6,
+            })
+            try:
+                _http_json("POST", f"{base}/agent/ui-action", {"op": "select", "id": fix_id, "openPanel": False}, timeout=2.5)
+                _http_json("POST", f"{base}/agent/dp-edit", {
+                    "id": fix_id,
+                    "textColor": "#FFFFFFFF",
+                    "bgColor": "#C20F172A",
+                    "borderRadius": 6.0,
+                    "save": True,
+                }, timeout=3.0)
+                time.sleep(max(0.0, pause_sec))
+                repaired_fallback = fix_id
+                ov_mid, low_mid = _audit()
+            except Exception:
+                pass
+
+        summary = (
+            f"R{idx} model={vres.get('modelUsed')} contrast:{len(low_cur)}->{len(low_mid)} "
+            f"ov:{ov_cur}->{ov_mid} rollback={rolled_back}"
+        )
+        history_notes.append(summary)
+        _log_msg(f"HEAD·{model_key}", "QA-Watchdog", summary)
+        see.record_and_evolve({
+            "goal": goal,
+            "featureArea": "vision_screencast",
+            "toolChain": "noca_human_loop,pluggable_vision_agent,pixel_audit",
+            "modelId": str(vres.get("modelUsed") or model_key),
+            "provider": "noca",
+            "newOverlaps": max(0, ov_mid - ov_cur),
+            "verified": len(low_mid) <= len(low_cur) and not rolled_back,
+            "ok": not rolled_back,
+            "note": summary,
+        })
+        rounds.append({
+            "round": idx,
+            "modelUsed": vres.get("modelUsed"),
+            "thought": vres.get("thought"),
+            "actions": vres.get("actions"),
+            "repairedFallback": repaired_fallback,
+            "rolledBack": rolled_back,
+            "contrastBefore": len(low_cur),
+            "contrastAfter": len(low_mid),
+            "overlapsBefore": ov_cur,
+            "overlapsAfter": ov_mid,
+        })
+        ov_cur, low_cur = ov_mid, low_mid
+        if len(low_cur) == 0 and ov_cur <= ov0:
+            break
+
+    _emit(base, {
+        "botId": "cont_head",
+        "role": "manager",
+        "modelSlot": f"HEAD·{model_key}",
+        "thought": f"Done · {len(low0)}->{len(low_cur)} contrast",
+        "intent": "Verified · Returning",
+        "diffSummary": f"contrast {len(low0)}->{len(low_cur)} in {len(rounds)}r",
+        "target": "PassFrame",
+        "phase": "returning",
+        "ttlSec": 1.3,
+    })
+    return {
+        "ok": True,
+        "roundsCount": len(rounds),
+        "initialLowContrast": len(low0),
+        "finalLowContrast": len(low_cur),
+        "remainingLowContrast": low_cur,
+        "initialOverlaps": ov0,
+        "finalOverlaps": ov_cur,
+        "rounds": rounds,
+    }
+
+
 def stop_continuous_supervisor() -> dict[str, Any]:
     _STOP_EVENT.set()
     with _SUP_LOCK:
         _SUP_STATE["running"] = False
     return {"ok": True, "stopped": True}
+
+
+if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser(description="NOCA Continuous & Human-Like Iterative Optimizer")
+    ap.add_argument("--human-loop", action="store_true")
+    ap.add_argument("--model", default="nemotron-super-vl")
+    ap.add_argument("--rounds", type=int, default=4)
+    ap.add_argument("--goal", default="Observe live Studio UI, control AI cursors & fix all contrast/design issues until clean")
+    ap.add_argument("--url", default=DEFAULT_AGENT)
+    ap.add_argument("--adb", action="store_true")
+    args = ap.parse_args()
+    if args.human_loop:
+        out = run_human_optimize_session(
+            goal=args.goal,
+            agent_url=args.url,
+            model_key=args.model,
+            max_rounds=args.rounds,
+            allow_adb=args.adb,
+        )
+    else:
+        out = run_continuous_cycle(goal=args.goal, agent_url=args.url, force=True)
+    print(json.dumps(out, indent=2, ensure_ascii=False))

@@ -1927,6 +1927,19 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(200, res)
             return
 
+        if self.path == "/noca/human-optimize":
+            import noca_continuous_supervisor as _ncs
+
+            res = _ncs.run_human_optimize_session(
+                goal=str(data.get("goal") or "Observe live Studio UI, control cursors & fix all contrast/design issues until clean"),
+                agent_url=str(data.get("agentUrl") or _ncs.DEFAULT_AGENT),
+                model_key=str(data.get("model") or "nemotron-super-vl"),
+                max_rounds=int(data.get("maxRounds", 4)),
+                allow_adb=bool(data.get("allowAdb", True)),
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
         if self.path in ("/vision-agent/stop", "/noca/stop"):
             import noca_continuous_supervisor as _ncs
             import pluggable_vision_agent as _pva

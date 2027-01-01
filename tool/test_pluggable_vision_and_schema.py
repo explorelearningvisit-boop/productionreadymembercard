@@ -36,6 +36,17 @@ class TestPluggableVisionAndSchema(unittest.TestCase):
         self.assertIn("Hello UI", " ".join(parser.chunks))
         self.assertIsNotNone(nmc._safe_repo_path("tool/noca_mobile_controllers.py"))
         self.assertIsNone(nmc._safe_repo_path("/etc/shadow"))
+
+        # Verify _parse_json_reply skips echoed prompt JSON in stderr and picks final real AI JSON
+        echoed = (
+            'user {"thought":"<template>"}\n'
+            'codex\n'
+            '{"thought":"Real Luna UI fix","target":"PassFrame","actions":[{"type":"dp_edit","targetId":"PassFrame","fields":{"borderRadius":18}}]}\n'
+            'tokens used 7500'
+        )
+        parsed = pva._parse_json_reply(echoed)
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["thought"], "Real Luna UI fix")
     def test_nemotron_and_pluggable_models_resolve_cleanly(self):
         models = {m["key"]: m for m in pva.list_pluggable_models()}
         self.assertIn("nemotron-super-vl", models)

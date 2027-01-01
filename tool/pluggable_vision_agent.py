@@ -380,14 +380,27 @@ def resolve_model_spec(model_key: str) -> tuple[str, dict[str, Any]]:
 
 
 def _parse_json_reply(text: str) -> dict[str, Any] | None:
-    m = re.search(r"\{.*\}", text, re.S)
-    if not m:
-        return None
-    try:
-        obj = json.loads(m.group(0))
-        return obj if isinstance(obj, dict) else None
-    except Exception:
-        return None
+    """Extracts the last valid JSON object dict from CLI output (ignores prompt templates in stderr)."""
+    raw = text or ""
+    dec = json.JSONDecoder()
+    candidates: list[dict[str, Any]] = []
+    idx = 0
+    n = len(raw)
+    while idx < n:
+        pos = raw.find("{", idx)
+        if pos < 0:
+            break
+        try:
+            obj, end = dec.raw_decode(raw, pos)
+            if isinstance(obj, dict):
+                candidates.append(obj)
+            idx = max(pos + 1, end)
+        except Exception:
+            idx = pos + 1
+    for obj in reversed(candidates):
+        if "actions" in obj or "thought" in obj:
+            return obj
+    return candidates[-1] if candidates else None
 
 
 def _ask_plugged_model_raw(
@@ -448,9 +461,10 @@ def _ask_plugged_model_raw(
         cmd.append("-")
         try:
             proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
-            raw_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
-            parsed = _parse_json_reply(raw_out)
-            return parsed is not None, f"codex:{model_id}", parsed, raw_out
+            stdout_txt = proc.stdout or ""
+            raw_out = stdout_txt + "\n" + (proc.stderr or "")
+            parsed = _parse_json_reply(stdout_txt) or _parse_json_reply(raw_out)
+            return parsed is not None, f"codex:{model_id}", parsed, stdout_txt or raw_out
         except Exception as exc:
             return False, f"codex_err:{exc}", None, str(exc)
 
@@ -470,12 +484,13 @@ def _ask_plugged_model_raw(
             text=True,
             timeout=timeout,
         )
-        raw_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        stdout_txt = proc.stdout or ""
+        raw_out = stdout_txt + "\n" + (proc.stderr or "")
         low = raw_out.lower()
         if "can't process image" in low or "cannot process image" in low or "quota exceeded" in low:
             return False, f"opencode_unsupported_or_quota:{model_id}", None, raw_out
-        parsed = _parse_json_reply(raw_out) if proc.returncode == 0 else None
-        return parsed is not None, f"opencode:{model_id}", parsed, raw_out
+        parsed = (_parse_json_reply(stdout_txt) or _parse_json_reply(raw_out)) if proc.returncode == 0 else None
+        return parsed is not None, f"opencode:{model_id}", parsed, stdout_txt or raw_out
     except Exception as exc:
         return False, f"opencode_err:{exc}", None, str(exc)
 
@@ -487,14 +502,35 @@ def _ask_plugged_model(
     *,
     timeout: int = 55,
 ) -> tuple[bool, str, dict[str, Any] | None]:
-    ok, used, parsed, _ = _ask_plugged_model_raw(spec, prompt, image_path, timeout=timeout)
+    first_timeout = min(timeout, 25) if (image_path is not None and not spec.get("vision")) else timeout
+    ok, used, parsed, _ = _ask_plugged_model_raw(spec, prompt, image_path, timeout=first_timeout)
     if (not ok or not parsed) and image_path is not None and not spec.get("vision"):
         pair_key = str(spec.get("pairedVisionModel") or "gpt-6-luna")
         _, pair_spec = resolve_model_spec(pair_key)
-        p_ok, p_used, p_parsed, _ = _ask_plugged_model_raw(pair_spec, prompt, image_path, timeout=timeout)
+        p_ok, p_used, p_parsed, _ = _ask_plugged_model_raw(pair_spec, prompt, image_path, timeout=max(timeout, 60))
         if p_ok and p_parsed:
             return True, f"{p_used}+{spec['model_id']}", p_parsed
     return ok, used, parsed
+
+
+def normalize_dp_edit_fields(fields: dict[str, Any]) -> dict[str, Any]:
+    """Maps common AI aliases to exact `:8766/agent/dp-edit` field names."""
+    alias = {
+        "inkColor": "textColor",
+        "fgColor": "textColor",
+        "color": "textColor",
+        "bgOpacity": "glassOpacity",
+        "radius": "borderRadius",
+        "blur": "frostBlur",
+        "fontDelta": "fontSizeDelta",
+    }
+    out: dict[str, Any] = {}
+    for k, v in (fields or {}).items():
+        if v is None:
+            continue
+        mapped = alias.get(str(k), str(k))
+        out[mapped] = v
+    return out
 
 
 def _execute_action(
@@ -507,8 +543,32 @@ def _execute_action(
     kind = str(act.get("type") or "").strip().lower()
     base = agent_url.rstrip("/")
 
+    # Normalize dp_edit fields BEFORE routing anywhere so :8766 never drops aliases
+    if kind == "dp_edit":
+        raw_fields = act.get("fields") if isinstance(act.get("fields"), dict) else {}
+        if "id" not in raw_fields and act.get("targetId"):
+            raw_fields = {"id": act["targetId"], **raw_fields}
+        fields = normalize_dp_edit_fields(raw_fields)
+        target_id = str(fields.get("id") or act.get("targetId") or "PassFrame")
+        _emit_cursor(agent_url, {
+            "botId": str(act.get("botId") or "noca_worker"),
+            "role": str(act.get("role") or "qa"),
+            "modelSlot": str(act.get("modelSlot") or "NOCA·Nemotron"),
+            "difficultyTier": "T2·FREE",
+            "thought": str(act.get("thought") or f"Editing {target_id}"),
+            "intent": f"Studio dp-edit {target_id}",
+            "target": target_id,
+            "phase": "editing",
+            "ttlSec": 3.0,
+        })
+        try:
+            _http_json("POST", f"{base}/agent/ui-action", {"op": "select", "id": target_id, "openPanel": False}, timeout=2.5)
+        except Exception:
+            pass
+        act = {**act, "fields": fields}
+
     # Route cleanly through NOCA Mobile Controllers (:8000 / :8001 / :8002) when up
-    if kind in ("dp_edit", "ui_action", "ui_schema", "self_test", "adb_tap", "adb_swipe", "adb_text"):
+    if kind in ("dp_edit", "ui_action", "ui_schema", "self_test", "adb_tap", "adb_swipe", "adb_drag", "adb_text", "adb_back"):
         if kind.startswith("adb_") and not allow_adb:
             return {"type": kind, "ok": False, "error": "ADB actions disabled"}
         try:
@@ -537,7 +597,12 @@ def _execute_action(
         if "id" not in fields and act.get("targetId"):
             fields = {"id": act["targetId"], **fields}
         res = _http_json("POST", f"{base}/agent/dp-edit", fields, timeout=4.0)
-        return {"type": kind, "ok": bool(res.get("ok", True)), "result": res}
+        return {"type": kind, "ok": bool(res.get("ok", True)), "fields": fields, "result": res}
+
+    if kind == "cursor_event":
+        ev = act.get("event") if isinstance(act.get("event"), dict) else act
+        _emit_cursor(agent_url, ev)
+        return {"type": kind, "ok": True}
 
     if kind == "ui_action":
         payload = act.get("payload") if isinstance(act.get("payload"), dict) else act
@@ -558,10 +623,15 @@ def _execute_action(
         subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], timeout=4, check=False)
         return {"type": kind, "ok": True, "x": x, "y": y}
 
-    if kind == "adb_swipe" and allow_adb:
+    if kind in ("adb_swipe", "adb_drag") and allow_adb:
         coords = [str(int(act.get(k, 0))) for k in ("x1", "y1", "x2", "y2")]
-        dur = str(int(act.get("ms", 260)))
-        subprocess.run(["adb", "shell", "input", "swipe", *coords, dur], timeout=5, check=False)
+        dur = str(int(act.get("ms", 500 if kind == "adb_drag" else 260)))
+        op = "draganddrop" if kind == "adb_drag" else "swipe"
+        subprocess.run(["adb", "shell", "input", op, *coords, dur], timeout=5, check=False)
+        return {"type": kind, "ok": True}
+
+    if kind == "adb_back" and allow_adb:
+        subprocess.run(["adb", "shell", "input", "keyevent", "KEYCODE_BACK"], timeout=4, check=False)
         return {"type": kind, "ok": True}
 
     if kind == "adb_text" and allow_adb:
@@ -596,6 +666,7 @@ def run_vision_step(
     allow_adb: bool = False,
     allow_web: bool = False,
     dry_run: bool = False,
+    extra_context: str = "",
 ) -> dict[str, Any]:
     """Single NOCA Observe -> Role-Bound VLM/Planner -> Multi-Cursor Act -> Verify cycle."""
     roles = load_noca_roles()
@@ -607,6 +678,7 @@ def run_vision_step(
 
     spatial_summary: dict[str, Any] = {}
     schema_state: dict[str, Any] = {}
+    pixel_audit: dict[str, Any] = {}
     if not dry_run:
         try:
             spatial_summary = _http_json("GET", f"{agent_url.rstrip('/')}/agent/spatial-map", timeout=3.0)
@@ -616,8 +688,25 @@ def run_vision_step(
             schema_state = _http_json("GET", f"{agent_url.rstrip('/')}/agent/ui-schema", timeout=3.0)
         except Exception:
             schema_state = {}
+        try:
+            pixel_audit = _http_json("GET", f"{agent_url.rstrip('/')}/agent/pixel-audit?pixelRatio=0.5", timeout=5.0)
+        except Exception:
+            pixel_audit = {}
 
-    elements = list((spatial_summary.get("elements") or {}).keys())[:24]
+    elements = list((spatial_summary.get("elements") or {}).keys())[:36]
+    findings = (pixel_audit.get("pixels") or {}).get("findings") if isinstance(pixel_audit.get("pixels"), dict) else []
+    low_contrast = [
+        {
+            "id": f.get("elementId"),
+            "contrast": f.get("measuredContrast"),
+            "fgLum": f.get("fgLuminance"),
+            "bgLum": f.get("bgLuminance"),
+        }
+        for f in (findings or [])
+        if isinstance(f, dict) and not f.get("passed", True)
+    ]
+    overlaps_count = int((pixel_audit.get("spatial") or {}).get("overlapCount") or 0)
+
     if not dry_run:
         _emit_cursor(
             agent_url,
@@ -626,23 +715,23 @@ def run_vision_step(
                 "role": "qa",
                 "modelSlot": f"{spec['model_id']} + {planner_model}",
                 "difficultyTier": "T2·FREE" if spec.get("free") else "T3·PRO",
-                "thought": f"Observing ({cap.get('source', 'screen')}) via {spec['label']}",
+                "thought": f"Observing ({cap.get('source', 'screen')}) · {len(low_contrast)} contrast alert(s)",
                 "intent": f"Vision scan: {goal[:48]}",
-                "target": elements[0] if elements else "PassFrame",
+                "target": (low_contrast[0]["id"] if low_contrast else (elements[0] if elements else "PassFrame")),
                 "phase": "inspecting",
                 "ttlSec": 4.5,
             },
         )
 
     prompt = (
-        f"You are BAD GYM Pluggable Vision-Action Screen Agent running {spec['label']}.\n"
-        f"Owner Goal: {goal}\n"
-        f"Visible Elements (sample): {elements}\n"
-        f"Current Toolbar Schema Revision: {((schema_state.get('schema') or {}).get('revision', 1))}\n"
-        "Return ONLY valid compact JSON with planned actions:\n"
-        '{"thought":"<short observation>","target":"PassFrame",'
-        '"actions":[{"type":"dp_edit","targetId":"PassFrame","fields":{"borderRadius":18,"borderWidth":1.6}},'
-        '{"type":"ui_schema","patch":{"topBarTitle":"BAD GYM Studio"}}]}'
+        f"BAD GYM NOCA UI Agent ({spec['label']}). Goal: {goal}\n"
+        f"FailingContrast(<3.0): {json.dumps(low_contrast)} | Overlaps: {overlaps_count} | Elements: {elements[:18]}\n"
+        + (f"Prev: {extra_context}\n" if extra_context else "")
+        + "Studio dp_edit keys: textColor(#AARRGGBB), bgColor, borderColor, borderWidth, borderRadius, frostBlur, glassOpacity, fontSizeDelta, textFxStyle(0..7), save.\n"
+        "ui_action ops: select(id), rail_tab, toggle_properties, zoom(scale).\n"
+        "Inspect the screen & fix real UI/UX defects. Return ONLY compact JSON:\n"
+        '{"thought":"<what you see>","done":false,"target":"<elementId>",'
+        '"actions":[{"type":"dp_edit","targetId":"PassFrame","fields":{"borderRadius":18,"borderWidth":1.6,"save":true}}]}'
     )
 
     if dry_run:
