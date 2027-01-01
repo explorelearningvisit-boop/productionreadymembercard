@@ -12464,13 +12464,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           constraints: ctrl.panelSize == null
               ? (ctrl.panelMaximized
                     ? null
-                    : selectedId != null
-                    ? BoxConstraints(
-                        minHeight: (MediaQuery.sizeOf(context).height - 200.0)
-                            .clamp(220.0, 348.0),
-                        maxHeight: (MediaQuery.sizeOf(context).height - 200.0)
-                            .clamp(220.0, 348.0),
-                      )
                     : const BoxConstraints(maxHeight: 300))
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -12557,17 +12550,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ),
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (selectedId != null)
-                      _HeaderBtn(
-                        label: 'Global',
-                        color: Colors.white70,
-                        onTap: () => ctrl.selectElement(null),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _HeaderBtn(
+                          label: 'Global',
+                          color: Colors.white70,
+                          onTap: () => ctrl.selectElement(null),
+                        ),
                       ),
                     _HeaderBtn(
                       label: 'Copy',
@@ -12586,6 +12582,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         );
                       },
                     ),
+                    const SizedBox(width: 4),
                     _HeaderBtn(
                       label: ctrl.lastSavedLabel != null ? 'Save ✓' : 'Save',
                       color: const Color(0xFF22C55E),
@@ -12604,6 +12601,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         );
                       },
                     ),
+                    const SizedBox(width: 4),
                     _HeaderBtn(
                       label: 'Design',
                       color: const Color(0xFFA78BFA),
@@ -12643,12 +12641,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           );
                       },
                     ),
+                    const SizedBox(width: 4),
                     _HeaderBtn(
                       label: 'Fresh',
                       color: const Color(0xFF10B981),
                       onTap: ctrl.resetElementOverridesKeepTheme,
                     ),
                     if (selectedId != null) ...[
+                      const SizedBox(width: 4),
                       _HeaderBtn(
                         label: ov.hidden ? 'Restore' : 'Delete',
                         color: ov.hidden
@@ -12665,11 +12665,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           }
                         },
                       ),
+                      const SizedBox(width: 4),
                       _HeaderBtn(
                         label: 'Copy Style',
                         color: const Color(0xFFA78BFA),
                         onTap: () => ctrl.copyStyle(selectedId),
                       ),
+                      const SizedBox(width: 4),
                       _HeaderBtn(
                         label: 'Paste Style',
                         color: ctrl.canPasteStyle
@@ -12950,12 +12952,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 const Divider(height: 8, color: Colors.white12),
               ],
               Flexible(
-                fit:
-                    (selectedId != null ||
-                        ctrl.panelSize != null ||
-                        ctrl.panelMaximized)
-                    ? FlexFit.tight
-                    : FlexFit.loose,
                 child: SingleChildScrollView(
                   controller: _bodyScrollController,
                   child: Column(
@@ -18702,24 +18698,28 @@ class _MultiGroupQuickStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 4,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Text(
-          'Groups ',
-          style: TextStyle(color: Colors.white60, fontSize: 9.5),
-        ),
-        for (final g in _groups)
-          _TabChip(
-            label: g.$1,
-            active:
-                ctrl.multiSelectedIds.length == g.$2.length &&
-                g.$2.every(ctrl.isMultiSelected),
-            onTap: () => ctrl.selectMultiGroup(g.$2),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(right: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Groups ',
+            style: TextStyle(color: Colors.white60, fontSize: 9.5),
           ),
-      ],
+          for (final g in _groups) ...[
+            _TabChip(
+              label: g.$1,
+              active:
+                  ctrl.multiSelectedIds.length == g.$2.length &&
+                  g.$2.every(ctrl.isMultiSelected),
+              onTap: () => ctrl.selectMultiGroup(g.$2),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ],
+      ),
     );
   }
 }
