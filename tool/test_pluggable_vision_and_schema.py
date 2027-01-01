@@ -77,7 +77,7 @@ class TestPluggableVisionAndSchema(unittest.TestCase):
 
         # Verify auto-fallback when opencode reports image unsupported
         fake_res = mock.Mock(returncode=0, stdout="I can't process image input", stderr="")
-        with mock.patch("shutil.which", return_value="/usr/bin/opencode"), mock.patch("subprocess.run", return_value=fake_res):
+        with tempfile.TemporaryDirectory() as _td, mock.patch.object(pva, "REPO_ROOT", Path(_td)), mock.patch("shutil.which", return_value="/usr/bin/opencode"), mock.patch("subprocess.run", return_value=fake_res):
             ok, reason, parsed, _ = pva._ask_plugged_model_raw(
                 models["nemotron-super-vl"],
                 "inspect image",

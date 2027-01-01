@@ -471,6 +471,63 @@ class TestLocalBrainAndSecurity(unittest.TestCase):
                 self.assertIn("opencode:free-tier", saved["providerCooldowns"])
                 self.assertEqual(len(saved["auditLedger"]), 2)
 
+    def test_provider_quota_guard_and_live_theater(self):
+        import provider_quota_guard as pqg
+        import live_reference_director as lrd
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            db_p = td_p / "provider_quotas.db"
+            mat_p = td_p / "PROVIDER_HEALTH_MATRIX.json"
+            disc_p = td_p / "SELF_EVOLVE_DISCOVERIES.json"
+
+            with mock.patch.object(pqg, "DB_PATH", db_p), \
+                 mock.patch.object(pqg, "MATRIX_JSON", mat_p):
+                pqg.record_provider_state(
+                    "codex",
+                    status="healthy",
+                    pct_remaining=17.0,
+                    window_5h_left=17.0,
+                    window_7d_left=49.0,
+                    reset_note="Resets in 10 min",
+                    capabilities=["deep_plan", "code_review"],
+                )
+                pqg.record_provider_state(
+                    "opencode_free",
+                    status="cooldown",
+                    pct_remaining=0.0,
+                    reset_note="provider.free-limit",
+                    capabilities=["free_tier"],
+                )
+                sel = pqg.select_best_provider("code_fix")
+                self.assertEqual(sel["selectedProvider"], "codex")
+                self.assertEqual(pqg.parse_reset_seconds("Resets in 2h 55m"), 2 * 3600 + 55 * 60)
+
+                # Mock live theater & self-evolve auto-fix
+                lrd_calls = []
+
+                def fake_http(method, url, payload=None, timeout=15.0):
+                    lrd_calls.append((method, url))
+                    if "/agent/health" in url:
+                        return {"ok": True, "app": "315 BADGYM", "version": "1.0.5+315"}
+                    if "/agent/spatial-map" in url:
+                        return {"ok": True, "elements": {"PassFrame": {"centerX": 180, "centerY": 160}}}
+                    if "/agent/pixel-audit" in url:
+                        return {
+                            "ok": True,
+                            "spatial": {"overlapCount": 0, "occlusionCount": 0},
+                            "pixels": {"findings": [{"elementId": "Pay+Promo:Sub", "passed": False, "measuredContrast": 2.4}]},
+                        }
+                    return {"ok": True}
+
+                with mock.patch.object(lrd, "DISCOVERIES_PATH", disc_p), \
+                     mock.patch.object(lrd, "_http_json", side_effect=fake_http):
+                    tres = lrd.run_live_theater(beat_sec=0.0, mode="Crystal Suitcase Glass", shot_dir=td_p / "shots")
+                    self.assertTrue(tres["ok"])
+                    self.assertEqual(tres["vibesTested"], 1)
+                    self.assertEqual(len(tres["vibeResults"][0]["selfEvolveFixes"]), 1)
+                    self.assertTrue(disc_p.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
