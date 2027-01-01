@@ -7,6 +7,8 @@ import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart
 import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('SpatialOverlapAuditor Store exemptions', () {
     test('exempts Workspace against Store surfaces', () {
       final ctrl = LayoutDebugController.instance..resetAll();
