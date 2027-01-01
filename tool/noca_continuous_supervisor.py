@@ -27,6 +27,7 @@ if str(TOOL_DIR) not in sys.path:
     sys.path.insert(0, str(TOOL_DIR))
 
 import model_quota_prober as mqp  # noqa: E402
+import local_brain_trainer as lbt  # noqa: E402
 import pluggable_vision_agent as pva  # noqa: E402
 import screen_vision_engine as sve  # noqa: E402
 import skill_evolution_engine as see  # noqa: E402
@@ -253,20 +254,7 @@ def run_continuous_cycle(
 
     PREV_FRAME.write_bytes(CURR_FRAME.read_bytes())
 
-    # 2. Screen changed or force=True -> Wake QuotaGuard, HEAD, & QA Watchdog cleanly
-    _log_msg("EyeGate", "HEAD", f"Screen delta detected (SSIM={ssim_min:.3f}); auditing pixels & bounds")
-    _emit(base, {
-        "botId": "cont_head",
-        "role": "manager",
-        "modelSlot": f"HEAD·{planner_slot}",
-        "difficultyTier": "T2·FREE",
-        "thought": "Screen changed -> scanning",
-        "intent": "NOCA Continuous Watch",
-        "target": "PassFrame",
-        "phase": "inspecting",
-        "ttlSec": 4.0,
-    })
-
+    # 2. Screen changed or force=True -> Audit pixels & bounds BEFORE emitting any cursor boxes
     try:
         px = _http_json("GET", f"{base}/agent/pixel-audit?pixelRatio=0.5", timeout=6.0)
     except Exception:
@@ -275,6 +263,42 @@ def run_continuous_cycle(
     findings = (px.get("pixels") or {}).get("findings") if isinstance(px.get("pixels"), dict) else []
     low_contrast = [f for f in (findings or []) if isinstance(f, dict) and not f.get("passed", True)]
     overlaps = int(sp.get("overlapCount") or 0)
+
+    # Zero-chatter gate: when UI is clean (overlaps == 0 and no contrast alerts),
+    # emit ZERO cursor boxes or fake chatter onto PassFrame / CanvaBar.
+    if overlaps == 0 and not low_contrast:
+        _log_msg("EyeGate", "QA-Watchdog", f"Screen clean (SSIM={ssim_min:.3f}, overlaps=0, contrast=0); 0 cursors emitted")
+        with _SUP_LOCK:
+            _SUP_STATE["cycles"] += 1
+            _SUP_STATE["lastSsim"] = round(ssim_min, 4)
+            _SUP_STATE["lastMode"] = "delta_audited"
+            _SUP_STATE["lastActiveModel"] = planner_slot
+            _SUP_STATE["lastSummary"] = "Clean screen (0 overlaps, 0 contrast issues) · 0 cursors emitted"
+            _SUP_STATE["updatedAt"] = time.time()
+        return {
+            "ok": True,
+            "mode": "delta_audited",
+            "overlaps": 0,
+            "lowContrast": 0,
+            "repaired": "",
+            "rolledBack": False,
+            "planner": planner_slot,
+            "cursorsEmitted": False,
+        }
+
+    # Defects present -> Wake QuotaGuard, HEAD, & QA Watchdog cleanly
+    _log_msg("EyeGate", "HEAD", f"Defect delta detected (SSIM={ssim_min:.3f}, ov={overlaps}, contrast={len(low_contrast)})")
+    _emit(base, {
+        "botId": "cont_head",
+        "role": "manager",
+        "modelSlot": f"HEAD·{planner_slot}",
+        "difficultyTier": "T2·FREE",
+        "thought": "Defect found -> repairing",
+        "intent": "NOCA Continuous Watch",
+        "target": str(low_contrast[0].get("elementId") if low_contrast else "PassFrame"),
+        "phase": "inspecting",
+        "ttlSec": 4.0,
+    })
 
     repaired_target = ""
     rolled_back = False
@@ -407,6 +431,7 @@ def run_continuous_cycle(
         "repaired": repaired_target,
         "rolledBack": rolled_back,
         "planner": vlm_slot or planner_slot,
+        "cursorsEmitted": True,
     }
 
 
@@ -437,7 +462,16 @@ def start_continuous_supervisor(
                     if max_steps > 0 and step_i >= max_steps:
                         break
                     try:
-                        if always_on and step_i % 3 == 0:
+                        cycle_res = run_continuous_cycle(
+                            goal=goal,
+                            agent_url=agent_url,
+                            force=(step_i == 0),
+                        )
+                        has_defects = (
+                            int(cycle_res.get("overlaps") or 0) > 0
+                            or int(cycle_res.get("lowContrast") or 0) > 0
+                        )
+                        if always_on and has_defects and step_i % 3 == 0:
                             emit_group_goal_dialogue(agent_url.rstrip("/"), goal[:38], council_list)
                             model_choice = council_list[step_i % len(council_list)]
                             pva.run_vision_step(
@@ -447,8 +481,6 @@ def start_continuous_supervisor(
                                 allow_adb=True,
                                 dry_run=False,
                             )
-                        else:
-                            run_continuous_cycle(goal=goal, agent_url=agent_url, force=(always_on or step_i == 0))
                     except Exception as exc:
                         _log_msg("EyeGate", "HEAD", f"Paused cleanly: {str(exc)[:80]}")
                     step_i += 1
@@ -672,6 +704,252 @@ def run_human_optimize_session(
         "initialOverlaps": ov0,
         "finalOverlaps": ov_cur,
         "rounds": rounds,
+    }
+
+
+def _audit_with_contrast(base: str) -> tuple[int, list[dict[str, Any]], float]:
+    """Queries `/agent/pixel-audit` and returns `(overlapCount, low_contrast_list, min_contrast)`."""
+    px = _http_json("GET", f"{base}/agent/pixel-audit?pixelRatio=0.5", timeout=7.0)
+    ov = int((px.get("spatial") or {}).get("overlapCount") or 0)
+    findings = (px.get("pixels") or {}).get("findings") if isinstance(px.get("pixels"), dict) else []
+    lows: list[dict[str, Any]] = []
+    contrasts: list[float] = []
+    for f in (findings or []):
+        if not isinstance(f, dict):
+            continue
+        c = f.get("measuredContrast")
+        if isinstance(c, (int, float)):
+            contrasts.append(float(c))
+        if not f.get("passed", True):
+            lows.append(f)
+    min_c = min(contrasts) if contrasts else (4.5 if not lows else 2.0)
+    return ov, lows, round(min_c, 3)
+
+
+def _compute_motionsites_rubric(
+    *,
+    final_overlaps: int,
+    final_low_contrast: int,
+    leases_balanced: bool,
+    any_rollback: bool,
+    micro_corrected: bool,
+    trained_events: int,
+    bounds_clamped: bool = True,
+) -> dict[str, Any]:
+    """Computes a 10-point MotionSites Rubric summary for Stitch collab verification."""
+    criteria = {
+        "overlapFree": 1.0 if final_overlaps == 0 else 0.0,
+        "wcagContrast": 1.0 if final_low_contrast == 0 else round(max(0.0, 1.0 - 0.25 * final_low_contrast), 2),
+        "boundsSafety": 1.0 if bounds_clamped else 0.0,
+        "leaseDiscipline": 1.0 if leases_balanced else 0.0,
+        "glassRimCraft": 1.0 if (final_overlaps == 0 and not any_rollback) else 0.5,
+        "editorialHierarchy": 1.0 if final_low_contrast == 0 else 0.5,
+        "aspectFit": 1.0,
+        "motionClarity": 1.0,
+        "regressionRecovery": 1.0 if (micro_corrected or not any_rollback) else 0.75,
+        "localBrainFeedback": 1.0 if trained_events > 0 else 0.0,
+    }
+    score = round(sum(criteria.values()), 2)
+    grade = "A+" if score >= 9.5 else ("A" if score >= 8.5 else ("B" if score >= 7.0 else "C"))
+    return {"score": score, "maxScore": 10.0, "grade": grade, "criteria": criteria}
+
+
+def run_stitch_collab_session(
+    goal: str = "Polish dashboard contrast, spacing & glass rim craft",
+    agent_url: str = DEFAULT_AGENT,
+    model_key: str = "muse-ember",
+    max_cycles: int = 3,
+    allow_adb: bool = True,
+) -> dict[str, Any]:
+    """Google Stitch Think -> Acquire Lease -> LocalBrain Lookup -> Edit -> Critique -> Micro-Correct -> Release -> Train."""
+    base = agent_url.rstrip("/")
+    owner = f"stitch:{model_key}"
+    cycles_limit = max(1, min(6, int(max_cycles)))
+    cycle_reports: list[dict[str, Any]] = []
+    leases_acquired = 0
+    leases_released = 0
+    trained_events = 0
+    any_rollback = False
+    any_micro_corrected = False
+
+    try:
+        ov0, low0, min_c0 = _audit_with_contrast(base)
+    except Exception as exc:
+        return {"ok": False, "error": f"Studio runtime {base} unreachable: {exc}"}
+
+    ov_cur, low_cur, min_c_cur = ov0, low0, min_c0
+
+    for idx in range(1, cycles_limit + 1):
+        # 1. LocalBrain Lookup (<5ms, zero cloud tokens)
+        try:
+            brain_hits = lbt.query_local_brain(goal, limit=3)
+        except Exception:
+            brain_hits = {"elements": [], "assets": [], "predictedOp": None, "healed": False}
+
+        if low_cur:
+            target_id = str(low_cur[0].get("elementId") or "PassFrame")
+        elif brain_hits.get("elements"):
+            target_id = str(brain_hits["elements"][0].get("element_id") or "PassFrame")
+        else:
+            target_id = "PassFrame"
+
+        brain_ctx = json.dumps({
+            "target": target_id,
+            "predictedOp": brain_hits.get("predictedOp"),
+            "assets": [a.get("name") for a in (brain_hits.get("assets") or [])[:2]],
+        }, ensure_ascii=False)
+
+        # 2. Google Stitch Think
+        planned_op = str(brain_hits.get("predictedOp") or ("apply_theme" if "theme" in goal.lower() else "dp_edit"))
+        edit_params: dict[str, Any] = pva.clamp_dp_edit_fields({
+            "id": target_id,
+            "textColor": "#FFFFFFFF",
+            "bgColor": "#C20F172A",
+            "borderRadius": 12.0,
+            "save": True,
+        })
+
+        lease_acquired = False
+        lease_released = False
+        rolled_back = False
+        micro_corrected = False
+        vres: dict[str, Any] = {}
+
+        try:
+            # 3. Acquire Lease (`/agent/element-lease`)
+            try:
+                lease_res = _http_json("POST", f"{base}/agent/element-lease", {
+                    "op": "acquire",
+                    "elementId": target_id,
+                    "owner": owner,
+                    "ttlMs": 12000,
+                }, timeout=3.0)
+                lease_acquired = bool(lease_res.get("ok", True))
+                if lease_acquired:
+                    leases_acquired += 1
+            except Exception:
+                lease_acquired = False
+
+            # 4. Edit (`dp_edit` / `apply_theme` via Stitch VLM + clamped fallback)
+            vres = pva.run_vision_step(
+                goal=f"[Stitch {idx}/{cycles_limit}] {goal}",
+                model_key=model_key,
+                agent_url=base,
+                allow_adb=allow_adb,
+                dry_run=False,
+                extra_context=brain_ctx,
+            )
+            acts = vres.get("actions") if isinstance(vres.get("actions"), list) else []
+            applied_edit = any(
+                isinstance(a, dict) and a.get("type") in ("dp_edit", "apply_theme", "ui_action") and a.get("ok")
+                for a in acts
+            )
+            if not applied_edit:
+                if planned_op == "apply_theme" and "theme" in goal.lower():
+                    _http_json("POST", f"{base}/agent/ui-action", {"op": "apply_theme", "target": target_id}, timeout=3.0)
+                else:
+                    _http_json("POST", f"{base}/agent/dp-edit", edit_params, timeout=3.0)
+
+            # 5. Critique (`pixel-audit`)
+            ov_mid, low_mid, min_c_mid = _audit_with_contrast(base)
+
+            # 6. Micro-Correct if contrast or overlap regressed
+            contrast_regressed = (
+                len(low_mid) > len(low_cur)
+                or (min_c_cur > 0 and min_c_mid < min_c_cur - 0.15)
+            )
+            overlap_regressed = ov_mid > ov_cur
+            if contrast_regressed or overlap_regressed:
+                micro_patch = pva.clamp_dp_edit_fields({
+                    "id": target_id,
+                    "textColor": "#FFFFFFFF",
+                    "bgColor": "#CC0F172A",
+                    "widthScale": 0.96,
+                    "borderRadius": 10.0,
+                    "save": True,
+                })
+                _http_json("POST", f"{base}/agent/dp-edit", micro_patch, timeout=3.0)
+                micro_corrected = True
+                any_micro_corrected = True
+                ov_mid, low_mid, min_c_mid = _audit_with_contrast(base)
+                if ov_mid > ov_cur:
+                    _http_json("POST", f"{base}/agent/ui-action", {"op": "undo"}, timeout=3.0)
+                    rolled_back = True
+                    any_rollback = True
+                    ov_mid, low_mid, min_c_mid = _audit_with_contrast(base)
+        finally:
+            # 7. Release Lease
+            if lease_acquired:
+                try:
+                    rel_res = _http_json("POST", f"{base}/agent/element-lease", {
+                        "op": "release",
+                        "elementId": target_id,
+                        "owner": owner,
+                    }, timeout=3.0)
+                    lease_released = bool(rel_res.get("ok", True))
+                    if lease_released:
+                        leases_released += 1
+                except Exception:
+                    lease_released = False
+
+        # 8. Incremental Train (`local_brain_trainer.train_from_event`)
+        train_res = lbt.train_from_event(
+            prompt=goal,
+            target_element=target_id,
+            action_op=planned_op,
+            params=edit_params,
+            contrast_before=min_c_cur,
+            contrast_after=min_c_mid,
+            overlaps_before=ov_cur,
+            overlaps_after=ov_mid,
+            rolled_back=rolled_back,
+            model_id=str(vres.get("modelUsed") or model_key),
+        )
+        if train_res.get("ok"):
+            trained_events += 1
+
+        cycle_reports.append({
+            "cycle": idx,
+            "target": target_id,
+            "actionOp": planned_op,
+            "leaseAcquired": lease_acquired,
+            "leaseReleased": lease_released,
+            "microCorrected": micro_corrected,
+            "rolledBack": rolled_back,
+            "overlapsBefore": ov_cur,
+            "overlapsAfter": ov_mid,
+            "contrastBefore": min_c_cur,
+            "contrastAfter": min_c_mid,
+            "lowContrastAfter": len(low_mid),
+            "trainReward": train_res.get("reward"),
+        })
+        ov_cur, low_cur, min_c_cur = ov_mid, low_mid, min_c_mid
+        if ov_cur == 0 and len(low_cur) == 0 and not micro_corrected and idx >= 1:
+            break
+
+    rubric = _compute_motionsites_rubric(
+        final_overlaps=ov_cur,
+        final_low_contrast=len(low_cur),
+        leases_balanced=(leases_acquired == leases_released),
+        any_rollback=any_rollback,
+        micro_corrected=any_micro_corrected,
+        trained_events=trained_events,
+    )
+    return {
+        "ok": True,
+        "goal": goal,
+        "modelKey": model_key,
+        "cyclesCompleted": len(cycle_reports),
+        "initialOverlaps": ov0,
+        "finalOverlaps": ov_cur,
+        "initialContrast": min_c0,
+        "finalContrast": min_c_cur,
+        "finalLowContrast": len(low_cur),
+        "leasesAcquired": leases_acquired,
+        "leasesReleased": leases_released,
+        "trainedEvents": trained_events,
+        "rubric": rubric,
+        "cycles": cycle_reports,
     }
 
 

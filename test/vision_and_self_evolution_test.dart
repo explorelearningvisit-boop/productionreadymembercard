@@ -17,6 +17,7 @@ import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/master_orchestrator.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/orchestrator/model_capability_registry.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/cursor_collision_solver.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_orchestrator.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/multi_cursor_stage/multi_cursor_stage_overlay.dart';
@@ -28,6 +29,7 @@ import 'package:bad_gym_member_intelligence/studio_editor/features/vision_screen
 import 'package:bad_gym_member_intelligence/studio_editor/features/vision_screencast/screencast_vision_card.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_bridge_lint.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_image_fx.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
 
 void main() {
@@ -746,8 +748,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '311 BADGYM');
-      expect(kAppVersionShortBadge, 'v311');
+      expect(kAppVersionBadge, '312 BADGYM');
+      expect(kAppVersionShortBadge, 'v312');
 
       // 310 BADGYM: verify cursor-focus pinning & live deep property inspection
       final focusRes = AgentLiveRuntime.instance.focusCursorAndInspect({
@@ -894,6 +896,111 @@ void main() {
       expect(props['dx'], 6.0);
       expect(studio['showGrid'], isFalse);
       expect(studio['toolBarHidden'], isTrue);
+
+      ctrl.resetAll();
+    },
+  );
+
+  testWidgets(
+    'b312 Awwwards integration: 4 MotionSites themes, LiquidGlassHairlineRim, blurRise, LayerExplorer 320dp, CAS leases & SafeBoundsGuard',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      final rt = AgentLiveRuntime.instance;
+
+      // 1) All 4 MotionSites themes exist in kBuiltinDesignThemes & apply cleanly via runtime
+      for (final name in const <String>[
+        'Copperline Gym Obsidian',
+        'Liquid-Glass Emerald Rim',
+        'Editorial Bone Couture',
+        'Cyber Bento Electric Lime',
+      ]) {
+        expect(kBuiltinDesignThemes.any((t) => t.name == name), isTrue);
+        final res = rt.applyUiActionJson(<String, dynamic>{
+          'op': 'apply_theme',
+          'name': name,
+        });
+        expect(res['ok'], isTrue);
+        expect(ctrl.effectiveDesignTheme.name, name);
+      }
+
+      // 2) CAS Element Leases prevent conflicting concurrent edits & release cleanly
+      final l1 = ctrl.acquireElementLease(
+        'PassFrame',
+        'CheckInBot',
+        ttlSec: 12,
+      );
+      expect(l1['ok'], isTrue);
+      final l2 = ctrl.acquireElementLease('PassFrame', 'FreezeBot', ttlSec: 12);
+      expect(l2['ok'], isFalse);
+      expect(l2['heldBy'], 'CheckInBot');
+      final blocked = rt.applyDpEditJson(<String, dynamic>{
+        'id': 'PassFrame',
+        'leaseBotId': 'FreezeBot',
+        'borderWidth': 2.0,
+        'save': false,
+      });
+      expect(blocked['ok'], isFalse);
+      expect(blocked['statusCode'], 409);
+      expect(ctrl.releaseElementLease('PassFrame', 'CheckInBot'), isTrue);
+
+      // 3) SafeBoundsGuard rejects NaN and clamps out-of-range dx/widthScale/borderWidth
+      final nanRes = rt.applyDpEditJson(<String, dynamic>{
+        'id': 'PayKPI',
+        'dx': double.nan,
+      });
+      expect(nanRes['ok'], isFalse);
+      expect(nanRes['statusCode'], 400);
+
+      final clampRes = rt.applyDpEditJson(<String, dynamic>{
+        'id': 'PayKPI',
+        'dx': 9999.0,
+        'widthScale': 9.0,
+        'borderWidth': 48.0,
+        'save': false,
+      });
+      expect(clampRes['ok'], isTrue);
+      final clampedOv = ctrl.overrideFor('PayKPI');
+      expect(clampedOv.dx, 400.0);
+      expect(clampedOv.widthScale, 2.2);
+      expect(clampedOv.borderWidth, 12.0);
+
+      // 4) LayerExplorerOverlay, LiquidGlassHairlineRim & DebugAnimType.blurRise render cleanly at 320dp
+      ctrl.reportViewport(const Size(320, 720));
+      ctrl.reportRect('CheckIn', const Rect.fromLTWH(10, 44, 146, 54));
+      ctrl.reportRect('PassFrame', const Rect.fromLTWH(8, 38, 304, 240));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox.expand(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  StudioAnimWrapper(
+                    animType: DebugAnimType.blurRise,
+                    speed: 1.0,
+                    once: true,
+                    child: LiquidGlassHairlineRim(
+                      borderRadius: 18,
+                      child: const SizedBox(width: 180, height: 64),
+                    ),
+                  ),
+                  LayerExplorerOverlay(ctrl: ctrl, visible: true),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(LayerExplorerOverlay), findsOneWidget);
+      expect(find.text('Header Action'), findsOneWidget);
+      await tester.tap(find.text('Header Action'));
+      await tester.pump();
+      expect(ctrl.selectedId, 'CheckIn');
+      expect(tester.takeException(), isNull);
 
       ctrl.resetAll();
     },

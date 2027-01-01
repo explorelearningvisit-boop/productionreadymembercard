@@ -13,9 +13,11 @@ v5 Features:
 import argparse
 import base64
 import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import struct
@@ -48,6 +50,53 @@ _SESSION_LOCK = threading.Lock()
 
 _MODEL_CACHE_LOCK = threading.Lock()
 _MODEL_CACHE: dict = {"ts": 0.0, "models": []}
+
+
+def _token_file_path() -> Path:
+    tmp_dir = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    return Path(tmp_dir) / "badgym_bridge_token"
+
+
+def _write_bridge_token_file(tok: str) -> Path:
+    tp = _token_file_path()
+    try:
+        tp.parent.mkdir(parents=True, exist_ok=True)
+        tp.write_text(tok, encoding="utf-8")
+        os.chmod(tp, 0o600)
+    except OSError:
+        pass
+    return tp
+
+
+BRIDGE_SESSION_TOKEN: str = secrets.token_urlsafe(24)
+_write_bridge_token_file(BRIDGE_SESSION_TOKEN)
+
+
+def is_authorized_request(
+    client_ip: str,
+    auth_header: str | None,
+    *,
+    require_token: bool | None = None,
+    expected_token: str | None = None,
+) -> bool:
+    """Enforces constant-time Bearer token check for non-loopback clients or BADGYM_BRIDGE_REQUIRE_TOKEN=1."""
+    ip = (client_ip or "").strip().lower()
+    is_loopback = ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost")
+    must_auth = (not is_loopback) or (
+        require_token
+        if require_token is not None
+        else os.environ.get("BADGYM_BRIDGE_REQUIRE_TOKEN", "") == "1"
+    )
+    if not must_auth:
+        return True
+    hdr = (auth_header or "").strip()
+    if not hdr.lower().startswith("bearer "):
+        return False
+    provided = hdr[7:].strip()
+    target = expected_token if expected_token is not None else BRIDGE_SESSION_TOKEN
+    if not provided or not target:
+        return False
+    return hmac.compare_digest(provided.encode("utf-8"), target.encode("utf-8"))
 
 CURATED_FLAGSHIP_MODELS = [
     {
@@ -1479,6 +1528,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             self._send_json(200, _sldb.query_learning_summary())
             return
+        if parsed.path == "/brain/stats":
+            import local_brain_trainer as _lbt
+
+            self._send_json(200, _lbt.get_train_stats())
+            return
         if parsed.path.startswith("/studio/command/"):
             import autonomous_tool_optimizer as _ato
 
@@ -1610,6 +1664,10 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
+        client_ip = self.client_address[0] if self.client_address else ""
+        if not is_authorized_request(client_ip, self.headers.get("Authorization")):
+            self._send_json(401, {"ok": False, "error": "Unauthorized: valid Bearer token required"})
+            return
         body = self._read_body()
         try:
             data = json.loads(body)
@@ -1919,6 +1977,48 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 model_key=str(data.get("model") or "nemotron-super-vl"),
                 max_rounds=int(data.get("maxRounds", 4)),
                 allow_adb=bool(data.get("allowAdb", True)),
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/noca/stitch-loop":
+            import noca_continuous_supervisor as _ncs
+
+            res = _ncs.run_stitch_collab_session(
+                goal=str(data.get("goal") or "Polish dashboard contrast, spacing & glass rim craft"),
+                agent_url=str(data.get("agentUrl") or _ncs.DEFAULT_AGENT),
+                model_key=str(data.get("model") or data.get("modelKey") or "muse-ember"),
+                max_cycles=int(data.get("maxCycles", 3)),
+                allow_adb=bool(data.get("allowAdb", True)),
+            )
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if self.path == "/brain/query":
+            import local_brain_trainer as _lbt
+
+            res = _lbt.query_local_brain(
+                query=str(data.get("query") or ""),
+                kind=str(data.get("kind") or "all"),
+                limit=int(data.get("limit") or 5),
+            )
+            self._send_json(200, res)
+            return
+
+        if self.path == "/brain/train":
+            import local_brain_trainer as _lbt
+
+            res = _lbt.train_from_event(
+                prompt=str(data.get("prompt") or ""),
+                target_element=str(data.get("targetElement") or data.get("target_element") or "PassFrame"),
+                action_op=str(data.get("actionOp") or data.get("action_op") or "dp_edit"),
+                params=data.get("params") if isinstance(data.get("params"), dict) else {},
+                contrast_before=float(data.get("contrastBefore") or data.get("contrast_before") or 0.0),
+                contrast_after=float(data.get("contrastAfter") or data.get("contrast_after") or 0.0),
+                overlaps_before=int(data.get("overlapsBefore") or data.get("overlaps_before") or 0),
+                overlaps_after=int(data.get("overlapsAfter") or data.get("overlaps_after") or 0),
+                rolled_back=bool(data.get("rolledBack") if "rolledBack" in data else data.get("rolled_back", False)),
+                model_id=str(data.get("modelId") or data.get("model_id") or "local"),
             )
             self._send_json(200 if res.get("ok") else 400, res)
             return
@@ -2295,11 +2395,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="BAD GYM AntiGem Termux & Wi-Fi Collab Bridge")
-    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
+    tok_path = _write_bridge_token_file(BRIDGE_SESSION_TOKEN)
     server = ThreadingHTTPServer((args.host, args.port), BridgeHandler)
-    print(f"[badgym-bridge] Listening on http://{args.host}:{args.port} (v5 ChunkedSafe + PersistentSession + CompressedCtx)")
+    print(f"[badgym-bridge] Listening on http://{args.host}:{args.port} (v6 Hardened + Token={tok_path})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

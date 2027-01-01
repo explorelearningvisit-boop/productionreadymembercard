@@ -563,6 +563,25 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
                 ..scaleByDouble(1.0 + 0.14 * v, 1.0 + 0.14 * v, 1.0, 1.0),
               child: child,
             );
+          case DebugAnimType.blurRise:
+            final t = const Cubic(
+              0.16,
+              1.0,
+              0.3,
+              1.0,
+            ).transform(raw.clamp(0.0, 1.0));
+            final sigma = ((1.0 - t) * 10.0).clamp(0.0, 10.0);
+            final dy = (1.0 - t) * 22.0;
+            final op = t.clamp(0.0, 1.0);
+            final risen = Opacity(
+              opacity: op,
+              child: Transform.translate(offset: Offset(0, dy), child: child),
+            );
+            if (sigma <= 0.01) return risen;
+            return ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+              child: risen,
+            );
         }
       },
     );
@@ -1488,4 +1507,151 @@ class _StudioScrollStoryWrapperState extends State<StudioScrollStoryWrapper> {
     }
     return res;
   }
+}
+
+/// Renders a luminous MotionSites gradient hairline rim around a rounded box
+/// using `shaders/liquid_glass_rim.frag` when available, with a seamless
+/// [LinearGradient] fallback for widget tests and non-Impeller renderers.
+class LiquidGlassHairlineRim extends StatefulWidget {
+  const LiquidGlassHairlineRim({
+    super.key,
+    this.borderRadius = 20.0,
+    this.rimWidth = 1.25,
+    this.tint = const Color(0x88FFFFFF),
+    this.accent = const Color(0x8810B981),
+    this.child,
+  });
+
+  final double borderRadius;
+  final double rimWidth;
+  final Color tint;
+  final Color accent;
+  final Widget? child;
+
+  @override
+  State<LiquidGlassHairlineRim> createState() => _LiquidGlassHairlineRimState();
+}
+
+class _LiquidGlassHairlineRimState extends State<LiquidGlassHairlineRim> {
+  static ui.FragmentProgram? _cachedProgram;
+  static Future<ui.FragmentProgram?>? _loadingProgram;
+
+  ui.FragmentProgram? _program = _cachedProgram;
+
+  static Future<ui.FragmentProgram?> _ensureProgram() {
+    if (_cachedProgram != null) {
+      return Future<ui.FragmentProgram?>.value(_cachedProgram);
+    }
+    return _loadingProgram ??= () async {
+      try {
+        final prog = await ui.FragmentProgram.fromAsset(
+          'shaders/liquid_glass_rim.frag',
+        );
+        _cachedProgram = prog;
+        return prog;
+      } catch (_) {
+        return null;
+      }
+    }();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_program == null) {
+      _ensureProgram().then((prog) {
+        if (mounted && prog != null) {
+          setState(() => _program = prog);
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      foregroundPainter: _LiquidGlassRimPainter(
+        program: _program,
+        borderRadius: widget.borderRadius,
+        rimWidth: widget.rimWidth,
+        tint: widget.tint,
+        accent: widget.accent,
+      ),
+      child: widget.child ?? const SizedBox.expand(),
+    );
+  }
+}
+
+class _LiquidGlassRimPainter extends CustomPainter {
+  const _LiquidGlassRimPainter({
+    required this.program,
+    required this.borderRadius,
+    required this.rimWidth,
+    required this.tint,
+    required this.accent,
+  });
+
+  final ui.FragmentProgram? program;
+  final double borderRadius;
+  final double rimWidth;
+  final Color tint;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+
+    if (program != null) {
+      final shader = program!.fragmentShader()
+        ..setFloat(0, size.width)
+        ..setFloat(1, size.height)
+        ..setFloat(2, borderRadius)
+        ..setFloat(3, rimWidth)
+        ..setFloat(4, tint.r)
+        ..setFloat(5, tint.g)
+        ..setFloat(6, tint.b)
+        ..setFloat(7, tint.a)
+        ..setFloat(8, accent.r)
+        ..setFloat(9, accent.g)
+        ..setFloat(10, accent.b)
+        ..setFloat(11, accent.a);
+      canvas.drawRect(rect, Paint()..shader = shader);
+      return;
+    }
+
+    final clampedRadius = math.min(
+      borderRadius,
+      math.min(size.width, size.height) * 0.5,
+    );
+    final strokeW = math.max(0.5, rimWidth);
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(strokeW * 0.5),
+      Radius.circular(math.max(0.0, clampedRadius - strokeW * 0.5)),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeW
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          tint,
+          tint.withValues(alpha: tint.a * 0.34),
+          tint.withValues(alpha: tint.a * 0.14),
+          accent.withValues(alpha: accent.a * 0.38),
+          accent,
+        ],
+        stops: const [0.0, 0.24, 0.5, 0.76, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiquidGlassRimPainter old) =>
+      old.program != program ||
+      old.borderRadius != borderRadius ||
+      old.rimWidth != rimWidth ||
+      old.tint != tint ||
+      old.accent != accent;
 }

@@ -1,5 +1,5 @@
 # BAD GYM · Living AI Context & Implementation Memory
-> Read this **Tier 1** file first (<600 tokens). Run `python3 tool/ai_context_sync.py` for live state, then read `docs/OWNER_MINDSET_AND_NOCA_PROMPT.md` (owner human-like continuous AI mindset), `docs/AI_WORK_LOG.md` (tail), `DESIGN.md` (2026-12-24), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, and `docs/studio_audit/TOOL_REGISTRY.md`. Need deeper invariants? Read **Tier 2** `docs/AI_DISTILLED_KNOWLEDGE.md` before falling back to Tier 3 archives (`docs/IMPLEMENTATION_PROGRESS.md`, `docs/CHAT_HANDOFF.md`). Wait on CI only via zero-token `bash tool/ci_watch_and_stage.sh <run_id>`.
+> Read this **Tier 1** file first (<600 tokens). Run `python3 tool/ai_context_sync.py` for live state, then read `docs/MASTER_DEEP_ENGINEERING_PLAN.md` (full b312+ architecture, Local Brain SQLite trainer, Alpha/Beta security & future-change map), `docs/OWNER_MINDSET_AND_NOCA_PROMPT.md`, `docs/AI_WORK_LOG.md` (tail), `DESIGN.md` (2026-12-24), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, and `docs/studio_audit/TOOL_REGISTRY.md`. Need deeper invariants? Read **Tier 2** `docs/AI_DISTILLED_KNOWLEDGE.md` before falling back to Tier 3 archives (`docs/IMPLEMENTATION_PROGRESS.md`, `docs/CHAT_HANDOFF.md`). Wait on CI only via zero-token `bash tool/ci_watch_and_stage.sh <run_id>`.
 
 ## 1. Product & Visual Rules
 - **App**: BAD GYM Member Intelligence (`com.badgym.bad_gym_member_intelligence`), Flutter Android, branch `grok/purple-neon-member-dashboard`. Active default theme (`2026-12-25` owner override): `Neon Leather Cyber` (`PosterStyleKind.neonLeatherRibbon`), preserving `Training Floor Graphite` and all selectable presets.
@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 11:41:54 IST
+- Last work-log update: 2027-01-01 12:20:27 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: device — b311 live verified on phone + extracted MotionSites Awwwards YouTube hWrcDc21Vdo skill + 4 live variations + Always-On NOCA daemon running
+- Latest event: edit — b312 Master Deep Plan in repo, Local SQLite Brain Trainer, Security Hardening (:8765 loopback+Bearer, kIsUserEdition :8766 guard, SafeBoundsGuard), Zero-Fade glowing cursors, Clickable 5-Layer Explorer, LiquidGlass shader & 4 MotionSites themes
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

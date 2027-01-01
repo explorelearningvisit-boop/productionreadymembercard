@@ -15,6 +15,7 @@ import '../services/ai_alert_service.dart';
 import '../services/fleet_sync_service.dart';
 import 'canva_studio_bar.dart';
 import 'external_workspace_sheet.dart';
+import 'features/awwwards_layers/layer_explorer_overlay.dart';
 import 'features/canva_shell/studio_chrome_geometry.dart';
 import 'features/runtime_ui_schema/live_ui_schema_engine.dart';
 import 'image_studio_editor.dart';
@@ -3516,13 +3517,19 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
             ],
           );
+          final peekWrapped = AnimatedOpacity(
+            opacity: ctrl.toolBarPeek ? 0.24 : 1.0,
+            duration: const Duration(milliseconds: 140),
+            child: decorated,
+          );
+          final topClearance = StudioChromeGeometry.topChrome(ctrl);
           if (maximized) {
             return Positioned(
               left: 2,
               right: 2,
-              top: 38,
+              top: topClearance,
               bottom: baseBottom,
-              child: decorated,
+              child: peekWrapped,
             );
           }
           if (size == null || minimized) {
@@ -3544,7 +3551,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               left: left,
               width: w,
               bottom: bottom,
-              child: decorated,
+              child: peekWrapped,
             );
           }
           final h = size.height.clamp(84.0, screen.height - 24);
@@ -3554,14 +3561,18 @@ class DebugInspectorOverlay extends StatelessWidget {
                       : (8.0 + ctrl.panelOffset.dx))
                   .clamp(0.0, math.max(0.0, screen.width - w))
                   .toDouble();
+          final minTop = math
+              .min(topClearance, math.max<double>(0.0, screen.height - h))
+              .toDouble();
           final top = (screen.height - baseBottom - h + ctrl.panelOffset.dy)
-              .clamp(0.0, screen.height - h);
+              .clamp(minTop, math.max<double>(minTop, screen.height - h))
+              .toDouble();
           return Positioned(
             left: left,
             top: top,
             width: w,
             height: h,
-            child: decorated,
+            child: peekWrapped,
           );
         }
 
@@ -3938,24 +3949,53 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             CanvaTopWorkspaceBar(ctrl: ctrl),
             CanvaResizePopover(ctrl: ctrl),
-            CanvaContextualActionBar(
-              ctrl: ctrl,
-              onOpenCutout: (id) async {
-                final ov = ctrl.overrideFor(id);
-                final asBg =
-                    ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
-                final src = asBg
-                    ? ov.bgImageSource!
-                    : (ctrl.effectiveImage(id, null) ??
-                          'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png');
-                await _openStudioImageEditor(
-                  context,
-                  ctrl,
-                  source: src,
-                  targetId: id,
-                  asBackground: asBg,
-                );
-              },
+            Positioned.fill(
+              child: Builder(
+                builder: (_) {
+                  final selId = ctrl.selectedId;
+                  final isTopHeaderTarget =
+                      selId != null &&
+                      (selId == 'CheckIn' ||
+                          selId == 'Freeze' ||
+                          selId.startsWith('CheckIn:') ||
+                          selId.startsWith('Freeze:'));
+                  final selRect = selId != null ? ctrl.rectFor(selId) : null;
+                  final topCtxClearance = isTopHeaderTarget
+                      ? (selRect != null && !selRect.isEmpty
+                            ? (selRect.bottom - 36.0).clamp(0.0, 56.0)
+                            : 46.0)
+                      : 0.0;
+                  return Padding(
+                    padding: EdgeInsets.only(top: topCtxClearance),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      clipBehavior: Clip.none,
+                      children: [
+                        CanvaContextualActionBar(
+                          ctrl: ctrl,
+                          onOpenCutout: (id) async {
+                            final ov = ctrl.overrideFor(id);
+                            final asBg =
+                                ov.bgImageSource != null &&
+                                ov.bgImageSource!.isNotEmpty;
+                            final src = asBg
+                                ? ov.bgImageSource!
+                                : (ctrl.effectiveImage(id, null) ??
+                                      'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png');
+                            await _openStudioImageEditor(
+                              context,
+                              ctrl,
+                              source: src,
+                              targetId: id,
+                              asBackground: asBg,
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
             CanvaRightVerticalRail(ctrl: ctrl),
             CanvaCategoryDrawer(
@@ -3984,6 +4024,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             ),
             CanvaFocusedToolTray(ctrl: ctrl),
+            LayerExplorerOverlay(ctrl: ctrl),
             MultiCursorStageOverlay(ctrl: ctrl),
             StudioCommandOmnibar(ctrl: ctrl),
             _AiLiveCursorOverlay(ctrl: ctrl),
@@ -4022,7 +4063,7 @@ class DebugInspectorOverlay extends StatelessWidget {
             if (ctrl.pendingAssetSrc != null)
               Positioned(
                 right: 12,
-                top: 56,
+                top: StudioChromeGeometry.topChrome(ctrl) + 4,
                 child: GestureDetector(
                   onTap: ctrl.clearPendingAsset,
                   child: Container(
@@ -4231,6 +4272,16 @@ class DebugInspectorOverlay extends StatelessWidget {
                           label: 'Layers',
                           active: ctrl.layersPanelOpen,
                           onTap: ctrl.toggleLayersPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        ValueListenableBuilder<bool>(
+                          valueListenable: LayerExplorerState.visible,
+                          builder: (_, explorerOpen, _) => _MiniPill(
+                            key: const ValueKey('toolbar-layers-5-btn'),
+                            label: 'Layers 5',
+                            active: explorerOpen,
+                            onTap: LayerExplorerState.toggle,
+                          ),
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(

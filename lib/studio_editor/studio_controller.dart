@@ -180,6 +180,10 @@ class LayoutDebugController extends ChangeNotifier {
   int _mutationSeq = 0;
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
+  bool _autoRetractChrome = true;
+  final Map<String, ({String ownerBotId, int epoch, DateTime expiresAt})>
+  _elementLeases = {};
+  final Map<String, int> _elementLeaseEpochs = {};
   bool _wireframeMode = false;
   bool _simpleCreativeMode = false;
   int _studioDeviceProfile = 0; // 0=Phone, 1=Tablet, 2=Laptop, 3=TV D-Pad
@@ -2175,6 +2179,107 @@ class LayoutDebugController extends ChangeNotifier {
   void setKeepAssetsDrawerOpen(bool value) {
     _keepAssetsDrawerOpen = value;
     notifyListeners();
+  }
+
+  /// Whether edge Studio chrome (top bar / side rail) auto-retracts after
+  /// rapid canvas interactions.
+  bool get autoRetractChrome => _autoRetractChrome;
+
+  void setAutoRetractChrome(bool v) {
+    if (_autoRetractChrome == v) return;
+    _autoRetractChrome = v;
+    notifyListeners();
+  }
+
+  /// CRDT/Yjs-style per-element atomic lease acquisition.
+  /// Expired leases are stolen atomically on lazy [DateTime.now] checks without
+  /// spawning background timers.
+  Map<String, dynamic> acquireElementLease(
+    String elementId,
+    String botId, {
+    double ttlSec = 12.0,
+  }) {
+    final cleanId = elementId.trim();
+    final cleanBot = botId.trim();
+    if (cleanId.isEmpty || cleanBot.isEmpty) {
+      return <String, dynamic>{
+        'ok': false,
+        'error': 'elementId and botId are required',
+      };
+    }
+    final now = DateTime.now();
+    _elementLeases.removeWhere((_, lease) => !lease.expiresAt.isAfter(now));
+    final existing = _elementLeases[cleanId];
+    if (existing != null && existing.ownerBotId != cleanBot) {
+      return <String, dynamic>{
+        'ok': false,
+        'elementId': cleanId,
+        'heldBy': existing.ownerBotId,
+        'epoch': existing.epoch,
+        'expiresAt': existing.expiresAt.toIso8601String(),
+        'ttlRemainingMs': existing.expiresAt.difference(now).inMilliseconds,
+      };
+    }
+    final safeTtl = (ttlSec.isNaN || ttlSec.isInfinite)
+        ? 12.0
+        : ttlSec.clamp(0.0, 3600.0).toDouble();
+    final expiresAt = now.add(Duration(milliseconds: (safeTtl * 1000).round()));
+    final nextEpoch =
+        math.max(_elementLeaseEpochs[cleanId] ?? 0, existing?.epoch ?? 0) + 1;
+    _elementLeaseEpochs[cleanId] = nextEpoch;
+    _elementLeases[cleanId] = (
+      ownerBotId: cleanBot,
+      epoch: nextEpoch,
+      expiresAt: expiresAt,
+    );
+    notifyListeners();
+    return <String, dynamic>{
+      'ok': true,
+      'elementId': cleanId,
+      'ownerBotId': cleanBot,
+      'epoch': nextEpoch,
+      'expiresAt': expiresAt.toIso8601String(),
+      'ttlSec': safeTtl,
+    };
+  }
+
+  /// Releases an active lease on [elementId] if held by [botId].
+  bool releaseElementLease(String elementId, String botId) {
+    final cleanId = elementId.trim();
+    final cleanBot = botId.trim();
+    final now = DateTime.now();
+    final existing = _elementLeases[cleanId];
+    if (existing == null) return false;
+    if (!existing.expiresAt.isAfter(now)) {
+      _elementLeases.remove(cleanId);
+      notifyListeners();
+      return false;
+    }
+    if (existing.ownerBotId != cleanBot) return false;
+    _elementLeases.remove(cleanId);
+    notifyListeners();
+    return true;
+  }
+
+  /// Returns active (non-expired) per-element leases after lazy pruning.
+  Map<String, dynamic> buildElementLeasesSnapshot() {
+    final now = DateTime.now();
+    _elementLeases.removeWhere((_, lease) => !lease.expiresAt.isAfter(now));
+    final leases = <String, dynamic>{};
+    for (final entry in _elementLeases.entries) {
+      final lease = entry.value;
+      leases[entry.key] = <String, dynamic>{
+        'ownerBotId': lease.ownerBotId,
+        'epoch': lease.epoch,
+        'expiresAt': lease.expiresAt.toIso8601String(),
+        'ttlRemainingMs': lease.expiresAt.difference(now).inMilliseconds,
+      };
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'count': leases.length,
+      'leases': leases,
+    };
   }
 
   void toggleProToolsPanel() {
@@ -11130,6 +11235,9 @@ class LayoutDebugController extends ChangeNotifier {
     _wireframeMode = false;
     _simpleCreativeMode = false;
     _studioDeviceProfile = 0;
+    _autoRetractChrome = true;
+    _elementLeases.clear();
+    _elementLeaseEpochs.clear();
     _lastStitchSummary = '';
     _activeTokenSetName = kBuiltinTokenSets.first.name;
     _nudgeStep = 1.0;

@@ -22,40 +22,41 @@ float hash12(vec2 p) {
 void main() {
   vec2 uv = clamp(FlutterFragCoord().xy / max(uSize, vec2(1.0)), 0.0, 1.0);
   vec4 tex = texture(uTexture, uv);
-  if (tex.a <= 0.001) {
-    fragColor = vec4(0.0);
-    return;
+  vec4 outColor = vec4(0.0);
+
+  if (tex.a > 0.001) {
+    // Un-premultiply before color grading
+    vec3 rgb = tex.rgb / tex.a;
+
+    // Exposure
+    rgb *= exp2(uExposure);
+
+    // Temperature shift (warm orange vs cool cyan)
+    rgb.r = clamp(rgb.r + uTemperature * 0.14, 0.0, 1.0);
+    rgb.b = clamp(rgb.b - uTemperature * 0.14, 0.0, 1.0);
+
+    // Contrast around 0.5 pivot
+    rgb = clamp((rgb - 0.5) * uContrast + 0.5, 0.0, 1.0);
+
+    // Saturation via Rec.709 luminance
+    float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+    rgb = clamp(mix(vec3(luma), rgb, uSaturation), 0.0, 1.0);
+
+    // Smooth radial vignette
+    if (uVignette > 0.001) {
+      float dist = length(uv - vec2(0.5)) * 1.4142;
+      float vig = 1.0 - smoothstep(0.45, 1.15, dist) * uVignette * 0.78;
+      rgb *= vig;
+    }
+
+    // Subtle film grain
+    if (uGrain > 0.001) {
+      float n = (hash12(FlutterFragCoord().xy) - 0.5) * uGrain;
+      rgb = clamp(rgb + vec3(n), 0.0, 1.0);
+    }
+
+    outColor = vec4(rgb * tex.a, tex.a);
   }
 
-  // Un-premultiply before color grading
-  vec3 rgb = tex.rgb / tex.a;
-
-  // Exposure
-  rgb *= exp2(uExposure);
-
-  // Temperature shift (warm orange vs cool cyan)
-  rgb.r = clamp(rgb.r + uTemperature * 0.14, 0.0, 1.0);
-  rgb.b = clamp(rgb.b - uTemperature * 0.14, 0.0, 1.0);
-
-  // Contrast around 0.5 pivot
-  rgb = clamp((rgb - 0.5) * uContrast + 0.5, 0.0, 1.0);
-
-  // Saturation via Rec.709 luminance
-  float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
-  rgb = clamp(mix(vec3(luma), rgb, uSaturation), 0.0, 1.0);
-
-  // Smooth radial vignette
-  if (uVignette > 0.001) {
-    float dist = length(uv - vec2(0.5)) * 1.4142;
-    float vig = 1.0 - smoothstep(0.45, 1.15, dist) * uVignette * 0.78;
-    rgb *= vig;
-  }
-
-  // Subtle film grain
-  if (uGrain > 0.001) {
-    float n = (hash12(FlutterFragCoord().xy) - 0.5) * uGrain;
-    rgb = clamp(rgb + vec3(n), 0.0, 1.0);
-  }
-
-  fragColor = vec4(rgb * tex.a, tex.a);
+  fragColor = outColor;
 }

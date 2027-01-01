@@ -17,10 +17,12 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -29,6 +31,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+TOOL_DIR = Path(__file__).resolve().parent
+if str(TOOL_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOL_DIR))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_AGENT = "http://127.0.0.1:8766"
@@ -648,8 +654,79 @@ def _ask_plugged_model(
     return ok, used, parsed
 
 
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_PROMPT_INJECTION_RE = re.compile(
+    r"(?i)(?:<\|im_start\|>|<\|im_end\|>|<\|system\|>|<\|endoftext\|>|"
+    r"\[/?INST\]|<</?SYS>>|</?system>|###\s*(?:system|instruction)\s*:|"
+    r"ignore\s+(?:all\s+)?previous\s+instructions|disregard\s+(?:all\s+)?prior\s+instructions|"
+    r"system\s+override\s*:?)"
+)
+
+_DP_EDIT_FLOAT_BOUNDS: dict[str, tuple[float, float]] = {
+    "dx": (-240.0, 240.0),
+    "dy": (-240.0, 240.0),
+    "scale": (0.3, 3.0),
+    "widthScale": (0.3, 2.5),
+    "heightScale": (0.3, 2.5),
+    "borderWidth": (0.0, 12.0),
+    "borderRadius": (0.0, 64.0),
+    "frostBlur": (0.0, 24.0),
+    "glassOpacity": (0.0, 0.92),
+    "opacity": (0.05, 1.0),
+    "shadowBlur": (0.0, 48.0),
+    "rotationDeg": (-360.0, 360.0),
+    "fontSizeDelta": (-8.0, 16.0),
+    "letterSpacingDelta": (-2.0, 8.0),
+    "paddingDelta": (0.0, 24.0),
+    "blur": (0.0, 20.0),
+    "hoverLift": (0.0, 12.0),
+    "depthZ": (-120.0, 120.0),
+    "tiltXDeg": (-40.0, 40.0),
+    "tiltYDeg": (-40.0, 40.0),
+}
+
+_DP_EDIT_INT_BOUNDS: dict[str, tuple[int, int]] = {
+    "textFxStyle": (0, 7),
+    "zLayer": (-20, 20),
+}
+
+
+def sanitize_untrusted_text(raw: str, max_len: int = 1200) -> str:
+    """Strips control chars and prompt-injection delimiters from untrusted UI/web snippets."""
+    if not raw:
+        return ""
+    cleaned = _CONTROL_CHARS_RE.sub("", str(raw))
+    cleaned = _PROMPT_INJECTION_RE.sub("[filtered]", cleaned)
+    cleaned = re.sub(r"[ \t\r\f\v]+", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned[:max_len]
+
+
+def clamp_dp_edit_fields(fields: dict[str, Any]) -> dict[str, Any]:
+    """Clamps numeric dp_edit fields to safe bounds matching Flutter SafeBoundsGuard/ElementOverride."""
+    out: dict[str, Any] = {}
+    for k, v in (fields or {}).items():
+        if v is None:
+            continue
+        key = str(k)
+        if key in _DP_EDIT_INT_BOUNDS and not isinstance(v, bool) and isinstance(v, (int, float)):
+            if not math.isfinite(float(v)):
+                continue
+            lo, hi = _DP_EDIT_INT_BOUNDS[key]
+            out[key] = max(lo, min(hi, int(round(float(v)))))
+        elif key in _DP_EDIT_FLOAT_BOUNDS and not isinstance(v, bool) and isinstance(v, (int, float)):
+            fval = float(v)
+            if not math.isfinite(fval):
+                continue
+            lo, hi = _DP_EDIT_FLOAT_BOUNDS[key]
+            out[key] = round(max(lo, min(hi, fval)), 4)
+        else:
+            out[key] = v
+    return out
+
+
 def normalize_dp_edit_fields(fields: dict[str, Any]) -> dict[str, Any]:
-    """Maps common AI aliases to exact `:8766/agent/dp-edit` field names."""
+    """Maps common AI aliases to exact `:8766/agent/dp-edit` field names and clamps safe bounds."""
     alias = {
         "inkColor": "textColor",
         "fgColor": "textColor",
@@ -671,7 +748,7 @@ def normalize_dp_edit_fields(fields: dict[str, Any]) -> dict[str, Any]:
             continue
         mapped = alias.get(str(k), str(k))
         out[mapped] = v
-    return out
+    return clamp_dp_edit_fields(out)
 
 
 def _execute_action(
@@ -875,10 +952,39 @@ def run_vision_step(
             },
         )
 
+    safe_goal = sanitize_untrusted_text(goal, max_len=400)
+    brain_snippet = ""
+    try:
+        import local_brain_trainer as _lbt
+
+        brain_hits = _lbt.query_local_brain(safe_goal or goal, limit=3)
+        compact_brain = {
+            "elements": [e.get("element_id") for e in (brain_hits.get("elements") or [])[:3]],
+            "assets": [a.get("name") for a in (brain_hits.get("assets") or [])[:3]],
+            "predictedOp": brain_hits.get("predictedOp"),
+            "wins": [
+                {
+                    "target": ex.get("target_element"),
+                    "op": ex.get("action_op"),
+                    "params": ex.get("params_json"),
+                }
+                for ex in (brain_hits.get("examples") or [])[:2]
+            ],
+        }
+        if any(compact_brain.values()):
+            brain_snippet = json.dumps(compact_brain, ensure_ascii=False)[:450]
+    except Exception:
+        brain_snippet = ""
+
+    combined_extra = sanitize_untrusted_text(
+        " | ".join(part for part in (extra_context, f"LocalBrain: {brain_snippet}" if brain_snippet else "") if part),
+        max_len=1200,
+    )
+
     prompt = (
-        f"BAD GYM NOCA Skydive UI Agent ({spec['label']}). Goal: {goal}\n"
+        f"BAD GYM NOCA Skydive UI Agent ({spec['label']}). Goal: {safe_goal}\n"
         f"FailingContrast(<3.0): {json.dumps(low_contrast)} | Overlaps: {overlaps_count} | Elements: {elements[:22]}\n"
-        + (f"CursorFocus&Properties: {extra_context}\n" if extra_context else "")
+        + (f"CursorFocus&Properties: {combined_extra}\n" if combined_extra else "")
         + "Step 1: Move & pin cursor onto target via {\"type\":\"cursor_focus\",\"id\":\"<elementId>\",\"openPanel\":false,\"thought\":\"<why>\"}.\n"
         "Step 2: Apply REAL layout/size/style edits via dp_edit:\n"
         "  - Size & Position: dx, dy, widthScale (e.g. 0.92 or 1.08), heightScale (0.85..1.15), scale, rotationDeg, zLayer, hidden\n"

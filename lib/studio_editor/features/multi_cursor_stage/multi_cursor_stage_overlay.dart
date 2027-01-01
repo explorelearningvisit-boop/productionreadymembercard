@@ -141,8 +141,13 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                     ? CrowdSwarmPainter.buildCrowd(crowdCount)
                     : const <CrowdSwarmAgent>[];
                 final box = context.findRenderObject() as RenderBox?;
-                final ownershipRects =
-                    <({Rect rect, Color color, bool pinned})>[];
+                // Deduplicate ownership spotlight highlights by targetElementId
+                // (1 crisp outer rim per unique element, zero interior fill fade).
+                final ownershipByTarget =
+                    <
+                      String,
+                      ({Rect rect, Color color, bool pinned, bool active})
+                    >{};
                 for (final c in cursors) {
                   final tid = c.targetElementId;
                   if (tid == null || c.phase == AgentCursorPhase.parked) {
@@ -150,15 +155,35 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                   }
                   final raw = widget.ctrl.rectFor(tid);
                   if (raw == null || raw.isEmpty) continue;
+                  final isActive =
+                      c.phase == AgentCursorPhase.mutating ||
+                      c.phase == AgentCursorPhase.handoff;
+                  final existing = ownershipByTarget[tid];
+                  if (existing != null &&
+                      !c.pinned &&
+                      (!isActive || existing.active || existing.pinned)) {
+                    continue;
+                  }
                   final lt = box != null && box.hasSize
                       ? box.globalToLocal(raw.topLeft)
                       : raw.topLeft;
-                  ownershipRects.add((
+                  ownershipByTarget[tid] = (
                     rect: (lt & raw.size).inflate(2.0),
                     color: c.accentColor,
                     pinned: c.pinned,
-                  ));
+                    active: isActive,
+                  );
                 }
+                final ownershipRects = ownershipByTarget.entries.toList();
+                final stageBounds = Rect.fromLTWH(
+                  8.0,
+                  topChrome + 6.0,
+                  math.max(40.0, stageSize.width - rightChrome - 16.0),
+                  math.max(
+                    40.0,
+                    stageSize.height - topChrome - bottomChrome - 16.0,
+                  ),
+                );
                 final selectedId = _orch.selectedBotId;
                 final selectedBot = selectedId == null
                     ? null
@@ -187,6 +212,7 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
+                              color: Colors.transparent,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: const Color(0xFFF59E0B),
@@ -197,6 +223,7 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                                   color: Color(0x55F59E0B),
                                   blurRadius: 16,
                                   spreadRadius: 1,
+                                  blurStyle: BlurStyle.outer,
                                 ),
                               ],
                             ),
@@ -204,31 +231,46 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         ),
                       ),
                     // 0. Color-matched Target Ownership Spotlight Borders
-                    for (final h in ownershipRects)
+                    // Always Colors.transparent inside + BlurStyle.outer halo
+                    // so the underlying dashboard never dims or fades.
+                    for (final entry in ownershipRects)
                       Positioned(
-                        left: h.rect.left.clamp(0.0, stageSize.width),
-                        top: h.rect.top.clamp(0.0, stageSize.height),
-                        width: h.rect.width.clamp(0.0, stageSize.width),
-                        height: h.rect.height.clamp(0.0, stageSize.height),
+                        key: ValueKey('ownership-rim-${entry.key}'),
+                        left: entry.value.rect.left.clamp(0.0, stageSize.width),
+                        top: entry.value.rect.top.clamp(0.0, stageSize.height),
+                        width: entry.value.rect.width.clamp(
+                          0.0,
+                          stageSize.width,
+                        ),
+                        height: entry.value.rect.height.clamp(
+                          0.0,
+                          stageSize.height,
+                        ),
                         child: IgnorePointer(
-                          child: DecoratedBox(
+                          child: AnimatedContainer(
+                            duration: reduced
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
                             decoration: BoxDecoration(
-                              color: h.pinned
-                                  ? h.color.withValues(alpha: 0.14)
-                                  : Colors.transparent,
+                              color: Colors.transparent,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: h.color.withValues(
-                                  alpha: h.pinned ? 0.96 : 0.85,
+                                color: entry.value.color.withValues(
+                                  alpha: entry.value.pinned ? 0.96 : 0.88,
                                 ),
-                                width: h.pinned ? 2.6 : 2.0,
+                                width: entry.value.pinned || entry.value.active
+                                    ? 2.4
+                                    : 1.9,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: h.color.withValues(
-                                    alpha: h.pinned ? 0.42 : 0.25,
+                                  color: entry.value.color.withValues(
+                                    alpha: entry.value.pinned ? 0.48 : 0.32,
                                   ),
-                                  blurRadius: h.pinned ? 14 : 10,
+                                  blurRadius: entry.value.pinned ? 14 : 10,
+                                  spreadRadius: 1,
+                                  blurStyle: BlurStyle.outer,
                                 ),
                               ],
                             ),
@@ -276,12 +318,24 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                           ),
                           selected: cursors[idx].id == selectedId,
                           compactMode:
-                              cursors.length >= 3 || stageSize.width < 350.0,
+                              cursors.length >= 2 || stageSize.width < 350.0,
+                          expandedPill:
+                              cursors.length == 1 ||
+                              cursors[idx].id == selectedId ||
+                              cursors[idx].phase == AgentCursorPhase.mutating ||
+                              cursors[idx].phase == AgentCursorPhase.handoff,
                           showThought:
-                              (cursors.length < 3 &&
+                              (cursors.length == 1 &&
                                   stageSize.width >= 350.0) ||
                               cursors[idx].id == selectedId ||
-                              idx == 0,
+                              cursors[idx].phase == AgentCursorPhase.mutating ||
+                              cursors[idx].phase == AgentCursorPhase.handoff,
+                          cursorIndex: idx,
+                          priorPoseNotifiers: [
+                            for (int j = 0; j < idx; j++)
+                              _orch.poseNotifierFor(cursors[j].id),
+                          ],
+                          stageBounds: stageBounds,
                           onTap: () => _orch.selectBot(cursors[idx].id),
                         ),
                       ),
@@ -296,7 +350,11 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         top: topChrome + 6.0,
                         child: AnimatedOpacity(
                           opacity: peekOpacity,
-                          duration: const Duration(milliseconds: 140),
+                          duration:
+                              (MediaQuery.maybeDisableAnimationsOf(context) ??
+                                  false)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 140),
                           child: CurvedQuotaEdgeDock(
                             onOpenSettings: () =>
                                 widget.ctrl.selectCanvaRailTab(7),
@@ -314,7 +372,11 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                           alignment: Alignment.topLeft,
                           child: AnimatedOpacity(
                             opacity: peekOpacity,
-                            duration: const Duration(milliseconds: 140),
+                            duration:
+                                (MediaQuery.maybeDisableAnimationsOf(context) ??
+                                    false)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 140),
                             child: AgentWorkRail(orchestrator: _orch),
                           ),
                         ),
@@ -601,7 +663,11 @@ class _SingleBotCursorView extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.compactMode = false,
+    this.expandedPill = true,
     this.showThought = true,
+    this.cursorIndex = 0,
+    this.priorPoseNotifiers = const <ValueNotifier<CursorFramePose>?>[],
+    this.stageBounds,
   });
 
   final AgentCursorState cursor;
@@ -609,7 +675,33 @@ class _SingleBotCursorView extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final bool compactMode;
+  final bool expandedPill;
   final bool showThought;
+  final int cursorIndex;
+  final List<ValueNotifier<CursorFramePose>?> priorPoseNotifiers;
+  final Rect? stageBounds;
+
+  Offset _resolveNonStackedTip(Offset rawTip) {
+    if (priorPoseNotifiers.isEmpty) return rawTip;
+    var nearbyCount = 0;
+    for (final p in priorPoseNotifiers) {
+      final other = p?.value.tip;
+      if (other != null && (other - rawTip).distance < 20.0) {
+        nearbyCount++;
+      }
+    }
+    if (nearbyCount == 0) return rawTip;
+    final angle = (cursorIndex * 2.3999632) % (2 * math.pi);
+    final radius = 24.0 + (nearbyCount - 1) * 14.0;
+    final nudged =
+        rawTip + Offset(math.cos(angle) * radius, math.sin(angle) * radius);
+    final bounds = stageBounds;
+    if (bounds == null) return nudged;
+    return Offset(
+      nudged.dx.clamp(bounds.left, bounds.right),
+      nudged.dy.clamp(bounds.top, bounds.bottom),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -620,13 +712,15 @@ class _SingleBotCursorView extends StatelessWidget {
         final assignText = pose.assignmentLabel.isNotEmpty
             ? pose.assignmentLabel
             : cursor.assignmentLabel;
+        final tip = _resolveNonStackedTip(pose.tip);
+        final ultraCompact = compactMode && !expandedPill;
         return Stack(
           clipBehavior: Clip.none,
           children: [
             // Realistic Multi-Tool Pointer (Arrow / Tap Finger+Ripple / Grab Hand / Text I-Beam)
             IgnorePointer(
               child: Transform.translate(
-                offset: pose.tip,
+                offset: tip,
                 child: Opacity(
                   opacity: pose.opacity,
                   child: CustomPaint(
@@ -647,134 +741,158 @@ class _SingleBotCursorView extends StatelessWidget {
               Align(
                 alignment: Alignment.topLeft,
                 child: Transform.translate(
-                  offset: pose.tip + pose.pillOffset,
+                  offset: tip + pose.pillOffset,
                   child: Opacity(
                     opacity: pose.opacity,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: onTap,
-                      child: Container(
-                        key: ValueKey('multi-cursor-card-${cursor.id}'),
-                        constraints: const BoxConstraints(
-                          minWidth: 108,
-                          maxWidth: 156,
-                          maxHeight: 68,
-                        ),
-                        padding: const EdgeInsets.fromLTRB(6, 4.5, 7, 4.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xF0090E18),
-                          borderRadius: BorderRadius.circular(5),
-                          border: Border.all(
-                            color: selected
-                                ? Colors.white
-                                : (pose.diffSummary.isNotEmpty
-                                      ? const Color(0xFF34D399)
-                                      : cursor.accentColor.withValues(
-                                          alpha: 0.78,
-                                        )),
-                            width: selected ? 1.4 : 0.95,
-                          ),
-                        ),
-                        child: IntrinsicWidth(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 2.5,
-                                height: pose.diffSummary.isNotEmpty ? 31 : 23,
-                                decoration: BoxDecoration(
-                                  color: pose.diffSummary.isNotEmpty
-                                      ? const Color(0xFF34D399)
-                                      : cursor.accentColor,
-                                  borderRadius: BorderRadius.circular(1),
+                      child: ultraCompact
+                          ? _UltraCompactCursorPill(
+                              key: ValueKey('multi-cursor-card-${cursor.id}'),
+                              cursor: cursor,
+                              pose: pose,
+                              selected: selected,
+                            )
+                          : Container(
+                              key: ValueKey('multi-cursor-card-${cursor.id}'),
+                              constraints: const BoxConstraints(
+                                minWidth: 108,
+                                maxWidth: 156,
+                                maxHeight: 68,
+                              ),
+                              padding: const EdgeInsets.fromLTRB(
+                                6,
+                                4.5,
+                                7,
+                                4.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xF0090E18),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(
+                                  color: selected
+                                      ? Colors.white
+                                      : (pose.diffSummary.isNotEmpty
+                                            ? const Color(0xFF34D399)
+                                            : cursor.accentColor.withValues(
+                                                alpha: 0.78,
+                                              )),
+                                  width: selected ? 1.4 : 0.95,
                                 ),
                               ),
-                              const SizedBox(width: 5),
-                              Flexible(
-                                child: Column(
+                              child: IntrinsicWidth(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (pose.difficultyTier.isNotEmpty) ...[
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 3,
-                                              vertical: 0.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: cursor.accentColor
-                                                  .withValues(alpha: 0.22),
-                                              borderRadius:
-                                                  BorderRadius.circular(3),
-                                            ),
-                                            child: Text(
-                                              pose.difficultyTier,
-                                              style: TextStyle(
-                                                color: cursor.accentColor,
-                                                fontSize: 5.8,
-                                                fontWeight: FontWeight.w900,
+                                    Container(
+                                      width: 2.5,
+                                      height: pose.diffSummary.isNotEmpty
+                                          ? 31
+                                          : 23,
+                                      decoration: BoxDecoration(
+                                        color: pose.diffSummary.isNotEmpty
+                                            ? const Color(0xFF34D399)
+                                            : cursor.accentColor,
+                                        borderRadius: BorderRadius.circular(1),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (pose
+                                                  .difficultyTier
+                                                  .isNotEmpty) ...[
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 3,
+                                                        vertical: 0.5,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: cursor.accentColor
+                                                        .withValues(
+                                                          alpha: 0.22,
+                                                        ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          3,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    pose.difficultyTier,
+                                                    style: TextStyle(
+                                                      color: cursor.accentColor,
+                                                      fontSize: 5.8,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 3),
+                                              ],
+                                              Flexible(
+                                                child: Text(
+                                                  cursor.botName.isEmpty
+                                                      ? cursor.modelSlot
+                                                      : cursor.botName,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: Color(0xFFE7EEF5),
+                                                    fontSize: 7.4,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
+                                            ],
                                           ),
-                                          const SizedBox(width: 3),
-                                        ],
-                                        Flexible(
-                                          child: Text(
-                                            cursor.botName.isEmpty
-                                                ? cursor.modelSlot
-                                                : cursor.botName,
+                                          Text(
+                                            cursor.intentTitle,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              color: Color(0xFFE7EEF5),
-                                              fontSize: 7.4,
-                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF9DB2C2),
+                                              fontSize: 6.9,
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      cursor.intentTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Color(0xFF9DB2C2),
-                                        fontSize: 6.9,
+                                          if (pose.diffSummary.isNotEmpty)
+                                            Text(
+                                              '✓ ${pose.diffSummary}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Color(0xFF6EE7B7),
+                                                fontSize: 6.7,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            )
+                                          else if (assignText.isNotEmpty)
+                                            Text(
+                                              assignText,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: cursor.accentColor,
+                                                fontSize: 6.4,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                    if (pose.diffSummary.isNotEmpty)
-                                      Text(
-                                        '✓ ${pose.diffSummary}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Color(0xFF6EE7B7),
-                                          fontSize: 6.7,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      )
-                                    else if (assignText.isNotEmpty)
-                                      Text(
-                                        assignText,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: cursor.accentColor,
-                                          fontSize: 6.4,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
+                            ),
                     ),
                   ),
                 ),
@@ -784,220 +902,246 @@ class _SingleBotCursorView extends StatelessWidget {
               Align(
                 alignment: Alignment.topLeft,
                 child: Transform.translate(
-                  offset: pose.tip + pose.pillOffset,
+                  offset: tip + pose.pillOffset,
                   child: Opacity(
                     opacity: pose.opacity,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: onTap,
-                      child: Container(
-                        key: ValueKey('multi-cursor-card-${cursor.id}'),
-                        width: pose.pillSize.width,
-                        constraints: BoxConstraints(
-                          minHeight: pose.pillSize.height.clamp(36.0, 56.0),
-                          maxHeight: LiveUiSchemaEngine
-                              .instance
-                              .cursorCardMaxHeight
-                              .clamp(42.0, 120.0),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(5, 4, 6, 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xF4080D18),
-                          borderRadius: BorderRadius.circular(
-                            LiveUiSchemaEngine.instance.cursorCardRadius,
-                          ),
-                          border: Border.all(
-                            color: selected
-                                ? Colors.white
-                                : (pose.diffSummary.isNotEmpty
-                                      ? const Color(0xFF34D399)
-                                      : (cursor.isPreview
-                                            ? const Color(0xFFF59E0B)
-                                            : cursor.accentColor.withValues(
-                                                alpha: 0.85,
-                                              ))),
-                            width: selected ? 1.6 : 1.1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: cursor.accentColor.withValues(alpha: 0.24),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: compactMode ? 18 : 22,
-                              height: compactMode ? 20 : 24,
-                              child: CustomPaint(
-                                painter: ExpressiveRobotPainter(
-                                  accentColor: cursor.accentColor,
-                                  mood: cursor.paused
-                                      ? RobotMood.idle
-                                      : cursor.mood,
-                                  animPhase: pose.animPhase,
-                                  paused: cursor.paused,
+                      child: ultraCompact
+                          ? _UltraCompactCursorPill(
+                              key: ValueKey('multi-cursor-card-${cursor.id}'),
+                              cursor: cursor,
+                              pose: pose,
+                              selected: selected,
+                              showRobot: true,
+                            )
+                          : Container(
+                              key: ValueKey('multi-cursor-card-${cursor.id}'),
+                              width: pose.pillSize.width,
+                              constraints: BoxConstraints(
+                                minHeight: pose.pillSize.height.clamp(
+                                  36.0,
+                                  56.0,
                                 ),
+                                maxHeight: LiveUiSchemaEngine
+                                    .instance
+                                    .cursorCardMaxHeight
+                                    .clamp(42.0, 120.0),
                               ),
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Column(
+                              padding: const EdgeInsets.fromLTRB(5, 4, 6, 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xF4080D18),
+                                borderRadius: BorderRadius.circular(
+                                  LiveUiSchemaEngine.instance.cursorCardRadius,
+                                ),
+                                border: Border.all(
+                                  color: selected
+                                      ? Colors.white
+                                      : (pose.diffSummary.isNotEmpty
+                                            ? const Color(0xFF34D399)
+                                            : (cursor.isPreview
+                                                  ? const Color(0xFFF59E0B)
+                                                  : cursor.accentColor
+                                                        .withValues(
+                                                          alpha: 0.85,
+                                                        ))),
+                                  width: selected ? 1.6 : 1.1,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: cursor.accentColor.withValues(
+                                      alpha: 0.24,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 3,
-                                          vertical: 0.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: cursor.effort.color.withValues(
-                                            alpha: 0.22,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            3,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          pose.difficultyTier.isNotEmpty
-                                              ? pose.difficultyTier
-                                              : cursor.effort.label,
-                                          style: TextStyle(
-                                            color: cursor.effort.color,
-                                            fontSize: 5.9,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Expanded(
-                                        child: Text(
-                                          cursor.identityLine,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 7.4,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -0.1,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        cursor.phase.shortTag,
-                                        style: TextStyle(
-                                          color: pose.diffSummary.isNotEmpty
-                                              ? const Color(0xFF6EE7B7)
-                                              : cursor.accentColor,
-                                          fontSize: 6.2,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 1.5),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          pose.diffSummary.isNotEmpty
-                                              ? '✓ ${pose.diffSummary}'
-                                              : (cursor.thought.isNotEmpty &&
-                                                        showThought
-                                                    ? cursor.thought
-                                                    : cursor.intentTitle),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: pose.diffSummary.isNotEmpty
-                                                ? const Color(0xFF6EE7B7)
-                                                : Colors.white.withValues(
-                                                    alpha: 0.88,
-                                                  ),
-                                            fontSize: 7.0,
-                                            fontWeight:
-                                                pose.diffSummary.isNotEmpty
-                                                ? FontWeight.w800
-                                                : FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        '${(cursor.quotaPct * 100).round()}%',
-                                        style: TextStyle(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.68,
-                                          ),
-                                          fontSize: 5.8,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (assignText.isNotEmpty) ...[
-                                    const SizedBox(height: 1.5),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 0.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: cursor.accentColor.withValues(
-                                          alpha: 0.16,
-                                        ),
-                                        borderRadius: BorderRadius.circular(3),
-                                        border: Border.all(
-                                          color: cursor.accentColor.withValues(
-                                            alpha: 0.42,
-                                          ),
-                                          width: 0.6,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        assignText,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.94,
-                                          ),
-                                          fontSize: 6.2,
-                                          fontWeight: FontWeight.w800,
-                                          height: 1.15,
-                                        ),
+                                  SizedBox(
+                                    width: compactMode ? 18 : 22,
+                                    height: compactMode ? 20 : 24,
+                                    child: CustomPaint(
+                                      painter: ExpressiveRobotPainter(
+                                        accentColor: cursor.accentColor,
+                                        mood: cursor.paused
+                                            ? RobotMood.idle
+                                            : cursor.mood,
+                                        animPhase: pose.animPhase,
+                                        paused: cursor.paused,
                                       ),
                                     ),
-                                  ],
-                                  const SizedBox(height: 2),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(2),
-                                    child: LinearProgressIndicator(
-                                      value: cursor.quotaPct.clamp(0.0, 1.0),
-                                      minHeight: 2.0,
-                                      backgroundColor: Colors.white.withValues(
-                                        alpha: 0.14,
-                                      ),
-                                      color: pose.diffSummary.isNotEmpty
-                                          ? const Color(0xFF34D399)
-                                          : cursor.accentColor,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 3,
+                                                    vertical: 0.5,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: cursor.effort.color
+                                                    .withValues(alpha: 0.22),
+                                                borderRadius:
+                                                    BorderRadius.circular(3),
+                                              ),
+                                              child: Text(
+                                                pose.difficultyTier.isNotEmpty
+                                                    ? pose.difficultyTier
+                                                    : cursor.effort.label,
+                                                style: TextStyle(
+                                                  color: cursor.effort.color,
+                                                  fontSize: 5.9,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 3),
+                                            Expanded(
+                                              child: Text(
+                                                cursor.identityLine,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 7.4,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: -0.1,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              cursor.phase.shortTag,
+                                              style: TextStyle(
+                                                color:
+                                                    pose.diffSummary.isNotEmpty
+                                                    ? const Color(0xFF6EE7B7)
+                                                    : cursor.accentColor,
+                                                fontSize: 6.2,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 1.5),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                pose.diffSummary.isNotEmpty
+                                                    ? '✓ ${pose.diffSummary}'
+                                                    : (cursor
+                                                                  .thought
+                                                                  .isNotEmpty &&
+                                                              showThought
+                                                          ? cursor.thought
+                                                          : cursor.intentTitle),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color:
+                                                      pose
+                                                          .diffSummary
+                                                          .isNotEmpty
+                                                      ? const Color(0xFF6EE7B7)
+                                                      : Colors.white.withValues(
+                                                          alpha: 0.88,
+                                                        ),
+                                                  fontSize: 7.0,
+                                                  fontWeight:
+                                                      pose
+                                                          .diffSummary
+                                                          .isNotEmpty
+                                                      ? FontWeight.w800
+                                                      : FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              '${(cursor.quotaPct * 100).round()}%',
+                                              style: TextStyle(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.68,
+                                                ),
+                                                fontSize: 5.8,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (assignText.isNotEmpty) ...[
+                                          const SizedBox(height: 1.5),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 0.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: cursor.accentColor
+                                                  .withValues(alpha: 0.16),
+                                              borderRadius:
+                                                  BorderRadius.circular(3),
+                                              border: Border.all(
+                                                color: cursor.accentColor
+                                                    .withValues(alpha: 0.42),
+                                                width: 0.6,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              assignText,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.94,
+                                                ),
+                                                fontSize: 6.2,
+                                                fontWeight: FontWeight.w800,
+                                                height: 1.15,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                        const SizedBox(height: 2),
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                          child: LinearProgressIndicator(
+                                            value: cursor.quotaPct.clamp(
+                                              0.0,
+                                              1.0,
+                                            ),
+                                            minHeight: 2.0,
+                                            backgroundColor: Colors.white
+                                                .withValues(alpha: 0.14),
+                                            color: pose.diffSummary.isNotEmpty
+                                                ? const Color(0xFF34D399)
+                                                : cursor.accentColor,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
                     ),
                   ),
                 ),
@@ -1005,6 +1149,107 @@ class _SingleBotCursorView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Ultra-compact single-row pill used for secondary/idle cursors when
+/// 2 or more bots share the stage, preventing 6-pill clutter and speech-box overlap.
+class _UltraCompactCursorPill extends StatelessWidget {
+  const _UltraCompactCursorPill({
+    super.key,
+    required this.cursor,
+    required this.pose,
+    required this.selected,
+    this.showRobot = false,
+  });
+
+  final AgentCursorState cursor;
+  final CursorFramePose pose;
+  final bool selected;
+  final bool showRobot;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = cursor.botName.isEmpty ? cursor.modelSlot : cursor.botName;
+    final hasDiff = pose.diffSummary.isNotEmpty;
+    return Container(
+      constraints: const BoxConstraints(
+        minWidth: 72,
+        maxWidth: 112,
+        maxHeight: 24,
+      ),
+      padding: const EdgeInsets.fromLTRB(5, 3, 6, 3),
+      decoration: BoxDecoration(
+        color: const Color(0xEB080D18),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: selected
+              ? Colors.white
+              : (hasDiff
+                    ? const Color(0xFF34D399)
+                    : cursor.accentColor.withValues(alpha: 0.82)),
+          width: selected ? 1.3 : 0.9,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: cursor.accentColor.withValues(alpha: 0.22),
+            blurRadius: 6,
+            blurStyle: BlurStyle.outer,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showRobot) ...[
+            SizedBox(
+              width: 13,
+              height: 14,
+              child: CustomPaint(
+                painter: ExpressiveRobotPainter(
+                  accentColor: cursor.accentColor,
+                  mood: cursor.paused ? RobotMood.idle : cursor.mood,
+                  animPhase: pose.animPhase,
+                  paused: cursor.paused,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+          ] else ...[
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                color: hasDiff ? const Color(0xFF34D399) : cursor.accentColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFFE7EEF5),
+                fontSize: 7.0,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 3),
+          Text(
+            hasDiff ? '✓' : cursor.phase.shortTag,
+            style: TextStyle(
+              color: hasDiff ? const Color(0xFF6EE7B7) : cursor.accentColor,
+              fontSize: 6.0,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

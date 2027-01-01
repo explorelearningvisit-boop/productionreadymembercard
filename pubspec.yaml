@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.5+311
+version: 1.0.5+312
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
@@ -44,6 +44,7 @@ flutter:
   shaders:
     - shaders/studio_photo_grade.frag
     - shaders/spline_3d_matcap.frag
+    - shaders/liquid_glass_rim.frag
   assets:
     - assets/studio_default_design.json
     - assets/owner_snapshot_spec.json

@@ -65,6 +65,7 @@ class AgentLiveRuntime {
   /// Handles `/agent/*` requests forwarded by [FleetSyncService] when both
   /// Fleet Sync and the Agent Live Runtime share LAN/loopback port `:8766`.
   Future<bool> handleExternalHttpRequest(HttpRequest req) async {
+    if (kIsUserEdition || kIsWeb) return false;
     await _handleRequest(req);
     return true;
   }
@@ -214,6 +215,11 @@ class AgentLiveRuntime {
         final ctrl = LayoutDebugController.instance;
         final before = ElementGeometrySnapshot.capture(ctrl, targetId);
         final res = applyDpEditJson(data);
+        if (res['ok'] != true) {
+          final status = (res['statusCode'] as int?) ?? 400;
+          await _sendJson(req, status, res);
+          return;
+        }
         final after = ElementGeometrySnapshot.capture(ctrl, targetId);
         res['diff'] = ElementVisualDiffEngine.compare(
           before: before,
@@ -624,6 +630,49 @@ class AgentLiveRuntime {
           'ok': true,
           'activeCount': 0,
         });
+        return;
+      }
+
+      if (req.method == 'GET' && path == '/agent/element-leases') {
+        await _sendJson(
+          req,
+          200,
+          LayoutDebugController.instance.buildElementLeasesSnapshot(),
+        );
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/element-lease') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final ctrl = LayoutDebugController.instance;
+        final op = (data['op'] ?? data['action'] ?? 'acquire')
+            .toString()
+            .trim()
+            .toLowerCase();
+        final elementId = (data['elementId'] ?? data['id'] ?? '').toString();
+        final botId = (data['botId'] ?? data['ownerBotId'] ?? '').toString();
+        if (op == 'release') {
+          final released = ctrl.releaseElementLease(elementId, botId);
+          await _sendJson(req, released ? 200 : 409, <String, dynamic>{
+            'ok': released,
+            'op': 'release',
+            'elementId': elementId,
+            'botId': botId,
+            if (!released)
+              'error': 'Lease not held by $botId or already expired',
+            'snapshot': ctrl.buildElementLeasesSnapshot(),
+          });
+          return;
+        }
+        final ttlSec = (data['ttlSec'] as num?)?.toDouble() ?? 12.0;
+        final res = ctrl.acquireElementLease(elementId, botId, ttlSec: ttlSec);
+        final status = res['ok'] == true
+            ? 200
+            : (res['heldBy'] != null ? 409 : 400);
+        await _sendJson(req, status, res);
         return;
       }
 
@@ -1268,17 +1317,140 @@ class AgentLiveRuntime {
   }
 
   /// Applies 1-1 dp / color / typography / surface overrides to any target element(s).
+  /// Enforces [SafeBoundsGuard] (rejects NaN/Infinity, clamps numeric ranges,
+  /// sanitizes string overrides, and respects optional `leaseBotId` locks).
   Map<String, dynamic> applyDpEditJson(Map<String, dynamic> data) {
     final ctrl = LayoutDebugController.instance;
-    if (!ctrl.enabled) ctrl.toggleEnabled();
     final ids = <String>[
       if (data['id'] != null) data['id'].toString(),
       if (data['targets'] is List)
         ...(data['targets'] as List).map((e) => e.toString()),
     ];
     if (ids.isEmpty) {
-      return <String, dynamic>{'ok': false, 'error': 'Missing id or targets'};
+      return <String, dynamic>{
+        'ok': false,
+        'statusCode': 400,
+        'error': 'Missing id or targets',
+      };
     }
+
+    final leaseBotId = data['leaseBotId']?.toString().trim();
+    if (leaseBotId != null && leaseBotId.isNotEmpty) {
+      final leasesSnap = ctrl.buildElementLeasesSnapshot();
+      final leases = leasesSnap['leases'] as Map<String, dynamic>? ?? const {};
+      for (final id in ids) {
+        final active = leases[id];
+        if (active is Map<String, dynamic>) {
+          final holder = active['ownerBotId']?.toString();
+          if (holder != null && holder.isNotEmpty && holder != leaseBotId) {
+            return <String, dynamic>{
+              'ok': false,
+              'statusCode': 409,
+              'elementId': id,
+              'heldBy': holder,
+              'error': 'Lease held by $holder',
+            };
+          }
+        }
+      }
+    }
+
+    final guardErrors = <String>[];
+    double? safeNum(String field, dynamic raw, {double? min, double? max}) {
+      if (raw == null) return null;
+      if (raw is! num) {
+        guardErrors.add('Invalid numeric value for $field');
+        return null;
+      }
+      final v = raw.toDouble();
+      if (!v.isFinite) {
+        guardErrors.add('Non-finite value rejected for $field');
+        return null;
+      }
+      if (min != null && max != null) {
+        return v.clamp(min, max).toDouble();
+      }
+      return v;
+    }
+
+    final dx = safeNum('dx', data['dx'], min: -400.0, max: 400.0);
+    final dy = safeNum('dy', data['dy'], min: -400.0, max: 400.0);
+    final scale = safeNum('scale', data['scale'], min: 0.35, max: 3.0);
+    final widthScale = safeNum(
+      'widthScale',
+      data['widthScale'],
+      min: 0.4,
+      max: 2.2,
+    );
+    final heightScale = safeNum(
+      'heightScale',
+      data['heightScale'],
+      min: 0.4,
+      max: 2.2,
+    );
+    final borderWidth = safeNum(
+      'borderWidth',
+      data['borderWidth'] ?? data['bw'],
+      min: 0.0,
+      max: 12.0,
+    );
+    final borderRadius = safeNum(
+      'borderRadius',
+      data['borderRadius'] ?? data['r'],
+      min: 0.0,
+      max: 999.0,
+    );
+    final frostBlur = safeNum(
+      'frostBlur',
+      data['frostBlur'] ?? data['blur'],
+      min: 0.0,
+      max: 32.0,
+    );
+    final shadowBlur = safeNum('shadowBlur', data['shadowBlur']);
+    final rotationDeg = safeNum('rotationDeg', data['rotationDeg']);
+    final opacity = safeNum(
+      'opacity',
+      data['opacity'] ?? data['op'] ?? data['alpha'],
+      min: 0.05,
+      max: 1.0,
+    );
+    final glassOpacity = safeNum(
+      'glassOpacity',
+      data['glassOpacity'],
+      min: 0.05,
+      max: 1.0,
+    );
+    final fontSizeDelta = safeNum('fontSizeDelta', data['fontSizeDelta']);
+    final letterSpacingDelta = safeNum(
+      'letterSpacingDelta',
+      data['letterSpacingDelta'],
+    );
+    final textFxStyle = safeNum(
+      'textFxStyle',
+      data['textFxStyle'] ?? data['textFx'],
+    )?.toInt();
+
+    if (guardErrors.isNotEmpty) {
+      return <String, dynamic>{
+        'ok': false,
+        'statusCode': 400,
+        'error': guardErrors.first,
+        'errors': guardErrors,
+      };
+    }
+
+    String? cleanTextOverride;
+    if (data['textOverride'] != null) {
+      final stripped = data['textOverride'].toString().replaceAll(
+        RegExp(r'[\x00-\x1F\x7F]'),
+        '',
+      );
+      cleanTextOverride = stripped.length > 120
+          ? stripped.substring(0, 120)
+          : stripped;
+    }
+
+    if (!ctrl.enabled) ctrl.toggleEnabled();
     int? parseColor(dynamic raw) {
       if (raw == null) return null;
       if (raw is int) return raw;
@@ -1304,23 +1476,22 @@ class AgentLiveRuntime {
         data['textColorValue'] ?? data['textColor'] ?? data['tc'],
       );
       final next = cur.copyWith(
-        dx: (data['dx'] as num?)?.toDouble(),
-        dy: (data['dy'] as num?)?.toDouble(),
-        scale: (data['scale'] as num?)?.toDouble(),
-        widthScale: (data['widthScale'] as num?)?.toDouble(),
-        heightScale: (data['heightScale'] as num?)?.toDouble(),
-        borderWidth: ((data['borderWidth'] ?? data['bw']) as num?)?.toDouble(),
-        borderRadius: ((data['borderRadius'] ?? data['r']) as num?)?.toDouble(),
-        frostBlur: ((data['frostBlur'] ?? data['blur']) as num?)?.toDouble(),
-        shadowBlur: (data['shadowBlur'] as num?)?.toDouble(),
-        rotationDeg: (data['rotationDeg'] as num?)?.toDouble(),
-        opacity: ((data['opacity'] ?? data['op'] ?? data['alpha']) as num?)
-            ?.toDouble(),
-        glassOpacity: (data['glassOpacity'] as num?)?.toDouble(),
-        fontSizeDelta: (data['fontSizeDelta'] as num?)?.toDouble(),
-        letterSpacingDelta: (data['letterSpacingDelta'] as num?)?.toDouble(),
-        textFxStyle: ((data['textFxStyle'] ?? data['textFx']) as num?)?.toInt(),
-        textOverride: data['textOverride'] as String?,
+        dx: dx,
+        dy: dy,
+        scale: scale,
+        widthScale: widthScale,
+        heightScale: heightScale,
+        borderWidth: borderWidth,
+        borderRadius: borderRadius,
+        frostBlur: frostBlur,
+        shadowBlur: shadowBlur,
+        rotationDeg: rotationDeg,
+        opacity: opacity,
+        glassOpacity: glassOpacity,
+        fontSizeDelta: fontSizeDelta,
+        letterSpacingDelta: letterSpacingDelta,
+        textFxStyle: textFxStyle,
+        textOverride: cleanTextOverride,
         bgColorValue: bgCol,
         borderColorValue: bdCol,
         textColorValue: txtCol,
@@ -1439,6 +1610,49 @@ class AgentLiveRuntime {
         final inspectOn = data['enabled'] == true;
         if (ctrl.toolBarHidden != inspectOn) ctrl.toggleToolBarHidden();
         if (inspectOn && ctrl.showGrid) ctrl.toggleGrid();
+      case 'apply_theme':
+        final rawName = (data['name'] ?? '').toString().trim();
+        if (rawName.isEmpty) {
+          return <String, dynamic>{
+            'ok': false,
+            'op': op,
+            'error': 'Missing theme name',
+          };
+        }
+        final lowerName = rawName.toLowerCase();
+        StudioDesignTheme? matched;
+        for (final t in kAllBuiltinDesignThemes) {
+          if (t.name == rawName) {
+            matched = t;
+            break;
+          }
+        }
+        matched ??= kAllBuiltinDesignThemes
+            .cast<StudioDesignTheme?>()
+            .firstWhere(
+              (t) => t != null && t.name.toLowerCase() == lowerName,
+              orElse: () => null,
+            );
+        if (matched == null) {
+          return <String, dynamic>{
+            'ok': false,
+            'op': op,
+            'error': 'Theme not found: $rawName',
+          };
+        }
+        ctrl.applyDesignTheme(matched);
+      case 'set_auto_retract':
+        ctrl.setAutoRetractChrome(data['enabled'] == true);
+      case 'clear_leases':
+        final snap = ctrl.buildElementLeasesSnapshot();
+        final leases = snap['leases'] as Map<String, dynamic>? ?? const {};
+        for (final entry in leases.entries) {
+          final info = entry.value;
+          final bot = info is Map ? info['ownerBotId']?.toString() ?? '' : '';
+          if (bot.isNotEmpty) {
+            ctrl.releaseElementLease(entry.key, bot);
+          }
+        }
       case 'undo':
         ctrl.undo();
       case 'redo':
@@ -1453,6 +1667,8 @@ class AgentLiveRuntime {
       'op': op,
       'studioEnabled': ctrl.enabled,
       'selectedId': ctrl.selectedId,
+      'autoRetractChrome': ctrl.autoRetractChrome,
+      'activeTheme': ctrl.effectiveDesignTheme.name,
     };
   }
 
