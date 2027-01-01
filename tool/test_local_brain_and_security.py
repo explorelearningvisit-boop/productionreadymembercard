@@ -528,6 +528,57 @@ class TestLocalBrainAndSecurity(unittest.TestCase):
                     self.assertEqual(len(tres["vibeResults"][0]["selfEvolveFixes"]), 1)
                     self.assertTrue(disc_p.exists())
 
+    def test_gemini_noca_hybrid_live_agent(self):
+        import io
+        import urllib.request
+        from PIL import Image
+        import gemini_noca_hybrid_live_agent as gnh
+
+        # Verify NOCA 0..1000 coordinate mapping & grid overlay
+        self.assertEqual(gnh.noca_grid_to_dp(500, 500, width=400, height=800), (200.0, 400.0))
+        self.assertEqual(gnh.noca_grid_to_dp(-50, 1200, width=400, height=800), (0.0, 800.0))
+
+        im = Image.new("RGB", (360, 640), (16, 24, 40))
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+        png_bytes = buf.getvalue()
+        noca_jpg = gnh.render_noca_grid_frame(png_bytes)
+        self.assertTrue(noca_jpg.startswith(b"\xff\xd8"))
+
+        # Test local HTTP screencast server on ephemeral port 0
+        srv = gnh.start_cast_server(0)
+        port = srv.server_address[1]
+        try:
+            with gnh._FRAME_LOCK:
+                gnh._LATEST_FRAME["nocaBytes"] = noca_jpg
+                gnh._LATEST_FRAME["bytes"] = noca_jpg
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/noca-grid.jpg", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertTrue(resp.read().startswith(b"\xff\xd8"))
+        finally:
+            srv.shutdown()
+
+        # Test dual Gemini + NVIDIA NIM response parsing with x-goog-api-key header
+        seen_headers = []
+
+        def fake_http(method, url, payload=None, *, headers=None, timeout=15.0):
+            seen_headers.append((url, headers or {}))
+            if "generativelanguage.googleapis.com" in url:
+                return {"candidates": [{"content": {"parts": [{"text": '{"summary":"Tighten PassFrame rim","targetId":"PassFrame","nx":500,"ny":250,"dpEdit":{"id":"PassFrame","borderWidth":1.8}}'}]}}]}
+            if "integrate.api.nvidia.com" in url:
+                return {"choices": [{"message": {"content": '{"summary":"NOCA PassFrame check","nx":500,"ny":260}'}}]}
+            return {"ok": True}
+
+        with mock.patch.object(gnh, "_http_json", side_effect=fake_http):
+            gem = gnh.ask_gemini_vision(noca_jpg, "inspect", "AQ.mockkey123456789012345678901234567890")
+            noca = gnh.ask_nvidia_noca_vl(noca_jpg, "inspect", "nvapi-mockkey")
+            self.assertTrue(gem["ok"])
+            self.assertEqual(gem["decision"]["targetId"], "PassFrame")
+            self.assertTrue(noca["ok"])
+            self.assertEqual(noca["decision"]["nx"], 500)
+            gem_hdrs = [h for u, h in seen_headers if "generativelanguage" in u][0]
+            self.assertIn("x-goog-api-key", gem_hdrs)
+
 
 if __name__ == "__main__":
     unittest.main()

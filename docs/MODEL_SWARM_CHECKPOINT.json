@@ -125,7 +125,13 @@
     }
   },
   "updatedAt": "2027-01-01T08:00:28Z",
-  "providerCooldowns": {},
+  "providerCooldowns": {
+    "opencode:free-tier": {
+      "untilEpoch": 1798817942.4158053,
+      "untilUtc": "2027-01-01T15:39:02Z",
+      "reason": "Latest opencode.db hit provider.free-limit"
+    }
+  },
   "auditLedger": [
     {
       "when": "2027-01-01T08:00:13Z",

@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2027-01-01T09:39:02Z",
+  "updatedAtUtc": "2027-01-01T09:46:58Z",
   "providers": [
     {
       "providerId": "antigem_gemini",
@@ -21,17 +21,17 @@
     {
       "providerId": "codex",
       "status": "healthy",
-      "pctRemaining": 17.0,
-      "window5hLeft": 17.0,
-      "window7dLeft": 49.0,
-      "resetAtEpoch": 1798796942.4614537,
-      "resetNote": "5h: 17% left (Resets in 10 min), 1d: 49% left (Resets in 7h 1m)",
+      "pctRemaining": 100.0,
+      "window5hLeft": null,
+      "window7dLeft": null,
+      "resetAtEpoch": null,
+      "resetNote": "codex CLI ready (/data/user/0/ai.antigem/files/usr/bin/codex)",
       "capabilities": [
         "deep_plan",
         "code_review",
         "workspace_write"
       ],
-      "lastCheckedUtc": "2027-01-01T09:39:02Z",
+      "lastCheckedUtc": "2027-01-01T09:46:58Z",
       "lastError": ""
     },
     {
@@ -47,7 +47,7 @@
         "contrast_repair",
         "overlap_guard"
       ],
-      "lastCheckedUtc": "2027-01-01T09:39:02Z",
+      "lastCheckedUtc": "2027-01-01T09:46:58Z",
       "lastError": ""
     },
     {
@@ -57,12 +57,12 @@
       "window5hLeft": null,
       "window7dLeft": null,
       "resetAtEpoch": 1798817942.4158053,
-      "resetNote": "opencode.db shows provider.free-limit — locked without new call",
+      "resetNote": "Blocked from pinging for 352m (Latest opencode.db hit provider.free-limit)",
       "capabilities": [
         "free_tier"
       ],
-      "lastCheckedUtc": "2027-01-01T09:39:02Z",
-      "lastError": "opencode.db shows provider.free-limit — locked without new call"
+      "lastCheckedUtc": "2027-01-01T09:46:58Z",
+      "lastError": "Blocked from pinging for 352m (Latest opencode.db hit provider.free-limit)"
     },
     {
       "providerId": "openrouter",
@@ -76,7 +76,7 @@
         "vision",
         "ui_inspect"
       ],
-      "lastCheckedUtc": "2027-01-01T09:39:02Z",
+      "lastCheckedUtc": "2027-01-01T09:46:58Z",
       "lastError": "OPENROUTER_API_KEY not set"
     }
   ]
