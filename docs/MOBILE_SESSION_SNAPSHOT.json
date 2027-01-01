@@ -1,14 +1,49 @@
 {
   "schema": 1,
-  "updated_at_utc": "2027-01-01T06:12:08Z",
+  "updated_at_utc": "2027-01-01T07:11:31Z",
   "shared_vault_files": 76,
   "recent_conversations": [
     {
       "id": "4a2a10e6-106",
       "title": "GitHub Issue 15 Member Card Repair",
-      "steps": 27518,
-      "updated": "2027-01-01 06:11:51",
+      "steps": 27669,
+      "updated": "2027-01-01 07:11:12",
       "agent": "AGY"
+    },
+    {
+      "id": "13433445-af8",
+      "title": "Active Studio Session",
+      "steps": 15,
+      "updated": "2027-01-01 06:44:25",
+      "agent": "flutter_a11y_agent"
+    },
+    {
+      "id": "3e6cdcd6-515",
+      "title": "Active Studio Session",
+      "steps": 133,
+      "updated": "2027-01-01 06:43:09",
+      "agent": "self"
+    },
+    {
+      "id": "6dfdf9d1-ca3",
+      "title": "Active Studio Session",
+      "steps": 91,
+      "updated": "2027-01-01 06:41:43",
+      "agent": "self"
+    },
+    {
+      "id": "765e31f3-e00",
+      "title": "Active Studio Session",
+      "steps": 56,
+      "updated": "2027-01-01 06:39:56",
+      "agent": "self"
+    },
+    {
+      "id": "e8709948-768",
+      "title": "Active Studio Session",
+      "steps": 54,
+      "updated": "2027-01-01 06:39:20",
+      "agent": "self"
     },
     {
       "id": "2b9853c1-9fb",
@@ -142,41 +177,6 @@
       "steps": 62,
       "updated": "2026-12-28 03:59:31",
       "agent": "catalog_builder"
-    },
-    {
-      "id": "a3ad8ac0-fa6",
-      "title": "Active Studio Session",
-      "steps": 45,
-      "updated": "2026-12-28 03:59:28",
-      "agent": "model_architect"
-    },
-    {
-      "id": "e1c9a432-350",
-      "title": "Active Studio Session",
-      "steps": 32,
-      "updated": "2026-12-28 03:59:13",
-      "agent": "painter_engineer"
-    },
-    {
-      "id": "c6d0816d-01a",
-      "title": "Active Studio Session",
-      "steps": 97,
-      "updated": "2026-12-28 03:56:42",
-      "agent": "research"
-    },
-    {
-      "id": "202ab391-2de",
-      "title": "Active Studio Session",
-      "steps": 115,
-      "updated": "2026-12-28 03:51:34",
-      "agent": "ui_toolbar_engineer"
-    },
-    {
-      "id": "6e04910f-08c",
-      "title": "Active Studio Session",
-      "steps": 64,
-      "updated": "2026-12-28 03:51:33",
-      "agent": "ui_toolbar_engineer"
     }
   ],
   "note": "Scrubbed metadata snapshot only; private SQLite DBs sync over encrypted Tailscale."
