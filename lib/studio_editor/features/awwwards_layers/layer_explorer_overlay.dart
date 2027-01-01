@@ -160,7 +160,7 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
       ]),
       builder: (context, _) {
         final isOpen = widget.visible ?? LayerExplorerState.visible.value;
-        if (!widget.ctrl.enabled || !isOpen) {
+        if (!widget.ctrl.enabled || !isOpen || _chromeOccluded(widget.ctrl)) {
           return const SizedBox.shrink();
         }
         final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -352,18 +352,35 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
         id.startsWith('Freeze:');
   }
 
+  /// True when a mutually-exclusive Studio drawer, tray or floating sheet is
+  /// open, so overlays (5-layer explorer, command omnibar) tuck away instead
+  /// of stacking on top of chrome.
+  static bool _chromeOccluded(LayoutDebugController ctrl) =>
+      ctrl.canvaRailIndex >= 0 ||
+      ctrl.panelExpanded ||
+      ctrl.panelMaximized ||
+      ctrl.teamPanelOpen ||
+      ctrl.aiPanelOpen ||
+      ctrl.layersPanelOpen ||
+      ctrl.pagesPanelOpen ||
+      ctrl.assetsTrayOpen ||
+      ctrl.pinterestPanelOpen ||
+      ctrl.positionPanelOpen ||
+      ctrl.shapesPanelOpen ||
+      ctrl.featuresPanelOpen ||
+      ctrl.refKitsPanelOpen ||
+      ctrl.motionPanelOpen ||
+      ctrl.proToolsPanelOpen ||
+      ctrl.codePanelOpen ||
+      ctrl.menuPanelOpen ||
+      ctrl.focusedToolTrayOpen ||
+      ctrl.canvaResizeOpen ||
+      ctrl.quickThemeTrayOpen;
+
   static bool _isOmnibarVisible(LayoutDebugController ctrl) =>
       LiveUiSchemaEngine.instance.showOmnibar &&
       ctrl.enabled &&
-      ctrl.canvaRailIndex < 0 &&
-      !ctrl.panelExpanded &&
-      !ctrl.panelMaximized &&
-      !ctrl.teamPanelOpen &&
-      !ctrl.aiPanelOpen &&
-      !ctrl.layersPanelOpen &&
-      !ctrl.pagesPanelOpen &&
-      !ctrl.assetsTrayOpen &&
-      !ctrl.pinterestPanelOpen;
+      !_chromeOccluded(ctrl);
 
   Widget _buildCloseIconButton() {
     return Semantics(

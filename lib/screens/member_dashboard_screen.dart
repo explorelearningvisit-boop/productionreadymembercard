@@ -1177,9 +1177,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               Color(0xFFFFFDF0),
               Color(0xFFFDE29B),
             ],
+            // Contrast >=4.5:1 on every gold gradient stop (FDE68A/FFFDF0/
+            // FDE29B) for the small PayKPI:Val + PayKPI:Due text.
             valueColor: paymentIsDue
-                ? const Color(0xFFC81E3A)
-                : const Color(0xFF008E50),
+                ? const Color(0xFFA50E2E)
+                : const Color(0xFF0A6B38),
             labelColor: const Color(0xFF1D0F3D),
             color: const Color(0xFFF1AF19),
             asset:

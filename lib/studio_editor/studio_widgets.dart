@@ -4323,7 +4323,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                             key: const ValueKey('toolbar-layers-5-btn'),
                             label: 'Layers 5',
                             active: explorerOpen,
-                            onTap: LayerExplorerState.toggle,
+                            onTap: () {
+                              if (!explorerOpen) {
+                                if (!ctrl.enabled) ctrl.toggleEnabled();
+                                ctrl.closeActivePanel();
+                              }
+                              LayerExplorerState.toggle();
+                            },
                           ),
                         ),
                         const SizedBox(width: 2),
@@ -26226,7 +26232,9 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             color: const Color(0xEC0F172A),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: engine.bridgeOnline
+                              color:
+                                  (engine.bridgeOnline ||
+                                      engine.inAppAgentOnline)
                                   ? const Color(
                                       0xFF22C55E,
                                     ).withValues(alpha: 0.75)
@@ -26245,7 +26253,9 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                                     height: 7,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: engine.bridgeOnline
+                                      color:
+                                          (engine.bridgeOnline ||
+                                              engine.inAppAgentOnline)
                                           ? const Color(0xFF22C55E)
                                           : const Color(0xFFF59E0B),
                                     ),
@@ -26257,7 +26267,9 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                                           ? 'AntiGem Live · ${engine.accountLabel}'
                                           : (engine.bridgeProbing
                                                 ? 'Checking AntiGem Bridge...'
-                                                : 'Bridge Offline · Probe / Termux start'),
+                                                : (engine.inAppAgentOnline
+                                                      ? 'Studio :8766 Live · Vision & NOCA Ready'
+                                                      : 'Local Copilot Ready · Probe :8766/:8765')),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(

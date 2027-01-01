@@ -75,6 +75,9 @@ abstract final class SpatialOverlapAuditor {
     'Pay+Promo',
     'CheckIn',
     'Freeze',
+    'Workspace',
+    'Store',
+    'Store:HeroBanner',
   };
 
   static bool _isExemptArt(LayoutDebugController ctrl, String id) {
@@ -90,6 +93,26 @@ abstract final class SpatialOverlapAuditor {
     String b,
   ) {
     if (a == b) return true;
+    if ((a == 'Workspace' && b.startsWith('Store')) ||
+        (b == 'Workspace' && a.startsWith('Store'))) {
+      return true;
+    }
+    if ((a == 'Store:HeroBanner' && b == 'Store:HeroImg') ||
+        (b == 'Store:HeroBanner' && a == 'Store:HeroImg')) {
+      return true;
+    }
+    if ((a.startsWith('Store:Week:') &&
+            b == 'Store:WeekArt:${a.substring(11)}') ||
+        (b.startsWith('Store:Week:') &&
+            a == 'Store:WeekArt:${b.substring(11)}')) {
+      return true;
+    }
+    if ((a.startsWith('Store:Pick:') &&
+            b == 'Store:PickArt:${a.substring(11)}') ||
+        (b.startsWith('Store:Pick:') &&
+            a == 'Store:PickArt:${b.substring(11)}')) {
+      return true;
+    }
     var cur = ctrl.componentParentOf(a);
     var depth = 0;
     while (cur != null && depth < 6) {

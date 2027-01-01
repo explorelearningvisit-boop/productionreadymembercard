@@ -97,5 +97,19 @@
       "description": "Curves chip clips partially at right edge of filter strip inside Layers drawer.",
       "owner": "Squad-2"
     }
-  ]
+  ],
+  "v318_followup_wave": {
+    "status": "pending CI and device verification",
+    "app_version": "318 BADGYM (1.0.5+318)",
+    "summary": "4-agent completion of interrupted AGY/Gemini 4 Hydrogen manager work from v317",
+    "changes": [
+      "Added missing StudioAiCopilotEngine.inAppAgentOnline getter and :8766/health fallback honesty distinct from Termux :8765",
+      "Drawer/panel mutual exclusivity: Canva rail/resize close sibling panels; LayerExplorer hidden behind sibling panels",
+      "Pay+Promo/PayKPI dark-theme contrast tokens (A50E2E, 0A6B38, E01E37) and luminance-based white-text/light-plate rules",
+      "Store compact threshold uiAuraPearlMode ? 245 : 330",
+      "Workspace/Store spatial overlap exemptions added to SpatialOverlapAuditor",
+      "AgentLiveRuntime panel-toggle action aliases and version bump 1.0.5+318"
+    ],
+    "verification": "CI and live device verification pending; no test pass claimed."
+  }
 }

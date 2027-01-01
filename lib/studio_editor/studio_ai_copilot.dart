@@ -89,6 +89,26 @@ enum StudioAiModelId {
 /// models with benchmark ratings, speed tags & token cost indicators.
 const List<Map<String, dynamic>> kSeededAntiGemModels = [
   {
+    'id': 'gemini-3.5-flash-lite',
+    'name': 'Gemini 3.5 Flash-Lite',
+    'agent': 'gemini',
+    'cliTool': 'gemini-vision',
+    'rating': 9.9,
+    'badge': 'Live Vision ✓',
+    'speed': 'Turbo',
+    'costTier': 'Low Tok · Active',
+  },
+  {
+    'id': 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    'name': 'NVIDIA Nemotron 3.5 Super VL',
+    'agent': 'nvidia',
+    'cliTool': 'noca-nim',
+    'rating': 9.8,
+    'badge': 'NOCA 120B VL ✓',
+    'speed': 'Deep',
+    'costTier': 'NVIDIA NIM · Active',
+  },
+  {
     'id': 'google/gemini-4-hydrogen',
     'name': 'Gemini 4 Hydrogen',
     'agent': 'antigem',
@@ -218,6 +238,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   bool _fullAccess = true;
   String _executionMode = 'auto';
   bool _bridgeOnline = false;
+  bool _inAppAgentOnline = false;
   bool _bridgeProbing = false;
   Map<String, bool> _bridgeCliTools = const {};
   List<Map<String, dynamic>> _liveModels = kSeededAntiGemModels;
@@ -269,6 +290,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   bool get fullAccess => _fullAccess;
   String get executionMode => _executionMode;
   bool get bridgeOnline => _bridgeOnline;
+  bool get inAppAgentOnline => _inAppAgentOnline;
   bool get bridgeProbing => _bridgeProbing;
   Map<String, bool> get bridgeCliTools => Map.unmodifiable(_bridgeCliTools);
   List<Map<String, dynamic>> get liveModels => List.unmodifiable(_liveModels);
@@ -558,10 +580,11 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Probes `$_termuxBridgeUrl/health` and hydrates live CLI tools,
-  /// AntiGem account/memory telemetry, and discovered model catalog.
+  /// Probes `$_termuxBridgeUrl/health` and falls back to the built-in Studio
+  /// Agent loopback (`127.0.0.1:8766/health`) so Copilot accurately reports
+  /// live vision/bridge status even when Termux bridge :8765 is idle.
   Future<bool> probeTermuxBridge() async {
-    if (_bridgeProbing) return _bridgeOnline;
+    if (_bridgeProbing) return _bridgeOnline || _inAppAgentOnline;
     _bridgeProbing = true;
     notifyListeners();
     try {
@@ -610,6 +633,9 @@ class StudioAiCopilotEngine extends ChangeNotifier {
             .toList();
       }
       _bridgeOnline = ok;
+      // Only the :8765 Termux bridge responded here; the local Studio
+      // agent loopback (:8766) was not verified.
+      _inAppAgentOnline = false;
       _bridgeCliTools = parsedTools;
       ModelCapabilityRegistry.instance.syncFromBridgeState(
         bridgeOnline: ok,
@@ -619,8 +645,23 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       return ok;
     } catch (_) {
       _bridgeOnline = false;
-      ModelCapabilityRegistry.instance.syncFromBridgeState(bridgeOnline: false);
-      return false;
+      try {
+        final rawLocal = await _getJson(
+          Uri.parse('http://127.0.0.1:8766/health'),
+          timeoutSeconds: 2,
+        );
+        final decLocal = jsonDecode(rawLocal) as Map<String, dynamic>;
+        _inAppAgentOnline =
+            decLocal['ok'] == true ||
+            decLocal['edition'] != null ||
+            decLocal['port'] == 8766;
+      } catch (_) {
+        _inAppAgentOnline = false;
+      }
+      ModelCapabilityRegistry.instance.syncFromBridgeState(
+        bridgeOnline: _inAppAgentOnline,
+      );
+      return _inAppAgentOnline;
     } finally {
       _bridgeProbing = false;
       notifyListeners();
@@ -748,7 +789,9 @@ class StudioAiCopilotEngine extends ChangeNotifier {
                 : 'Local Context Copilot ऑनलाइन है! Termux में bridge चल रहा हो तो Auto-Connect दबाएं या सीधे UI कमांड बोलें (e.g. "glass 18dp", "kya khula hai").';
           } else {
             engineSummary = key.isEmpty && !forceLocalHeuristic
-                ? 'Local Smart Engine (${_selectedModel.shortLabel} · Bridge Offline)'
+                ? (_inAppAgentOnline
+                      ? 'Local Smart Engine (${_selectedModel.shortLabel} · Studio :8766 ON)'
+                      : 'Local Smart Engine (${_selectedModel.shortLabel} · Termux :8765 Idle)')
                 : 'Local Instant Engine';
           }
         }
@@ -1533,6 +1576,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     _fullAccess = true;
     _executionMode = 'auto';
     _liveModels = kSeededAntiGemModels;
+    _inAppAgentOnline = false;
     _bridgeOnline = false;
     _bridgeProbing = false;
     _bridgeCliTools = const {};

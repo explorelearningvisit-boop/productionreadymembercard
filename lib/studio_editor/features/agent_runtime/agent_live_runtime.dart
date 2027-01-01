@@ -9,6 +9,7 @@ import '../../../app_edition.dart';
 import '../../../services/fleet_sync_service.dart';
 import '../../studio_controller.dart';
 import '../../studio_models.dart';
+import '../awwwards_layers/layer_explorer_overlay.dart';
 import '../curiosity/agent_proposal_council.dart';
 import '../curiosity/companion_observer_client.dart';
 import '../curiosity/curiosity_engine.dart';
@@ -1631,6 +1632,42 @@ class AgentLiveRuntime {
       case 'toggle_properties':
         if (!ctrl.enabled) ctrl.toggleEnabled();
         ctrl.togglePanel();
+      case 'toggle_layers':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleLayersPanel();
+      case 'toggle_features':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleFeaturesPanel();
+      case 'toggle_ref_kits':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleRefKitsPanel();
+      case 'toggle_motion':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleMotionPanel();
+      case 'toggle_pro_tools':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleProToolsPanel();
+      case 'toggle_pages':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.togglePagesPanel();
+      case 'toggle_code':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleCodePanel();
+      case 'toggle_menus':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleMenuPanel();
+      case 'toggle_quick_themes':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleQuickThemeTray();
+      case 'toggle_resize':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.toggleCanvaResizeMenu();
+      case 'toggle_layers5':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        if (!LayerExplorerState.visible.value) {
+          ctrl.closeActivePanel();
+        }
+        LayerExplorerState.toggle();
       case 'zoom':
         if (!ctrl.enabled) ctrl.toggleEnabled();
         ctrl.setCanvasZoomScale((data['scale'] as num?)?.toDouble() ?? 1.0);

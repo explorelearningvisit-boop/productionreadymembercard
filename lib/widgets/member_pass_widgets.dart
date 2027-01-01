@@ -4592,13 +4592,27 @@ class PaymentShakerPromoBanner extends StatelessWidget {
             activeTheme.name != 'Aura Pearl Glass' &&
             activeTheme.name != 'HappiLoop Squad' &&
             activeTheme.styleKind != PosterStyleKind.emeraldPearl;
+        final payBaseLum = Color(
+          payOv.bgColorValue ?? activeTheme.accentPrimary,
+        ).computeLuminance();
+        final payEndLum = Color(
+          payOv.bgGradientValue ??
+              payOv.bgColorValue ??
+              activeTheme.accentSecondary,
+        ).computeLuminance();
+        final isDarkBuiltinBannerStyle =
+            activeTheme.styleKind == PosterStyleKind.cosmicNeonGlass ||
+            activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon ||
+            activeTheme.styleKind == PosterStyleKind.neumorphIce ||
+            activeTheme.styleKind == PosterStyleKind.pearlAuroraWave ||
+            dbg.uiAuraPearlMode;
         final useWhitePayText =
-            (!hasPayThemeColor && !useThemePayGradient) ||
             hasStudioPayImg ||
-            Color(
-                  payOv.bgColorValue ?? activeTheme.accentPrimary,
-                ).computeLuminance() <=
-                0.55;
+            (hasPayThemeColor
+                ? ((payBaseLum + payEndLum) * 0.5) <= 0.22
+                : (!useThemePayGradient ||
+                      isDarkBuiltinBannerStyle ||
+                      ((payBaseLum + payEndLum) * 0.5) <= 0.22));
         final promoOv = dbg.overrideFor('PromoGfx');
         final promoWantsOverflow =
             (promoOv.clipContent == false) ||
@@ -4721,8 +4735,10 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                           end: Alignment.centerRight,
                         )
                       : const LinearGradient(
+                          // First stop darkened F0445B->E01E37: white
+                          // Pay+Promo text now >=4.5:1 across the banner.
                           colors: [
-                            Color(0xFFF0445B),
+                            Color(0xFFE01E37),
                             Color(0xFFD91E3C),
                             Color(0xFFA8102B),
                           ],
@@ -4931,11 +4947,16 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                 useWhitePayText
                                                                 ? Colors.white
                                                                 : paymentIsDue
+                                                                // >=4.5:1 on light
+                                                                // theme surfaces
+                                                                // (was D6336C
+                                                                // 4.62 borderline,
+                                                                // 12A150 only 3.37).
                                                                 ? const Color(
-                                                                    0xFFD6336C,
+                                                                    0xFFA50E2E,
                                                                   )
                                                                 : const Color(
-                                                                    0xFF12A150,
+                                                                    0xFF0A6B38,
                                                                   ),
                                                             fontFamily:
                                                                 dbg

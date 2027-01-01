@@ -646,7 +646,10 @@ class LayoutDebugController extends ChangeNotifier {
     if (!_enabled) _enabled = true;
     _focusedToolTrayOpen = !_focusedToolTrayOpen;
     if (_focusedToolTrayOpen) {
-      _panelExpanded = false;
+      // Focused tray intentionally coexists with the Canva rail drawer (the
+      // drawer shrinks above it), but must not stack over other panels.
+      _closeOtherDrawers(keepHistory: true, keepCanvaRail: true);
+      _focusedToolTrayOpen = true;
     }
     notifyListeners();
   }
@@ -722,6 +725,10 @@ class LayoutDebugController extends ChangeNotifier {
         _assetsTrayOpen = true;
       case 'layers':
         _layersPanelOpen = true;
+      case 'position':
+        _positionPanelOpen = true;
+      case 'motion':
+        _motionPanelOpen = true;
       case 'shapes':
         _shapesPanelOpen = true;
       case 'menus':
@@ -2330,6 +2337,7 @@ class LayoutDebugController extends ChangeNotifier {
       _multiSelected.add(id);
       _selectedId = id;
       _selectedSize = _measuredSizes[id];
+      _closeOtherDrawers(keepHistory: true);
       _panelMinimized = false;
       _panelExpanded = true;
       _requestedInspectorTab = switch (targetKindFor(id)) {
@@ -3228,9 +3236,9 @@ class LayoutDebugController extends ChangeNotifier {
 
   void toggleQuickThemeTray() {
     _quickThemeTrayOpen = !_quickThemeTrayOpen;
-    if (_quickThemeTrayOpen && _enabled) {
+    if (_quickThemeTrayOpen) {
       _closeOtherDrawers(keepQuickTheme: true, keepHistory: true);
-      _recordDrawerOpen('themes');
+      if (_enabled) _recordDrawerOpen('themes');
       _quickThemeTrayOpen = true;
     }
     notifyListeners();
@@ -4010,11 +4018,40 @@ class LayoutDebugController extends ChangeNotifier {
     }
     if (theme.isDarkPassCard) {
       final payOv = overrideFor('Pay+Promo');
+      final hasStudioPayMedia =
+          effectiveBgImage('Pay+Promo') != null ||
+          effectiveImage('Pay+Promo', null) != null;
+      final isDarkBuiltinBannerStyle =
+          theme.styleKind == PosterStyleKind.cosmicNeonGlass ||
+          theme.styleKind == PosterStyleKind.neonLeatherRibbon ||
+          theme.styleKind == PosterStyleKind.neumorphIce ||
+          theme.styleKind == PosterStyleKind.pearlAuroraWave ||
+          theme.name == 'Purely Yogurt' ||
+          theme.name == 'Aura Pearl Glass' ||
+          theme.name == 'HappiLoop Squad' ||
+          theme.styleKind == PosterStyleKind.emeraldPearl;
+      final hasExplicitPayColor =
+          payOv.bgColorValue != null || payOv.bgGradientValue != null;
+      final explicitBgLum = hasExplicitPayColor
+          ? ((Color(
+                      payOv.bgColorValue ?? theme.accentPrimary,
+                    ).computeLuminance() +
+                    Color(
+                      payOv.bgGradientValue ??
+                          payOv.bgColorValue ??
+                          theme.accentSecondary,
+                    ).computeLuminance()) *
+                0.5)
+          : null;
+      final themeAvgLum =
+          (Color(theme.accentPrimary).computeLuminance() +
+              Color(theme.accentSecondary).computeLuminance()) *
+          0.5;
       final hasLightPayPlate =
-          (payOv.bgColorValue != null &&
-              Color(payOv.bgColorValue!).computeLuminance() > 0.55) ||
-          (payOv.bgGradientValue != null &&
-              Color(payOv.bgGradientValue!).computeLuminance() > 0.55);
+          !hasStudioPayMedia &&
+          (explicitBgLum != null
+              ? explicitBgLum > 0.22
+              : (!isDarkBuiltinBannerStyle && themeAvgLum > 0.22));
       if (!hasLightPayPlate) {
         for (final pid in const [
           'Pay+Promo:Label',
@@ -6087,6 +6124,7 @@ class LayoutDebugController extends ChangeNotifier {
       _toolBarHidden = false;
       _canvasZoomEnabled = false;
       _canvasZoomScale = 1.0;
+      _closeOtherDrawers();
     }
     notifyListeners();
   }
@@ -6119,6 +6157,7 @@ class LayoutDebugController extends ChangeNotifier {
   void _closeOtherDrawers({
     bool keepQuickTheme = false,
     bool keepHistory = false,
+    bool keepCanvaRail = false,
   }) {
     _panelExpanded = false;
     _assetsTrayOpen = false;
@@ -6139,6 +6178,7 @@ class LayoutDebugController extends ChangeNotifier {
     _menuPanelOpen = false;
     _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
+    if (!keepCanvaRail) _canvaRailIndex = -1;
     if (!keepHistory) _activeDrawerId = null;
   }
 
@@ -6548,12 +6588,11 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
-  /// Selects a Canva right-rail category (`0..7`) or closes (`-1`).
+  /// Selects a Canva right-rail category (`0..7`) or closes (`< 0` / same tab).
   void selectCanvaRailTab(int index) {
-    final next = _canvaRailIndex == index ? -1 : index.clamp(0, 7);
-    _canvaResizeOpen = false;
+    final next = index < 0 || _canvaRailIndex == index ? -1 : index.clamp(0, 7);
     if (next >= 0) {
-      _focusedToolTrayOpen = false;
+      _closeOtherDrawers(keepCanvaRail: true);
     }
     _canvaRailIndex = next;
     if (next == 3) {
@@ -6573,7 +6612,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleCanvaResizeMenu() {
     _canvaResizeOpen = !_canvaResizeOpen;
     if (_canvaResizeOpen) {
-      _canvaRailIndex = -1;
+      _closeOtherDrawers(keepHistory: true);
+      _canvaResizeOpen = true;
     }
     notifyListeners();
   }

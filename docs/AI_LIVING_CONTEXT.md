@@ -19,15 +19,16 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 21:49:47 IST
+- Last work-log update: 2027-01-01 22:26:20 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: CI — CI run 53163374974 (acc41d6) succeeded; APK staged with SHA-256 verified
+- Latest event: handoff — v318 follow-up wave docs + test-impact audit: recorded 4-agent completion of interrupted AGY manager work (inAppAgentOnline, :8766 health honesty, drawer/panel exclusivity, Pay+Promo/PayKPI contrast, store threshold, spatial overlap exemptions, 1.0.5+318); CI/device verification pending
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
 - **b182**: Added AntiGem 400-model cockpit (`Gemini 4 Hydrogen`, `Gemini Helium`), Thinking/Turbo/Full-Access/Memory HUD, Art Re-Gen & Auto-APK pipeline.
 - **b183**: Fixed chunked POST `HTTP 400` (`contentLength` + `_read_body`), pinned single persistent OpenCode session + rolling context compression, rated models (`★9.9`), clear `Send ➤`, `autoCorrectCommand`, Figma cubic Bezier Pen Tool.
 - **b184**: Eliminated duplicate voice submission, expanded action detector (`graphics`/`asset`/`background`/`integrate`), added real `setBgImage`/`setImage`/`setSpring` ops + animated AI Mouse Pointer on active target cards, unlocked concurrent non-blocking `Send ➤`/Voice multi-job queue, detached `start_bridge.sh` session survival, and enforced APK folder + sound/vibration alerts.
+- **v318 follow-up wave (pending CI)**: 4-agent completion of interrupted AGY/Gemini manager work from v317. Added missing `StudioAiCopilotEngine.inAppAgentOnline` getter and `127.0.0.1:8766/health` fallback that stays honest about Termux `:8765` vs Studio loopback; drawer/panel mutual exclusivity (Canva rail/resize close sibling panels, LayerExplorer hidden behind sibling panels); Pay+Promo/PayKPI dark-theme contrast tokens (`A50E2E`/`0A6B38`, banner stop `E01E37`, white-text/light-plate luminance rules); store compact threshold (`uiAuraPearlMode ? 245 : 330`); Workspace/Store spatial-overlap exemptions; panel-toggle action aliases; version bump `1.0.5+318` (`318 BADGYM` / `v318`). CI and device verification pending—do not claim tests passed.
 <!-- AUTO_LIVE_LOG -->
 - [2026-12-20 23:52] `Canvas`: kya tum dekh sakte ho mere asset pack se graphics background mein integrate karo -> AntiGem Applied 2 ops on Canvas (google/gemini-4-hydrogen) (2 ops)
 - [2026-12-20 23:53] `CheckIn`: kya tum dekh sakte ho mere asset pack se graphics background mein integrate karo -> AntiGem Applied 2 ops on CheckIn (google/gemini-4-hydrogen) (2 ops)

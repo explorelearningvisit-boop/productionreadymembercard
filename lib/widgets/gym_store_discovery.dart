@@ -212,11 +212,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         // banner gave the workspace ~63dp more height, which pushed the
         // 320x640 layout just past the old threshold into the fixed-height
         // branch whose children sum to 234dp — a 3px RenderFlex overflow.
-        // Below 240dp the compact scroll composition is used instead;
-        // at the 360x780 reference the store is ~390dp tall, unaffected.
+        // Below the tight threshold the compact scroll composition is used
+        // instead; non-Aura themes reserve more height before switching
+        // (330dp), while Aura keeps 245dp. At the 360x780 reference the store
+        // is ~390dp tall, unaffected either way.
+        final auraMode = LayoutDebugController.instance.uiAuraPearlMode;
+        final tightThreshold = auraMode ? 245.0 : 330.0;
         final tightLayout =
             constraints.hasBoundedHeight &&
-            (constraints.maxHeight < 240 ||
+            (constraints.maxHeight < tightThreshold ||
                 MediaQuery.textScalerOf(context).scale(1.0) > 1.02);
         final compact = widget.compact || tightLayout;
         final surface = DashboardSurfacePalette.resolve();

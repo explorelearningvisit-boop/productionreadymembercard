@@ -14,3 +14,16 @@ Every defect below was observed directly on live device (`21091116I`, `1080x2400
 | `DEF-08` | Omnibar/Orchestrator default still shows exhausted `opencode/muse-ember-1.1-free` instead of Gemini/Nemotron | P1 | `human_test/35_tap_ai_omnibar.png` | Fixed in v317 (Squad-3) |
 | `DEF-09` | `Apps & AI Swarm` `Live Vision Cast · 0-T...` title truncation | P2 | `human_test/31_rail_apps.png` | Fixed in v317 (Squad-4) |
 | `DEF-10` | `Layers` drawer `Curves` filter chip right-edge clipping | P2 | `human_test/42_dragbar_layers.png` | Fixed in v317 (Squad-2) |
+
+---
+
+## v318 follow-up wave (pending CI)
+
+Completion of the interrupted AGY/Gemini 4 Hydrogen manager work (quota exhausted 2027-01-01 22:10 IST) by a 4-agent follow-up wave. No new human-tap screenshots captured yet; CI and live-device verification are pending.
+
+- Missing `StudioAiCopilotEngine.inAppAgentOnline` getter added, and `probeTermuxBridge` keeps Termux `:8765` distinct from the Studio loopback `:8766/health` fallback (only reports in-app agent online when `:8766` responds).
+- Drawer/panel mutual exclusivity: opening a Canva rail tab or resize popover closes sibling panels, and `LayerExplorerOverlay` hides while sibling panels are open.
+- Pay+Promo / PayKPI dark-theme contrast: PayKPI due/paid text `A50E2E`/`0A6B38`, Pay+Promo banner first gradient stop `E01E37`, non-white label colors `A50E2E`/`0A6B38`, and luminance-based white-text/light-plate rules for dark built-in theme styles.
+- Store compact threshold set to `uiAuraPearlMode ? 245 : 330`; SpatialOverlapAuditor exempts `Workspace`/`Store` container-art pairs.
+- AgentLiveRuntime panel-toggle action aliases added; version bumped to `1.0.5+318` (`318 BADGYM` / `v318`).
+- Status: working-tree edits plus a small focused `inAppAgentOnline` default/reset test; full test suite via CI and device pass pending.
