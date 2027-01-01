@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 14:25:38 IST
+- Last work-log update: 2027-01-01 14:46:24 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: device_verification — b313 LIVE exhaustive zero-skip audit on 127.0.0.1:8766: 84/84 elements + 40/40 Studio tools + 7/7 self-test-all + 37 live adaptive contrast repairs + final 0 overlap / 0 occlusion / 0 lowContrast verified visually
+- Latest event: release_prep — b314: Bundled 4 cleaned Prism Chrome Aura assets, built-in selectable Prism Chrome Aura theme, base64/asset dp-edit bridge (fixes Scoped Storage errno=13), and OpenCode cooldown inside Noca vision loop
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

@@ -1,11 +1,11 @@
 {
-  "generated_at_epoch": 1798793738,
+  "generated_at_epoch": 1798794983,
   "files_indexed": 249,
-  "symbols_indexed": 2946,
-  "impact_edges_indexed": 700,
+  "symbols_indexed": 2947,
+  "impact_edges_indexed": 701,
   "value_keys_indexed": 1931,
-  "assets_indexed": 476,
-  "assets_detailed_indexed": 476,
+  "assets_indexed": 480,
+  "assets_detailed_indexed": 480,
   "owner_memory_entries": 37,
   "git_commits_indexed": 25,
   "slider_audit": {
@@ -173,7 +173,7 @@
   "feature_areas": {
     "studio_core": {
       "files_count": 76,
-      "total_lines": 95205,
+      "total_lines": 95372,
       "top_files": [
         {
           "path": "lib/studio_editor/studio_widgets.dart",
@@ -181,7 +181,7 @@
         },
         {
           "path": "lib/studio_editor/studio_controller.dart",
-          "lines": 12120
+          "lines": 12248
         },
         {
           "path": "lib/studio_editor/ref_51_catalog.dart",
@@ -189,7 +189,7 @@
         },
         {
           "path": "lib/studio_editor/studio_models.dart",
-          "lines": 5678
+          "lines": 5717
         },
         {
           "path": "lib/studio_editor/studio_ref_kits_panel.dart",

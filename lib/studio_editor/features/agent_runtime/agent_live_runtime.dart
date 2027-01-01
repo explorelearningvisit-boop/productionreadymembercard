@@ -1464,6 +1464,26 @@ class AgentLiveRuntime {
       return null;
     }
 
+    String? decodeB64Image(dynamic raw, String suffixId) {
+      if (raw is! String || raw.trim().isEmpty) return null;
+      try {
+        final clean = raw.trim().replaceFirst(
+          RegExp(r'^data:image/[^;]+;base64,'),
+          '',
+        );
+        final bytes = base64Decode(clean);
+        if (bytes.length < 16) return null;
+        final safeId = suffixId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+        final file = File(
+          '${Directory.systemTemp.path}/badgym_dp_${safeId}_${DateTime.now().millisecondsSinceEpoch}.png',
+        );
+        file.writeAsBytesSync(bytes, flush: true);
+        return file.path;
+      } catch (_) {
+        return null;
+      }
+    }
+
     for (final id in ids) {
       final cur = ctrl.overrideFor(id);
       final bgCol = parseColor(
@@ -1475,6 +1495,25 @@ class AgentLiveRuntime {
       final txtCol = parseColor(
         data['textColorValue'] ?? data['textColor'] ?? data['tc'],
       );
+      final resolvedBgImg =
+          decodeB64Image(data['bgImageBase64'], '${id}_bg') ??
+          (data['bgImageSource']?.toString().trim().isNotEmpty == true
+              ? data['bgImageSource'].toString().trim()
+              : null);
+      final resolvedFgImg =
+          decodeB64Image(data['imageBase64'], '${id}_fg') ??
+          (data['imageSource']?.toString().trim().isNotEmpty == true
+              ? data['imageSource'].toString().trim()
+              : null);
+
+      if (id == LayoutDebugController.canvasBgId) {
+        if (data['clearBgImage'] == true) {
+          ctrl.clearDashboardBgImage();
+        } else if (resolvedBgImg != null) {
+          ctrl.setDashboardBgImagePath(resolvedBgImg);
+        }
+      }
+
       final next = cur.copyWith(
         dx: dx,
         dy: dy,
@@ -1495,11 +1534,15 @@ class AgentLiveRuntime {
         bgColorValue: bgCol,
         borderColorValue: bdCol,
         textColorValue: txtCol,
+        bgImageSource: resolvedBgImg,
+        imageSource: resolvedFgImg,
         hidden: data['hidden'] as bool?,
         locked: data['locked'] as bool?,
         clipContent: data['clipContent'] as bool?,
         clearBgColor: data['clearBg'] == true,
         clearBorderColor: data['clearBorder'] == true,
+        clearBgImageSource: data['clearBgImage'] == true,
+        clearImageSource: data['clearImage'] == true,
       );
       ctrl.registerElement(id);
       ctrl.updateElement(id, next);

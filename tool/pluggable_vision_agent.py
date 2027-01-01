@@ -699,6 +699,15 @@ def _ask_plugged_model_raw(
     oc_bin = shutil.which("opencode")
     if not oc_bin:
         return False, "opencode CLI missing", None, ""
+    ckpt_path = REPO_ROOT / "docs" / "MODEL_SWARM_CHECKPOINT.json"
+    if ckpt_path.exists():
+        try:
+            ckpt = json.loads(ckpt_path.read_text(encoding="utf-8"))
+            cd = (ckpt.get("providerCooldowns") or {}).get("opencode:free-tier") or {}
+            if float(cd.get("untilEpoch") or 0) > time.time():
+                return False, "opencode_cooldown_skip", None, str(cd.get("reason") or "cooldown active")
+        except Exception:
+            pass
     cmd = [oc_bin, "run", "-m", model_id]
     if str(effort).lower() in ("high", "xhigh", "max"):
         cmd.append("--thinking")
@@ -718,6 +727,19 @@ def _ask_plugged_model_raw(
         raw_out = stdout_txt + "\n" + (proc.stderr or "")
         low = raw_out.lower()
         if "can't process image" in low or "cannot process image" in low or "quota exceeded" in low or "usage limit reached" in low or "connect a provider" in low:
+            if "usage limit reached" in low or "connect a provider" in low:
+                try:
+                    ckpt = json.loads(ckpt_path.read_text(encoding="utf-8")) if ckpt_path.exists() else {"version": 2}
+                    ckpt.setdefault("providerCooldowns", {})["opencode:free-tier"] = {
+                        "untilEpoch": time.time() + 6 * 3600,
+                        "untilUtc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 6 * 3600)),
+                        "lastModelKey": model_key,
+                        "reason": "Free usage limit reached",
+                    }
+                    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+                    ckpt_path.write_text(json.dumps(ckpt, indent=2) + "\n", encoding="utf-8")
+                except Exception:
+                    pass
             return False, f"opencode_unsupported_or_quota:{model_id}", None, raw_out
         parsed = (_parse_json_reply(stdout_txt) or _parse_json_reply(raw_out)) if proc.returncode == 0 else None
         return parsed is not None, f"opencode:{model_id}", parsed, stdout_txt or raw_out

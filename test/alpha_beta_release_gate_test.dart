@@ -6,6 +6,7 @@ import 'package:bad_gym_member_intelligence/main.dart' show BadGymApp;
 import 'package:bad_gym_member_intelligence/studio_editor/features/agent_runtime/agent_live_runtime.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_widgets.dart';
 
 void main() {
@@ -111,6 +112,43 @@ void main() {
         ctrl.resetAll();
       }
       await tester.binding.setSurfaceSize(null);
+    },
+  );
+
+  testWidgets(
+    'b314: Prism Chrome Aura theme & base64 dp-edit apply cleanly across CanvasBg, PassFrame, KPIs and Pay+Promo:Sub',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      final prismTheme = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Prism Chrome Aura',
+      );
+      ctrl.applyDesignTheme(prismTheme);
+      expect(ctrl.dashboardBgImage, contains('prism_aura_wave_bg.png'));
+      expect(
+        ctrl.overrideFor('PassFrame').bgImageSource,
+        contains('glossy_prism_plate.png'),
+      );
+      expect(
+        ctrl.overrideFor('Workout').bgImageSource,
+        contains('bevel_lavender_sky_tile.png'),
+      );
+      expect(ctrl.overrideFor('Pay+Promo:Sub').textColorValue, 0xFFFFFFFF);
+      expect(ctrl.overrideFor('Pay+Promo:Sub').bgColorValue, 0xFF0F172A);
+
+      // Verify dp-edit decodes base64 PNG cleanly without Scoped Storage errno=13
+      const tinyPngB64 =
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+      final res = AgentLiveRuntime.instance.applyDpEditJson(<String, dynamic>{
+        'id': 'PassFrame',
+        'bgImageBase64': tinyPngB64,
+        'save': false,
+      });
+      expect(res['ok'], isTrue);
+      expect(
+        ctrl.overrideFor('PassFrame').bgImageSource,
+        contains('badgym_dp_PassFrame_bg_'),
+      );
+      ctrl.resetAll();
     },
   );
 }

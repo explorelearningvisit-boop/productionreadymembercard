@@ -3313,6 +3313,12 @@ class LayoutDebugController extends ChangeNotifier {
   void applyDesignTheme(StudioDesignTheme theme) {
     _recordUndo();
     _liveThemeDraft = null;
+    if (_dashboardBgImage ==
+            'assets/material_pack/inbox/PulseVault/shared_vault/prism_aura_wave_bg.png' &&
+        theme.name != 'Prism Chrome Aura') {
+      _dashboardBgImage = null;
+      _backdropVeilOpacity = -1.0;
+    }
     _activeDesignThemeName = theme.name;
     if (tokenSets.any((s) => s.name == theme.tokenSetName)) {
       _activeTokenSetName = theme.tokenSetName;
@@ -3600,6 +3606,128 @@ class LayoutDebugController extends ChangeNotifier {
           clearBgImageSource: clearMedia,
           clearImageSource: clearMedia,
         ),
+      );
+    }
+    if (theme.name == 'Prism Chrome Aura') {
+      const prismBg =
+          'assets/material_pack/inbox/PulseVault/shared_vault/prism_aura_wave_bg.png';
+      const prismPlate =
+          'assets/material_pack/inbox/PulseVault/shared_vault/glossy_prism_plate.png';
+      const bevelTile =
+          'assets/material_pack/inbox/PulseVault/shared_vault/bevel_lavender_sky_tile.png';
+      _dashboardBgImage = prismBg;
+      _dashboardBgFit = 2;
+      _dashboardBgOpacity = 1.0;
+      _backdropVeilOpacity = 0.08;
+      _backdropWaveOpacity = 0.0;
+      _setOverrideDirect(
+        'PassFrame',
+        overrideFor('PassFrame').copyWith(
+          bgImageSource: prismPlate,
+          borderColorValue: 0xFFF472B6,
+          borderWidth: 2.2,
+          borderRadius: 24.0,
+          opacity: 0.98,
+          rainbowEdgeGlow: 0.65,
+        ),
+      );
+      _setOverrideDirect(
+        'KPIStats:StageBg',
+        overrideFor(
+          'KPIStats:StageBg',
+        ).copyWith(bgImageSource: prismBg, opacity: 0.96),
+      );
+      _setOverrideDirect(
+        'CheckIn',
+        overrideFor('CheckIn').copyWith(
+          bgColorValue: 0x6638BDF8,
+          borderColorValue: 0xFFE0B0FF,
+          borderWidth: 1.6,
+          borderRadius: 20.0,
+        ),
+      );
+      for (final cid in const ['CheckIn:Title', 'CheckIn:Time']) {
+        _setOverrideDirect(
+          cid,
+          overrideFor(cid).copyWith(textColorValue: 0xFF0F172A),
+        );
+      }
+      _setOverrideDirect(
+        'Freeze',
+        overrideFor('Freeze').copyWith(
+          bgColorValue: 0x66C084FC,
+          borderColorValue: 0xFF67E8F9,
+          borderWidth: 1.6,
+          borderRadius: 20.0,
+        ),
+      );
+      for (final cid in const ['Freeze:Title', 'Freeze:Sub', 'Freeze:Date']) {
+        _setOverrideDirect(
+          cid,
+          overrideFor(cid).copyWith(textColorValue: 0xFF0F172A),
+        );
+      }
+      _setOverrideDirect(
+        'Pay+Promo',
+        overrideFor('Pay+Promo').copyWith(
+          bgImageSource: prismPlate,
+          borderColorValue: 0xFF38BDF8,
+          borderWidth: 1.5,
+          borderRadius: 18.0,
+        ),
+      );
+      for (final pid in const ['Pay+Promo:Label', 'Pay+Promo:Val']) {
+        _setOverrideDirect(
+          pid,
+          overrideFor(pid).copyWith(textColorValue: 0xFF0F172A),
+        );
+      }
+      _setOverrideDirect(
+        'Pay+Promo:Sub',
+        overrideFor('Pay+Promo:Sub').copyWith(
+          textColorValue: 0xFFFFFFFF,
+          bgColorValue: 0xFF0F172A,
+          opacity: 1.0,
+        ),
+      );
+      _setOverrideDirect(
+        'Progress',
+        overrideFor('Progress').copyWith(
+          bgColorValue: 0x4DC4B5FD,
+          borderColorValue: 0xFF67E8F9,
+          borderWidth: 1.4,
+          borderRadius: 16.0,
+        ),
+      );
+      for (final pg in const ['Progress:Days', 'Progress:Pct']) {
+        _setOverrideDirect(
+          pg,
+          overrideFor(pg).copyWith(textColorValue: 0xFF0F172A),
+        );
+      }
+      const kpiBorderCols = <String, int>{
+        'Attend': 0xFFF472B6,
+        'Workout': 0xFF38BDF8,
+        'PayKPI': 0xFFF472B6,
+        'Body': 0xFFA855F7,
+      };
+      for (final entry in kpiBorderCols.entries) {
+        _setOverrideDirect(
+          entry.key,
+          overrideFor(entry.key).copyWith(
+            bgImageSource: bevelTile,
+            borderColorValue: entry.value,
+            borderWidth: 1.8,
+            borderRadius: 18.0,
+            opacity: 0.96,
+          ),
+        );
+      }
+      _setOverrideDirect(
+        'Portrait',
+        overrideFor(
+          'Portrait',
+        ).copyWith(borderColorValue: 0xFFF472B6, borderWidth: 2.2),
       );
     }
     final themeAnim = switch (theme.motionPreset) {
