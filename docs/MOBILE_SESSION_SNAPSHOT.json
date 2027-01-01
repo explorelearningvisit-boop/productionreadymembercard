@@ -1,14 +1,42 @@
 {
   "schema": 1,
-  "updated_at_utc": "2027-01-01T15:10:08Z",
+  "updated_at_utc": "2027-01-01T16:20:32Z",
   "shared_vault_files": 88,
   "recent_conversations": [
     {
       "id": "4a2a10e6-106",
       "title": "GitHub Issue 15 Member Card Repair",
-      "steps": 28699,
-      "updated": "2027-01-01 15:09:59",
+      "steps": 28949,
+      "updated": "2027-01-01 16:20:17",
       "agent": "AGY"
+    },
+    {
+      "id": "53bd85ba-cb5",
+      "title": "Active Studio Session",
+      "steps": 69,
+      "updated": "2027-01-01 15:37:04",
+      "agent": "self"
+    },
+    {
+      "id": "bdd54ed3-133",
+      "title": "Active Studio Session",
+      "steps": 89,
+      "updated": "2027-01-01 15:35:30",
+      "agent": "self"
+    },
+    {
+      "id": "cb960204-771",
+      "title": "Active Studio Session",
+      "steps": 71,
+      "updated": "2027-01-01 15:35:16",
+      "agent": "self"
+    },
+    {
+      "id": "9d9f6f74-f43",
+      "title": "Active Studio Session",
+      "steps": 42,
+      "updated": "2027-01-01 15:34:16",
+      "agent": "self"
     },
     {
       "id": "1417f191-c4e",
@@ -148,34 +176,6 @@
       "title": "Active Studio Session",
       "steps": 30,
       "updated": "2026-12-30 10:05:55",
-      "agent": "research"
-    },
-    {
-      "id": "d115b9d3-db3",
-      "title": "Active Studio Session",
-      "steps": 94,
-      "updated": "2026-12-30 07:13:13",
-      "agent": "self"
-    },
-    {
-      "id": "824bb1e3-8a2",
-      "title": "Active Studio Session",
-      "steps": 27,
-      "updated": "2026-12-30 05:14:41",
-      "agent": "self"
-    },
-    {
-      "id": "1f5e0a52-670",
-      "title": "Active Studio Session",
-      "steps": 53,
-      "updated": "2026-12-30 04:17:01",
-      "agent": "research"
-    },
-    {
-      "id": "7dedb969-339",
-      "title": "Active Studio Session",
-      "steps": 123,
-      "updated": "2026-12-28 05:44:01",
       "agent": "research"
     }
   ],
