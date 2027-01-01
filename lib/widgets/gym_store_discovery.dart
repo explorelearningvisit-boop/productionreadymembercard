@@ -686,12 +686,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: LayoutBuilder(
-                  builder: (context, scrollBox) => ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: scrollBox.maxHeight),
-                    child: content,
-                  ),
-                ),
+                child: content,
               ),
             ),
             Padding(
