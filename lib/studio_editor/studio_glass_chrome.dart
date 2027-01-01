@@ -150,8 +150,8 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                   ),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                      horizontal: 6,
+                      vertical: 3,
                     ),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -170,7 +170,7 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                             color: const Color(0xFF7DD3FC),
                             bg: const Color(0xFF0284C7).withValues(alpha: 0.28),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2),
                           InkWell(
                             key: const ValueKey('hud-clip-toggle'),
                             onTap: () =>

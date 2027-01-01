@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 20:04:11 IST
+- Last work-log update: 2027-01-01 20:15:25 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: dual_live_agent — Saved NVIDIA_API_KEY securely (~/.config/badgym/ai_keys.env chmod 600), verified live NVIDIA NIM Nemotron-3.5-Super-VL-120B + Gemini-3.5-Flash-Lite dual bridge with auto-detected ADB and 503-safe scene fallback, verified 35/35 pixel-audit pass and 59/59 Python tests OK.
+- Latest event: studio_tools_fix — 316 BADGYM: Fixed DebugBoundsTag 0.0 hairline red border bug, canvasSafeFit top status bar clearance, Canva Design/Type quick theme/font/spacing drawers, Telemetry HUD width fit, and wired fontFamily/paddingDelta/clearBorderWidth into /agent/dp-edit.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

@@ -137,10 +137,10 @@ class StudioZoomCanvas extends StatelessWidget {
               }
               // Reserve top/right/bottom Studio chrome clearance at native 1:1 scale
               // so dashboard widgets stay 100% unobstructed without shrinking dp math.
-              final topPad = (StudioChromeGeometry.topChrome(ctrl) - 2.0).clamp(
-                0.0,
-                maxH * 0.25,
-              );
+              final statusTop = MediaQuery.maybePaddingOf(context)?.top ?? 0.0;
+              final topPad =
+                  (statusTop + StudioChromeGeometry.topChrome(ctrl) + 4.0)
+                      .clamp(0.0, maxH * 0.25);
               final rightPad = StudioChromeGeometry.rightChrome(
                 ctrl,
               ).clamp(0.0, maxW * 0.28);
@@ -571,6 +571,27 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           : ((widget.isGraphic && !hasCornerRadii)
                 ? Clip.none
                 : (effectiveInnerClip ? Clip.antiAlias : Clip.none));
+      final hasAnyBorder =
+          (ov.borderTop ?? ov.borderWidth ?? 0.0) > 0.01 ||
+          (ov.borderRight ?? ov.borderWidth ?? 0.0) > 0.01 ||
+          (ov.borderBottom ?? ov.borderWidth ?? 0.0) > 0.01 ||
+          (ov.borderLeft ?? ov.borderWidth ?? 0.0) > 0.01 ||
+          (ov.borderColorValue != null &&
+              (ov.borderWidth == null || ov.borderWidth! > 0.01));
+      BorderSide sideFor(double? perSide) {
+        final w =
+            perSide ??
+            ov.borderWidth ??
+            (ov.borderColorValue != null ? 1.5 : 0.0);
+        if (w <= 0.01) return BorderSide.none;
+        return BorderSide(
+          color: ov.borderColorValue != null
+              ? Color(ov.borderColorValue!)
+              : widget.color,
+          width: w,
+        );
+      }
+
       out = Container(
         clipBehavior: containerClip,
         decoration: BoxDecoration(
@@ -581,41 +602,15 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           // overlay ABOVE the child (below), so every component's
           // background visibly responds. Border stays here.
           borderRadius: effectiveBorderRadius,
-          border:
-              (ov.borderColorValue != null ||
-                  ov.borderWidth != null ||
-                  ov.borderTop != null ||
-                  ov.borderRight != null ||
-                  ov.borderBottom != null ||
-                  ov.borderLeft != null)
+          border: hasAnyBorder
               ? Border(
                   // Owner b75: per-side widths — any side can be
                   // thinned/thickened independently (null side falls
                   // back to the uniform borderWidth).
-                  top: BorderSide(
-                    color: ov.borderColorValue != null
-                        ? Color(ov.borderColorValue!)
-                        : widget.color,
-                    width: ov.borderTop ?? ov.borderWidth ?? 1.5,
-                  ),
-                  right: BorderSide(
-                    color: ov.borderColorValue != null
-                        ? Color(ov.borderColorValue!)
-                        : widget.color,
-                    width: ov.borderRight ?? ov.borderWidth ?? 1.5,
-                  ),
-                  bottom: BorderSide(
-                    color: ov.borderColorValue != null
-                        ? Color(ov.borderColorValue!)
-                        : widget.color,
-                    width: ov.borderBottom ?? ov.borderWidth ?? 1.5,
-                  ),
-                  left: BorderSide(
-                    color: ov.borderColorValue != null
-                        ? Color(ov.borderColorValue!)
-                        : widget.color,
-                    width: ov.borderLeft ?? ov.borderWidth ?? 1.5,
-                  ),
+                  top: sideFor(ov.borderTop),
+                  right: sideFor(ov.borderRight),
+                  bottom: sideFor(ov.borderBottom),
+                  left: sideFor(ov.borderLeft),
                 )
               : null,
         ),

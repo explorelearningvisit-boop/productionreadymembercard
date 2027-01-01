@@ -1425,6 +1425,27 @@ class AgentLiveRuntime {
       'letterSpacingDelta',
       data['letterSpacingDelta'],
     );
+    final paddingDelta = safeNum(
+      'paddingDelta',
+      data['paddingDelta'],
+      min: 0.0,
+      max: 24.0,
+    );
+    final padTop = safeNum('padTop', data['padTop'], min: 0.0, max: 24.0);
+    final padRight = safeNum('padRight', data['padRight'], min: 0.0, max: 24.0);
+    final padBottom = safeNum(
+      'padBottom',
+      data['padBottom'],
+      min: 0.0,
+      max: 24.0,
+    );
+    final padLeft = safeNum('padLeft', data['padLeft'], min: 0.0, max: 24.0);
+    final fontWeightLevel = safeNum(
+      'fontWeightLevel',
+      data['fontWeightLevel'],
+      min: 0.0,
+      max: 3.0,
+    )?.toInt();
     final textFxStyle = safeNum(
       'textFxStyle',
       data['textFxStyle'] ?? data['textFx'],
@@ -1514,6 +1535,7 @@ class AgentLiveRuntime {
         }
       }
 
+      final rawFont = data['fontFamily']?.toString().trim();
       final next = cur.copyWith(
         dx: dx,
         dy: dy,
@@ -1529,6 +1551,13 @@ class AgentLiveRuntime {
         glassOpacity: glassOpacity,
         fontSizeDelta: fontSizeDelta,
         letterSpacingDelta: letterSpacingDelta,
+        paddingDelta: paddingDelta,
+        padTop: padTop,
+        padRight: padRight,
+        padBottom: padBottom,
+        padLeft: padLeft,
+        fontWeightLevel: fontWeightLevel,
+        fontFamily: (rawFont != null && rawFont.isNotEmpty) ? rawFont : null,
         textFxStyle: textFxStyle,
         textOverride: cleanTextOverride,
         bgColorValue: bgCol,
@@ -1541,6 +1570,10 @@ class AgentLiveRuntime {
         clipContent: data['clipContent'] as bool?,
         clearBgColor: data['clearBg'] == true,
         clearBorderColor: data['clearBorder'] == true,
+        clearBorderWidth: data['clearBorder'] == true,
+        clearTextColor: data['clearTextColor'] == true,
+        clearFontFamily: data['clearFont'] == true,
+        clearFontWeight: data['clearFont'] == true,
         clearBgImageSource: data['clearBgImage'] == true,
         clearImageSource: data['clearImage'] == true,
       );

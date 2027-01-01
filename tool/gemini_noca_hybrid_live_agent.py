@@ -341,7 +341,9 @@ def run_hybrid_screencast_cycle(
         "Pay+Promo, Pay+Promo:Label, Pay+Promo:Val, Pay+Promo:OfferLead, Progress, Progress:Days, Progress:Pct, "
         "Attend, Attend:Val, Workout, Workout:Val, PayKPI, PayKPI:Val, Body, Body:Val. "
         "Valid dpEdit fields ONLY: id or targets (list), bgColor, borderColor, textColor (#RRGGBB hex), "
-        "borderWidth (0..4), borderRadius (6..28), frostBlur (0..24), glassOpacity (0.1..1.0), opacity (0.1..1.0). "
+        "clearBorder (bool), borderWidth (0..4), borderRadius (6..28), frostBlur (0..24), glassOpacity (0.1..1.0), opacity (0.1..1.0), "
+        "fontFamily (PlusJakartaSans|SpaceGrotesk|Outfit|Poppins|Sora|Montserrat|PlayfairDisplay|gf:Orbitron), "
+        "fontSizeDelta (-4..8), letterSpacingDelta (-1..4), fontWeightLevel (0..3), paddingDelta (0..12). "
         'Reply ONLY strict JSON: {"summary":"...","targetId":"...","nx":500,"ny":300,"dpEdits":[{"targets":["Pay+Promo:Label","Pay+Promo:Val"],"textColor":"#09111E"}],"thought":"..."}'
     )
     history: list[dict[str, Any]] = []

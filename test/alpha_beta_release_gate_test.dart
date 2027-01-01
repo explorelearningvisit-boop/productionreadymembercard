@@ -210,4 +210,37 @@ void main() {
       ctrl.resetAll();
     },
   );
+
+  test(
+    'dp-edit fontFamily, paddingDelta & clearBorder eliminate 0.0 hairline border',
+    () {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      final rt = AgentLiveRuntime.instance;
+      final res = rt.applyDpEditJson({
+        'id': 'Progress:Days',
+        'fontFamily': 'SpaceGrotesk',
+        'fontWeightLevel': 2,
+        'paddingDelta': 4.0,
+        'borderColor': '#EF4444',
+        'borderWidth': 1.5,
+      });
+      expect(res['ok'], isTrue);
+      var ov = ctrl.overrideFor('Progress:Days');
+      expect(ov.fontFamily, 'SpaceGrotesk');
+      expect(ov.fontWeightLevel, 2);
+      expect(ov.paddingDelta, 4.0);
+      expect(ov.borderColorValue, isNotNull);
+      expect(ov.borderWidth, 1.5);
+
+      final cleared = rt.applyDpEditJson({
+        'id': 'Progress:Days',
+        'clearBorder': true,
+      });
+      expect(cleared['ok'], isTrue);
+      ov = ctrl.overrideFor('Progress:Days');
+      expect(ov.borderColorValue, isNull);
+      expect(ov.borderWidth, isNull);
+      ctrl.resetAll();
+    },
+  );
 }

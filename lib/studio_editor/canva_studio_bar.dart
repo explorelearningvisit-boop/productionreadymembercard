@@ -416,6 +416,17 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
   }
 
   Widget _buildDesignTab(LayoutDebugController ctrl) {
+    final activeTheme = ctrl.effectiveDesignTheme.name;
+    const quickThemes = <String>[
+      'Cyber Lime Dark',
+      'Neon Iron',
+      'Futuristic Ice Glass',
+      'Emerald Pearl',
+      'Cobalt Velvet',
+      'Sunset Peach Clay',
+      'Rose Gold Luxe',
+      'Gold Luxe',
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -433,7 +444,7 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Pages & Backups',
+          '1-Tap Built-in Themes',
           style: TextStyle(
             color: CanvaStudioTokens.inkSecondary,
             fontSize: 10,
@@ -442,9 +453,72 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
         ),
         const SizedBox(height: 5),
         Wrap(
-          spacing: 5,
-          runSpacing: 5,
+          spacing: 4,
+          runSpacing: 4,
           children: [
+            for (final themeName in quickThemes)
+              CanvaMiniChip(
+                label: themeName,
+                active: activeTheme == themeName,
+                onTap: () {
+                  final found = kAllBuiltinDesignThemes
+                      .cast<StudioDesignTheme?>()
+                      .firstWhere(
+                        (t) => t?.name == themeName,
+                        orElse: () => null,
+                      );
+                  if (found != null) ctrl.applyDesignTheme(found);
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Borders, Spacing & Backups',
+          style: TextStyle(
+            color: CanvaStudioTokens.inkSecondary,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            CanvaMiniChip(
+              label: 'Rim 1.2dp',
+              onTap: () {
+                for (final tid in const [
+                  'PassFrame',
+                  'CheckIn',
+                  'Freeze',
+                  'Attend',
+                  'Workout',
+                  'PayKPI',
+                  'Body',
+                ]) {
+                  final ov = ctrl.overrideFor(tid);
+                  ctrl.updateElement(tid, ov.copyWith(borderWidth: 1.2));
+                }
+              },
+            ),
+            CanvaMiniChip(
+              label: 'Soft R:18',
+              onTap: () {
+                for (final tid in const [
+                  'CheckIn',
+                  'Freeze',
+                  'Attend',
+                  'Workout',
+                  'PayKPI',
+                  'Body',
+                ]) {
+                  final ov = ctrl.overrideFor(tid);
+                  ctrl.updateElement(tid, ov.copyWith(borderRadius: 18.0));
+                }
+              },
+            ),
             CanvaMiniChip(
               label: 'Pages (${ctrl.pageNames.length})',
               onTap: ctrl.togglePagesPanel,
@@ -541,6 +615,20 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
   Widget _buildTypeTab(LayoutDebugController ctrl) {
     final id = ctrl.selectedId;
     final ov = id == null ? const ElementOverride() : ctrl.overrideFor(id);
+    final activeFont = id != null
+        ? (ov.fontFamily ?? ctrl.dashboardFontFamily ?? 'PlusJakartaSans')
+        : (ctrl.dashboardFontFamily ?? 'PlusJakartaSans');
+    const quickFonts = <(String, String)>[
+      ('PlusJakartaSans', 'Jakarta'),
+      ('SpaceGrotesk', 'Grotesk'),
+      ('Outfit', 'Outfit'),
+      ('Poppins', 'Poppins'),
+      ('Sora', 'Sora'),
+      ('Montserrat', 'Montserrat'),
+      ('PlayfairDisplay', 'Playfair'),
+      ('gf:Orbitron', 'Orbitron'),
+      ('monospace', 'Mono'),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -562,6 +650,112 @@ class _CanvaCategoryDrawerState extends State<CanvaCategoryDrawer> {
           gradient: false,
           onTap: () => ctrl.addShape(StudioShapeKind.text),
         ),
+        const SizedBox(height: 8),
+        Text(
+          id == null ? 'Global Dashboard Font' : 'Font Family · $id',
+          style: const TextStyle(
+            color: CanvaStudioTokens.inkSecondary,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final item in quickFonts)
+              CanvaMiniChip(
+                label: item.$2,
+                active: activeFont == item.$1,
+                onTap: () {
+                  if (id != null) {
+                    ctrl.updateElement(id, ov.copyWith(fontFamily: item.$1));
+                  } else {
+                    ctrl.setDashboardFontFamily(item.$1);
+                  }
+                },
+              ),
+          ],
+        ),
+        if (id != null) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Size, Spacing & Weight',
+            style: TextStyle(
+              color: CanvaStudioTokens.inkSecondary,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              CanvaMiniChip(
+                label: 'A-',
+                onTap: () => ctrl.updateElement(
+                  id,
+                  ov.copyWith(
+                    fontSizeDelta: (ov.fontSizeDelta - 1.0).clamp(-8.0, 14.0),
+                  ),
+                ),
+              ),
+              CanvaMiniChip(
+                label: 'A+',
+                onTap: () => ctrl.updateElement(
+                  id,
+                  ov.copyWith(
+                    fontSizeDelta: (ov.fontSizeDelta + 1.0).clamp(-8.0, 14.0),
+                  ),
+                ),
+              ),
+              CanvaMiniChip(
+                label: 'Track-',
+                onTap: () => ctrl.updateElement(
+                  id,
+                  ov.copyWith(
+                    letterSpacingDelta: (ov.letterSpacingDelta - 0.3).clamp(
+                      -2.0,
+                      6.0,
+                    ),
+                  ),
+                ),
+              ),
+              CanvaMiniChip(
+                label: 'Track+',
+                onTap: () => ctrl.updateElement(
+                  id,
+                  ov.copyWith(
+                    letterSpacingDelta: (ov.letterSpacingDelta + 0.3).clamp(
+                      -2.0,
+                      6.0,
+                    ),
+                  ),
+                ),
+              ),
+              CanvaMiniChip(
+                label: 'Med',
+                active: ov.fontWeightLevel == 1,
+                onTap: () =>
+                    ctrl.updateElement(id, ov.copyWith(fontWeightLevel: 1)),
+              ),
+              CanvaMiniChip(
+                label: 'Bold',
+                active: ov.fontWeightLevel == 2,
+                onTap: () =>
+                    ctrl.updateElement(id, ov.copyWith(fontWeightLevel: 2)),
+              ),
+              CanvaMiniChip(
+                label: '900',
+                active: ov.fontWeightLevel == 3,
+                onTap: () =>
+                    ctrl.updateElement(id, ov.copyWith(fontWeightLevel: 3)),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         Text(
           id == null ? 'Select any text on canvas' : 'Canva Text FX · $id',
