@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 01:25:44 IST
+- Last work-log update: 2027-01-01 09:50:40 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: device — Live-verified b308 Hot-Reload Debug APK + Cloud NOCA-Only Codespace (AntiGem OFF) + Phone Reverse SSH Tunnel (:18766/:15037/:38766) + Real Multi-Cursor NOCA tick (repaired Pay+Promo:Sub via muse-ember) + Cloud flutter attach Hot Reload (1,765ms) + Stopped Codespace cleanly.
+- Latest event: device — b309 CI 53086262106 GREEN (182/182 Dart tests + analyze + ARM64 release APK). Staged 1.0.5+309 APK cleanly at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk; ADB install returned INSTALL_FAILED_USER_RESTRICTED so fallback installer opened — device verification pending user tap.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
