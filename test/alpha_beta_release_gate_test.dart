@@ -65,12 +65,8 @@ void main() {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    StudioZoomCanvas(
-                      child: SizedBox(
-                        key: const ValueKey('stage-fit-child'),
-                        width: vp.width,
-                        height: vp.height,
-                      ),
+                    const StudioZoomCanvas(
+                      child: SizedBox.expand(key: ValueKey('stage-fit-child')),
                     ),
                     LayerExplorerOverlay(ctrl: ctrl, visible: true),
                   ],

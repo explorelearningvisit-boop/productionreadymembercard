@@ -133,30 +133,27 @@ class StudioZoomCanvas extends StatelessWidget {
               if (maxW < 180.0 || maxH < 240.0) {
                 return artboard;
               }
-              final topPad = StudioChromeGeometry.topChrome(ctrl);
-              final rightPad = StudioChromeGeometry.rightChrome(ctrl);
-              final botPad = StudioChromeGeometry.dragBarTopFromBottom(ctrl);
-              final availW = (maxW - rightPad - 8.0).clamp(180.0, maxW);
-              final availH = (maxH - topPad - botPad - 8.0).clamp(240.0, maxH);
-              final fitScale = math
-                  .min(availW / maxW, availH / maxH)
-                  .clamp(0.55, 1.0);
-              if (fitScale >= 0.99) {
-                return artboard;
-              }
+              // Reserve top/right/bottom Studio chrome clearance at native 1:1 scale
+              // so dashboard widgets stay 100% unobstructed without shrinking dp math.
+              final topPad = (StudioChromeGeometry.topChrome(ctrl) - 2.0).clamp(
+                0.0,
+                maxH * 0.25,
+              );
+              final rightPad = StudioChromeGeometry.rightChrome(
+                ctrl,
+              ).clamp(0.0, maxW * 0.28);
+              final botPad =
+                  (StudioChromeGeometry.dragBarTopFromBottom(ctrl) * 0.65)
+                      .clamp(0.0, maxH * 0.25);
               return Container(
                 color: const Color(0xFF0E131D),
                 padding: EdgeInsets.fromLTRB(
-                  4.0,
-                  topPad + 2.0,
-                  rightPad + 4.0,
-                  botPad + 2.0,
+                  2.0,
+                  topPad,
+                  rightPad + 2.0,
+                  botPad,
                 ),
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(width: maxW, height: maxH, child: artboard),
-                ),
+                child: artboard,
               );
             },
           );
