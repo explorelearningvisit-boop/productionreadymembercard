@@ -97,9 +97,13 @@ class TestPluggableVisionAndSchema(unittest.TestCase):
             self.assertEqual(lot["layersCount"], 1)
 
         key, custom = pva.resolve_model_spec("openrouter/qwen/qwen-2.5-vl-72b:free")
-        self.assertEqual(custom["runner"], "opencode")
+        self.assertEqual(custom["runner"], "openrouter")
         self.assertTrue(custom["free"])
         self.assertEqual(key, "openrouter/qwen/qwen-2.5-vl-72b:free")
+
+        _, oc_custom = pva.resolve_model_spec("anthropic/claude-sonnet-4:free")
+        self.assertEqual(oc_custom["runner"], "opencode")
+        self.assertTrue(oc_custom["free"])
 
     def test_dry_run_vision_step_updates_state(self):
         res = pva.run_vision_step(

@@ -746,8 +746,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '310 BADGYM');
-      expect(kAppVersionShortBadge, 'v310');
+      expect(kAppVersionBadge, '311 BADGYM');
+      expect(kAppVersionShortBadge, 'v311');
 
       // 310 BADGYM: verify cursor-focus pinning & live deep property inspection
       final focusRes = AgentLiveRuntime.instance.focusCursorAndInspect({
@@ -836,6 +836,66 @@ void main() {
       tracker.clearForTest();
       orch.stopAll(includePreview: true);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'b311 runtime supports panel/toolbar drag, inspect mode, resize metadata & domain bot roles',
+    () {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      final rt = AgentLiveRuntime.instance;
+
+      // Specialist domain bot styles exist for split ownership
+      expect(AgentBotRole.checkIn.displayName, 'CheckInBot');
+      expect(AgentBotRole.freeze.displayName, 'FreezeBot');
+      expect(AgentBotRole.horizontalBar.displayName, 'TopBarBot');
+      expect(AgentBotRole.verticalRail.displayName, 'RailBot');
+      expect(AgentBotRole.workspace.displayName, 'WorkspaceBot');
+      expect(AgentBotRole.toolOptimizer.displayName, 'ToolQA-Bot');
+
+      // drag_panel, set_grid, set_inspect_mode mutate LayoutDebugController directly
+      final gOff = rt.applyUiActionJson(<String, dynamic>{
+        'op': 'set_grid',
+        'show': false,
+      });
+      expect(gOff['ok'], isTrue);
+      expect(ctrl.showGrid, isFalse);
+
+      final dragRes = rt.applyUiActionJson(<String, dynamic>{
+        'op': 'drag_panel',
+        'dx': 14.0,
+        'dy': -22.0,
+      });
+      expect(dragRes['ok'], isTrue);
+      expect(ctrl.panelOffset.dx, 14.0);
+      expect(ctrl.panelOffset.dy, -22.0);
+
+      final inspectOn = rt.applyUiActionJson(<String, dynamic>{
+        'op': 'set_inspect_mode',
+        'enabled': true,
+      });
+      expect(inspectOn['ok'], isTrue);
+      expect(ctrl.toolBarHidden, isTrue);
+
+      // dp_edit widthScale/heightScale + buildInspectAtSnapshot exposes them
+      final dpRes = rt.applyDpEditJson(<String, dynamic>{
+        'id': 'PayKPI',
+        'widthScale': 0.94,
+        'heightScale': 1.06,
+        'dx': 6.0,
+        'save': false,
+      });
+      expect(dpRes['ok'], isTrue);
+      final snap = rt.buildInspectAtSnapshot(elementId: 'PayKPI');
+      final props = snap['properties'] as Map<String, dynamic>;
+      final studio = snap['studioState'] as Map<String, dynamic>;
+      expect(props['widthScale'], 0.94);
+      expect(props['heightScale'], 1.06);
+      expect(props['dx'], 6.0);
+      expect(studio['showGrid'], isFalse);
+      expect(studio['toolBarHidden'], isTrue);
+
+      ctrl.resetAll();
     },
   );
 }

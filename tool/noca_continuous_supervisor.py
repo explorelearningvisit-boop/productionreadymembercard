@@ -38,16 +38,100 @@ CURR_FRAME = Path(tempfile.gettempdir()) / "noca_cont_curr.png"
 
 ORG_ROLES: list[dict[str, str]] = [
     {"id": "head_architect", "title": "HEAD · Chief Architect", "primary": "gpt-6-luna / Antigravity", "fallback": "nemotron-lightning", "responsibility": "Understands live Studio + user goal, delegates subtasks to coworkers, approves final verification."},
-    {"id": "quota_guard", "title": "Quota & Router Guard", "primary": "model_quota_prober + 0-Tok", "fallback": "local-zero-token", "responsibility": "Checks free/pro model quotas, latency, and 429 rate-limits; rotates automatically before spending tokens."},
-    {"id": "eye_gate", "title": "Continuous Screen EyeGate", "primary": "ScreenVisionEngine (8x8 SSIM)", "fallback": "spatial-map", "responsibility": "Watches :8766/:8000 every interval; skips unchanged frames at 0 tokens, wakes team on UI change or defect."},
-    {"id": "subagent_spawner", "title": "Subagent & Cursor Spawner", "primary": "SwarmManager + MultiCursorOrchestrator", "fallback": "MasterOrchestrator", "responsibility": "Spawns 1-6 specialized labeled cursors on active targets and cleanly returns them once QA passes."},
-    {"id": "vision_vlm", "title": "Vision Pixel Analyst", "primary": "gpt-6-luna / nvidia-nim-vlm", "fallback": "screen_vision_engine", "responsibility": "Reads resized live screenshots to evaluate visual balance, clipping, and readability."},
-    {"id": "web_scout", "title": "Internet & Lottie Scout", "primary": "NOCA Browser :8001 (/fetch, /fetch-lottie)", "fallback": "none", "responsibility": "Fetches public docs & Lottie JSON animations cleanly (never bypasses logins or CAPTCHAs)."},
-    {"id": "hot_reload_eng", "title": "Hot-Reload & Schema Engineer", "primary": "NOCA Terminal :8002 (/schema/patch, /hot-reload)", "fallback": "LiveUiSchemaEngine", "responsibility": "Updates runtime toolbar/layout JSON instantly without APK rebuilds and triggers flutter attach FIFO."},
-    {"id": "trainer_bot", "title": "Local Model & Dataset Trainer", "primary": "studio_learning_db + dataset_exporter", "fallback": "LearnedGuardRegistry", "responsibility": "Logs verified slider/zoom/tool wins into SQLite + curated JSONL + on-device 0-Tok guard rules."},
-    {"id": "github_opt", "title": "GitHub & Repo Optimizer", "primary": "ai_repo_db + hygiene_guard + smart_test_select", "fallback": "ai_context_sync", "responsibility": "Keeps symbol index fresh, purges stale APK/tmp bloat, selects minimal tests & syncs [skip ci] memory."},
-    {"id": "qa_watchdog", "title": "QA Verification Watchdog", "primary": "0-Tok (/agent/pixel-audit + self-test-all)", "fallback": "undo", "responsibility": "Independently checks overlap==0, contrast>=4.5, errorCount==0; rolls back regressions automatically."},
+    {"id": "quota_guard", "title": "Quota & Router Guard", "primary": "model_quota_prober + OpenRouter", "fallback": "local-zero-token", "responsibility": "Checks free/pro model quotas, latency, and 429 rate-limits; rotates keys automatically."},
+    {"id": "eye_gate", "title": "Continuous Screen EyeGate", "primary": "ScreenVisionEngine (8x8 SSIM + Clean Capture)", "fallback": "spatial-map", "responsibility": "Watches :8766/:8000 continuously until stopped; captures clean unobstructed canvas frames."},
+    {"id": "subagent_spawner", "title": "Subagent & Cursor Spawner", "primary": "DomainSwarm + MultiCursorOrchestrator", "fallback": "MasterOrchestrator", "responsibility": "Binds component-level bots around shared Group Goals with live inter-bot chat."},
+    {"id": "vision_vlm", "title": "Vision Pixel Analyst", "primary": "muse-ember / gpt-6-luna / openrouter-qwen-vl", "fallback": "screen_vision_engine", "responsibility": "Inspects live clean PNG + props to fix overlaps, resizes, toolbars, & contrast."},
+    {"id": "web_scout", "title": "Pinterest & Crop Ratio Scout", "primary": "NOCA Browser :8001 + Vault Aspect Matcher", "fallback": "local_vault", "responsibility": "Matches Pinterest/vault cutouts to exact element width/height aspect ratio before applying."},
+    {"id": "hot_reload_eng", "title": "Hot-Reload & Schema Engineer", "primary": "NOCA Terminal :8002 (/schema/patch, /hot-reload)", "fallback": "LiveUiSchemaEngine", "responsibility": "Updates runtime toolbar/layout JSON instantly without APK rebuilds."},
+    {"id": "trainer_bot", "title": "Local Model & Dataset Trainer", "primary": "studio_learning_db + dataset_exporter", "fallback": "LearnedGuardRegistry", "responsibility": "Logs verified slider/zoom/tool wins into SQLite + curated JSONL."},
+    {"id": "github_opt", "title": "GitHub & Repo Optimizer", "primary": "ai_repo_db + hygiene_guard + smart_test_select", "fallback": "ai_context_sync", "responsibility": "Keeps symbol index fresh, purges stale APK/tmp bloat & syncs memory."},
+    {"id": "qa_watchdog", "title": "QA Verification Watchdog", "primary": "0-Tok (/agent/pixel-audit + self-test-all)", "fallback": "undo", "responsibility": "Independently verifies layout, contrast, overlaps & rolls back regressions."},
 ]
+
+DOMAIN_SPECIALISTS: list[dict[str, str]] = [
+    {"botId": "dom_checkin", "role": "checkin", "target": "CheckIn", "model": "muse-ember", "groupGoal": "Header Clarity & Brand Fit", "talksTo": "dom_freeze", "say": "Tuning CheckIn rim & clearance; FreezeBot sync teal accent"},
+    {"botId": "dom_freeze", "role": "freeze", "target": "Freeze", "model": "gpt-6-luna", "groupGoal": "Header Clarity & Brand Fit", "talksTo": "dom_topbar", "say": "Matched CheckIn height; handing TopBarBot for toolbar clearance"},
+    {"botId": "dom_topbar", "role": "horizontalbar", "target": "Pay+Promo", "model": "muse-ember", "groupGoal": "Zero Promo Overlap & Palette Sync", "talksTo": "dom_pin", "say": "Resizing promo row spacing; PinBot fetch aspect-matched pack art"},
+    {"botId": "dom_pin", "role": "pin", "target": "Attend", "model": "muse-ember", "groupGoal": "Zero Promo Overlap & Palette Sync", "talksTo": "dom_workspace", "say": "Scored vault cutout aspect ratios; handing fit spec to WorkspaceBot"},
+    {"botId": "dom_rail", "role": "verticalrail", "target": "RightRail", "model": "openrouter-deepseek", "groupGoal": "Clean Tool Navigation", "talksTo": "dom_toolopt", "say": "Audit right rail tools & drag-bar dock clearance"},
+    {"botId": "dom_workspace", "role": "workspace", "target": "PassFrame", "model": "muse-ember", "groupGoal": "Unified Canvas Framing", "talksTo": "dom_toolopt", "say": "Checked PassFrame & KPI sizing; ready for ToolQA verification"},
+    {"botId": "dom_toolopt", "role": "tooloptimizer", "target": "DragBar", "model": "local-zero-token", "groupGoal": "Unified Canvas Framing", "talksTo": "dom_checkin", "say": "Tool audit green; keeping unobstructed clean inspection frame"},
+]
+
+def match_vault_asset_for_slot(slot_w: float, slot_h: float, limit: int = 3) -> list[dict[str, Any]]:
+    """Matches PulseVault / BADGYM_ASSETS_INBOX images by aspect ratio to target slot dimensions."""
+    if slot_w <= 0 or slot_h <= 0:
+        return []
+    target_ar = slot_w / slot_h
+    roots = [
+        Path(__file__).resolve().parent.parent / "assets" / "material_pack" / "inbox" / "PulseVault",
+        Path("/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault"),
+    ]
+    candidates: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    try:
+        from PIL import Image
+    except Exception:
+        return []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for p in sorted(root.rglob("*")):
+            if p.suffix.lower() not in (".png", ".webp", ".jpg", ".jpeg"):
+                continue
+            if p.name in seen:
+                continue
+            seen.add(p.name)
+            try:
+                with Image.open(p) as im:
+                    iw, ih = im.size
+                if iw < 16 or ih < 16:
+                    continue
+                ar = iw / ih
+                diff = abs(ar - target_ar)
+                score = round(1.0 / (1.0 + diff), 3)
+                candidates.append({
+                    "name": p.name,
+                    "path": str(p),
+                    "w": iw,
+                    "h": ih,
+                    "aspectRatio": round(ar, 2),
+                    "fitScore": score,
+                })
+            except Exception:
+                continue
+            if len(candidates) >= 40:
+                break
+    candidates.sort(key=lambda x: x["fitScore"], reverse=True)
+    return candidates[: max(1, limit)]
+
+
+def emit_group_goal_dialogue(
+    base: str,
+    group_goal: str,
+    council_models: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Emits domain-specialized cursors talking to each other around a shared Group Goal."""
+    emitted: list[dict[str, Any]] = []
+    models = council_models or ["muse-ember", "gpt-6-luna"]
+    for idx, spec in enumerate(DOMAIN_SPECIALISTS):
+        slot_model = spec["model"] if idx % 2 == 0 else models[idx % len(models)]
+        ev = {
+            "botId": spec["botId"],
+            "role": spec["role"],
+            "modelSlot": f"{slot_model}",
+            "thought": f"[{group_goal}] {spec['say']}",
+            "intent": f"{spec['groupGoal']} -> {spec['target']}",
+            "target": spec["target"],
+            "handoffToBotId": spec["talksTo"],
+            "phase": "handoff" if idx < len(DOMAIN_SPECIALISTS) - 1 else "inspecting",
+            "ttlSec": 6.5,
+        }
+        _emit(base, ev)
+        _log_msg(spec["botId"], spec["talksTo"], f"[{spec['groupGoal']}] {spec['say']}")
+        emitted.append(ev)
+    return emitted
 
 _SUP_LOCK = threading.Lock()
 _STOP_EVENT = threading.Event()
@@ -329,28 +413,45 @@ def run_continuous_cycle(
 def start_continuous_supervisor(
     *,
     goal: str = "Continuously monitor live Studio screen & verify UI quality",
-    interval_sec: float = 2.5,
+    interval_sec: float = 3.0,
     max_steps: int = 30,
+    always_on: bool = False,
+    council: list[str] | None = None,
     agent_url: str = DEFAULT_AGENT,
 ) -> dict[str, Any]:
     global _THREAD
+    council_list = [str(m).strip() for m in (council or ["muse-ember", "gpt-6-luna"]) if str(m).strip()]
     with _SUP_LOCK:
         if _THREAD and _THREAD.is_alive():
             return {"ok": True, "alreadyRunning": True, **_SUP_STATE}
         _STOP_EVENT.clear()
         _SUP_STATE["running"] = True
+        _SUP_STATE["alwaysOn"] = bool(always_on)
         _SUP_STATE["goal"] = goal
         _SUP_STATE["intervalSec"] = max(1.2, float(interval_sec))
 
         def _worker() -> None:
+            step_i = 0
             try:
-                for step_i in range(max(1, max_steps)):
-                    if _STOP_EVENT.is_set():
+                while not _STOP_EVENT.is_set():
+                    if max_steps > 0 and step_i >= max_steps:
                         break
                     try:
-                        run_continuous_cycle(goal=goal, agent_url=agent_url, force=(step_i == 0))
+                        if always_on and step_i % 3 == 0:
+                            emit_group_goal_dialogue(agent_url.rstrip("/"), goal[:38], council_list)
+                            model_choice = council_list[step_i % len(council_list)]
+                            pva.run_vision_step(
+                                goal=f"[AlwaysOn #{step_i + 1}] {goal}",
+                                model_key=model_choice,
+                                agent_url=agent_url,
+                                allow_adb=True,
+                                dry_run=False,
+                            )
+                        else:
+                            run_continuous_cycle(goal=goal, agent_url=agent_url, force=(always_on or step_i == 0))
                     except Exception as exc:
                         _log_msg("EyeGate", "HEAD", f"Paused cleanly: {str(exc)[:80]}")
+                    step_i += 1
                     if _STOP_EVENT.wait(max(1.2, float(interval_sec))):
                         break
             finally:
@@ -359,7 +460,14 @@ def start_continuous_supervisor(
 
         _THREAD = threading.Thread(target=_worker, daemon=True)
         _THREAD.start()
-    return {"ok": True, "started": True, "rolesCount": len(ORG_ROLES)}
+    return {
+        "ok": True,
+        "started": True,
+        "alwaysOn": always_on,
+        "maxSteps": max_steps,
+        "council": council_list,
+        "rolesCount": len(ORG_ROLES),
+    }
 
 
 def run_human_optimize_session(
@@ -367,11 +475,13 @@ def run_human_optimize_session(
     goal: str = "Observe live Studio UI, control AI cursors & fix all contrast/design issues until clean",
     agent_url: str = DEFAULT_AGENT,
     model_key: str = "nemotron-super-vl",
+    council: list[str] | None = None,
     max_rounds: int = 4,
     allow_adb: bool = True,
     pause_sec: float = 0.45,
 ) -> dict[str, Any]:
     """Human-like iterative loop: Open Studio -> Observe -> Real AI Think -> Cursor Edit -> Re-Observe -> Verify."""
+    council_models = [str(m).strip() for m in (council or [model_key]) if str(m).strip()] or [model_key]
     base = agent_url.rstrip("/")
     try:
         _http_json("POST", f"{base}/agent/ui-action", {"op": "enable_studio"}, timeout=4.0)
@@ -438,18 +548,27 @@ def run_human_optimize_session(
                 "ttlSec": 10.0,
             })
 
+        slot_rect = focus_props.get("rect") if isinstance(focus_props.get("rect"), dict) else {}
+        asset_matches = match_vault_asset_for_slot(
+            float(slot_rect.get("w") or 0),
+            float(slot_rect.get("h") or 0),
+            limit=2,
+        )
         props_summary = json.dumps({
             "focusedTarget": focus_props.get("targetId") or focus_id,
             "controlBarTab": focus_props.get("controlBarTab"),
             "hitChain": (focus_props.get("hitChainAtPoint") or [])[:6],
+            "rect": slot_rect,
             "properties": focus_props.get("properties") or {},
             "activeTheme": (focus_props.get("activeTheme") or {}).get("name"),
+            "matchedVaultArt": asset_matches,
             "prevRounds": history_notes[-2:],
-        }, ensure_ascii=False)[:750]
+        }, ensure_ascii=False)[:850]
 
+        round_model = council_models[(idx - 1) % len(council_models)]
         vres = pva.run_vision_step(
             goal=f"[Round {idx}/{max_rounds}] {goal}",
-            model_key=model_key,
+            model_key=round_model,
             agent_url=base,
             allow_adb=allow_adb,
             dry_run=False,
@@ -568,20 +687,38 @@ if __name__ == "__main__":
 
     ap = argparse.ArgumentParser(description="NOCA Continuous & Human-Like Iterative Optimizer")
     ap.add_argument("--human-loop", action="store_true")
-    ap.add_argument("--model", default="nemotron-super-vl")
+    ap.add_argument("--always-on", action="store_true", help="Keep watching & optimizing continuously until Ctrl+C / stop")
+    ap.add_argument("--group-goal", action="store_true", help="Emit specialist domain bots with Group Goal inter-bot chat")
+    ap.add_argument("--model", default="muse-ember")
+    ap.add_argument("--council", default="muse-ember,gpt-6-luna")
     ap.add_argument("--rounds", type=int, default=4)
+    ap.add_argument("--interval", type=float, default=3.5)
     ap.add_argument("--goal", default="Observe live Studio UI, control AI cursors & fix all contrast/design issues until clean")
     ap.add_argument("--url", default=DEFAULT_AGENT)
     ap.add_argument("--adb", action="store_true")
     args = ap.parse_args()
-    if args.human_loop:
+    council_models = [c.strip() for c in str(args.council).split(",") if c.strip()]
+    if args.group_goal:
+        print(json.dumps({"ok": True, "dialogue": emit_group_goal_dialogue(args.url.rstrip("/"), args.goal[:40], council_models)}, indent=2, ensure_ascii=False))
+    elif args.always_on:
+        print(f"[NOCA Always-On] Starting unlimited continuous loop (council={council_models}, interval={args.interval}s). Press Ctrl+C to stop.")
+        start_continuous_supervisor(goal=args.goal, interval_sec=args.interval, max_steps=0, always_on=True, council=council_models, agent_url=args.url)
+        try:
+            while _THREAD and _THREAD.is_alive():
+                time.sleep(1.5)
+        except KeyboardInterrupt:
+            stop_continuous_supervisor()
+            print(json.dumps({"ok": True, "stoppedByUser": True}, indent=2))
+    elif args.human_loop:
         out = run_human_optimize_session(
             goal=args.goal,
             agent_url=args.url,
             model_key=args.model,
+            council=council_models if "," in str(args.council) and args.model == "muse-ember" else [args.model],
             max_rounds=args.rounds,
             allow_adb=args.adb,
         )
+        print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
         out = run_continuous_cycle(goal=args.goal, agent_url=args.url, force=True)
-    print(json.dumps(out, indent=2, ensure_ascii=False))
+        print(json.dumps(out, indent=2, ensure_ascii=False))

@@ -164,21 +164,6 @@
   ],
   "reinforcement_log": [
     {
-      "ts": "2026-12-31 11:30:28 IST",
-      "kind": "invariant",
-      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
-    },
-    {
-      "ts": "2026-12-31 19:37:19 IST",
-      "kind": "invariant",
-      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
-    },
-    {
-      "ts": "2026-12-31 19:40:41 IST",
-      "kind": "invariant",
-      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
-    },
-    {
       "ts": "2026-12-31 14:27:52 IST",
       "kind": "invariant",
       "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
@@ -360,6 +345,21 @@
     },
     {
       "ts": "2027-01-01 10:45:32 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2027-01-01 11:21:07 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2027-01-01 11:21:48 IST",
+      "kind": "invariant",
+      "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
+    },
+    {
+      "ts": "2027-01-01 11:23:28 IST",
       "kind": "invariant",
       "note": "Guard guard_overlap_attend: prevent overlap regression on Attend (Shift card into neighbor)"
     }

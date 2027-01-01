@@ -231,9 +231,11 @@ def _detect_cli_tools() -> dict[str, bool]:
 
 
 def _detect_auth_readiness() -> dict[str, bool]:
+    import pluggable_vision_agent as _pva
+
     codex_auth = (Path.home() / ".codex" / "auth.json").exists()
     claude_creds = (Path.home() / ".claude" / ".credentials.json").exists()
-    has_openrouter = bool(os.environ.get("OPENROUTER_API_KEY", "").strip())
+    has_openrouter = len(_pva.load_openrouter_keys()) > 0
     return {
         "opencode": _find_tool_bin("opencode") is not None,
         "openrouter": has_openrouter,
@@ -682,38 +684,15 @@ def _run_cli_prompt(
             chosen = "agy"
 
     if chosen == "openrouter":
-        api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-        if not api_key:
-            return 401, "openrouter", "OPENROUTER_API_KEY is not set in environment"
-        or_model = model_id.removeprefix("openrouter/").strip() or "google/gemini-2.5-flash"
-        import urllib.request
+        import pluggable_vision_agent as _pva
 
-        payload = json.dumps({
-            "model": or_model,
-            "messages": [{"role": "user", "content": (
-                [{"type": "text", "text": prompt}]
-                + [{"type": "image_url", "image_url": {"url": f"data:{'image/jpeg' if Path(p).suffix.lower() in ('.jpg', '.jpeg') else 'image/webp' if Path(p).suffix.lower() == '.webp' else 'image/png'};base64,{base64.b64encode(Path(p).read_bytes()).decode('ascii')}"}} for p in (attached_files or [])]
-            )}],
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            "https://openrouter.ai/api/v1/chat/completions",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
+        ok_or, used_or, text_or = _pva.openrouter_chat_completion(
+            model_id=model_id,
+            prompt=prompt,
+            image_paths=[Path(p) for p in (attached_files or [])],
+            timeout=timeout,
         )
-        try:
-            with urllib.request.urlopen(req, timeout=min(timeout, 60)) as resp:
-                body = json.loads(resp.read().decode("utf-8", errors="replace"))
-            text = (
-                ((body.get("choices") or [{}])[0].get("message") or {}).get("content")
-                or ""
-            )
-            return 0, "openrouter", str(text).strip()
-        except Exception as exc:
-            return 1, "openrouter", f"OpenRouter request error: {exc}"
+        return (0 if ok_or else 1), used_or, text_or
 
     bin_path = _find_tool_bin(chosen) if chosen in ("claude", "opencode", "codex", "agy") else None
     if not bin_path:
@@ -1906,10 +1885,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if self.path in ("/vision-agent/start", "/noca/start"):
             import noca_continuous_supervisor as _ncs
 
+            raw_council = data.get("council")
+            council = [str(m) for m in raw_council] if isinstance(raw_council, list) else None
             res = _ncs.start_continuous_supervisor(
                 goal=str(data.get("goal") or "Continuously monitor live Studio screen, fix UI/layout issues, and report clean diffs"),
-                interval_sec=float(data.get("intervalSec", 2.5)),
-                max_steps=int(data.get("maxSteps", 30)),
+                interval_sec=float(data.get("intervalSec", 3.0)),
+                max_steps=int(data.get("maxSteps", 0 if data.get("alwaysOn") else 30)),
+                always_on=bool(data.get("alwaysOn", False)),
+                council=council,
                 agent_url=str(data.get("agentUrl") or _ncs.DEFAULT_AGENT),
             )
             self._send_json(200, res)

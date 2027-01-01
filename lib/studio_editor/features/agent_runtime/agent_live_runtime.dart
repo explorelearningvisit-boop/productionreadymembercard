@@ -689,16 +689,35 @@ class AgentLiveRuntime {
       }
 
       if (req.method == 'GET' && path == '/agent/full-screenshot') {
+        final ctrl = LayoutDebugController.instance;
         final pr =
             double.tryParse(req.uri.queryParameters['pixelRatio'] ?? '1.0') ??
             1.0;
         final format = (req.uri.queryParameters['format'] ?? 'base64')
             .toLowerCase();
-        final bytes = await LivePixelInspector.capturePngBytes(
-          LayoutDebugController.instance,
-          pixelRatio: pr,
-          fullStage: true,
-        );
+        final clean =
+            req.uri.queryParameters['clean'] == '1' ||
+            req.uri.queryParameters['clean'] == 'true';
+        final wasHidden = ctrl.toolBarHidden;
+        final wasGrid = ctrl.showGrid;
+        Uint8List? bytes;
+        try {
+          if (clean) {
+            if (!wasHidden) ctrl.toggleToolBarHidden();
+            if (wasGrid) ctrl.toggleGrid();
+            await Future<void>.delayed(const Duration(milliseconds: 34));
+          }
+          bytes = await LivePixelInspector.capturePngBytes(
+            ctrl,
+            pixelRatio: pr,
+            fullStage: true,
+          );
+        } finally {
+          if (clean) {
+            if (ctrl.toolBarHidden != wasHidden) ctrl.toggleToolBarHidden();
+            if (ctrl.showGrid != wasGrid) ctrl.toggleGrid();
+          }
+        }
         if (bytes == null) {
           await _sendJson(req, 503, <String, dynamic>{
             'ok': false,
@@ -717,6 +736,7 @@ class AgentLiveRuntime {
           'ok': true,
           'app': kAppVersionBadge,
           'fullStage': true,
+          'clean': clean,
           'byteLength': bytes.length,
           'pixelRatio': pr,
           'pngBase64': base64Encode(bytes),
@@ -1163,6 +1183,12 @@ class AgentLiveRuntime {
         'dx': ov.dx,
         'dy': ov.dy,
         'scale': ov.scale,
+        'widthScale': ov.widthScale,
+        'heightScale': ov.heightScale,
+        if (rect != null && rect.height > 0)
+          'aspectRatio': double.parse(
+            (rect.width / rect.height).toStringAsFixed(3),
+          ),
       },
       'activeTheme': <String, dynamic>{
         'name': theme.name,
@@ -1177,6 +1203,12 @@ class AgentLiveRuntime {
         'selectedId': ctrl.selectedId,
         'panelExpanded': ctrl.panelExpanded,
         'canvaRailIndex': ctrl.canvaRailIndex,
+        'showGrid': ctrl.showGrid,
+        'toolBarHidden': ctrl.toolBarHidden,
+        'panelOffset': <String, double>{
+          'dx': ctrl.panelOffset.dx,
+          'dy': ctrl.panelOffset.dy,
+        },
       },
     };
   }
@@ -1370,6 +1402,43 @@ class AgentLiveRuntime {
       case 'toggle_focused_tray':
         if (!ctrl.enabled) ctrl.toggleEnabled();
         ctrl.toggleFocusedToolTray();
+      case 'set_grid':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        final wantGrid = data['show'] is bool
+            ? data['show'] as bool
+            : !ctrl.showGrid;
+        if (ctrl.showGrid != wantGrid) ctrl.toggleGrid();
+      case 'drag_panel':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.movePanelBy(
+          Offset(
+            (data['dx'] as num?)?.toDouble() ?? 0.0,
+            (data['dy'] as num?)?.toDouble() ?? 0.0,
+          ),
+        );
+      case 'resize_panel':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.resizePanelBy(
+          Offset(
+            (data['dx'] as num?)?.toDouble() ?? 0.0,
+            (data['dy'] as num?)?.toDouble() ?? 0.0,
+          ),
+        );
+      case 'drag_toolbar':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        ctrl.moveToolBarBy(
+          Offset(
+            (data['dx'] as num?)?.toDouble() ?? 0.0,
+            (data['dy'] as num?)?.toDouble() ?? 0.0,
+          ),
+        );
+      case 'reset_panels':
+        ctrl.resetPanelGeometry();
+      case 'set_inspect_mode':
+        if (!ctrl.enabled) ctrl.toggleEnabled();
+        final inspectOn = data['enabled'] == true;
+        if (ctrl.toolBarHidden != inspectOn) ctrl.toggleToolBarHidden();
+        if (inspectOn && ctrl.showGrid) ctrl.toggleGrid();
       case 'undo':
         ctrl.undo();
       case 'redo':

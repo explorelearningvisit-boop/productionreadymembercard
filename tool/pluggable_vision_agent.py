@@ -124,6 +124,31 @@ PLUGGABLE_MODELS: dict[str, dict[str, Any]] = {
         "vision": True,
         "free": False,
     },
+    "openrouter-qwen-vl": {
+        "runner": "openrouter",
+        "model_id": os.environ.get("OPENROUTER_VLM_MODEL", "qwen/qwen2.5-vl-72b-instruct:free"),
+        "base_url": "https://openrouter.ai/api/v1",
+        "label": "OpenRouter Qwen 2.5 VL (Multi-Key Pool)",
+        "vision": True,
+        "free": True,
+    },
+    "openrouter-gemini-flash": {
+        "runner": "openrouter",
+        "model_id": "google/gemini-2.5-flash",
+        "base_url": "https://openrouter.ai/api/v1",
+        "label": "OpenRouter Gemini 2.5 Flash (Multi-Key Pool)",
+        "vision": True,
+        "free": False,
+    },
+    "openrouter-deepseek": {
+        "runner": "openrouter",
+        "model_id": "deepseek/deepseek-chat-v3-0324:free",
+        "base_url": "https://openrouter.ai/api/v1",
+        "label": "OpenRouter DeepSeek V3 (Multi-Key Pool)",
+        "vision": False,
+        "pairedVisionModel": "muse-ember",
+        "free": True,
+    },
     "local": {
         "runner": "local",
         "model_id": "local-zero-token",
@@ -331,12 +356,104 @@ def _http_json(
         return json.loads(resp.read().decode("utf-8"))
 
 
-def capture_live_screen(agent_url: str = DEFAULT_AGENT) -> dict[str, Any]:
-    """Captures full Studio UI frame (or ADB device screencap) into a temp PNG."""
+def load_openrouter_keys() -> list[str]:
+    """Loads OpenRouter API keys from env or git-ignored ~/.antigem/openrouter_keys.json."""
+    keys: list[str] = []
+    for env_name in ("OPENROUTER_API_KEYS", "OPENROUTER_API_KEY"):
+        raw = os.environ.get(env_name, "").strip()
+        if raw:
+            for item in raw.split(","):
+                k = item.strip()
+                if k and k not in keys:
+                    keys.append(k)
+    cfg_path = Path.home() / ".antigem" / "openrouter_keys.json"
+    try:
+        if cfg_path.exists():
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+            raw_list = data if isinstance(data, list) else (data.get("keys") if isinstance(data, dict) else [])
+            for item in (raw_list or []):
+                k = str(item).strip()
+                if k and k not in keys:
+                    keys.append(k)
+    except Exception:
+        pass
+    return keys
+
+
+_OPENROUTER_KEY_IDX = 0
+
+
+def openrouter_chat_completion(
+    *,
+    model_id: str,
+    prompt: str,
+    image_paths: list[Path] | None = None,
+    timeout: int = 55,
+) -> tuple[bool, str, str]:
+    """Calls OpenRouter /chat/completions with automatic key rotation on 401/402/403/429."""
+    global _OPENROUTER_KEY_IDX
+    keys = load_openrouter_keys()
+    if not keys:
+        return False, "openrouter_key_missing", "Set OPENROUTER_API_KEY / OPENROUTER_API_KEYS or ~/.antigem/openrouter_keys.json"
+    or_model = model_id.removeprefix("openrouter/").strip() or "qwen/qwen2.5-vl-72b-instruct:free"
+    content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for p in (image_paths or []):
+        try:
+            if p and p.exists():
+                ext = p.suffix.lower()
+                mime = "image/jpeg" if ext in (".jpg", ".jpeg") else ("image/webp" if ext == ".webp" else "image/png")
+                b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+                content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
+        except Exception:
+            continue
+    body = json.dumps({
+        "model": or_model,
+        "messages": [{"role": "user", "content": content}],
+        "temperature": 0.15,
+        "max_tokens": 900,
+    }).encode("utf-8")
+
+    last_err = ""
+    n = len(keys)
+    start_idx = _OPENROUTER_KEY_IDX % n
+    for attempt in range(n):
+        idx = (start_idx + attempt) % n
+        key = keys[idx]
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=body,
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://badgym.studio.local",
+                "X-Title": "BAD GYM NOCA Studio",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=min(timeout, 60)) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            _OPENROUTER_KEY_IDX = (idx + 1) % n
+            text = str((((data.get("choices") or [{}])[0].get("message") or {}).get("content")) or "").strip()
+            return True, f"openrouter:{or_model}#k{idx+1}", text
+        except urllib.error.HTTPError as he:
+            last_err = f"HTTP {he.code}"
+            if he.code in (401, 402, 403, 429):
+                continue
+            return False, f"openrouter_http_{he.code}", last_err
+        except Exception as exc:
+            last_err = str(exc)
+            return False, "openrouter_err", last_err
+    return False, f"openrouter_exhausted_{n}_keys", last_err
+
+
+def capture_live_screen(agent_url: str = DEFAULT_AGENT, *, clean: bool = True) -> dict[str, Any]:
+    """Captures full Studio UI frame (clean=True temporarily hides blocking toolbars/grid) into temp PNG."""
     dest = Path(tempfile.gettempdir()) / "badgym_vision_agent_curr.png"
     base = agent_url.rstrip("/")
+    clean_q = "&clean=1" if clean else ""
     for ep, src_name in (
-        ("/agent/full-screenshot?pixelRatio=1.0&format=base64", "in_app_full_8766"),
+        (f"/agent/full-screenshot?pixelRatio=1.0&format=base64{clean_q}", "in_app_clean_8766" if clean else "in_app_full_8766"),
         ("/agent/screenshot?pixelRatio=1.0&format=base64", "in_app_canvas_8766"),
     ):
         try:
@@ -368,6 +485,14 @@ def resolve_model_spec(model_key: str) -> tuple[str, dict[str, Any]]:
     for k, spec in PLUGGABLE_MODELS.items():
         if spec["model_id"].lower() == raw.lower():
             return k, spec
+    if raw.startswith("openrouter/"):
+        return raw, {
+            "runner": "openrouter",
+            "model_id": raw,
+            "label": f"OpenRouter ({raw})",
+            "vision": True,
+            "free": ":free" in raw.lower(),
+        }
     # Allow arbitrary OpenCode/OpenAI model IDs dynamically plugged at runtime
     runner = "codex" if "gpt-" in raw.lower() and "/" not in raw else "opencode"
     return raw, {
@@ -419,6 +544,16 @@ def _ask_plugged_model_raw(
             "actions": [{"type": "self_test"}],
         }
         return True, "local-zero-token", obj, json.dumps(obj)
+
+    if runner == "openrouter":
+        ok_or, used_or, raw_or = openrouter_chat_completion(
+            model_id=model_id,
+            prompt=prompt,
+            image_paths=[image_path] if (image_path and spec.get("vision")) else None,
+            timeout=timeout,
+        )
+        parsed = _parse_json_reply(raw_or) if ok_or else None
+        return parsed is not None, used_or, parsed, raw_or
 
     if runner == "openai_http":
         base_url = (spec.get("base_url") or os.environ.get("BADGYM_CUSTOM_VLM_URL", "")).strip()
@@ -523,6 +658,12 @@ def normalize_dp_edit_fields(fields: dict[str, Any]) -> dict[str, Any]:
         "radius": "borderRadius",
         "blur": "frostBlur",
         "fontDelta": "fontSizeDelta",
+        "x": "dx",
+        "y": "dy",
+        "offsetX": "dx",
+        "offsetY": "dy",
+        "wScale": "widthScale",
+        "hScale": "heightScale",
     }
     out: dict[str, Any] = {}
     for k, v in (fields or {}).items():
@@ -739,10 +880,13 @@ def run_vision_step(
         f"FailingContrast(<3.0): {json.dumps(low_contrast)} | Overlaps: {overlaps_count} | Elements: {elements[:22]}\n"
         + (f"CursorFocus&Properties: {extra_context}\n" if extra_context else "")
         + "Step 1: Move & pin cursor onto target via {\"type\":\"cursor_focus\",\"id\":\"<elementId>\",\"openPanel\":false,\"thought\":\"<why>\"}.\n"
-        "Step 2: Apply real edits via dp_edit (keys: textColor(#AARRGGBB), bgColor, borderColor, borderWidth, borderRadius, frostBlur, glassOpacity, fontSizeDelta, textFxStyle(0..7), textOverride, save) or ui_action (ops: select, toggle_properties, rail_tab, zoom).\n"
-        "Think like a human designer inspecting properties at the cursor; return ONLY compact JSON:\n"
+        "Step 2: Apply REAL layout/size/style edits via dp_edit:\n"
+        "  - Size & Position: dx, dy, widthScale (e.g. 0.92 or 1.08), heightScale (0.85..1.15), scale, rotationDeg, zLayer, hidden\n"
+        "  - Visuals & Type: textColor(#AARRGGBB), bgColor, borderColor, borderWidth, borderRadius, frostBlur, glassOpacity, fontSizeDelta, textFxStyle(0..7), textOverride, save\n"
+        "Step 3: Move or clear blocking Studio bars via ui_action ops: drag_panel(dx,dy), drag_toolbar(dx,dy), set_grid(show:false), set_inspect_mode(enabled:true/false), toggle_properties, rail_tab, zoom.\n"
+        "Think like a human UI designer: resize overlapping/crowded elements, move toolbars out of the way, refine visuals, return ONLY compact JSON:\n"
         '{"thought":"<real visual diagnosis>","done":false,"target":"<elementId>","nextTarget":"<next elementId to inspect next>",'
-        '"actions":[{"type":"cursor_focus","id":"<elementId>","openPanel":false,"thought":"Inspecting layers & style"},{"type":"dp_edit","targetId":"<elementId>","fields":{"borderRadius":18,"borderWidth":1.5,"save":true}}]}'
+        '"actions":[{"type":"cursor_focus","id":"<elementId>","openPanel":false,"thought":"Inspecting geometry & layers"},{"type":"dp_edit","targetId":"<elementId>","fields":{"widthScale":0.95,"dx":0,"dy":2,"borderRadius":18,"borderWidth":1.5,"save":true}}]}'
     )
 
     if dry_run:

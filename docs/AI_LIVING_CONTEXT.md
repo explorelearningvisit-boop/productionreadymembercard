@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 11:03:57 IST
+- Last work-log update: 2027-01-01 11:23:42 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: device — Verified 310 BADGYM live on phone: Skydive cursor-focus pinning, Muse Ember 3-round human-loop optimization & 7/7 self-test
+- Latest event: edit — b311 Merged Codex+MuseEmber+AntiGem upgrade: OpenRouter multi-key pool, clean unobstructed capture, toolbar drag/grid controls, specialist Group Goal bots & always-on NOCA loop
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

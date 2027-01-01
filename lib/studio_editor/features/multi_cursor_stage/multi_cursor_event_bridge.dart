@@ -106,6 +106,12 @@ class MultiCursorEventBridge {
         AgentBotRole.crop => 'Hero:Art',
         AgentBotRole.type => 'Workout',
         AgentBotRole.palette => 'CheckIn',
+        AgentBotRole.checkIn => 'CheckIn',
+        AgentBotRole.freeze => 'Freeze',
+        AgentBotRole.horizontalBar => 'Pay+Promo',
+        AgentBotRole.verticalRail => 'RightRail',
+        AgentBotRole.workspace => 'PassFrame',
+        AgentBotRole.toolOptimizer => 'DragBar',
         AgentBotRole.layout => 'PassFrame',
         _ => 'PassFrame',
       };
@@ -247,6 +253,14 @@ class MultiCursorEventBridge {
 
   static AgentBotRole _roleFromBotId(String id) {
     final s = id.toLowerCase();
+    if (s.contains('checkin')) return AgentBotRole.checkIn;
+    if (s.contains('freeze')) return AgentBotRole.freeze;
+    if (s.contains('topbar') || s.contains('horiz')) {
+      return AgentBotRole.horizontalBar;
+    }
+    if (s.contains('rail')) return AgentBotRole.verticalRail;
+    if (s.contains('workspace')) return AgentBotRole.workspace;
+    if (s.contains('toolopt')) return AgentBotRole.toolOptimizer;
     if (s.contains('pin')) return AgentBotRole.pin;
     if (s.contains('subject') || s.contains('graphic')) {
       return AgentBotRole.graphic;

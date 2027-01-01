@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -193,6 +194,56 @@ class TestAutonomousStudioLearning(unittest.TestCase):
         tunnel_script = (Path(__file__).resolve().parent / "cloud_noca_bridge.sh").read_text(encoding="utf-8")
         self.assertIn("18766:127.0.0.1:8766", tunnel_script)
         self.assertIn("15037:127.0.0.1:5037", tunnel_script)
+
+        # Verify OpenRouter multi-key rotation, Group Goal dialogue & aspect-ratio matching (b311)
+        import os  # noqa: E402
+        import urllib.error  # noqa: E402
+        norm_resize = pva.normalize_dp_edit_fields({"id": "CheckIn", "wScale": 0.92, "hScale": 1.05, "offsetX": 4, "offsetY": -2})
+        self.assertEqual(norm_resize["widthScale"], 0.92)
+        self.assertEqual(norm_resize["heightScale"], 1.05)
+        self.assertEqual(norm_resize["dx"], 4)
+        self.assertEqual(norm_resize["dy"], -2)
+
+        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEYS": "sk-or-1,sk-or-2"}, clear=False):
+            keys = pva.load_openrouter_keys()
+            self.assertIn("sk-or-1", keys)
+            self.assertIn("sk-or-2", keys)
+
+            class _FakeResp:
+                def __init__(self, body: bytes):
+                    self._b = body
+                def __enter__(self):
+                    return self
+                def __exit__(self, *a):
+                    return False
+                def read(self):
+                    return self._b
+
+            calls = {"n": 0}
+            def fake_urlopen(req, timeout=30):
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    raise urllib.error.HTTPError(req.full_url, 429, "Rate Limited", {}, None)
+                return _FakeResp(json.dumps({"choices": [{"message": {"content": '{"ok":true}'}}]}).encode("utf-8"))
+
+            with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+                ok_or, used_or, text_or = pva.openrouter_chat_completion(
+                    model_id="openrouter/qwen/qwen2.5-vl-72b-instruct:free",
+                    prompt="Ping",
+                )
+                self.assertTrue(ok_or)
+                self.assertIn("openrouter:", used_or)
+                self.assertEqual(calls["n"], 2)
+
+        emitted: list[dict] = []
+        with mock.patch.object(ncs, "_emit", side_effect=lambda b, ev: emitted.append(ev)):
+            dlg = ncs.emit_group_goal_dialogue("http://127.0.0.1:8766", "Header Clarity", ["muse-ember", "gpt-6-luna"])
+            self.assertEqual(len(dlg), len(ncs.DOMAIN_SPECIALISTS))
+            self.assertTrue(any(e.get("role") == "checkin" for e in emitted))
+            self.assertTrue(any(e.get("handoffToBotId") == "dom_freeze" for e in emitted))
+
+        vault_hits = ncs.match_vault_asset_for_slot(180, 120, limit=2)
+        self.assertIsInstance(vault_hits, list)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,12 @@ enum AgentBotRole {
   motion,
   pin,
   tools,
+  checkIn,
+  freeze,
+  horizontalBar,
+  verticalRail,
+  workspace,
+  toolOptimizer,
   manager,
 }
 
@@ -45,6 +51,12 @@ extension AgentBotRoleStyle on AgentBotRole {
     AgentBotRole.motion => 'MotionBot',
     AgentBotRole.pin => 'PinBot',
     AgentBotRole.tools => 'ToolsBot',
+    AgentBotRole.checkIn => 'CheckInBot',
+    AgentBotRole.freeze => 'FreezeBot',
+    AgentBotRole.horizontalBar => 'TopBarBot',
+    AgentBotRole.verticalRail => 'RailBot',
+    AgentBotRole.workspace => 'WorkspaceBot',
+    AgentBotRole.toolOptimizer => 'ToolQA-Bot',
     AgentBotRole.manager => 'ManagerBot',
   };
 
@@ -59,6 +71,12 @@ extension AgentBotRoleStyle on AgentBotRole {
     AgentBotRole.motion => const Color(0xFF6366F1),
     AgentBotRole.pin => const Color(0xFFF97316),
     AgentBotRole.tools => const Color(0xFF38BDF8),
+    AgentBotRole.checkIn => const Color(0xFF14B8A6),
+    AgentBotRole.freeze => const Color(0xFF3B82F6),
+    AgentBotRole.horizontalBar => const Color(0xFFA855F7),
+    AgentBotRole.verticalRail => const Color(0xFFEAB308),
+    AgentBotRole.workspace => const Color(0xFFFB7185),
+    AgentBotRole.toolOptimizer => const Color(0xFF2DD4BF),
     AgentBotRole.manager => const Color(0xFF6366F1),
   };
 }
