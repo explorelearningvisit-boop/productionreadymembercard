@@ -27,3 +27,15 @@ Completion of the interrupted AGY/Gemini 4 Hydrogen manager work (quota exhauste
 - Store compact threshold set to `uiAuraPearlMode ? 245 : 330`; SpatialOverlapAuditor exempts `Workspace`/`Store` container-art pairs.
 - AgentLiveRuntime panel-toggle action aliases added; version bumped to `1.0.5+318` (`318 BADGYM` / `v318`).
 - Status: working-tree edits plus a small focused `inAppAgentOnline` default/reset test; full test suite via CI and device pass pending.
+
+## Live QA session 2027-01-01 (318 BADGYM, viewport 393x825)
+
+| ID | Area | Evidence | Status |
+|---|---|---|---|
+| LQ-01 | `Pay+Promo:OfferVal` white ink on bright yellow offer pill → rendered contrast 2.67:1 (<3.0) | `/agent/pixel-audit` failures 1/35 | FIXED live via dp-edit `textColor=0xFF10151C` (failures 0/35) + code commit `b27e356` (OfferVal removed from white-force loops in `studio_controller.dart`) |
+| LQ-02 | Theme-level occlusions 14 (Training Floor Graphite) / 15 (Neon Iron) | `live_exhaustive_studio_tester.py` themeResults | OPEN |
+| LQ-03 | Training Floor Graphite overlaps 2 | same | OPEN |
+| LQ-04 | `Pearl Mint` theme not applied (theme not found) | same | OPEN — check theme name in test vs `kAllBuiltinDesignThemes` |
+| LQ-05 | `Store:Week:protein-yogurt-shake` / `Store:WeekArt` OFFSCREEN_X (horizontal scroll list) | crawlers layout | INFO (expected) |
+
+Tool map: `docs/studio_audit/STUDIO_TOOL_MAP_LIVE_2027-01-01.md`
