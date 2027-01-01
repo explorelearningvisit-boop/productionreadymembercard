@@ -3608,7 +3608,266 @@ class LayoutDebugController extends ChangeNotifier {
         ),
       );
     }
-    if (theme.name == 'Prism Chrome Aura') {
+    if (theme.name == 'Crystal Suitcase Glass') {
+      const bevelTile =
+          'assets/material_pack/inbox/PulseVault/shared_vault/bevel_lavender_sky_tile.png';
+      _dashboardBgImage = null;
+      _backdropVeilOpacity = -1.0;
+      _setOverrideDirect(
+        'PassFrame',
+        overrideFor('PassFrame').copyWith(
+          bgColorValue: 0xD9E4F4FA,
+          bgGradientValue: 0xB8C2DCE8,
+          borderColorValue: 0xF5FFFFFF,
+          borderWidth: 2.4,
+          borderRadius: 24.0,
+          bevelIntensity: 0.85,
+          glassDiagonalSheen: 0.82,
+          frostBlur: 12.0,
+        ),
+      );
+      for (final cid in const ['CheckIn', 'Freeze', 'Pay+Promo', 'Progress']) {
+        _setOverrideDirect(
+          cid,
+          overrideFor(cid).copyWith(
+            bgColorValue: cid == 'Freeze' ? 0xD4BBE9FB : 0xD9E6F5FA,
+            borderColorValue: 0xF0FFFFFF,
+            borderWidth: 1.8,
+            borderRadius: 20.0,
+            bevelIntensity: 0.80,
+            glassDiagonalSheen: 0.76,
+            frostBlur: 10.0,
+          ),
+        );
+      }
+      for (final kid in const ['Attend', 'Workout', 'PayKPI', 'Body']) {
+        _setOverrideDirect(
+          kid,
+          overrideFor(kid).copyWith(
+            bgImageSource: bevelTile,
+            bgColorValue: 0xCCE2F3FA,
+            borderColorValue: 0xF2FFFFFF,
+            borderWidth: 2.0,
+            borderRadius: 20.0,
+            bevelIntensity: 0.85,
+            glassDiagonalSheen: 0.80,
+            opacity: 0.96,
+          ),
+        );
+      }
+      for (final darkTxt in const [
+        'CheckIn:Title',
+        'CheckIn:Time',
+        'Freeze:Title',
+        'Freeze:Sub',
+        'Freeze:Date',
+        'Pay+Promo:Label',
+        'Pay+Promo:Val',
+        'Progress:Days',
+        'Progress:Pct',
+      ]) {
+        _setOverrideDirect(
+          darkTxt,
+          overrideFor(darkTxt).copyWith(textColorValue: 0xFF0F172A),
+        );
+      }
+      _setOverrideDirect(
+        'Pay+Promo:Sub',
+        overrideFor('Pay+Promo:Sub').copyWith(
+          textColorValue: 0xFFFFFFFF,
+          bgColorValue: 0xFF0F172A,
+          opacity: 1.0,
+        ),
+      );
+    } else if (theme.name == 'Smitton Electric Wire' ||
+        theme.name == 'Prism Wire Fusion') {
+      const cableProp =
+          'assets/material_pack/inbox/PulseVault/shared_vault/smitton_cable_wrap_cutout.png';
+      final isFusion = theme.name == 'Prism Wire Fusion';
+      _dashboardBgImage = null;
+      _backdropVeilOpacity = -1.0;
+      _setOverrideDirect(
+        'PassFrame',
+        overrideFor('PassFrame').copyWith(
+          bgColorValue: isFusion ? 0xE6EFF8FF : 0xFFFFFFFF,
+          borderColorValue: isFusion ? 0xF5FFFFFF : 0xFFCBD5E1,
+          borderWidth: isFusion ? 2.2 : 1.4,
+          borderRadius: 22.0,
+          bevelIntensity: isFusion ? 0.78 : 0.25,
+          shadowBlur: 16.0,
+        ),
+      );
+      _setOverrideDirect(
+        'Pay+Promo',
+        overrideFor('Pay+Promo').copyWith(
+          bgColorValue: 0xFF0284C7,
+          bgGradientValue: 0xFF0EA5E9,
+          borderColorValue: 0xFFBAE6FD,
+          borderWidth: 1.6,
+          borderRadius: 20.0,
+          shadowBlur: 16.0,
+        ),
+      );
+      for (final whiteTxt in const [
+        'Pay+Promo:Label',
+        'Pay+Promo:Val',
+        'Pay+Promo:Sub',
+        'Pay+Promo:OfferLead',
+        'Pay+Promo:OfferVal',
+      ]) {
+        _setOverrideDirect(
+          whiteTxt,
+          overrideFor(whiteTxt).copyWith(
+            textColorValue: 0xFFFFFFFF,
+            bgColorValue: whiteTxt == 'Pay+Promo:Sub' ? 0xFF0F172A : null,
+          ),
+        );
+      }
+      _setOverrideDirect(
+        'PromoGfx',
+        overrideFor('PromoGfx').copyWith(
+          imageSource: cableProp,
+          clearBgImageSource: true,
+          clipContent: false,
+          shadowBlur: 14.0,
+          scale: 1.15,
+          opacity: 1.0,
+        ),
+      );
+      _setOverrideDirect(
+        'PayKPI',
+        overrideFor('PayKPI').copyWith(
+          bgColorValue: 0xFFF0F9FF,
+          borderColorValue: 0xFF0284C7,
+          borderWidth: 1.8,
+          borderRadius: 20.0,
+        ),
+      );
+      for (final k in const ['Attend', 'Workout', 'Body']) {
+        _setOverrideDirect(
+          k,
+          overrideFor(k).copyWith(
+            bgColorValue: isFusion ? 0xDDECF6FC : 0xFFFFFFFF,
+            borderColorValue: isFusion ? 0xF0FFFFFF : 0xFFCBD5E1,
+            borderWidth: isFusion ? 2.0 : 1.3,
+            borderRadius: 18.0,
+            bevelIntensity: isFusion ? 0.72 : 0.2,
+          ),
+        );
+      }
+    } else if (theme.name == 'Balance Boost Lime-Indigo' ||
+        theme.name == 'Indigo Crystal Bento') {
+      const jarProp =
+          'assets/material_pack/inbox/PulseVault/shared_vault/balance_purple_jar_cutout.png';
+      final isCrystalBento = theme.name == 'Indigo Crystal Bento';
+      _dashboardBgImage = null;
+      _backdropVeilOpacity = -1.0;
+      _setOverrideDirect(
+        'PassFrame',
+        overrideFor('PassFrame').copyWith(
+          bgColorValue: isCrystalBento ? 0xDE2B1867 : 0xFFF5F3FF,
+          borderColorValue: isCrystalBento ? 0xB3BAE6FD : 0xFFDDF838,
+          borderWidth: 2.0,
+          borderRadius: 22.0,
+          bevelIntensity: isCrystalBento ? 0.80 : 0.35,
+          shadowBlur: 18.0,
+          shadowColorValue: 0x552B1867,
+        ),
+      );
+      for (final txtId in const [
+        'Info:Name',
+        'Info:Badge',
+        'Info:Age',
+        'Info:Gender',
+        'Progress:Days',
+        'Progress:Pct',
+      ]) {
+        _setOverrideDirect(
+          txtId,
+          overrideFor(
+            txtId,
+          ).copyWith(textColorValue: isCrystalBento ? 0xFFF8FAFC : 0xFF1E1046),
+        );
+      }
+      _setOverrideDirect(
+        'Pay+Promo',
+        overrideFor('Pay+Promo').copyWith(
+          bgColorValue: 0xFF3B1E8A,
+          bgGradientValue: 0xFF5B21B6,
+          borderColorValue: 0xFFDDF838,
+          borderWidth: 1.6,
+          borderRadius: 18.0,
+          shadowBlur: 16.0,
+        ),
+      );
+      for (final whiteTxt in const [
+        'Pay+Promo:Label',
+        'Pay+Promo:Val',
+        'Pay+Promo:Sub',
+        'Pay+Promo:OfferLead',
+        'Pay+Promo:OfferVal',
+      ]) {
+        _setOverrideDirect(
+          whiteTxt,
+          overrideFor(whiteTxt).copyWith(
+            textColorValue: 0xFFFFFFFF,
+            bgColorValue: whiteTxt == 'Pay+Promo:Sub' ? 0xFF1E1046 : null,
+          ),
+        );
+      }
+      _setOverrideDirect(
+        'PromoGfx',
+        overrideFor('PromoGfx').copyWith(
+          imageSource: jarProp,
+          clearBgImageSource: true,
+          clipContent: false,
+          shadowBlur: 16.0,
+          shadowColorValue: 0x664C2A9B,
+          opacity: 1.0,
+        ),
+      );
+      for (final kid in const ['Attend', 'Workout', 'PayKPI', 'Body']) {
+        final darkTile = isCrystalBento || kid == 'Attend' || kid == 'PayKPI';
+        _setOverrideDirect(
+          kid,
+          overrideFor(kid).copyWith(
+            bgColorValue: darkTile ? 0xEB3B1E8A : 0xFFF5F3FF,
+            borderColorValue: darkTile ? 0xFFDDF838 : 0xFF4C2A9B,
+            borderWidth: 1.8,
+            borderRadius: 18.0,
+            bevelIntensity: isCrystalBento ? 0.78 : 0.30,
+            shadowBlur: 14.0,
+            shadowColorValue: 0x4D4C2A9B,
+          ),
+        );
+      }
+    } else if (theme.name == 'Ocean Capsule Liquid') {
+      const oceanProp =
+          'assets/material_pack/inbox/PulseVault/shared_vault/ocean_glass_capsule.png';
+      _dashboardBgImage = null;
+      _backdropVeilOpacity = -1.0;
+      _setOverrideDirect(
+        'PassFrame',
+        overrideFor('PassFrame').copyWith(
+          bgColorValue: 0xD9112B37,
+          borderColorValue: 0xAA7DD3FC,
+          borderWidth: 2.2,
+          borderRadius: 26.0,
+          bevelIntensity: 0.90,
+          glassDiagonalSheen: 0.85,
+        ),
+      );
+      _setOverrideDirect(
+        'PromoGfx',
+        overrideFor('PromoGfx').copyWith(
+          imageSource: oceanProp,
+          clearBgImageSource: true,
+          clipContent: false,
+          shadowBlur: 14.0,
+          opacity: 1.0,
+        ),
+      );
+    } else if (theme.name == 'Prism Chrome Aura') {
       const prismBg =
           'assets/material_pack/inbox/PulseVault/shared_vault/prism_aura_wave_bg.png';
       const prismPlate =

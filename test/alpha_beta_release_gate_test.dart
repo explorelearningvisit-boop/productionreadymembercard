@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/app_edition.dart';
 import 'package:bad_gym_member_intelligence/main.dart' show BadGymApp;
-import 'package:bad_gym_member_intelligence/studio_editor/features/agent_runtime/agent_live_runtime.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/canva_studio_bar.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
@@ -148,6 +148,65 @@ void main() {
         ctrl.overrideFor('PassFrame').bgImageSource,
         contains('badgym_dp_PassFrame_bg_'),
       );
+      ctrl.resetAll();
+    },
+  );
+
+  testWidgets(
+    'b315: All 6 new Reference & Fusion Vibes apply cleanly with crystal double-rim vertical rail, USB-C cable wrap & Balance jar props',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      const targetThemes = <String>[
+        'Crystal Suitcase Glass',
+        'Smitton Electric Wire',
+        'Balance Boost Lime-Indigo',
+        'Ocean Capsule Liquid',
+        'Prism Wire Fusion',
+        'Indigo Crystal Bento',
+      ];
+      for (final name in targetThemes) {
+        final t = kAllBuiltinDesignThemes.firstWhere((e) => e.name == name);
+        ctrl.applyDesignTheme(t);
+        expect(ctrl.effectiveDesignTheme.name, name);
+      }
+
+      // Check Smitton Electric Wire wires USB-C cable cutout onto PromoGfx
+      ctrl.applyDesignTheme(
+        kAllBuiltinDesignThemes.firstWhere(
+          (e) => e.name == 'Smitton Electric Wire',
+        ),
+      );
+      expect(
+        ctrl.overrideFor('PromoGfx').imageSource,
+        contains('smitton_cable_wrap_cutout.png'),
+      );
+      expect(ctrl.overrideFor('Pay+Promo').bgColorValue, 0xFF0284C7);
+
+      // Check Crystal Suitcase Glass renders crystal CanvaRightVerticalRail at 360dp
+      ctrl.applyDesignTheme(
+        kAllBuiltinDesignThemes.firstWhere(
+          (e) => e.name == 'Crystal Suitcase Glass',
+        ),
+      );
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.binding.setSurfaceSize(const Size(360, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [CanvaRightVerticalRail(ctrl: ctrl)],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canva-right-vertical-rail')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
       ctrl.resetAll();
     },
   );
