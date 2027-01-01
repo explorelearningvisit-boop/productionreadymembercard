@@ -3728,7 +3728,6 @@ class LayoutDebugController extends ChangeNotifier {
         'Pay+Promo:Val',
         'Pay+Promo:Sub',
         'Pay+Promo:OfferLead',
-        'Pay+Promo:OfferVal',
       ]) {
         _setOverrideDirect(
           whiteTxt,
@@ -3822,7 +3821,6 @@ class LayoutDebugController extends ChangeNotifier {
         'Pay+Promo:Val',
         'Pay+Promo:Sub',
         'Pay+Promo:OfferLead',
-        'Pay+Promo:OfferVal',
       ]) {
         _setOverrideDirect(
           whiteTxt,
@@ -4058,7 +4056,7 @@ class LayoutDebugController extends ChangeNotifier {
           'Pay+Promo:Val',
           'Pay+Promo:Sub',
           'Pay+Promo:OfferLead',
-          'Pay+Promo:OfferVal',
+          // OfferVal sits on the bright yellow offer pill and must stay dark.
         ]) {
           final cur = overrideFor(pid);
           if (cur.textColorValue == null ||
