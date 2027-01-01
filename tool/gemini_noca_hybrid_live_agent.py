@@ -110,10 +110,25 @@ def render_noca_grid_frame(png_bytes: bytes) -> bytes:
     return buf.getvalue()
 
 
-def grab_mobile_frame(base_url: str = "http://127.0.0.1:8766", adb_serial: str = "localhost:41177") -> dict[str, Any]:
-    """Captures crisp mobile frame via :8766 full-screenshot or ADB screencap."""
+def _detect_adb_serial(preferred: str = "") -> str:
+    if preferred:
+        return preferred
+    try:
+        out = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=5).stdout
+        for line in out.splitlines()[1:]:
+            parts = line.split()
+            if len(parts) >= 2 and parts[1] == "device":
+                return parts[0]
+    except Exception:
+        pass
+    return "localhost:41177"
+
+
+def grab_mobile_frame(base_url: str = "http://127.0.0.1:8766", adb_serial: str = "") -> dict[str, Any]:
+    """Captures crisp mobile frame via :8766 full-screenshot or auto-detected ADB screencap."""
     raw = b""
     source = "none"
+    serial = _detect_adb_serial(adb_serial)
     res = _http_json("GET", f"{base_url}/agent/full-screenshot?pixelRatio=1.0&format=base64", timeout=5.0)
     if res.get("ok") and res.get("pngBase64"):
         try:
@@ -123,7 +138,7 @@ def grab_mobile_frame(base_url: str = "http://127.0.0.1:8766", adb_serial: str =
             raw = b""
     if not raw.startswith(b"\x89PNG"):
         try:
-            pr = subprocess.run(["adb", "-s", adb_serial, "exec-out", "screencap", "-p"], capture_output=True, timeout=10)
+            pr = subprocess.run(["adb", "-s", serial, "exec-out", "screencap", "-p"], capture_output=True, timeout=10)
             if pr.returncode == 0 and pr.stdout.startswith(b"\x89PNG"):
                 raw = pr.stdout
                 source = "adb_screencap"
@@ -220,7 +235,7 @@ def ask_gemini_vision(jpg_bytes: bytes, prompt: str, api_key: str) -> dict[str, 
     last_err = "unknown"
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        res = _http_json("POST", url, payload, headers={"x-goog-api-key": api_key}, timeout=25.0)
+        res = _http_json("POST", url, payload, headers={"x-goog-api-key": api_key}, timeout=35.0)
         try:
             txt = res["candidates"][0]["content"]["parts"][0]["text"]
             return {"ok": True, "engine": model, "decision": _parse_json_reply(txt)}
@@ -229,14 +244,39 @@ def ask_gemini_vision(jpg_bytes: bytes, prompt: str, api_key: str) -> dict[str, 
     return {"ok": False, "engine": models[0], "error": last_err}
 
 
-def ask_nvidia_noca_vl(noca_jpg_bytes: bytes, prompt: str, api_key: str) -> dict[str, Any]:
-    """Queries NVIDIA NIM Nemotron-VL over NOCA 0..1000 gridded mobile cast frame."""
+def _extract_nim_decision(res: dict[str, Any]) -> dict[str, Any] | None:
+    try:
+        msg = res["choices"][0]["message"]
+        txt = str(msg.get("content") or msg.get("reasoning_content") or "").strip()
+        if not txt:
+            return None
+        start = txt.find("{")
+        end = txt.rfind("}")
+        if start != -1 and end > start:
+            return _parse_json_reply(txt[start : end + 1])
+        return _parse_json_reply(txt)
+    except Exception:
+        return None
+
+
+def ask_nvidia_noca_vl(
+    noca_jpg_bytes: bytes,
+    prompt: str,
+    api_key: str,
+    *,
+    scene_context: str = "",
+) -> dict[str, Any]:
+    """Queries NVIDIA NIM Nemotron-VL over NOCA 0..1000 cast frame, with 503-safe scene fallback."""
     if not api_key:
         return {"ok": False, "error": "NVIDIA_API_KEY missing"}
     url = "https://integrate.api.nvidia.com/v1/chat/completions"
+    hdrs = {"Authorization": f"Bearer {api_key}"}
+    primary_vl = os.environ.get("BADGYM_NVIDIA_VL_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
     b64 = base64.b64encode(noca_jpg_bytes).decode("ascii")
-    payload = {
-        "model": os.environ.get("BADGYM_NVIDIA_VL_MODEL", "nvidia/llama-3.1-nemotron-nano-vl-8b-v1"),
+
+    # 1) Direct Multimodal Vision attempt (passes raw NOCA gridded pixels to Nemotron-VL)
+    vl_payload = {
+        "model": primary_vl,
         "messages": [{
             "role": "user",
             "content": [
@@ -245,25 +285,47 @@ def ask_nvidia_noca_vl(noca_jpg_bytes: bytes, prompt: str, api_key: str) -> dict
             ],
         }],
         "temperature": 0.15,
-        "max_tokens": 700,
+        "max_tokens": 2400,
     }
-    res = _http_json("POST", url, payload, headers={"Authorization": f"Bearer {api_key}"}, timeout=30.0)
-    try:
-        txt = str(res["choices"][0]["message"]["content"])
-        return {"ok": True, "engine": "nvidia-nemotron-vl", "decision": _parse_json_reply(txt)}
-    except Exception:
-        return {"ok": False, "engine": "nvidia-nemotron-vl", "error": res.get("error") or str(res)[:240]}
+    res = _http_json("POST", url, vl_payload, headers=hdrs, timeout=45.0)
+    dec = _extract_nim_decision(res)
+    if dec is not None:
+        return {"ok": True, "engine": f"{primary_vl} (vision)", "decision": dec}
+
+    # 2) Graceful fallback when NIM upstream image safety (HTTP 503) is degraded:
+    # feed live Gemini visual scene + spatial-map telemetry to Nemotron reasoning models.
+    err_str = str(res.get("error") or res)[:240]
+    grounded_prompt = (
+        f"{prompt}\n\nLIVE PHONE SCENE CONTEXT (because upstream NIM image safety returned {res.get('httpStatus', 'err')}):\n"
+        f"{scene_context or 'No visual context supplied; analyze layout IDs cleanly.'}"
+    )
+    for model in (primary_vl, "nvidia/nemotron-3-ultra-550b-a55b"):
+        txt_payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": "Think very briefly (<=3 sentences) then output ONLY one valid JSON object. No markdown."},
+                {"role": "user", "content": grounded_prompt},
+            ],
+            "temperature": 0.15,
+            "max_tokens": 2400,
+        }
+        r2 = _http_json("POST", url, txt_payload, headers=hdrs, timeout=45.0)
+        d2 = _extract_nim_decision(r2)
+        if d2 is not None:
+            return {"ok": True, "engine": f"{model} (noca-scene)", "visionFallbackReason": err_str[:120], "decision": d2}
+        err_str = str(r2.get("error") or r2)[:240]
+    return {"ok": False, "engine": primary_vl, "error": err_str}
 
 
 def run_hybrid_screencast_cycle(
     *,
     base_url: str = "http://127.0.0.1:8766",
-    adb_serial: str = "localhost:41177",
+    adb_serial: str = "",
     goal: str = "Observe live screen and eliminate UI clutter/contrast/overlap defects",
     cycles: int = 3,
     interval_sec: float = 2.0,
 ) -> dict[str, Any]:
-    """Runs continuous Gemini + NOCA dual-vision inspection loop with fallback."""
+    """Runs continuous Gemini + NOCA dual-vision inspection loop with multi-cursor sync."""
     keys = load_saved_keys()
     frame = grab_mobile_frame(base_url, adb_serial)
     if not frame.get("ok"):
@@ -280,7 +342,7 @@ def run_hybrid_screencast_cycle(
         "Attend, Attend:Val, Workout, Workout:Val, PayKPI, PayKPI:Val, Body, Body:Val. "
         "Valid dpEdit fields ONLY: id or targets (list), bgColor, borderColor, textColor (#RRGGBB hex), "
         "borderWidth (0..4), borderRadius (6..28), frostBlur (0..24), glassOpacity (0.1..1.0), opacity (0.1..1.0). "
-        'Reply ONLY strict JSON: {"summary":"...","targetId":"...","nx":500,"ny":300,"dpEdits":[{"targets":["Pay+Promo:Label","Pay+Promo:Val"],"textColor":"#0F172A"}],"thought":"..."}'
+        'Reply ONLY strict JSON: {"summary":"...","targetId":"...","nx":500,"ny":300,"dpEdits":[{"targets":["Pay+Promo:Label","Pay+Promo:Val"],"textColor":"#09111E"}],"thought":"..."}'
     )
     history: list[dict[str, Any]] = []
     for c in range(1, max(1, cycles) + 1):
@@ -289,45 +351,77 @@ def run_hybrid_screencast_cycle(
             break
 
         gem = ask_gemini_vision(frame["jpgBytes"], prompt, keys["GEMINI_API_KEY"])
-        noca = ask_nvidia_noca_vl(frame["nocaJpgBytes"], prompt, keys["NVIDIA_API_KEY"])
+        aud_snap = _http_json("GET", f"{base_url}/agent/pixel-audit", timeout=10.0)
+        sp_snap = aud_snap.get("spatial") or {}
+        px_snap = aud_snap.get("pixels") or {}
+        low_snap = [
+            f"{f.get('elementId')}:{f.get('measuredContrast')}"
+            for f in (px_snap.get("findings") or [])
+            if not f.get("passed")
+        ]
+        gem_summary = ""
+        if gem.get("ok") and isinstance(gem.get("decision"), dict):
+            gd = gem["decision"]
+            gem_summary = f"GeminiVision observed: {gd.get('summary') or gd.get('thought') or ''} (target={gd.get('targetId')}, nx={gd.get('nx')}, ny={gd.get('ny')})"
+        scene_ctx = (
+            f"{gem_summary}\n"
+            f"PixelAudit: checked={px_snap.get('checked')}, failures={px_snap.get('failures')}, lowContrast={low_snap}, "
+            f"overlaps={sp_snap.get('overlapCount')}, occlusions={sp_snap.get('occlusionCount')}"
+        ).strip()
 
-        active_dec = None
+        noca = ask_nvidia_noca_vl(frame["nocaJpgBytes"], prompt, keys["NVIDIA_API_KEY"], scene_context=scene_ctx)
+
         engines_used: list[str] = []
-        if gem.get("ok"):
-            engines_used.append("gemini-live")
-            active_dec = gem["decision"]
-        if noca.get("ok"):
-            engines_used.append("nvidia-noca-vl")
-            active_dec = active_dec or noca["decision"]
+        participants: list[tuple[str, str, dict[str, Any]]] = []
+        if gem.get("ok") and isinstance(gem.get("decision"), dict):
+            engines_used.append(gem.get("engine") or "gemini-live")
+            participants.append(("GeminiVisionBot", "GEMINI-VISION", gem["decision"]))
+        if noca.get("ok") and isinstance(noca.get("decision"), dict):
+            engines_used.append(noca.get("engine") or "nvidia-noca-vl")
+            participants.append(("NocaNemotronBot", "NVIDIA-NOCA", noca["decision"]))
 
-        if active_dec and isinstance(active_dec, dict):
-            nx = float(active_dec.get("nx") or 500.0)
-            ny = float(active_dec.get("ny") or 350.0)
-            dx_dp, dy_dp = noca_grid_to_dp(nx, ny, width=vw, height=vh)
-            tid = str(active_dec.get("targetId") or "PassFrame")
-            thought = str(active_dec.get("thought") or active_dec.get("summary") or "Inspecting UI")
-            _http_json("POST", f"{base_url}/agent/cursor-event", {
-                "botId": "hybrid_gemini_noca",
-                "role": "+".join(engines_used).upper(),
-                "targetElementId": tid,
-                "x": dx_dp,
-                "y": dy_dp,
-                "phase": "editing",
-                "thought": thought[:120],
-                "ttl": 3,
-            })
-            edits = list(active_dec.get("dpEdits") or [])
-            if isinstance(active_dec.get("dpEdit"), dict) and (active_dec["dpEdit"].get("id") or active_dec["dpEdit"].get("targets")):
-                edits.append(active_dec["dpEdit"])
+        if participants:
             applied_edits = []
-            for raw_ed in edits:
-                if isinstance(raw_ed, dict) and (raw_ed.get("id") or raw_ed.get("targets")):
-                    ed = dict(raw_ed)
-                    if "backgroundColor" in ed and "bgColor" not in ed:
-                        ed["bgColor"] = ed.pop("backgroundColor")
-                    res = _http_json("POST", f"{base_url}/agent/dp-edit", ed)
-                    applied_edits.append({"edit": ed, "ok": res.get("ok", False)})
-            rec = {"cycle": c, "engines": engines_used, "targetId": tid, "xy": [dx_dp, dy_dp], "appliedEdits": applied_edits, "thought": thought}
+            primary_tid = str(participants[0][2].get("targetId") or "PassFrame")
+            primary_xy = [0.0, 0.0]
+            thoughts = []
+            for idx, (bot_id, role_tag, dec) in enumerate(participants):
+                nx = float(dec.get("nx") or (420.0 if idx == 0 else 580.0))
+                ny = float(dec.get("ny") or (280.0 if idx == 0 else 360.0))
+                dx_dp, dy_dp = noca_grid_to_dp(nx, ny, width=vw, height=vh)
+                if idx == 0:
+                    primary_xy = [dx_dp, dy_dp]
+                tid = str(dec.get("targetId") or "PassFrame")
+                thought = str(dec.get("thought") or dec.get("summary") or "Inspecting UI")
+                thoughts.append(f"{role_tag}: {thought}")
+                _http_json("POST", f"{base_url}/agent/cursor-event", {
+                    "botId": bot_id,
+                    "role": role_tag,
+                    "targetElementId": tid,
+                    "x": dx_dp,
+                    "y": dy_dp,
+                    "phase": "editing",
+                    "thought": thought[:120],
+                    "ttl": 4,
+                })
+                edits = list(dec.get("dpEdits") or [])
+                if isinstance(dec.get("dpEdit"), dict) and (dec["dpEdit"].get("id") or dec["dpEdit"].get("targets")):
+                    edits.append(dec["dpEdit"])
+                for raw_ed in edits:
+                    if isinstance(raw_ed, dict) and (raw_ed.get("id") or raw_ed.get("targets")):
+                        ed = dict(raw_ed)
+                        if "backgroundColor" in ed and "bgColor" not in ed:
+                            ed["bgColor"] = ed.pop("backgroundColor")
+                        res = _http_json("POST", f"{base_url}/agent/dp-edit", ed)
+                        applied_edits.append({"by": bot_id, "edit": ed, "ok": res.get("ok", False)})
+            rec = {
+                "cycle": c,
+                "engines": engines_used,
+                "targetId": primary_tid,
+                "xy": primary_xy,
+                "appliedEdits": applied_edits,
+                "thought": " | ".join(thoughts),
+            }
         else:
             # Deterministic pixel-audit fallback when remote vision keys are absent/exhausted
             aud = _http_json("GET", f"{base_url}/agent/pixel-audit", timeout=15.0)

@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-01 15:42:14 IST
+- Last work-log update: 2027-01-01 20:04:11 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: live_redesign — Verified live Gemini Vision + NOCA :8788 mobile cast bridge on 315 BADGYM, polished Cyber Lime Dark graphite layout to 35/35 pixel-audit pass (0 failures/0 overlaps/0 occlusions), 59/59 Python unit tests PASS; NVIDIA Build awaiting owner login.
+- Latest event: dual_live_agent — Saved NVIDIA_API_KEY securely (~/.config/badgym/ai_keys.env chmod 600), verified live NVIDIA NIM Nemotron-3.5-Super-VL-120B + Gemini-3.5-Flash-Lite dual bridge with auto-detected ADB and 503-safe scene fallback, verified 35/35 pixel-audit pass and 59/59 Python tests OK.
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

@@ -579,6 +579,19 @@ class TestLocalBrainAndSecurity(unittest.TestCase):
             gem_hdrs = [h for u, h in seen_headers if "generativelanguage" in u][0]
             self.assertIn("x-goog-api-key", gem_hdrs)
 
+        # Verify 503 upstream image-safety fallback on NIM Nemotron-VL -> NOCA scene-grounded mode
+        def fake_http_503(method, url, payload=None, *, headers=None, timeout=15.0):
+            content = (payload or {}).get("messages", [{}])[-1].get("content")
+            if isinstance(content, list):
+                return {"ok": False, "httpStatus": 503, "error": "content safety screening is temporarily unavailable"}
+            return {"choices": [{"message": {"content": '{"targetId":"Pay+Promo","nx":480,"ny":310}'}}]}
+
+        with mock.patch.object(gnh, "_http_json", side_effect=fake_http_503):
+            fb = gnh.ask_nvidia_noca_vl(noca_jpg, "inspect", "nvapi-mockkey", scene_context="Pay+Promo pass")
+            self.assertTrue(fb["ok"])
+            self.assertEqual(fb["decision"]["targetId"], "Pay+Promo")
+            self.assertIn("noca-scene", fb["engine"])
+
 
 if __name__ == "__main__":
     unittest.main()
