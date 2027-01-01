@@ -1,0 +1,106 @@
+[
+  {
+    "ts": "2027-01-01T09:47:10Z",
+    "items": [
+      {
+        "kind": "low_contrast",
+        "elementId": "Info:Badge",
+        "measuredContrast": 1.9,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Info:Age",
+        "measuredContrast": 1.9,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Info:Gender",
+        "measuredContrast": 1.6,
+        "action": "boost_to_AAA"
+      }
+    ]
+  },
+  {
+    "ts": "2027-01-01T09:47:15Z",
+    "items": [
+      {
+        "kind": "low_contrast",
+        "elementId": "CheckIn:Title",
+        "measuredContrast": 2.29,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "CheckIn:Time",
+        "measuredContrast": 1.73,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Info:Name",
+        "measuredContrast": 1.88,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Info:Badge",
+        "measuredContrast": 1.87,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Info:Age",
+        "measuredContrast": 1.87,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Info:Gender",
+        "measuredContrast": 1.87,
+        "action": "boost_to_AAA"
+      }
+    ]
+  },
+  {
+    "ts": "2027-01-01T09:47:20Z",
+    "items": [
+      {
+        "kind": "low_contrast",
+        "elementId": "Pay+Promo:OfferVal",
+        "measuredContrast": 2.1,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Progress:Days",
+        "measuredContrast": 2.59,
+        "action": "boost_to_AAA"
+      }
+    ]
+  },
+  {
+    "ts": "2027-01-01T09:47:29Z",
+    "items": [
+      {
+        "kind": "low_contrast",
+        "elementId": "Progress:Days",
+        "measuredContrast": 2.48,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Freeze:Sub",
+        "measuredContrast": 2.49,
+        "action": "boost_to_AAA"
+      },
+      {
+        "kind": "low_contrast",
+        "elementId": "Freeze:Date",
+        "measuredContrast": 2.6,
+        "action": "boost_to_AAA"
+      }
+    ]
+  }
+]

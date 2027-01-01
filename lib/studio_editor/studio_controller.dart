@@ -3730,7 +3730,9 @@ class LayoutDebugController extends ChangeNotifier {
           clearBgImageSource: true,
           clipContent: false,
           shadowBlur: 14.0,
-          scale: 1.15,
+          scale: 0.94,
+          dx: 6.0,
+          dy: 4.0,
           opacity: 1.0,
         ),
       );
@@ -3765,7 +3767,7 @@ class LayoutDebugController extends ChangeNotifier {
       _setOverrideDirect(
         'PassFrame',
         overrideFor('PassFrame').copyWith(
-          bgColorValue: isCrystalBento ? 0xDE2B1867 : 0xFFF5F3FF,
+          bgColorValue: isCrystalBento ? 0xDE2B1867 : 0xFFF8F7FC,
           borderColorValue: isCrystalBento ? 0xB3BAE6FD : 0xFFDDF838,
           borderWidth: 2.0,
           borderRadius: 22.0,
@@ -3840,6 +3842,16 @@ class LayoutDebugController extends ChangeNotifier {
             shadowColorValue: 0x4D4C2A9B,
           ),
         );
+        final ink = darkTile ? 0xFFFFFFFF : 0xFF1E1046;
+        final accentInk = darkTile ? 0xFFDDF838 : 0xFF3B1E8A;
+        for (final sub in const [':Label', ':Val', ':Due', ':Offer']) {
+          _setOverrideDirect(
+            '$kid$sub',
+            overrideFor(
+              '$kid$sub',
+            ).copyWith(textColorValue: sub == ':Offer' ? accentInk : ink),
+          );
+        }
       }
     } else if (theme.name == 'Ocean Capsule Liquid') {
       const oceanProp =
