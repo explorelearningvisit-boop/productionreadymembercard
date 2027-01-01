@@ -1,0 +1,1539 @@
+{
+  "ok": true,
+  "app": "313 BADGYM",
+  "version": "1.0.5+313",
+  "elapsedSec": 40.05,
+  "elementsTotal": 84,
+  "elementsPassed": 84,
+  "failedElements": [],
+  "toolsTotal": 40,
+  "toolsPassed": 40,
+  "failedTools": [],
+  "themeResults": [
+    {
+      "theme": "Training Floor Graphite",
+      "applied": true,
+      "overlaps": 0,
+      "occlusions": 30,
+      "lowContrast": [],
+      "adapted": true
+    },
+    {
+      "theme": "Neon Iron",
+      "applied": true,
+      "overlaps": 0,
+      "occlusions": 30,
+      "lowContrast": [],
+      "adapted": true
+    },
+    {
+      "theme": "Pearl Mint",
+      "applied": false,
+      "overlaps": 0,
+      "occlusions": 30,
+      "lowContrast": [],
+      "adapted": false
+    }
+  ],
+  "strategyAdaptations": [
+    {
+      "triggerElement": "Attend",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 11,
+      "actionsTaken": [
+        "boost_contrast(Pay+Promo:Sub, ok=True)",
+        "boost_contrast(Freeze:Sub, ok=True)",
+        "boost_contrast(Freeze:Date, ok=True)",
+        "boost_contrast(CheckIn:Title, ok=True)",
+        "boost_contrast(CheckIn:Time, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 10
+    },
+    {
+      "triggerElement": "Attend:Wave",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "BellBadge",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Body",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Body:Trend",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "CanvaRightRail",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "CanvaTopBar",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 1,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "CheckIn",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 1,
+      "actionsTaken": [
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "CheckIn:Icon",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "CheckIn:Title",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Freeze",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Freeze:Days",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Freeze:Title",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Info",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Info:Name",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "KPIStats",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 1,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "ManagerDirectorHud",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Pay+Promo",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Pay+Promo:CTA",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Pay+Promo:OfferLead",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "PayKPI",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "PayKPI:Due",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "PayKPI:Label",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 1,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "PayKPI:Val",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 3,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)",
+        "boost_contrast(PayKPI:Val, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "PlanPill",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Portrait",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Portrait:Art",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 1,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Progress",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Progress:Pct",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "StatusPill",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "StudioCommandOmnibar",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "StudioDragBar",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 1,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "TopActionRow",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Workout",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Workout:Offer",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 2,
+      "actionsTaken": [
+        "boost_contrast(Progress:Days, ok=True)",
+        "boost_contrast(Progress:Pct, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 0
+    },
+    {
+      "triggerElement": "Theme:Training Floor Graphite",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 1,
+      "actionsTaken": [
+        "boost_contrast(Pay+Promo:Label, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 30
+    },
+    {
+      "triggerElement": "Theme:Neon Iron",
+      "initialOverlaps": 0,
+      "initialOcclusions": 0,
+      "initialLowContrast": 3,
+      "actionsTaken": [
+        "boost_contrast(Freeze:Title, ok=True)",
+        "boost_contrast(Freeze:Sub, ok=True)",
+        "boost_contrast(Freeze:Date, ok=True)"
+      ],
+      "afterOverlaps": 0,
+      "afterOcclusions": 30
+    }
+  ],
+  "crawlersOk": true,
+  "orchestratorOk": true,
+  "selfTestAll": {
+    "ok": true,
+    "passed": 7,
+    "total": 7
+  },
+  "finalCleanAudit": {
+    "overlapCount": 0,
+    "occlusionCount": 0,
+    "lowContrast": []
+  },
+  "screenshotsDir": "/data/user/0/ai.antigem/files/home/projects/bad-gym/docs/swarm_reports/live_shots_b313",
+  "elementResults": [
+    {
+      "id": "Attend",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Attend:Art",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Attend:Label",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Attend:Offer",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Attend:Offer:Pill",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Attend:Trend",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Attend:Val",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Attend:Wave",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "BellBadge",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "BellBadge:Count",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Body",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Body:Art",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Body:Label",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Body:Offer",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Body:Offer:Pill",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Body:Trend",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Body:Val",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Body:Wave",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "CanvaRightRail",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "CanvaTopBar",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "CheckIn",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "CheckIn:Art",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "CheckIn:Chevron",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "CheckIn:Icon",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "CheckIn:Sponsor",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "CheckIn:Time",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "CheckIn:Title",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Freeze",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Freeze:Art",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Freeze:Chevron",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Freeze:Date",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Freeze:Days",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Freeze:Icon",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Freeze:Sub",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Freeze:Title",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Info",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Info:Age",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Info:Badge",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Info:Gender",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Info:Name",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "KPIStats",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "KPIStats:StageBg",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "ManagerDirectorHud",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "PassFrame",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Pay+Promo",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Pay+Promo:CTA",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Pay+Promo:Label",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Pay+Promo:OfferLead",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Pay+Promo:OfferVal",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Pay+Promo:Sub",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Pay+Promo:Val",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Pay+Promo:Wallet",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "PayKPI",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "PayKPI:Art",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "PayKPI:Due",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "PayKPI:Label",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "PayKPI:Offer",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "PayKPI:Offer:Pill",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "PayKPI:Trend",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "PayKPI:Val",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "PayKPI:Wave",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "PlanPill",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Portrait",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Portrait:Art",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Portrait:Plate",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Progress",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Progress:Bar",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Progress:Crown",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Progress:Days",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Progress:Left",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Progress:Pct",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "PromoGfx",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "StatusPill",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "StudioCommandOmnibar",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "StudioDragBar",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "TopActionRow",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Workout",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Workout:Art",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Workout:Label",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Workout:Offer",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": true
+    },
+    {
+      "id": "Workout:Offer:Pill",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Workout:Trend",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Workout:Val",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    },
+    {
+      "id": "Workout:Wave",
+      "ok": true,
+      "leaseOk": true,
+      "inspectOk": true,
+      "editOk": true,
+      "undoOk": true,
+      "diffChanged": true,
+      "adapted": false
+    }
+  ],
+  "toolResults": [
+    {
+      "name": "enable_studio",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "set_safe_fit_on",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "select_passframe",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_0_design",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_1_elements",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_2_type",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_3_uploads",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_4_canvas",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_5_stack",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_6_animate",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "rail_tab_7_apps",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_properties_open",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_properties_close",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_position_open",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_position_close",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_focused_tray_on",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_focused_tray_off",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "open_ai",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "open_pinterest_on",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "open_pinterest_off",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "set_inspect_mode_tree",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "set_inspect_mode_box",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "set_grid_on",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "set_grid_off",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "zoom_085",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "zoom_reset",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "preview_width_320",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "preview_width_0",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_peek_on",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_peek_off",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_top_min_on",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_top_min_off",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "drag_panel",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "resize_panel",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "drag_toolbar",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "reset_panels",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "set_auto_retract_true",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_hide_toolbar_on",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "toggle_hide_toolbar_off",
+      "ok": true,
+      "error": null
+    },
+    {
+      "name": "clear_leases",
+      "ok": true,
+      "error": null
+    }
+  ]
+}
