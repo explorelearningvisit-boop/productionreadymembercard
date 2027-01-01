@@ -746,8 +746,30 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '309 BADGYM');
-      expect(kAppVersionShortBadge, 'v309');
+      expect(kAppVersionBadge, '310 BADGYM');
+      expect(kAppVersionShortBadge, 'v310');
+
+      // 310 BADGYM: verify cursor-focus pinning & live deep property inspection
+      final focusRes = AgentLiveRuntime.instance.focusCursorAndInspect({
+        'id': 'PayKPI',
+        'botId': 'noca_focus',
+        'modelSlot': 'NOCA·Nemotron',
+        'thought': 'Reading PayKPI font, border & theme context',
+        'x': 210,
+        'y': 380,
+      });
+      expect(focusRes['ok'], isTrue);
+      expect(focusRes['targetId'], 'PayKPI');
+      expect(LayoutDebugController.instance.selectedId, 'PayKPI');
+      expect(focusRes['controlBarTab'], isA<String>());
+      expect((focusRes['properties'] as Map)['fontFamily'], isA<String>());
+      expect((focusRes['activeTheme'] as Map)['name'], isA<String>());
+      expect(MultiCursorOrchestrator.instance.activeCount, 1);
+      expect(
+        MultiCursorOrchestrator.instance.activeCursors.first.pinned,
+        isTrue,
+      );
+      MultiCursorOrchestrator.instance.stopAll(includePreview: true);
 
       final tracker = MenuFrictionTracker.instance..clearForTest();
       final ordered0 = tracker.sortItems([

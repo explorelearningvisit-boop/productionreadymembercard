@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Offset;
 
 import 'agent_pool_ledger.dart';
 import 'cursor_tool_painters.dart';
@@ -207,6 +208,11 @@ class MultiCursorEventBridge {
         : double.tryParse(assignDurRaw?.toString() ?? '');
     final assignmentDurationSec = (assignDurParsed ?? 1.8).clamp(0.4, 10.0);
     final ttlRaw = (data['ttlSec'] ?? data['ttl']) as num?;
+    final rawX = (data['x'] as num?)?.toDouble();
+    final rawY = (data['y'] as num?)?.toDouble();
+    final explicitAnchor = (rawX != null && rawY != null)
+        ? Offset(rawX, rawY)
+        : null;
     MultiCursorOrchestrator.instance.emitEvent(
       AgentCursorEvent(
         botId: botId,
@@ -233,6 +239,8 @@ class MultiCursorEventBridge {
         difficultyTier: (data['difficultyTier'] ?? data['tier'] ?? '')
             .toString(),
         source: (data['source'] ?? 'external_cli').toString(),
+        explicitAnchor: explicitAnchor,
+        pinned: data['pinned'] == true,
       ),
     );
   }

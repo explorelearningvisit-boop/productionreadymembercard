@@ -380,6 +380,18 @@ def run_human_optimize_session(
 
     rounds: list[dict[str, Any]] = []
     history_notes: list[str] = []
+    visited_targets: list[str] = []
+    candidate_targets = [
+        "CheckIn",
+        "Freeze",
+        "PassFrame",
+        "PayKPI",
+        "Attend",
+        "Workout",
+        "Body",
+        "GoldPlan",
+    ]
+    next_ai_target = ""
 
     def _audit() -> tuple[int, list[dict[str, Any]]]:
         px = _http_json("GET", f"{base}/agent/pixel-audit?pixelRatio=0.5", timeout=7.0)
@@ -392,27 +404,56 @@ def run_human_optimize_session(
     ov_cur, low_cur = ov0, low0
 
     for idx in range(1, max(1, min(8, int(max_rounds))) + 1):
-        target_hint = str(low_cur[0].get("elementId")) if low_cur else "PassFrame"
-        _emit(base, {
-            "botId": "cont_head",
-            "role": "manager",
-            "modelSlot": f"HEAD·{model_key}",
-            "difficultyTier": "T2·FREE",
-            "thought": f"Round {idx}: inspecting {len(low_cur)} contrast, {ov_cur} ov",
-            "intent": f"Think & Fix R{idx}",
-            "target": target_hint,
-            "phase": "inspecting",
-            "ttlSec": 4.0,
-        })
+        # Step A: Focus cursor cleanly on next AI/defect target, stop still, highlight ONLY it, & read full properties
+        if low_cur:
+            focus_id = str(low_cur[0].get("elementId"))
+        elif next_ai_target and next_ai_target not in visited_targets:
+            focus_id = next_ai_target
+        else:
+            unvisited = [c for c in candidate_targets if c not in visited_targets]
+            focus_id = unvisited[0] if unvisited else (next_ai_target or "PassFrame")
+        visited_targets.append(focus_id)
+        focus_props: dict[str, Any] = {}
+        try:
+            focus_props = _http_json("POST", f"{base}/agent/cursor-focus", {
+                "id": focus_id,
+                "botId": "noca_focus",
+                "role": "qa",
+                "modelSlot": f"NOCA·{model_key}",
+                "thought": f"Stopped on {focus_id} · reading layers & styles",
+                "intent": f"Inspect {focus_id} (R{idx})",
+                "exclusive": True,
+                "openPanel": False,
+                "ttlSec": 20.0,
+            }, timeout=3.5)
+        except Exception:
+            _emit(base, {
+                "botId": "noca_focus",
+                "role": "qa",
+                "modelSlot": f"NOCA·{model_key}",
+                "thought": f"Inspecting {focus_id}",
+                "intent": f"Focus {focus_id}",
+                "target": focus_id,
+                "phase": "inspecting",
+                "ttlSec": 10.0,
+            })
 
-        extra = "; ".join(history_notes[-3:])
+        props_summary = json.dumps({
+            "focusedTarget": focus_props.get("targetId") or focus_id,
+            "controlBarTab": focus_props.get("controlBarTab"),
+            "hitChain": (focus_props.get("hitChainAtPoint") or [])[:6],
+            "properties": focus_props.get("properties") or {},
+            "activeTheme": (focus_props.get("activeTheme") or {}).get("name"),
+            "prevRounds": history_notes[-2:],
+        }, ensure_ascii=False)[:750]
+
         vres = pva.run_vision_step(
             goal=f"[Round {idx}/{max_rounds}] {goal}",
             model_key=model_key,
             agent_url=base,
             allow_adb=allow_adb,
             dry_run=False,
-            extra_context=extra,
+            extra_context=props_summary,
         )
         time.sleep(max(0.0, pause_sec))
         ov_mid, low_mid = _audit()
@@ -429,20 +470,18 @@ def run_human_optimize_session(
 
         # Deterministic high-contrast guard when AI edit still leaves <3.0:1 alert
         if low_mid and not rolled_back:
-            fix_id = str(low_mid[0].get("elementId") or target_hint)
-            _emit(base, {
-                "botId": "cont_contrast",
-                "role": "qa",
-                "modelSlot": "ContrastBot·Guard",
-                "difficultyTier": "T1·0TOK",
-                "thought": f"Boosting {fix_id} contrast cleanly",
-                "intent": f"High-Contrast Scrim on {fix_id}",
-                "target": fix_id,
-                "phase": "editing",
-                "ttlSec": 2.6,
-            })
+            fix_id = str(low_mid[0].get("elementId") or focus_id)
             try:
-                _http_json("POST", f"{base}/agent/ui-action", {"op": "select", "id": fix_id, "openPanel": False}, timeout=2.5)
+                _http_json("POST", f"{base}/agent/cursor-focus", {
+                    "id": fix_id,
+                    "botId": "noca_focus",
+                    "role": "qa",
+                    "modelSlot": "ContrastBot·Guard",
+                    "thought": f"Boosting {fix_id} contrast cleanly",
+                    "intent": f"Fix contrast {fix_id}",
+                    "exclusive": True,
+                    "ttlSec": 10.0,
+                }, timeout=3.0)
                 _http_json("POST", f"{base}/agent/dp-edit", {
                     "id": fix_id,
                     "textColor": "#FFFFFFFF",
@@ -457,7 +496,7 @@ def run_human_optimize_session(
                 pass
 
         summary = (
-            f"R{idx} model={vres.get('modelUsed')} contrast:{len(low_cur)}->{len(low_mid)} "
+            f"R{idx} target={focus_id} model={vres.get('modelUsed')} contrast:{len(low_cur)}->{len(low_mid)} "
             f"ov:{ov_cur}->{ov_mid} rollback={rolled_back}"
         )
         history_notes.append(summary)
@@ -465,7 +504,7 @@ def run_human_optimize_session(
         see.record_and_evolve({
             "goal": goal,
             "featureArea": "vision_screencast",
-            "toolChain": "noca_human_loop,pluggable_vision_agent,pixel_audit",
+            "toolChain": "noca_human_loop,cursor_focus,pluggable_vision_agent,pixel_audit",
             "modelId": str(vres.get("modelUsed") or model_key),
             "provider": "noca",
             "newOverlaps": max(0, ov_mid - ov_cur),
@@ -475,6 +514,9 @@ def run_human_optimize_session(
         })
         rounds.append({
             "round": idx,
+            "focusedTarget": focus_id,
+            "inspectedKind": focus_props.get("kind"),
+            "controlBarTab": focus_props.get("controlBarTab"),
             "modelUsed": vres.get("modelUsed"),
             "thought": vres.get("thought"),
             "actions": vres.get("actions"),
@@ -486,7 +528,9 @@ def run_human_optimize_session(
             "overlapsAfter": ov_mid,
         })
         ov_cur, low_cur = ov_mid, low_mid
-        if len(low_cur) == 0 and ov_cur <= ov0:
+        cand_next = str(vres.get("nextTarget") or "").strip()
+        next_ai_target = cand_next if cand_next and cand_next != focus_id else ""
+        if len(low_cur) == 0 and ov_cur <= ov0 and (vres.get("done") is True or idx >= max_rounds):
             break
 
     _emit(base, {

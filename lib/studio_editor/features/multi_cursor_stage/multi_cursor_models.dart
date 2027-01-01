@@ -121,6 +121,8 @@ class AgentCursorEvent {
     this.difficultyTier = '',
     this.spawnedFromManager = true,
     this.source = 'live',
+    this.explicitAnchor,
+    this.pinned = false,
   });
 
   final String botId;
@@ -150,6 +152,8 @@ class AgentCursorEvent {
   final String difficultyTier;
   final bool spawnedFromManager;
   final String source;
+  final Offset? explicitAnchor;
+  final bool pinned;
 }
 
 @immutable
@@ -295,6 +299,8 @@ class AgentCursorState {
     this.pillOffset = const Offset(14, 14),
     this.lastIntentUpdateMs = 0,
     this.trail = const <Offset>[],
+    this.explicitAnchor,
+    this.pinned = false,
   });
 
   final String id;
@@ -315,6 +321,8 @@ class AgentCursorState {
   String actionDetail;
   AgentCursorPhase phase;
   String? targetElementId;
+  Offset? explicitAnchor;
+  bool pinned;
   Offset position;
   Offset velocity;
   Color accentColor;

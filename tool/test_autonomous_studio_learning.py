@@ -159,6 +159,8 @@ class TestAutonomousStudioLearning(unittest.TestCase):
                 audit_calls = {"n": 0}
 
                 def fake_human_http(method, url, payload=None, timeout=4.0):
+                    if "cursor-focus" in url:
+                        return {"ok": True, "targetId": "Pay+Promo:Label", "kind": "text", "controlBarTab": "Text", "hitChainAtPoint": ["PassFrame", "Pay+Promo", "Pay+Promo:Label"], "properties": {"fontFamily": "PlusJakartaSans"}, "activeTheme": {"name": "Neon Leather Cyber"}}
                     if "pixel-audit" in url:
                         audit_calls["n"] += 1
                         lows = [{"elementId": "Pay+Promo:Label", "measuredContrast": 2.84, "passed": False}] if audit_calls["n"] == 1 else []
@@ -166,12 +168,23 @@ class TestAutonomousStudioLearning(unittest.TestCase):
                     return {"ok": True}
 
                 with mock.patch.object(ncs, "_http_json", side_effect=fake_human_http), \
-                     mock.patch.object(pva, "run_vision_step", return_value={"ok": True, "modelUsed": "opencode:nemotron-3.5-super-vl-free", "thought": "Boost contrast", "actions": [{"type": "dp_edit", "ok": True}]}):
+                     mock.patch.object(pva, "run_vision_step", return_value={"ok": True, "modelUsed": "opencode:nemotron-3.5-super-vl-free", "thought": "Boost contrast", "done": True, "actions": [{"type": "dp_edit", "ok": True}]}):
                     hres = ncs.run_human_optimize_session(goal="Fix all UI contrast", max_rounds=3, pause_sec=0.0)
                     self.assertTrue(hres["ok"])
                     self.assertEqual(hres["initialLowContrast"], 1)
                     self.assertEqual(hres["finalLowContrast"], 0)
                     self.assertEqual(hres["roundsCount"], 1)
+
+                # Verify multi-element Skydive traversal when done=False advances across targets
+                with mock.patch.object(ncs, "_http_json", side_effect=fake_human_http), \
+                     mock.patch.object(pva, "run_vision_step", return_value={"ok": True, "modelUsed": "gpt-6-luna", "thought": "Polished card, moving next", "done": False, "nextTarget": "Freeze", "actions": [{"type": "cursor_focus", "ok": True}]}):
+                    audit_calls["n"] = 1  # start clean (0 defects)
+                    mres = ncs.run_human_optimize_session(goal="Polish whole dashboard", max_rounds=3, pause_sec=0.0)
+                    self.assertTrue(mres["ok"])
+                    self.assertEqual(mres["roundsCount"], 3)
+                    targets = [r["focusedTarget"] for r in mres["rounds"]]
+                    self.assertEqual(len(set(targets)), 3)
+                    self.assertIn("Freeze", targets)
 
         # Verify Cloud NOCA script defaults AntiGem OFF and exposes reverse-tunnel bridge
         cloud_script = (Path(__file__).resolve().parent.parent / "scripts" / "start-cloud-studio.sh").read_text(encoding="utf-8")

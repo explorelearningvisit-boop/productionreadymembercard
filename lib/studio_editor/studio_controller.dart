@@ -6404,6 +6404,15 @@ class LayoutDebugController extends ChangeNotifier {
     );
   }
 
+  /// Exposes the hit-test stack (`editable` & `allAtPoint`) at global [position]
+  /// so autonomous AI agents can inspect the exact widget(s) under their cursor.
+  ({List<String> editable, List<String> allAtPoint}) resolveHitChainAt(
+    Offset position,
+  ) {
+    final res = _resolveChain(position);
+    return (editable: res.editable, allAtPoint: res.allAtPoint);
+  }
+
   /// Prototype link lookup for Tap (preview) mode: the first linked
   /// module along the hit chain (outermost wins), if any.
   String? prototypeTargetAt(Offset position) {

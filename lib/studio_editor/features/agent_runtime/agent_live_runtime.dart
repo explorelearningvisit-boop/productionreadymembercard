@@ -166,6 +166,19 @@ class AgentLiveRuntime {
         return;
       }
 
+      if (req.method == 'GET' && path == '/agent/inspect-at') {
+        final q = req.uri.queryParameters;
+        final res = buildInspectAtSnapshot(
+          x: double.tryParse(q['x'] ?? ''),
+          y: double.tryParse(q['y'] ?? ''),
+          elementId: q['id'],
+          selectTarget: q['select'] == '1' || q['select'] == 'true',
+          openPanel: q['openPanel'] == '1' || q['openPanel'] == 'true',
+        );
+        await _sendJson(req, res['ok'] == true ? 200 : 404, res);
+        return;
+      }
+
       if (req.method == 'POST' && path == '/agent/control/start') {
         final body = await utf8.decoder.bind(req).join();
         final data = body.trim().isEmpty
@@ -583,6 +596,16 @@ class AgentLiveRuntime {
           200,
           MultiCursorOrchestrator.instance.buildSnapshot(),
         );
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/agent/cursor-focus') {
+        final body = await utf8.decoder.bind(req).join();
+        final data = body.trim().isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(body) as Map<String, dynamic>;
+        final res = focusCursorAndInspect(data);
+        await _sendJson(req, res['ok'] == true ? 200 : 404, res);
         return;
       }
 
@@ -1041,6 +1064,175 @@ class AgentLiveRuntime {
       'elements': els,
       'navigationCatalog': SpatialNavigationGraph.instance.exportCatalogJson(),
     };
+  }
+
+  /// Resolves the live hit-test chain at `(x, y)` or directly inspects [elementId],
+  /// returning every property, layer count, active theme, and Studio control tab.
+  Map<String, dynamic> buildInspectAtSnapshot({
+    double? x,
+    double? y,
+    String? elementId,
+    bool selectTarget = false,
+    bool openPanel = false,
+  }) {
+    final ctrl = LayoutDebugController.instance;
+    final cleanId = elementId?.trim() ?? '';
+    List<String> editable = const <String>[];
+    List<String> allAtPoint = const <String>[];
+    String resolvedId = cleanId;
+
+    if (x != null && y != null) {
+      final hit = ctrl.resolveHitChainAt(Offset(x, y));
+      editable = hit.editable;
+      allAtPoint = hit.allAtPoint;
+      if (resolvedId.isEmpty && editable.isNotEmpty) {
+        resolvedId = editable.last;
+      }
+    }
+    if (resolvedId.isEmpty) {
+      return <String, dynamic>{
+        'ok': false,
+        'error': 'No element matched at coordinates or id',
+        'hitChainAtPoint': allAtPoint,
+      };
+    }
+
+    if (selectTarget) {
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.selectElement(resolvedId, openPanel: openPanel);
+    }
+
+    final ov = ctrl.overrideFor(resolvedId);
+    final rect = ctrl.rectFor(resolvedId);
+    final kind = ctrl.targetKindFor(resolvedId);
+    final controlTab = switch (kind) {
+      'text' => 'Text',
+      'box' => 'Box/BG',
+      'icon' => 'Icon',
+      'image' => 'Img/Anim',
+      _ => 'Move/Size',
+    };
+    final theme = ctrl.effectiveDesignTheme;
+    String hex(int? v) => v == null
+        ? ''
+        : '#${v.toUnsigned(32).toRadixString(16).padLeft(8, '0').toUpperCase()}';
+
+    return <String, dynamic>{
+      'ok': true,
+      'app': kAppVersionBadge,
+      'targetId': resolvedId,
+      'kind': kind,
+      'controlBarTab': controlTab,
+      'hitChainAtPoint': allAtPoint,
+      'editableChainAtPoint': editable,
+      'siblings': ctrl.siblingGroupFor(resolvedId),
+      if (rect != null && !rect.isEmpty)
+        'rect': <String, int>{
+          'x': rect.left.round(),
+          'y': rect.top.round(),
+          'w': rect.width.round(),
+          'h': rect.height.round(),
+          'cx': rect.center.dx.round(),
+          'cy': rect.center.dy.round(),
+        },
+      'properties': <String, dynamic>{
+        'effectiveText': ctrl.effectiveText(resolvedId, ''),
+        'textOverride': ov.textOverride,
+        'fontFamily': ov.fontFamily ?? theme.fontFamily ?? 'PlusJakartaSans',
+        'fontSizeDelta': ov.fontSizeDelta,
+        'fontWeightLevel': ov.fontWeightLevel,
+        'letterSpacingDelta': ov.letterSpacingDelta,
+        'textFxStyle': ov.textFxStyle,
+        'textColor': hex(ov.textColorValue),
+        'bgColor': hex(ov.bgColorValue),
+        'bgGradient': hex(ov.bgGradientValue),
+        'borderColor': hex(ov.borderColorValue),
+        'borderWidth': ov.borderWidth,
+        'borderRadius': ov.borderRadius,
+        'frostBlur': ov.frostBlur,
+        'shadowBlur': ov.shadowBlur,
+        'opacity': ov.opacity,
+        'glassOpacity': ov.glassOpacity,
+        'clipContent': ov.clipContent,
+        'zLayer': ov.zLayer,
+        'hidden': ov.hidden,
+        'locked': ov.locked,
+        'imageSource': ov.imageSource,
+        'bgImageSource': ov.bgImageSource,
+        'extraImagesCount': ov.extraImages.length,
+        'dx': ov.dx,
+        'dy': ov.dy,
+        'scale': ov.scale,
+      },
+      'activeTheme': <String, dynamic>{
+        'name': theme.name,
+        'styleKind': theme.styleKind.name,
+        'accentPrimary': hex(theme.accentPrimary),
+        'accentSecondary': hex(theme.accentSecondary),
+        'fontFamily': theme.fontFamily ?? 'PlusJakartaSans',
+      },
+      'studioState': <String, dynamic>{
+        'enabled': ctrl.enabled,
+        'editMode': ctrl.editMode,
+        'selectedId': ctrl.selectedId,
+        'panelExpanded': ctrl.panelExpanded,
+        'canvaRailIndex': ctrl.canvaRailIndex,
+      },
+    };
+  }
+
+  /// Moves & pins the AI cursor onto `(x, y)` or [id], stops there without jitter,
+  /// selects ONLY that target element in Studio, optionally opens its toolbar/drawer,
+  /// and returns its complete live properties + hit-test stack.
+  Map<String, dynamic> focusCursorAndInspect(Map<String, dynamic> data) {
+    final ctrl = LayoutDebugController.instance;
+    final orch = MultiCursorOrchestrator.instance;
+    if (!ctrl.enabled) ctrl.toggleEnabled();
+    if (data['exclusive'] != false) {
+      orch.stopAll(includePreview: true);
+    }
+
+    final x = (data['x'] as num?)?.toDouble();
+    final y = (data['y'] as num?)?.toDouble();
+    final idRaw = (data['id'] ?? data['target'] ?? data['targetId'])
+        ?.toString();
+    final openPanel = data['openPanel'] == true;
+    final snap = buildInspectAtSnapshot(
+      x: x,
+      y: y,
+      elementId: idRaw,
+      selectTarget: true,
+      openPanel: openPanel,
+    );
+    if (snap['ok'] != true) return snap;
+
+    final targetId = snap['targetId'].toString();
+    if (data['panelTab'] is num) {
+      ctrl.openInspectorForSelected(tab: (data['panelTab'] as num).toInt());
+    }
+    if (data['railTab'] is num) {
+      final tabIdx = (data['railTab'] as num).toInt();
+      if (ctrl.canvaRailIndex != tabIdx) ctrl.selectCanvaRailTab(tabIdx);
+    }
+
+    final rectMap = snap['rect'] as Map<String, dynamic>?;
+    final cx = x ?? (rectMap?['cx'] as num?)?.toDouble();
+    final cy = y ?? (rectMap?['cy'] as num?)?.toDouble();
+    MultiCursorEventBridge.emitFromJson(<String, dynamic>{
+      'botId': (data['botId'] ?? 'noca_focus').toString(),
+      'role': (data['role'] ?? 'qa').toString(),
+      'modelSlot': (data['modelSlot'] ?? 'NOCA·Vision').toString(),
+      'thought': (data['thought'] ?? 'Stopped on $targetId · thinking')
+          .toString(),
+      'intent': (data['intent'] ?? 'Focus $targetId').toString(),
+      'target': targetId,
+      'phase': (data['phase'] ?? 'inspecting').toString(),
+      if (cx != null) 'x': cx,
+      if (cy != null) 'y': cy,
+      'pinned': true,
+      'ttlSec': ((data['ttlSec'] as num?)?.toDouble() ?? 24.0),
+    });
+    return snap;
   }
 
   /// Applies 1-1 dp / color / typography / surface overrides to any target element(s).

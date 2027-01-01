@@ -141,7 +141,8 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                     ? CrowdSwarmPainter.buildCrowd(crowdCount)
                     : const <CrowdSwarmAgent>[];
                 final box = context.findRenderObject() as RenderBox?;
-                final ownershipRects = <({Rect rect, Color color})>[];
+                final ownershipRects =
+                    <({Rect rect, Color color, bool pinned})>[];
                 for (final c in cursors) {
                   final tid = c.targetElementId;
                   if (tid == null || c.phase == AgentCursorPhase.parked) {
@@ -155,6 +156,7 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                   ownershipRects.add((
                     rect: (lt & raw.size).inflate(2.0),
                     color: c.accentColor,
+                    pinned: c.pinned,
                   ));
                 }
                 final selectedId = _orch.selectedBotId;
@@ -201,7 +203,7 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                           ),
                         ),
                       ),
-                    // 0. Color-matched Target Ownership Glow Borders
+                    // 0. Color-matched Target Ownership Spotlight Borders
                     for (final h in ownershipRects)
                       Positioned(
                         left: h.rect.left.clamp(0.0, stageSize.width),
@@ -211,15 +213,22 @@ class _MultiCursorStageOverlayState extends State<MultiCursorStageOverlay>
                         child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
+                              color: h.pinned
+                                  ? h.color.withValues(alpha: 0.14)
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: h.color.withValues(alpha: 0.85),
-                                width: 2.0,
+                                color: h.color.withValues(
+                                  alpha: h.pinned ? 0.96 : 0.85,
+                                ),
+                                width: h.pinned ? 2.6 : 2.0,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: h.color.withValues(alpha: 0.25),
-                                  blurRadius: 10,
+                                  color: h.color.withValues(
+                                    alpha: h.pinned ? 0.42 : 0.25,
+                                  ),
+                                  blurRadius: h.pinned ? 14 : 10,
                                 ),
                               ],
                             ),

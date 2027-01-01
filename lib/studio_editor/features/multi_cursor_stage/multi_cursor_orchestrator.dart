@@ -408,6 +408,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
         isPreview: e.isPreview,
         diffSummary: e.diffSummary,
         difficultyTier: e.difficultyTier,
+        explicitAnchor: e.explicitAnchor,
+        pinned: e.pinned,
         trail: <Offset>[spawnPos],
         pillSize: AgentCursorState.estimatePillSize(
           '${e.modelSlot} · ${e.role.displayName} · ${e.intentTitle}',
@@ -476,6 +478,8 @@ class MultiCursorOrchestrator extends ChangeNotifier {
       state.maxTtl = math.max(state.ttl, 0.5);
       state.expiresAtMs = nowMs + (state.ttl * 1000.0).round();
       state.targetElementId = e.targetElementId ?? state.targetElementId;
+      state.explicitAnchor = e.explicitAnchor;
+      state.pinned = e.pinned;
       state.handoffToBotId = e.handoffToBotId;
       state.handoffMessage = e.handoffMessage;
       state.isPreview = e.isPreview;
@@ -680,6 +684,9 @@ class MultiCursorOrchestrator extends ChangeNotifier {
   Offset? _resolveAnchorFor(AgentCursorState state) {
     if (state.phase == AgentCursorPhase.returning) {
       return _managerHubCenter ?? _spawnEdgePoint(0);
+    }
+    if (state.explicitAnchor != null) {
+      return state.explicitAnchor;
     }
     if (state.phase == AgentCursorPhase.parked) {
       final laneIdx = _cursors.keys.toList().indexOf(state.id).clamp(0, 6);

@@ -113,7 +113,7 @@ class CursorCollisionSolver {
       final c = 2.0 * 0.90 * math.sqrt(k); // ζ ≈ 0.90 critically damped
       var accel = (anchor - a.position) * k - a.velocity * c;
 
-      if (a.phase != AgentCursorPhase.returning) {
+      if (a.phase != AgentCursorPhase.returning && !a.pinned) {
         for (int j = 0; j < active.length; j++) {
           if (i == j) continue;
           final b = active[j];

@@ -149,6 +149,20 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "studio_cursor_focus",
+        "description": "Move & pin the live Studio AI cursor onto (x, y) or elementId, highlight ONLY that target, optionally open Properties/Rail, and return all live layers, fonts, colors, and controls.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "string"},
+                "x": {"type": "number"},
+                "y": {"type": "number"},
+                "openPanel": {"type": "boolean"},
+                "thought": {"type": "string"},
+            },
+        },
+    },
+    {
         "name": "flutter_hot_reload",
         "description": "Trigger live Flutter Hot Reload (or Hot Restart) via :8002/hot-reload FIFO.",
         "inputSchema": {
@@ -176,6 +190,11 @@ def call_tool(name: str, args: dict[str, Any] | None = None, agent_url: str | No
         )
     if name == "flutter_hot_reload":
         return nmc.terminal_trigger_hot_reload(bool(a.get("fullRestart", False)))
+    if name == "studio_cursor_focus":
+        try:
+            return nmc._http_json("POST", f"{base.rstrip('/')}/agent/cursor-focus", a, timeout=4.0)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     action_map = {
         "android_tap": "adb_tap",

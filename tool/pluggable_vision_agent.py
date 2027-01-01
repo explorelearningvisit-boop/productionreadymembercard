@@ -599,6 +599,17 @@ def _execute_action(
         res = _http_json("POST", f"{base}/agent/dp-edit", fields, timeout=4.0)
         return {"type": kind, "ok": bool(res.get("ok", True)), "fields": fields, "result": res}
 
+    if kind == "cursor_focus":
+        payload = {
+            k: v
+            for k, v in act.items()
+            if k not in ("type",)
+        }
+        if "id" not in payload and payload.get("targetId"):
+            payload["id"] = payload["targetId"]
+        res = _http_json("POST", f"{base}/agent/cursor-focus", payload, timeout=4.0)
+        return {"type": kind, "ok": bool(res.get("ok", True)), "inspection": res}
+
     if kind == "cursor_event":
         ev = act.get("event") if isinstance(act.get("event"), dict) else act
         _emit_cursor(agent_url, ev)
@@ -724,14 +735,14 @@ def run_vision_step(
         )
 
     prompt = (
-        f"BAD GYM NOCA UI Agent ({spec['label']}). Goal: {goal}\n"
-        f"FailingContrast(<3.0): {json.dumps(low_contrast)} | Overlaps: {overlaps_count} | Elements: {elements[:18]}\n"
-        + (f"Prev: {extra_context}\n" if extra_context else "")
-        + "Studio dp_edit keys: textColor(#AARRGGBB), bgColor, borderColor, borderWidth, borderRadius, frostBlur, glassOpacity, fontSizeDelta, textFxStyle(0..7), save.\n"
-        "ui_action ops: select(id), rail_tab, toggle_properties, zoom(scale).\n"
-        "Inspect the screen & fix real UI/UX defects. Return ONLY compact JSON:\n"
-        '{"thought":"<what you see>","done":false,"target":"<elementId>",'
-        '"actions":[{"type":"dp_edit","targetId":"PassFrame","fields":{"borderRadius":18,"borderWidth":1.6,"save":true}}]}'
+        f"BAD GYM NOCA Skydive UI Agent ({spec['label']}). Goal: {goal}\n"
+        f"FailingContrast(<3.0): {json.dumps(low_contrast)} | Overlaps: {overlaps_count} | Elements: {elements[:22]}\n"
+        + (f"CursorFocus&Properties: {extra_context}\n" if extra_context else "")
+        + "Step 1: Move & pin cursor onto target via {\"type\":\"cursor_focus\",\"id\":\"<elementId>\",\"openPanel\":false,\"thought\":\"<why>\"}.\n"
+        "Step 2: Apply real edits via dp_edit (keys: textColor(#AARRGGBB), bgColor, borderColor, borderWidth, borderRadius, frostBlur, glassOpacity, fontSizeDelta, textFxStyle(0..7), textOverride, save) or ui_action (ops: select, toggle_properties, rail_tab, zoom).\n"
+        "Think like a human designer inspecting properties at the cursor; return ONLY compact JSON:\n"
+        '{"thought":"<real visual diagnosis>","done":false,"target":"<elementId>","nextTarget":"<next elementId to inspect next>",'
+        '"actions":[{"type":"cursor_focus","id":"<elementId>","openPanel":false,"thought":"Inspecting layers & style"},{"type":"dp_edit","targetId":"<elementId>","fields":{"borderRadius":18,"borderWidth":1.5,"save":true}}]}'
     )
 
     if dry_run:
@@ -798,6 +809,9 @@ def run_vision_step(
         "modelUsed": used,
         "screenshot": cap.get("source"),
         "thought": plan.get("thought"),
+        "done": bool(plan.get("done", False)),
+        "target": str(plan.get("target") or ""),
+        "nextTarget": str(plan.get("nextTarget") or plan.get("target") or ""),
         "actions": executed,
     }
 
