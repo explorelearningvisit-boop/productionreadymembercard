@@ -55,6 +55,7 @@ void main() {
         ctrl.reportViewport(vp);
         if (!ctrl.enabled) ctrl.toggleEnabled();
         ctrl.setAutoRetractChrome(true);
+        ctrl.setCanvasSafeFit(true);
         ctrl.reportRect('CheckIn', const Rect.fromLTWH(15, 42, 177, 68));
         ctrl.reportRect('PassFrame', const Rect.fromLTWH(7, 34, 300, 220));
 

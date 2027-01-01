@@ -1643,6 +1643,8 @@ class AgentLiveRuntime {
         ctrl.applyDesignTheme(matched);
       case 'set_auto_retract':
         ctrl.setAutoRetractChrome(data['enabled'] == true);
+      case 'set_safe_fit':
+        ctrl.setCanvasSafeFit(data['enabled'] != false);
       case 'clear_leases':
         final snap = ctrl.buildElementLeasesSnapshot();
         final leases = snap['leases'] as Map<String, dynamic>? ?? const {};
@@ -1668,6 +1670,7 @@ class AgentLiveRuntime {
       'studioEnabled': ctrl.enabled,
       'selectedId': ctrl.selectedId,
       'autoRetractChrome': ctrl.autoRetractChrome,
+      'canvasSafeFit': ctrl.canvasSafeFit,
       'activeTheme': ctrl.effectiveDesignTheme.name,
     };
   }

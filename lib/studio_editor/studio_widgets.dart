@@ -115,6 +115,8 @@ class StudioZoomCanvas extends StatelessWidget {
           );
         }
         if (ctrl.enabled &&
+            (ctrl.canvasSafeFit ||
+                MultiCursorOrchestrator.instance.stage3dEnabled) &&
             !ctrl.toolBarHidden &&
             !ctrl.canvasZoomEnabled &&
             !ctrl.toolBarPeek &&

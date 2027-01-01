@@ -181,6 +181,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
   bool _autoRetractChrome = true;
+  bool _canvasSafeFit = false;
   final Map<String, ({String ownerBotId, int epoch, DateTime expiresAt})>
   _elementLeases = {};
   final Map<String, int> _elementLeaseEpochs = {};
@@ -2188,6 +2189,16 @@ class LayoutDebugController extends ChangeNotifier {
   void setAutoRetractChrome(bool v) {
     if (_autoRetractChrome == v) return;
     _autoRetractChrome = v;
+    notifyListeners();
+  }
+
+  /// Explicit Zero-Occlusion Safe-Fit artboard mode (reserves Studio top/right/bottom
+  /// chrome clearance when toggled on, while keeping default 1:1 parity when off).
+  bool get canvasSafeFit => _canvasSafeFit;
+
+  void setCanvasSafeFit(bool v) {
+    if (_canvasSafeFit == v) return;
+    _canvasSafeFit = v;
     notifyListeners();
   }
 
@@ -11236,6 +11247,7 @@ class LayoutDebugController extends ChangeNotifier {
     _simpleCreativeMode = false;
     _studioDeviceProfile = 0;
     _autoRetractChrome = true;
+    _canvasSafeFit = false;
     _elementLeases.clear();
     _elementLeaseEpochs.clear();
     _lastStitchSummary = '';
