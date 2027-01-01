@@ -1894,63 +1894,80 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           Expanded(
             child: Row(
               children: [
-                Container(
-                  key: const ValueKey('app-edition-badge'),
-                  margin: EdgeInsets.only(right: compact ? 3 : 4),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 4.5 : 5.5,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: widget.userEdition
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFF6366F1),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    widget.userEdition ? 'USER' : 'STUDIO',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: compact ? 7.4 : 8.0,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.1,
+                Flexible(
+                  flex: 3,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      key: const ValueKey('app-edition-badge'),
+                      margin: EdgeInsets.only(right: compact ? 3 : 4),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 4 : 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: widget.userEdition
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF6366F1),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        widget.userEdition
+                            ? 'USER • ${FleetSyncService.instance.shortDeviceId}'
+                            : 'STUDIO • ${FleetSyncService.instance.shortDeviceId}',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compact ? 7.2 : 7.8,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                Container(
-                  key: const ValueKey('footer-version-badge'),
-                  margin: EdgeInsets.only(right: compact ? 3 : 4),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 4 : 5,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDarkDock
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : const Color(0xFF0F172A).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: palette.accent.withValues(alpha: 0.45),
-                      width: 0.7,
-                    ),
-                  ),
-                  child: Text(
-                    kAppVersionShortBadge,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      color: isDarkDock
-                          ? Colors.white.withValues(alpha: 0.92)
-                          : const Color(0xFF0F172A),
-                      fontSize: compact ? 7.2 : 7.6,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.1,
+                Flexible(
+                  flex: 2,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      key: const ValueKey('footer-version-badge'),
+                      margin: EdgeInsets.only(right: compact ? 3 : 4),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 3.5 : 4.5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDarkDock
+                            ? Colors.white.withValues(alpha: 0.14)
+                            : const Color(0xFF0F172A).withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(
+                          color: palette.accent.withValues(alpha: 0.45),
+                          width: 0.7,
+                        ),
+                      ),
+                      child: Text(
+                        kAppVersionShortBadge,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: isDarkDock
+                              ? Colors.white.withValues(alpha: 0.92)
+                              : const Color(0xFF0F172A),
+                          fontSize: compact ? 7.0 : 7.4,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
                     ),
                   ),
                 ),
                 Expanded(
+                  flex: 5,
                   child: AnimatedBuilder(
                     animation: FleetSyncService.instance,
                     builder: (context, _) {
@@ -1958,15 +1975,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       final showLiveFleet = !FleetSyncService.isFlutterTestEnv;
                       final statusLabel = widget.userEdition
                           ? (showLiveFleet && fleet.sseConnected
-                                ? 'Live · #${fleet.channelId}'
+                                ? 'Live Sync • #${fleet.channelId}'
                                 : showLiveFleet && fleet.receiveCount > 0
-                                ? 'Synced (${fleet.receiveCount})'
-                                : 'Verified Pass')
+                                ? 'Synced (${fleet.receiveCount}) • #${fleet.channelId}'
+                                : 'Live member data • Verified pass')
                           : (showLiveFleet && fleet.sseConnected
-                                ? 'Fleet · #${fleet.channelId}'
+                                ? 'Fleet Online • #${fleet.channelId}'
                                 : showLiveFleet && fleet.pushCount > 0
-                                ? 'Synced (${fleet.pushCount})'
-                                : 'Local Studio');
+                                ? 'Fleet Pushed (${fleet.pushCount}) • #${fleet.channelId}'
+                                : 'Live member data • Live sync not connected');
                       return InkWell(
                         key: const ValueKey('footer-live-sync-status'),
                         borderRadius: BorderRadius.circular(8),
