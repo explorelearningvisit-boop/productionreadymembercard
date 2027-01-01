@@ -342,12 +342,18 @@ class GoldMemberPassFrame extends StatelessWidget {
           if (showTopMemberPassPill)
             Positioned(
               top: -(compact ? 7.0 : 10.0),
-              left: 0,
-              right: 0,
-              child: Center(
-                child: _MemberPassHeaderPill(
-                  compact: compact,
-                  onTap: onTapMemberPass,
+              left: showTopUpdatesPill ? (compact ? 6 : 10) : 0,
+              right: showTopUpdatesPill ? (compact ? 94 : 110) : 0,
+              child: Align(
+                alignment: showTopUpdatesPill
+                    ? Alignment.centerLeft
+                    : Alignment.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _MemberPassHeaderPill(
+                    compact: compact,
+                    onTap: onTapMemberPass,
+                  ),
                 ),
               ),
             ),
@@ -3547,8 +3553,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                                         SizedBox(
                                                                           height:
                                                                               compact
-                                                                              ? 1.0
-                                                                              : 2.0,
+                                                                              ? 2.5
+                                                                              : 3.5,
                                                                         ),
                                                                         FittedBox(
                                                                           fit: BoxFit
@@ -3562,8 +3568,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               Icon(
                                                                                 Icons.badge_outlined,
                                                                                 size: compact
-                                                                                    ? 9.5
-                                                                                    : 11,
+                                                                                    ? 10.5
+                                                                                    : 11.5,
                                                                                 color: cardMuted,
                                                                               ),
                                                                               const SizedBox(
@@ -3584,9 +3590,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                       TextStyle(
                                                                                         color: cardInk,
                                                                                         fontSize: compact
-                                                                                            ? 9.8
-                                                                                            : 11.0,
-                                                                                        height: 1,
+                                                                                            ? 10.5
+                                                                                            : 11.5,
+                                                                                        height: 1.08,
                                                                                         fontFamily: dbg
                                                                                             .overrideFor(
                                                                                               'Info',
@@ -3640,9 +3646,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                       TextStyle(
                                                                                         color: cardInk,
                                                                                         fontSize: compact
-                                                                                            ? 9.8
-                                                                                            : 11.0,
-                                                                                        height: 1,
+                                                                                            ? 10.5
+                                                                                            : 11.5,
+                                                                                        height: 1.08,
                                                                                         fontFamily: dbg
                                                                                             .overrideFor(
                                                                                               'Info',
@@ -3659,13 +3665,13 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                 ),
                                                                               ),
                                                                               const SizedBox(
-                                                                                width: 5,
+                                                                                width: 6,
                                                                               ),
                                                                               Icon(
                                                                                 Icons.male_rounded,
                                                                                 size: compact
-                                                                                    ? 9.5
-                                                                                    : 11,
+                                                                                    ? 10.5
+                                                                                    : 11.5,
                                                                                 color: cardMuted,
                                                                               ),
                                                                               const SizedBox(
@@ -3686,9 +3692,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                       TextStyle(
                                                                                         color: cardInk,
                                                                                         fontSize: compact
-                                                                                            ? 9.8
-                                                                                            : 11.0,
-                                                                                        height: 1,
+                                                                                            ? 10.5
+                                                                                            : 11.5,
+                                                                                        height: 1.08,
                                                                                         fontFamily: dbg
                                                                                             .overrideFor(
                                                                                               'Info',
@@ -4940,9 +4946,9 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                 'PlusJakartaSans',
                                                             letterSpacing: 0.2,
                                                             fontSize: compact
-                                                                ? 9.6
-                                                                : 10.8,
-                                                            height: 1,
+                                                                ? 10.2
+                                                                : 11.2,
+                                                            height: 1.08,
                                                             fontWeight:
                                                                 FontWeight.w900,
                                                           ),
@@ -5099,18 +5105,18 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                           .ink),
                                                           fontSize:
                                                               ((compact
-                                                                          ? 8.4
-                                                                          : 9.4) +
+                                                                          ? 9.6
+                                                                          : 10.4) +
                                                                       dbg
                                                                           .overrideFor(
                                                                             'Pay+Promo:Sub',
                                                                           )
                                                                           .fontSizeDelta)
                                                                   .clamp(
-                                                                    6.0,
+                                                                    8.0,
                                                                     26.0,
                                                                   ),
-                                                          height: 1.0,
+                                                          height: 1.08,
                                                           fontFamily:
                                                               dbg
                                                                   .overrideFor(
@@ -5586,18 +5592,18 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                             .white,
                                                                   fontSize:
                                                                       ((compact
-                                                                                  ? 8.4
-                                                                                  : 9.6) +
+                                                                                  ? 9.8
+                                                                                  : 10.6) +
                                                                               dbg
                                                                                   .overrideFor(
                                                                                     'Pay+Promo:CTA',
                                                                                   )
                                                                                   .fontSizeDelta)
                                                                           .clamp(
-                                                                            6.0,
+                                                                            8.0,
                                                                             26.0,
                                                                           ),
-                                                                  height: 1,
+                                                                  height: 1.05,
                                                                   fontWeight:
                                                                       dbg
                                                                           .overrideFor(
@@ -5652,9 +5658,9 @@ class PaymentShakerPromoBanner extends StatelessWidget {
             if (!useBannerBg)
               Positioned(
                 right: 0 - dbg.graphicOffsetX,
-                top: (promoWantsOverflow ? -5 : 0) + dbg.graphicOffsetY,
-                bottom: (promoWantsOverflow ? -1 : 0) - dbg.graphicOffsetY,
-                width: (compact ? 78 : 90) * dbg.graphicScale,
+                top: (promoWantsOverflow ? -2 : 2) + dbg.graphicOffsetY,
+                bottom: (promoWantsOverflow ? 0 : 2) - dbg.graphicOffsetY,
+                width: (compact ? 64 : 72) * dbg.graphicScale,
                 child: IgnorePointer(
                   ignoring: !dbg.enabled,
                   child: DecoratedBox(

@@ -1,0 +1,165 @@
+{
+  "version": 2,
+  "runs": [],
+  "dialogue": [
+    {
+      "ts": "13:14:43",
+      "taskId": "stage5_security_gate",
+      "model": "nemotron-lightning",
+      "ok": false,
+      "elapsedSec": 40.02,
+      "summary": "Command '['/data/user/0/ai.antigem/files/usr/bin/opencode', 'run', '-m', 'opencode/nemotron-3.5-lightning-free', '--', 'Verify BAD GYM b313 "
+    },
+    {
+      "ts": "13:14:44",
+      "taskId": "stage5_security_gate",
+      "model": "hy4-flash-free",
+      "ok": false,
+      "elapsedSec": 1.3,
+      "summary": "\u001b[0m"
+    },
+    {
+      "ts": "13:15:24",
+      "taskId": "stage5_security_gate",
+      "model": "gpt-6-luna",
+      "ok": false,
+      "elapsedSec": 40.04,
+      "summary": "Command '['/data/user/0/ai.antigem/files/usr/bin/codex', 'exec', '--skip-git-repo-check', '-C', '/data/user/0/ai.antigem/files/home/projects"
+    },
+    {
+      "ts": "13:28:35",
+      "taskId": "stage5_security_gate",
+      "model": "gpt-6-astra-fast",
+      "modelId": "codex:gpt-6-astra-fast",
+      "ok": false,
+      "elapsedSec": 6.37,
+      "changedFiles": [],
+      "summary": "OpenAI Codex v0.174.0"
+    },
+    {
+      "ts": "13:30:13",
+      "taskId": "stage5_typography_check",
+      "model": "gpt-6-luna",
+      "modelId": "codex:gpt-6-luna",
+      "ok": true,
+      "elapsedSec": 104.23,
+      "changedFiles": [],
+      "summary": "# b313 responsiveness and typography audit"
+    },
+    {
+      "ts": "13:30:19",
+      "taskId": "stage5_motion_and_a11y",
+      "model": "gpt-6-luna",
+      "modelId": "codex:gpt-6-luna",
+      "ok": true,
+      "elapsedSec": 109.63,
+      "changedFiles": [
+        "docs/swarm_reports/"
+      ],
+      "summary": "## Alpha/Beta assessment"
+    },
+    {
+      "ts": "13:30:28",
+      "taskId": "stage5_security_gate",
+      "model": "gpt-6-luna",
+      "modelId": "codex:gpt-6-luna",
+      "ok": true,
+      "elapsedSec": 112.78,
+      "changedFiles": [
+        "docs/swarm_reports/"
+      ],
+      "summary": "## Verdict"
+    }
+  ],
+  "tasks": {
+    "stage5_security_gate": {
+      "taskId": "stage5_security_gate",
+      "status": "completed",
+      "modelUsed": "codex:gpt-6-luna",
+      "why": "Verify b313 kIsUserEdition, loopback/token bridges, and SafeBoundsGuard enforcement",
+      "startedAt": "2027-01-01T07:58:35Z",
+      "finishedAt": "2027-01-01T08:00:28Z",
+      "elapsedSec": 112.78,
+      "allowWrite": false,
+      "changedFiles": [
+        "docs/swarm_reports/"
+      ],
+      "diffStat": "",
+      "failedModels": [
+        "gpt-6-astra-fast"
+      ],
+      "output": "## Verdict\n\n**b313 security posture: mixed; the edition gate and numeric clamp checks are present, but the HTTP access controls do not establish consistent loopback plus Bearer protection.**\n\n| Control | Result | Evidence |\n|---|---|---|\n| `kIsUserEdition` gate for Agent Live Runtime | **PASS for the runtime itself** | Startup and forwarded-handler paths both return early for user edition. |\n| `:8766` loopback and authorization | **FAIL as an end-to-end claim** | The runtime’s standalone socket binds loopback, but Studio Fleet starts a separate `anyIPv4` server on the same port and forwards `/agent/*` without authentication. |\n| `:8765` loopback and Bearer | **PARTIAL** | Default bind is loopback and POSTs enforce a Bearer token for non-loopback clients. GETs have no auth check; loopback POSTs bypass the token unless an environment flag requires it. |\n| A2UI `SafeBoundsGuard` behavior | **PASS for checked numeric inputs** | `applyDpEditJson` rejects non-finite/non-numeric values and clamps configured fields. The named guard is a comment/reference; the implementation is a local `safeNum` function. |\n\n## `kIsUserEdition` and `:8766`\n\n[`app_edition.dart`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/app_edition.dart:8) defines `kIsUserEdition` from compile-time `BADGYM_USER_EDITION`, defaulting to `false` (lines 8–11). Therefore, an ordinary build without that define is **not** treated as User Edition.\n\nIn [`agent_live_runtime.dart`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/agent_runtime/agent_live_runtime.dart:67):\n\n- `handleExternalHttpRequest` returns `false` when `kIsUserEdition || kIsWeb` (line 68).\n- `startIfSupported` returns immediately under the same condition (line 76).\n- If it does start its own HTTP server, it binds `InternetAddress.loopbackIPv4` on the requested port, default `8766` (lines 52, 102–107).\n\n**Concrete checks:** with `BADGYM_USER_EDITION=true`, the runtime startup path exits before binding and the external request handler declines requests. With the default `false`, those guards do not block Studio startup.\n\n**Important boundary:** that loopback bind is not the only `:8766` path. [`fleet_sync_service.dart`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/services/fleet_sync_service.dart:197) starts its LAN server for `!_isUserEdition` (lines 197–202). `_startLanServer` binds `InternetAddress.anyIPv4` on port `8766` (lines 725–736); when a request path starts with `/agent/`, it calls `onAgentHttpRequest` and returns if handled (lines 740–746). The Agent Live Runtime registers that delegate at lines 81–84 and reports itself attached when Fleet already owns the port (lines 95–100).\n\n**Finding:** the `kIsUserEdition` gate prevents the User Edition runtime from starting or handling agent requests, but Studio Edition’s Fleet server exposes the forwarded agent routes on all IPv4 interfaces. That path has no visible Bearer check in the forwarding code. So `:8766` is **not loopback-only or token-protected in the Studio/Fleet configuration**.\n\n## `:8765` loopback and Bearer enforcement\n\n[`tool/studio_bridge_server.py`](/data/user/0/ai.antigem/files/home/projects/bad-gym/tool/studio_bridge_server.py:75) implements `is_authorized_request`:\n\n- Loopback is recognized as `127.0.0.1`, `::1`, `::ffff:127.0.0.1`, or `localhost` (lines 83–84).\n- Non-loopback requests require auth; loopback requires auth only when `BADGYM_BRIDGE_REQUIRE_TOKEN=1` (lines 85–90).\n- When auth is required, the header must start with `Bearer ` (case-insensitive), contain a nonempty token, and match the session token using `hmac.compare_digest` (lines 92–99).\n- The session token is randomly generated and written with mode `0600` (lines 60–72).\n\nThe default server host is `127.0.0.1` and port is `8765` (lines 2396–2403). **That default limits network reachability to loopback.** The CLI permits overriding the host, however.\n\nThe request-method distinction matters:\n\n- `do_POST` checks authorization before reading or processing the body and returns HTTP 401 on failure (lines 1666–1670).\n- `do_GET` begins routing directly, with no call to `is_authorized_request` (starts at line 1455; for example, `/health` is served at lines 1473–1490).\n\n**Concrete checks:** the focused Python security test passed. It asserts that loopback without a token passes when token enforcement is off; a non-loopback request without a token or with the wrong token fails; a correct Bearer token passes; and loopback without a token fails when `require_token=True`. It also runs an HTTP POST without auth and expects 401, then an authorized POST and expects success. Result: **1 test, OK**. The test is [`test_local_brain_and_security.py`](/data/user/0/ai.antigem/files/home/projects/bad-gym/tool/test_local_brain_and_security.py:141), especially assertions at lines 144–150 and HTTP checks at 166–196.\n\n**Finding:** `:8765` is loopback-bound by default, and non-loopback **POST** access is Bearer-protected even if the host is exposed. But the code does **not** enforce Bearer tokens on GET routes, and loopback POSTs are unauthenticated by default. The focused test verifies POST behavior; it does not test unauthenticated GET behavior.\n\n## A2UI `SafeBoundsGuard` clamp behavior\n\nThe implementation is in [`agent_live_runtime.dart`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/agent_runtime/agent_live_runtime.dart:1319), in `applyDpEditJson`. Its documentation says the guard rejects NaN/Infinity and clamps numeric ranges (lines 1319–1322). The actual implementation is the local `safeNum` function:\n\n- `null` means “field omitted” and is accepted as no override (line 1360).\n- A supplied non-number appends an invalid-value error (lines 1361–1363).\n- NaN or Infinity appends a non-finite-value error (lines 1365–1368).\n- Values with a min/max are clamped inclusively using `v.clamp(min, max)` (lines 1370–1372).\n- If any numeric guard error was collected, the operation returns `ok: false`, status `400`, and does not proceed to update elements (lines 1433–1440).\n\nConfigured ranges include:\n\n- `dx`, `dy`: `[-400, 400]` (lines 1376–1377)\n- `scale`: `[0.35, 3.0]` (line 1378)\n- `widthScale`, `heightScale`: `[0.4, 2.2]` (lines 1379–1390)\n- `borderWidth` / alias `bw`: `[0, 12]` (lines 1391–1396)\n- `borderRadius` / alias `r`: `[0, 999]` (lines 1397–1402)\n- `frostBlur` / alias `blur`: `[0, 32]` (lines 1403–1408)\n- `opacity` / aliases `op`, `alpha`, and `glassOpacity`: `[0.05, 1.0]` (lines 1411–1421)\n\nThere are also numeric fields checked for type and finiteness but **not range-clamped**: `shadowBlur`, `rotationDeg`, `fontSizeDelta`, `letterSpacingDelta`, and `textFxStyle` (lines 1409–1431). They accept any finite numeric value, so the guard does not bound those fields.\n\nThe b312 widget test includes these concrete assertions in [`vision_and_self_evolution_test.dart`](/data/user/0/ai.antigem/files/home/projects/bad-gym/test/vision_and_self_evolution_test.dart:949):\n\n- `dx: NaN` → `ok == false`, status `400` (lines 950–955).\n- `dx: 9999`, `widthScale: 9`, `borderWidth: 48` → success with stored values `400`, `2.2`, and `12` (lines 957–968).\n\nThose are **source-level test expectations**. I did not run Flutter tests for this audit; the focused Python bridge security test was the only test run.",
+      "reportPath": "docs/swarm_reports/stage5_security_gate_latest.md"
+    },
+    "stage5_typography_check": {
+      "taskId": "stage5_typography_check",
+      "status": "completed",
+      "modelUsed": "codex:gpt-6-luna",
+      "why": "Verify Stage 1-4 + 320dp KPI header/PayKPI/UpdatesBell spacing fixes in b313",
+      "startedAt": "2027-01-01T07:58:29Z",
+      "finishedAt": "2027-01-01T08:00:13Z",
+      "elapsedSec": 104.23,
+      "allowWrite": false,
+      "changedFiles": [],
+      "diffStat": "",
+      "failedModels": [],
+      "output": "# b313 responsiveness and typography audit\n\n**Scope:** `lib/widgets/dashboard_primitives.dart` and `lib/widgets/member_pass_widgets.dart`, with the dashboard’s text-scaling and KPI-row callers checked where needed.\n\n**Verification status:** This is a source-level bounds audit. I did not capture a Flutter render at 320/360/390dp or exercise 1.25–1.35× scaling on-device, so the findings below are based on widget constraints and code paths. The current app applies a combined text scale capped at **1.35×** in `lib/screens/member_dashboard_screen.dart:680–693`.\n\n## Findings\n\n| Area | Result | Finding |\n|---|---|---|\n| PayKPI value + Due | **Pass for horizontal containment; visual-size caveat** | The value and `Due` are kept together in one baseline row, then scaled down as a unit to fit the card. They should not overflow horizontally at the requested widths/scales, but their rendered size can shrink below the nominal font size. |\n| Metric header labels | **Pass for horizontal containment; legibility caveat** | Header icon and label are in a one-line row inside a scale-down `FittedBox`. Long labels can become smaller on narrow tiles or with text scaling; there is no evidence here that all text remains comfortably legible at 320dp. |\n| UpdatesBell vs MemberPassHeaderPill | **Fail: reserved clearance is insufficient** | The pass pill reserves 68dp compact / 78dp regular for the bell, while the bell’s icon, “Updates” label, padding, and border need more width. The two positioned widgets can overlap. |\n| PromoGfx | **Pass by default inside its art slot; conditional containment under overrides** | The default image uses a bounded slot and `BoxFit.contain`. Studio overflow, scale, and offset overrides can expand or move the image; containment then depends on the selected clip settings. |\n\n## PayKPI value and Due\n\n`DashboardMetricTile.buildValueSection` creates the payment value and suffix as adjacent children in a baseline-aligned row. The value uses 17dp in compact mode or 21.5dp otherwise; `Due` uses 64% of that size, clamped to 9–22dp. See [`dashboard_primitives.dart:489–497`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/dashboard_primitives.dart:489) and [`dashboard_primitives.dart:545–589`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/dashboard_primitives.dart:545).\n\nFor the non-inline value layout, the row is centered inside a full-width box and wrapped in `FittedBox(fit: BoxFit.scaleDown)`, with horizontal inset of 4dp compact or 3dp regular. That makes the value and suffix shrink together when the available tile width is insufficient. See [`dashboard_primitives.dart:616–638`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/dashboard_primitives.dart:616).\n\nThe dashboard supplies the Payment tile with the due amount and `valueSuffix: 'Due'` when payment is outstanding in [`member_dashboard_screen.dart:1158–1193`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/screens/member_dashboard_screen.dart:1158). **Horizontal fit: pass by construction** at 320/360/390dp and 1.25–1.35×: the scale-down wrapper is explicitly responsible for fitting the full row. **Typography completeness: caveat.** This is not a guarantee of a minimum readable size: `FittedBox` can scale the pair down, and there is no minimum-scale threshold or alternate two-line layout in this path. I can’t claim the resulting size is readable at each viewport without a render.\n\n## Metric header labels\n\n`buildHeaderRow` uses a full-width container, then places the optional icon and label in a single-row `FittedBox` with `BoxFit.scaleDown`. The label is `maxLines: 1`, has `softWrap: false`, and uses ellipsis overflow. See [`dashboard_primitives.dart:351–420`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/dashboard_primitives.dart:351).\n\nThe four metrics are placed side by side with `Expanded` children and 4dp gaps in [`member_dashboard_screen.dart:1090–1210`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/screens/member_dashboard_screen.dart:1090). The content shell also applies narrow-width horizontal padding and caps its max width in [`member_dashboard_screen.dart:711–751`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/screens/member_dashboard_screen.dart:711).\n\n**Containment: pass.** The one-line header is scaled down to its tile width, so it is guarded against horizontal overflow. **Legibility: caveat.** The icon and text are scaled together, and text scaling increases the child’s intrinsic width before the `FittedBox` scales it back down. That means a 1.35× setting does not necessarily produce larger visible header text on the narrowest tiles; it can instead cause more shrinkage. `TextOverflow.ellipsis` is also present as a fallback, though the enclosing scale-down wrapper generally gets the first chance to fit the row.\n\n## UpdatesBell and MemberPassHeaderPill clearance\n\nIn `GoldMemberPassFrame`, the bell is positioned at the right edge. The member-pass pill is positioned separately and reserves a fixed right inset when both are enabled: **68dp compact, 78dp regular**. See [`member_pass_widgets.dart:325–358`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/member_pass_widgets.dart:325).\n\nThe bell’s labeled form includes the notification icon, a gap, the `Updates` text, horizontal padding, and a border. Its dimensions come from [`UpdatesBellBadge.build`, member_pass_widgets.dart:441–545](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/member_pass_widgets.dart:441): compact mode uses a 15.5dp icon, 5dp gap, 9.8dp label, and 8dp horizontal padding; regular mode uses 17.5dp, 6dp, 11.2dp, and 10dp respectively. The `MemberPassHeaderPill` itself also has a scale-down wrapper, but that wrapper only constrains the pass pill to its available region; it does not add clearance for the bell.\n\n**Fail.** The fixed reservations are smaller than the bell’s expected natural width: the compact bell is roughly 70–75dp including label and border, and the regular bell is roughly 80–90dp. The pass pill’s reserved 68/78dp therefore allows a horizontal overlap in both modes. Since the pill is further left only when the bell is enabled, this is specifically a clearance issue between these two widgets, not a general pass-pill width issue. The current dashboard callsite sets both top pills false in [`member_dashboard_screen.dart:892–896`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/screens/member_dashboard_screen.dart:892), so that callsite does not expose the collision; the reusable `GoldMemberPassFrame` configuration still permits it.\n\n## PromoGfx containment\n\n`PaymentShakerPromoBanner` derives `payClip` and per-edge clipping from `PromoGfx` / `Pay+Promo` overrides. By default, absent overflow overrides, `payClip` resolves true and the `Stack` and banner container use anti-aliased clipping. See [`member_pass_widgets.dart:4602–4625`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/member_pass_widgets.dart:4602).\n\nThe default art slot is positioned at the right with width **64dp compact / 72dp regular**, top and bottom insets, and a resolved image using `BoxFit.contain`. See [`member_pass_widgets.dart:5660–5689`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/member_pass_widgets.dart:5660). **Default containment: pass**—the image is fitted inside its assigned slot, and the parent clips it. The `BoxFit.contain` contract also preserves the image’s aspect ratio within that slot.\n\n**Override containment: conditional.** If `PromoGfx` requests overflow (`clipContent == false`, positive z-layer, or above-content/unclipped extra images), the parent may use `Clip.none`; per-edge clipping can then clip selected sides, with the bottom defaulting to clipped for overflow. The final wrapper is in [`member_pass_widgets.dart:5713–5720`](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/widgets/member_pass_widgets.dart:5713). `graphicScale` and `graphicOffsetX/Y` also affect the slot’s size or placement. Thus, source confirms default containment, but arbitrary Studio override configurations are not guaranteed to contain the art.\n\n## Overall\n\n- **PayKPI value + Due:** horizontal fit **passes** through scale-down; minimum readable size at narrow width is **not established**.\n- **Metric headers:** horizontal fit **passes** through scale-down; minimum visible type size is **not established**.\n- **UpdatesBell / MemberPassHeaderPill:** clearance **fails** when both are enabled; fixed reservation is smaller than the bell’s expected width.\n- **PromoGfx:** default containment **passes**; intentional overflow and Studio transform/clip overrides can change that result.\n\nNo rendered-device proof or text-scale widget test for these exact combinations is cited here.",
+      "reportPath": "docs/swarm_reports/stage5_typography_check_latest.md"
+    },
+    "stage5_motion_and_a11y": {
+      "taskId": "stage5_motion_and_a11y",
+      "status": "completed",
+      "modelUsed": "codex:gpt-6-luna",
+      "why": "Verify Stage 1-4 zero-occlusion artboard, slim 5-Layer Explorer, and release A11y polish",
+      "startedAt": "2027-01-01T07:58:29Z",
+      "finishedAt": "2027-01-01T08:00:19Z",
+      "elapsedSec": 109.63,
+      "allowWrite": false,
+      "changedFiles": [
+        "docs/swarm_reports/"
+      ],
+      "diffStat": "",
+      "failedModels": [],
+      "output": "## Alpha/Beta assessment\n\n**Alpha: conditional pass. Beta: hold for targeted verification.** Source inspection supports the slim layer explorer, a safe-area-aware auto-fit path, and a `blurRise` rendering branch. The current release-gate test does **not** verify the behavior its title claims, and reduced-motion handling in `StudioAnimWrapper` has a likely ticking-animation gap.\n\nThis is a **source review**, not a test run or rendered-device audit. The worktree is dirty, package version is `1.0.5+313`, but HEAD and the latest recorded CI/device verification are b312. The work log reports b312 CI `53103005852` at **184 passing tests** and device verification; I found no b313 CI or device result in the available log.\n\n## Feature review\n\n### `LayerExplorerOverlay` slim mode\n\n- **Layout and center clearance:** It uses an expanded overlay, computes top/right/bottom chrome padding, and places a compact chip strip at the top and detail card at the bottom: [layer_explorer_overlay.dart](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:166), [lines 188–198](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:188), [lines 249–309](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:249). The spotlight ignores pointer input, so it should not intercept dashboard taps: [lines 205–247](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:205).\n- **Actions:** Selecting a chip updates the active layer and controller selection; “Select & Edit” opens its panel then closes the explorer; close actions route through the callback or shared visibility state: [lines 133–149](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:133).\n- **Hit targets:** Close control is at least **48×48dp**; each chip is at least **88×48dp**; detail actions have a **48dp minimum height**: [lines 329–347](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:329), [lines 368–382](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:368), [lines 542–585](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:542). Chip semantics include button, selected state, and descriptive labels: [lines 370–378](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:370).\n- **Reduced motion:** Highlight and opacity transitions switch to zero duration when animations are disabled: [lines 161–164](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:161), [lines 225–258](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/features/awwwards_layers/layer_explorer_overlay.dart:225).\n\n### `StudioZoomCanvas` auto-fit artboard\n\n- Auto-fit is gated on Studio being enabled, chrome visible, interactive zoom off, peek off, auto-retract on, and viewport at least 300×450dp: [studio_widgets.dart](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/studio_widgets.dart:117).\n- It derives usable dimensions from top, right, and bottom chrome margins, computes a contain scale, and fits the artboard into padded space: [lines 125–160](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/studio_widgets.dart:125).\n- **Beta risk:** `fitScale` is clamped to a minimum of `0.68` at lines 141–143. If the computed safe-area scale needs to go below that, the artboard may still intrude into chrome. That limit and the actual fitted bounds lack a regression assertion.\n\n### `DebugAnimType.blurRise`\n\n- The effect applies a cubic ease, fades from 0 to 1, translates upward by 22px, and reduces blur from 10px to zero: [studio_image_fx.dart](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/studio_image_fx.dart:566).\n- **Reduced-motion risk:** `build` returns the unanimated child when animations are disabled, but the animation controller is initialized and scheduled separately; this branch does not stop it: [lines 252–275](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/studio_image_fx.dart:252), [lines 316–320](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/studio_image_fx.dart:316). The child is visually static, but the controller may continue ticking. The existing release test does not check that it stops.\n- **Behavior risk:** `once` defaults to `false`, and non-special animation types repeat in reverse: [lines 230–238](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/studio_image_fx.dart:230), [lines 280–289](/data/user/0/ai.antigem/files/home/projects/bad-gym/lib/studio_editor/studio_image_fx.dart:280). So `blurRise` loops between blurred/low-opacity and clear/visible by default. Confirm that this is intended for a named entrance animation before Beta.\n\n## What `alpha_beta_release_gate_test.dart` actually covers\n\n- First test pumps app sizes **320×620, 360×760, 430×932, 680×900**, uses text scale **1.25**, enables `disableAnimations` only at width 320, checks the consumer edition does not mount `DebugInspectorOverlay`, and checks for Flutter exceptions: [test lines 12–42](/data/user/0/ai.antigem/files/home/projects/bad-gym/test/alpha_beta_release_gate_test.dart:12).\n- Second test builds the zoom canvas and explorer at **393×825**, enables auto-retract, and asserts the chip is above 220dp and detail card below 450dp: [lines 49–90](/data/user/0/ai.antigem/files/home/projects/bad-gym/test/alpha_beta_release_gate_test.dart:49).\n- It **does not** assert the artboard’s fitted bounds or safe margins, tap a layer chip, verify “Select & Edit”/close behavior, inspect hit target rectangles, or verify `blurRise` under reduced motion. `expect(tester.takeException(), isNull)` is useful layout evidence, but not interaction coverage. The named test also does not exercise the overlay at 320dp; the app-wide test at 320dp does not mount this overlay.\n\n## Remaining Beta risks / next verification\n\n1. Add assertions for auto-fit bounds at tight and normal viewport sizes, including a case that would challenge the `0.68` minimum.\n2. Tap chips and both close/edit actions at 320dp; assert selected controller state, panel-open behavior, dismissal, and actual hit rectangles.\n3. Under `disableAnimations`, verify `blurRise` does not schedule or continue controller ticks, and test its intended `once` behavior.\n4. Run the project’s required CI checks for b313 and capture a real Flutter/device rendering before treating this as Beta verified. No visual proof is available from this review.",
+      "reportPath": "docs/swarm_reports/stage5_motion_and_a11y_latest.md"
+    }
+  },
+  "updatedAt": "2027-01-01T08:00:28Z",
+  "providerCooldowns": {},
+  "auditLedger": [
+    {
+      "when": "2027-01-01T08:00:13Z",
+      "who": "codex:gpt-6-luna",
+      "taskId": "stage5_typography_check",
+      "why": "Verify Stage 1-4 + 320dp KPI header/PayKPI/UpdatesBell spacing fixes in b313",
+      "changedFiles": [],
+      "diffStat": "",
+      "elapsedSec": 104.23,
+      "reportPath": "docs/swarm_reports/stage5_typography_check_latest.md"
+    },
+    {
+      "when": "2027-01-01T08:00:19Z",
+      "who": "codex:gpt-6-luna",
+      "taskId": "stage5_motion_and_a11y",
+      "why": "Verify Stage 1-4 zero-occlusion artboard, slim 5-Layer Explorer, and release A11y polish",
+      "changedFiles": [
+        "docs/swarm_reports/"
+      ],
+      "diffStat": "",
+      "elapsedSec": 109.63,
+      "reportPath": "docs/swarm_reports/stage5_motion_and_a11y_latest.md"
+    },
+    {
+      "when": "2027-01-01T08:00:28Z",
+      "who": "codex:gpt-6-luna",
+      "taskId": "stage5_security_gate",
+      "why": "Verify b313 kIsUserEdition, loopback/token bridges, and SafeBoundsGuard enforcement",
+      "changedFiles": [
+        "docs/swarm_reports/"
+      ],
+      "diffStat": "",
+      "elapsedSec": 112.78,
+      "reportPath": "docs/swarm_reports/stage5_security_gate_latest.md"
+    }
+  ]
+}

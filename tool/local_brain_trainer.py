@@ -59,6 +59,34 @@ CORE_ELEMENTS: list[tuple[str, str, str, str, str]] = [
     ("Viewport", "canvas", "Canvas", "lib/studio_editor/features/spatial_stage/canvas_coordinate_mapper.dart", "Studio spatial viewport canvas"),
 ]
 
+# Complete core element -> exact Dart source map for sub-5ms 0-token lookups
+ELEMENT_SOURCE_CATALOG: list[tuple[str, str, str, str, float, str]] = [
+    ("CheckIn", "lib/widgets/member_pass_widgets.dart", "L1360-1470", "Primary biometric Check-In card", 12.0, "Never cover with TopBar"),
+    ("CheckIn:Title", "lib/widgets/member_pass_widgets.dart", "L1369-1465", "CHECK-IN headline", 16.0, "Maintain >=4.5:1 contrast"),
+    ("Freeze", "lib/widgets/member_pass_widgets.dart", "L1475-1620", "Pause membership Freeze action tile", 11.0, "Never cover with TopBar"),
+    ("Freeze:Date", "lib/widgets/member_pass_widgets.dart", "L1540-1590", "Freeze date subtitle", 10.0, "Legible on glass surface"),
+    ("PassFrame", "lib/widgets/member_pass_widgets.dart", "L3300-3460", "Outer member pass card frame", 12.0, "Preserve 360dp padding"),
+    ("Info:Name", "lib/widgets/member_pass_widgets.dart", "L3470-3525", "Member full name headline", 15.0, "Clear vertical gap below"),
+    ("Info:Badge", "lib/widgets/member_pass_widgets.dart", "L3573-3605", "Member ID pill (BG215)", 10.5, "Min 10.5sp for legibility"),
+    ("Info:Age", "lib/widgets/member_pass_widgets.dart", "L3625-3655", "Member age label", 10.5, "Min 10.5sp for legibility"),
+    ("Info:Gender", "lib/widgets/member_pass_widgets.dart", "L3675-3705", "Member gender label", 10.5, "Min 10.5sp for legibility"),
+    ("PlanPill", "lib/widgets/member_pass_widgets.dart", "L3720-3810", "Gold Plan crown CTA pill", 11.0, "Protect from PromoGfx art"),
+    ("StatusPill", "lib/widgets/member_pass_widgets.dart", "L3525-3555", "Active membership status pill", 10.0, "Clear PromoGfx right edge"),
+    ("BellBadge", "lib/widgets/member_pass_widgets.dart", "L3410-3465", "Notification bell & counter", 10.0, "Keep clear of RightRail"),
+    ("Pay+Promo", "lib/widgets/member_pass_widgets.dart", "L4595-4720", "Payment due + sponsor promo banner", 12.0, "Keep inside PassFrame bounds"),
+    ("Pay+Promo:Label", "lib/widgets/member_pass_widgets.dart", "L4912-4955", "Payment status header label", 10.2, "Contrast >=4.5:1"),
+    ("Pay+Promo:Sub", "lib/widgets/member_pass_widgets.dart", "L5071-5135", "Payment date / days remaining pill", 9.6, "Backplate scrim required"),
+    ("PromoGfx", "lib/widgets/member_pass_widgets.dart", "L5660-5715", "Sponsored creatine/offer cutout image", 0.0, "Contain max 72dp right pocket"),
+    ("Progress", "lib/widgets/member_pass_widgets.dart", "L5735-5970", "Membership progress card row", 11.0, "Keep 1.5dp rim + bar clear"),
+    ("Progress:Pct", "lib/widgets/member_pass_widgets.dart", "L5974-6010", "Completion percentage metric", 12.0, "Keep clear of RightRail"),
+    ("Attend", "lib/widgets/dashboard_primitives.dart", "L490-690", "Attendance % KPI tile", 10.5, "No sibling overlap"),
+    ("Workout", "lib/widgets/dashboard_primitives.dart", "L490-690", "Workout duration KPI tile", 10.5, "No sibling overlap"),
+    ("PayKPI", "lib/widgets/dashboard_primitives.dart", "L490-690", "Payment due KPI tile", 10.5, "Decouple Val and Due tags"),
+    ("PayKPI:Val", "lib/widgets/dashboard_primitives.dart", "L548-570", "Payment amount figure", 14.0, "Must not overlap PayKPI:Due"),
+    ("PayKPI:Due", "lib/widgets/dashboard_primitives.dart", "L571-595", "Payment Due suffix tag", 9.0, "Side-by-side spacing >=4dp"),
+    ("Body", "lib/widgets/dashboard_primitives.dart", "L490-690", "Body weight metric KPI tile", 10.5, "Keep clear of RightRail"),
+]
+
 _SECRET_PATTERNS = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b"),
     re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b"),
@@ -130,6 +158,16 @@ def ensure_brain_tables(conn: sqlite3.Connection) -> None:
             kind TEXT NOT NULL DEFAULT 'all',
             resolved_path TEXT NOT NULL DEFAULT '',
             healed_at REAL NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS brain_element_source_map (
+            element_id TEXT PRIMARY KEY,
+            source_file TEXT NOT NULL,
+            line_hint TEXT NOT NULL,
+            role_summary TEXT NOT NULL,
+            min_font_sp REAL NOT NULL DEFAULT 10.0,
+            safe_rule TEXT NOT NULL DEFAULT '',
+            updated_at REAL NOT NULL
         );
         """
     )
@@ -259,6 +297,29 @@ def _seed_core_elements(conn: sqlite3.Connection, now: float) -> None:
             ON CONFLICT(element_id) DO NOTHING
             """,
             (eid, kind, tab, tfile, notes, now),
+        )
+    for eid, sfile, lhint, summary, min_sp, rule in ELEMENT_SOURCE_CATALOG:
+        conn.execute(
+            """
+            INSERT INTO brain_element_map(element_id, kind, control_tab, target_file, notes, updated_at)
+            VALUES (?, 'widget', 'Style', ?, ?, ?)
+            ON CONFLICT(element_id) DO NOTHING
+            """,
+            (eid, sfile, summary, now),
+        )
+        conn.execute(
+            """
+            INSERT INTO brain_element_source_map(element_id, source_file, line_hint, role_summary, min_font_sp, safe_rule, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(element_id) DO UPDATE SET
+                source_file=excluded.source_file,
+                line_hint=excluded.line_hint,
+                role_summary=excluded.role_summary,
+                min_font_sp=excluded.min_font_sp,
+                safe_rule=excluded.safe_rule,
+                updated_at=excluded.updated_at
+            """,
+            (eid, sfile, lhint, summary, min_sp, rule, now),
         )
 
 
@@ -508,7 +569,19 @@ def query_local_brain(
     with sqlite3.connect(DB_PATH) as conn:
         ensure_brain_tables(conn)
         elements, assets, files, examples, op_scores = _run_lookup_queries(conn, clean_q, kind, lim)
-        if clean_q and not (elements or assets or files or examples):
+        tokens = [t for t in re.findall(r"[a-z0-9_+.:-]+", clean_q.lower()) if len(t) >= 2]
+        src_rows = conn.execute("SELECT * FROM brain_element_source_map").fetchall()
+        scored_src = []
+        for r in src_rows:
+            hay = f"{r['element_id']} {r['source_file']} {r['role_summary']} {r['safe_rule']}".lower()
+            sc = sum(2 if t == str(r["element_id"]).lower() else (1 if t in hay else 0) for t in tokens)
+            if sc > 0 or not tokens:
+                d = dict(r)
+                d["score"] = sc
+                scored_src.append(d)
+        scored_src.sort(key=lambda x: (-x["score"], x["element_id"]))
+        element_sources = scored_src[:lim]
+        if clean_q and not (elements or assets or files or examples or element_sources):
             _self_heal_on_miss(conn, clean_q, kind, roots=roots)
             healed = True
             elements, assets, files, examples, op_scores = _run_lookup_queries(conn, clean_q, kind, lim)
@@ -521,6 +594,7 @@ def query_local_brain(
         "healed": healed,
         "elapsedMs": round((time.perf_counter() - t0) * 1000.0, 3),
         "elements": elements,
+        "elementSources": element_sources,
         "assets": assets,
         "files": files,
         "examples": examples,

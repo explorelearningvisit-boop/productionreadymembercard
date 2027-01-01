@@ -310,7 +310,7 @@ class TestLocalBrainAndSecurity(unittest.TestCase):
 
             def stitch_http(method, url, payload=None, timeout=4.0):
                 if "element-lease" in url and isinstance(payload, dict):
-                    lease_ops.append((str(payload.get("op")), str(payload.get("elementId"))))
+                    lease_ops.append((str(payload.get("op")), str(payload.get("id") or payload.get("elementId"))))
                     return {"ok": True}
                 if "dp-edit" in url and isinstance(payload, dict):
                     dp_edits.append(payload)
@@ -354,6 +354,122 @@ class TestLocalBrainAndSecurity(unittest.TestCase):
             self.assertGreaterEqual(sres["rubric"]["score"], 9.5)
             self.assertEqual(sres["trainedEvents"], sres["cyclesCompleted"])
             self.assertGreaterEqual(len(dp_edits), 1)
+
+    def test_b313_source_map_target_crop_and_curious_loop(self):
+        # 1. Pluggable OpenCode & Codex models resolve cleanly
+        for k in ("crux-alpha-free", "hy4-flash-free", "iceman-free", "gpt-6-astra-fast"):
+            rk, spec = pva.resolve_model_spec(k)
+            self.assertEqual(rk, k)
+            self.assertIn("model_id", spec)
+
+        # 2. capture_target_crop crops target widget + margin safely
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            src_png = td_p / "full.png"
+            Image.new("RGB", (393, 825), (15, 23, 42)).save(src_png, format="PNG")
+            crop = pva.capture_target_crop(src_png, {"x": 200, "y": 300, "w": 90, "h": 170}, {"width": 393, "height": 825})
+            self.assertIsNotNone(crop)
+            self.assertTrue(crop.exists())
+            with Image.open(crop) as cim:
+                self.assertEqual(cim.size, (146, 226))
+            crop.unlink(missing_ok=True)
+
+            # 3. Element-to-source Brain map lookup
+            db = td_p / "knowledge.db"
+            sft = td_p / "sft.jsonl"
+            report_log = td_p / "curious_report.jsonl"
+            with mock.patch.object(lbt, "DB_PATH", db), \
+                 mock.patch.object(lbt, "SFT_JSONL_PATH", sft):
+                b = lbt.build_local_brain(roots=())
+                self.assertTrue(b["ok"])
+                q = lbt.query_local_brain("PayKPI:Due", kind="all", limit=3)
+                self.assertTrue(q["ok"])
+                self.assertLess(q["elapsedMs"], 80.0)
+                self.assertTrue(any(
+                    s["element_id"] == "PayKPI:Due" and "dashboard_primitives.dart" in s["source_file"]
+                    for s in q["elementSources"]
+                ))
+
+                # 4. Curious autonomous loop writes curious_report.jsonl cleanly (clean -> 0tok skip)
+                def curious_http(method, url, payload=None, timeout=4.0):
+                    if "pixel-audit" in url:
+                        return {"ok": True, "spatial": {"overlapCount": 0}, "pixels": {"findings": [{"elementId": "CheckIn", "passed": True, "measuredContrast": 8.4}]}}
+                    return {"ok": True}
+
+                with mock.patch.object(ncs, "_http_json", side_effect=curious_http), \
+                     mock.patch.object(pva, "run_vision_step", return_value={"ok": True, "modelUsed": "muse-ember", "actions": []}):
+                    cres = ncs.run_curious_autonomous_loop(
+                        goal="Curious continuous check",
+                        duration_minutes=0.05,
+                        interval_sec=0.01,
+                        max_cycles=3,
+                        log_path=report_log,
+                    )
+                    self.assertTrue(cres["ok"])
+                    self.assertEqual(cres["cycles"], 3)
+                    self.assertGreaterEqual(cres["idleSkips"], 1)
+                    lines = [json.loads(line) for line in report_log.read_text(encoding="utf-8").splitlines() if line.strip()]
+                    self.assertEqual(len(lines), 3)
+
+    def test_unlimited_orchestrator_cooldown_and_audit_ledger(self):
+        import multi_model_checkpoint_runner as mmcr
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            ckpt = td_p / "MODEL_SWARM_CHECKPOINT.json"
+            rdir = td_p / "swarm_reports"
+            calls = []
+
+            def fake_invoke(mk, prompt, *, timeout=0, allow_write=False):
+                calls.append((mk, timeout, allow_write))
+                if mk == "hy4-flash-free":
+                    return {
+                        "ok": False,
+                        "runner": "opencode",
+                        "modelKey": mk,
+                        "modelId": "opencode/hy4-flash-free",
+                        "elapsedSec": 0.4,
+                        "output": "Error: Free usage limit reached. Connect a provider.",
+                        "quotaHit": True,
+                    }
+                full_text = "CODEX_FULL_AUDIT_REPORT: " + ("x" * 600)
+                return {
+                    "ok": True,
+                    "runner": "codex",
+                    "modelKey": mk,
+                    "modelId": f"codex:{mk}",
+                    "elapsedSec": 5.2,
+                    "output": full_text,
+                    "quotaHit": False,
+                }
+
+            with mock.patch.object(mmcr, "CHECKPOINT_PATH", ckpt), \
+                 mock.patch.object(mmcr, "REPORTS_DIR", rdir), \
+                 mock.patch.object(mmcr, "_invoke_text_model", side_effect=fake_invoke):
+                res1 = mmcr.run_resumable_task(
+                    "t_cool_1",
+                    "Full unlimited audit",
+                    fallback_chain=["hy4-flash-free", "gpt-6-luna"],
+                    timeout=0,
+                    why="Verify unlimited untruncated Codex handoff",
+                )
+                self.assertTrue(res1["ok"])
+                self.assertEqual(res1["modelUsed"], "codex:gpt-6-luna")
+                self.assertGreater(len(res1["output"]), 500)
+                # Second task must SKIP cooled-down OpenCode free-tier without calling it again
+                res2 = mmcr.run_resumable_task(
+                    "t_cool_2",
+                    "Second task after cooldown",
+                    fallback_chain=["nemotron-lightning", "gpt-6-luna"],
+                    timeout=0,
+                )
+                self.assertTrue(res2["ok"])
+                self.assertEqual([c[0] for c in calls], ["hy4-flash-free", "gpt-6-luna", "gpt-6-luna"])
+                saved = json.loads(ckpt.read_text(encoding="utf-8"))
+                self.assertIn("opencode:free-tier", saved["providerCooldowns"])
+                self.assertEqual(len(saved["auditLedger"]), 2)
 
 
 if __name__ == "__main__":

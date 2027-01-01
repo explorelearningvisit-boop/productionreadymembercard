@@ -114,6 +114,53 @@ class StudioZoomCanvas extends StatelessWidget {
             ),
           );
         }
+        if (ctrl.enabled &&
+            !ctrl.toolBarHidden &&
+            !ctrl.canvasZoomEnabled &&
+            !ctrl.toolBarPeek &&
+            ctrl.autoRetractChrome &&
+            ctrl.viewportSize.width >= 300 &&
+            ctrl.viewportSize.height >= 450) {
+          final artboard = out;
+          out = LayoutBuilder(
+            builder: (context, constraints) {
+              if (!constraints.hasBoundedWidth ||
+                  !constraints.hasBoundedHeight) {
+                return artboard;
+              }
+              final maxW = constraints.maxWidth;
+              final maxH = constraints.maxHeight;
+              if (maxW < 180.0 || maxH < 240.0) {
+                return artboard;
+              }
+              final topPad = StudioChromeGeometry.topChrome(ctrl);
+              final rightPad = StudioChromeGeometry.rightChrome(ctrl);
+              final botPad = StudioChromeGeometry.dragBarTopFromBottom(ctrl);
+              final availW = (maxW - rightPad - 8.0).clamp(180.0, maxW);
+              final availH = (maxH - topPad - botPad - 8.0).clamp(240.0, maxH);
+              final fitScale = math
+                  .min(availW / maxW, availH / maxH)
+                  .clamp(0.55, 1.0);
+              if (fitScale >= 0.99) {
+                return artboard;
+              }
+              return Container(
+                color: const Color(0xFF0E131D),
+                padding: EdgeInsets.fromLTRB(
+                  4.0,
+                  topPad + 2.0,
+                  rightPad + 4.0,
+                  botPad + 2.0,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(width: maxW, height: maxH, child: artboard),
+                ),
+              );
+            },
+          );
+        }
         if (ctrl.canvasZoomEnabled) {
           out = InteractiveViewer(
             minScale: 0.45,
@@ -134,7 +181,8 @@ class StudioZoomCanvas extends StatelessWidget {
               final sp = SpatialSceneController.instance;
               Widget stage = childWidget!;
               if (sp.spatialMode) {
-                final reduced = MediaQuery.disableAnimationsOf(context);
+                final reduced =
+                    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
                 stage = Stack(
                   children: [
                     GestureDetector(
@@ -175,7 +223,8 @@ class StudioZoomCanvas extends StatelessWidget {
                     : Alignment.center,
                 child: AnimatedScale(
                   scale: fitScale,
-                  duration: MediaQuery.disableAnimationsOf(context)
+                  duration:
+                      (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
                       ? Duration.zero
                       : const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,

@@ -397,6 +397,7 @@ class DashboardMetricTile extends StatelessWidget {
                     dbg.effectiveText(lblId, displayLabel ?? label),
                     maxLines: 1,
                     softWrap: false,
+                    overflow: TextOverflow.ellipsis,
                     style: dbg.resolveElementTextStyle(
                       lblId,
                       TextStyle(
@@ -405,7 +406,7 @@ class DashboardMetricTile extends StatelessWidget {
                             lblOv.fontFamily ??
                             activeTheme.fontFamily ??
                             'PlusJakartaSans',
-                        fontSize: compact ? 8.8 : 9.6,
+                        fontSize: compact ? 10.2 : 10.8,
                         height: 1,
                         letterSpacing: 0.05,
                         fontWeight: FontWeight.w800,
@@ -546,27 +547,32 @@ class DashboardMetricTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          dbg.wrapElementTextBg(
-            valId,
-            Text(
-              dbg.effectiveText(valId, value),
-              maxLines: 1,
-              style: dbg.resolveElementTextStyle(
-                valId,
-                TextStyle(
-                  color: resolvedColor,
-                  fontFamily: unifiedFont,
-                  fontSize: baseValFont,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.35,
-                  shadows: resolvedTxtShadows,
+          DebugBoundsTag(
+            label: valId,
+            fontSize: baseValFont,
+            color: const Color(0xFF7C3AED),
+            child: dbg.wrapElementTextBg(
+              valId,
+              Text(
+                dbg.effectiveText(valId, value),
+                maxLines: 1,
+                style: dbg.resolveElementTextStyle(
+                  valId,
+                  TextStyle(
+                    color: resolvedColor,
+                    fontFamily: unifiedFont,
+                    fontSize: baseValFont,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.35,
+                    shadows: resolvedTxtShadows,
+                  ),
                 ),
               ),
             ),
           ),
           if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[
-            const SizedBox(width: 2.5),
+            const SizedBox(width: 4.0),
             // Owner b65: the "Due" suffix is its own selectable text
             // layer (`$tagId:Due` never steals the value's Text-tab
             // routing — :Due is not a probe suffix).
@@ -582,7 +588,7 @@ class DashboardMetricTile extends StatelessWidget {
                     TextStyle(
                       color: resolvedColor,
                       fontFamily: unifiedFont,
-                      fontSize: (baseValFont * 0.62).clamp(6.0, 22.0),
+                      fontSize: (baseValFont * 0.64).clamp(9.0, 22.0),
                       height: 1,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -610,12 +616,7 @@ class DashboardMetricTile extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: DebugBoundsTag(
-                    label: valId,
-                    fontSize: baseValFont,
-                    color: const Color(0xFF7C3AED),
-                    child: valueRow,
-                  ),
+                  child: valueRow,
                 ),
               ),
               if (trend != null) ...[
@@ -635,16 +636,11 @@ class DashboardMetricTile extends StatelessWidget {
               // Owner b103: Payment ka `₹500 Due` narrow tile ke right
               // edge par cut ho raha tha — 2dp inset se FittedBox ke
               // paas shrink karne ki jagah rehti hai.
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 3),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.center,
-                child: DebugBoundsTag(
-                  label: valId,
-                  fontSize: baseValFont,
-                  color: const Color(0xFF7C3AED),
-                  child: valueRow,
-                ),
+                child: valueRow,
               ),
             ),
           ),

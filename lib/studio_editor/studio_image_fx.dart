@@ -254,6 +254,8 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
   late final AnimationController _controller;
   Timer? _delayTimer;
 
+  bool _animationsDisabled = false;
+
   @override
   void initState() {
     super.initState();
@@ -261,11 +263,25 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
       vsync: this,
       duration: _durationForSpeed(widget.speed),
     );
-    _scheduleStart();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disabled != _animationsDisabled || !_controller.isAnimating) {
+      _animationsDisabled = disabled;
+      _scheduleStart();
+    }
   }
 
   void _scheduleStart() {
     _delayTimer?.cancel();
+    if (_animationsDisabled) {
+      _controller.stop();
+      _controller.value = 1.0;
+      return;
+    }
     if (widget.delayMs > 0) {
       _controller.stop();
       _controller.value = 0.0;
@@ -315,7 +331,8 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    if (_animationsDisabled ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       return widget.child;
     }
     return AnimatedBuilder(

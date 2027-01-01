@@ -605,6 +605,7 @@ def run_human_optimize_session(
             allow_adb=allow_adb,
             dry_run=False,
             extra_context=props_summary,
+            focus_rect=slot_rect,
         )
         time.sleep(max(0.0, pause_sec))
         ov_mid, low_mid = _audit()
@@ -815,6 +816,13 @@ def run_stitch_collab_session(
         micro_corrected = False
         vres: dict[str, Any] = {}
 
+        slot_rect = None
+        try:
+            focus_props = _http_json("GET", f"{base}/agent/inspect-at?id={urllib.parse.quote(target_id)}", timeout=2.5)
+            if isinstance(focus_props.get("rect"), dict):
+                slot_rect = focus_props["rect"]
+        except Exception:
+            slot_rect = None
         try:
             # 3. Acquire Lease (`/agent/element-lease`)
             try:
@@ -838,6 +846,7 @@ def run_stitch_collab_session(
                 allow_adb=allow_adb,
                 dry_run=False,
                 extra_context=brain_ctx,
+                focus_rect=slot_rect,
             )
             acts = vres.get("actions") if isinstance(vres.get("actions"), list) else []
             applied_edit = any(
@@ -953,6 +962,116 @@ def run_stitch_collab_session(
     }
 
 
+CURIOUS_ROLES: tuple[dict[str, str], ...] = (
+    {"botId": "curious_checkin", "role": "checkin", "target": "CheckIn", "purpose": "Verify biometric CheckIn card clarity & zero toolbar occlusion"},
+    {"botId": "curious_freeze", "role": "freeze", "target": "Freeze", "purpose": "Audit Freeze tile alignment, date contrast & margin spacing"},
+    {"botId": "curious_type", "role": "type", "target": "Info:Name", "purpose": "Audit typography scale, BG215 badge spacing & contrast >=4.5"},
+    {"botId": "curious_layout", "role": "layout", "target": "PayKPI", "purpose": "Verify KPI separation, zero sibling overlaps & Offer pill fit"},
+    {"botId": "curious_pin", "role": "pin", "target": "PromoGfx", "purpose": "Audit PromoGfx containment & aspect-ratio asset fit"},
+    {"botId": "curious_qa", "role": "qa", "target": "PassFrame", "purpose": "Enforce global Alpha/Beta WCAG & zero-overlap invariants"},
+)
+
+
+def run_curious_autonomous_loop(
+    *,
+    goal: str = "Curious multi-bot autonomous live observation, repair & self-training",
+    agent_url: str = DEFAULT_AGENT,
+    council: list[str] | None = None,
+    duration_minutes: float = 20.0,
+    interval_sec: float = 12.0,
+    max_cycles: int = 100,
+    log_path: Path | None = None,
+) -> dict[str, Any]:
+    """Runs curious specialist bots continuously up to duration/max_cycles, waking VLM ONLY when needed."""
+    base = agent_url.rstrip("/")
+    council_list = [str(m).strip() for m in (council or ["muse-ember", "hy4-flash-free", "gpt-6-luna"]) if str(m).strip()]
+    report_file = log_path or (Path(tempfile.gettempdir()) / "curious_report.jsonl")
+    report_file.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + max(0.5, float(duration_minutes) * 60.0)
+    cycles_done = 0
+    repairs_done = 0
+    idle_skips = 0
+    last_signature = ""
+
+    # Wake each curious specialist briefly to announce its role & purpose on first tick
+    for spec in CURIOUS_ROLES:
+        _log_msg(spec["botId"], "HEAD", f"Awake for '{spec['target']}': {spec['purpose']}")
+
+    while cycles_done < max(1, int(max_cycles)) and not _STOP_EVENT.is_set():
+        if time.monotonic() >= deadline and cycles_done > 0:
+            break
+        cycles_done += 1
+        bot = CURIOUS_ROLES[(cycles_done - 1) % len(CURIOUS_ROLES)]
+        model_choice = council_list[(cycles_done - 1) % len(council_list)]
+        try:
+            ov, lows, min_c = _audit_with_contrast(base)
+        except Exception as exc:
+            entry = {"cycle": cycles_done, "bot": bot["botId"], "ok": False, "error": str(exc)[:120], "ts": round(time.time(), 2)}
+            with report_file.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            break
+
+        sig = f"{ov}:{len(lows)}:{min_c}"
+        if ov == 0 and len(lows) == 0 and sig == last_signature:
+            idle_skips += 1
+            entry = {
+                "cycle": cycles_done,
+                "mode": "clean_skip_0tok",
+                "bot": bot["botId"],
+                "overlaps": ov,
+                "lowContrast": 0,
+                "minContrast": min_c,
+                "ts": round(time.time(), 2),
+            }
+            with report_file.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        else:
+            last_signature = sig
+            _emit(base, {
+                "botId": bot["botId"],
+                "role": bot["role"],
+                "modelSlot": f"{model_choice}",
+                "thought": bot["purpose"][:60],
+                "intent": f"Curious audit -> {bot['target']}",
+                "target": bot["target"],
+                "phase": "inspecting",
+                "ttlSec": 4.5,
+            })
+            stitch = run_stitch_collab_session(
+                goal=f"[{bot['botId']}: {bot['purpose']}] {goal}",
+                agent_url=base,
+                model_key=model_choice,
+                max_cycles=1,
+                allow_adb=True,
+            )
+            repairs_done += int(stitch.get("cyclesCompleted") or 0)
+            entry = {
+                "cycle": cycles_done,
+                "mode": "curious_stitch_repair",
+                "bot": bot["botId"],
+                "model": model_choice,
+                "target": bot["target"],
+                "overlapsAfter": stitch.get("finalOverlaps"),
+                "lowContrastAfter": stitch.get("finalLowContrast"),
+                "rubric": (stitch.get("rubric") or {}).get("score"),
+                "ts": round(time.time(), 2),
+            }
+            with report_file.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+        if cycles_done < int(max_cycles) and time.monotonic() < deadline:
+            if _STOP_EVENT.wait(max(0.05, float(interval_sec))):
+                break
+
+    return {
+        "ok": True,
+        "cycles": cycles_done,
+        "repairs": repairs_done,
+        "idleSkips": idle_skips,
+        "reportPath": str(report_file),
+    }
+
+
 def stop_continuous_supervisor() -> dict[str, Any]:
     _STOP_EVENT.set()
     with _SUP_LOCK:
@@ -966,17 +1085,29 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="NOCA Continuous & Human-Like Iterative Optimizer")
     ap.add_argument("--human-loop", action="store_true")
     ap.add_argument("--always-on", action="store_true", help="Keep watching & optimizing continuously until Ctrl+C / stop")
+    ap.add_argument("--curious-loop", action="store_true", help="Run curious specialist bots for --minutes with defect-gated VLM calls")
+    ap.add_argument("--minutes", type=float, default=20.0)
     ap.add_argument("--group-goal", action="store_true", help="Emit specialist domain bots with Group Goal inter-bot chat")
     ap.add_argument("--model", default="muse-ember")
     ap.add_argument("--council", default="muse-ember,gpt-6-luna")
     ap.add_argument("--rounds", type=int, default=4)
+    ap.add_argument("--max-cycles", type=int, default=100)
     ap.add_argument("--interval", type=float, default=3.5)
     ap.add_argument("--goal", default="Observe live Studio UI, control AI cursors & fix all contrast/design issues until clean")
     ap.add_argument("--url", default=DEFAULT_AGENT)
     ap.add_argument("--adb", action="store_true")
     args = ap.parse_args()
     council_models = [c.strip() for c in str(args.council).split(",") if c.strip()]
-    if args.group_goal:
+    if args.curious_loop:
+        print(json.dumps(run_curious_autonomous_loop(
+            goal=args.goal,
+            agent_url=args.url,
+            council=council_models,
+            duration_minutes=args.minutes,
+            interval_sec=args.interval,
+            max_cycles=args.max_cycles,
+        ), indent=2, ensure_ascii=False))
+    elif args.group_goal:
         print(json.dumps({"ok": True, "dialogue": emit_group_goal_dialogue(args.url.rstrip("/"), args.goal[:40], council_models)}, indent=2, ensure_ascii=False))
     elif args.always_on:
         print(f"[NOCA Always-On] Starting unlimited continuous loop (council={council_models}, interval={args.interval}s). Press Ctrl+C to stop.")

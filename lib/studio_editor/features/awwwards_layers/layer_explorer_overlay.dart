@@ -158,7 +158,7 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
         if (!widget.ctrl.enabled || !isOpen) {
           return const SizedBox.shrink();
         }
-        final reduced = MediaQuery.disableAnimationsOf(context);
+        final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
         final ctrl = widget.ctrl;
         final active = _activeLayer;
         final peekOpacity = ctrl.toolBarPeek ? 0.24 : 1.0;
@@ -191,15 +191,11 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
                   StudioChromeGeometry.topChrome(ctrl) + 6.0 + topExtra;
               final bottomPad =
                   StudioChromeGeometry.dragBarTopFromBottom(ctrl) + 8.0;
-              final availW = (stageSize.width - rightPad - 8.0).clamp(
-                180.0,
-                stageSize.width,
-              );
               final availH = (stageSize.height - topPad - bottomPad).clamp(
-                140.0,
+                110.0,
                 stageSize.height,
               );
-              final sideBySide = availW >= 320.0;
+              final cardMaxH = math.min(118.0, math.max(64.0, availH - 60.0));
 
               return SizedBox.expand(
                 child: Stack(
@@ -254,74 +250,60 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
                       left: 8.0,
                       right: rightPad,
                       top: topPad,
-                      bottom: bottomPad,
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: AnimatedOpacity(
-                          opacity: peekOpacity,
-                          duration: reduced
-                              ? Duration.zero
-                              : const Duration(milliseconds: 140),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: math.min(availW, 344.0),
-                              maxHeight: availH,
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: const Color(0xEB0B1018),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.14),
-                                    width: 1.1,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x52000000),
-                                      blurRadius: 18,
-                                      offset: Offset(0, 6),
-                                    ),
-                                  ],
+                      child: AnimatedOpacity(
+                        opacity: peekOpacity,
+                        duration: reduced
+                            ? Duration.zero
+                            : const Duration(milliseconds: 140),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 52.0),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xEB0B1018),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  width: 1.0,
                                 ),
-                                child: SingleChildScrollView(
-                                  padding: const EdgeInsets.all(10),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      _buildHeader(),
-                                      const SizedBox(height: 8),
-                                      if (sideBySide)
-                                        Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            SizedBox(
-                                              width: 118,
-                                              child: _buildVerticalChipList(),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: _buildDetailCard(
-                                                active,
-                                                rawRect,
-                                              ),
-                                            ),
-                                          ],
-                                        )
-                                      else ...[
-                                        _buildHorizontalChipStrip(),
-                                        const SizedBox(height: 8),
-                                        _buildDetailCard(active, rawRect),
-                                      ],
-                                    ],
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x52000000),
+                                    blurRadius: 14,
+                                    offset: Offset(0, 4),
                                   ),
-                                ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(child: _buildHorizontalChipStrip()),
+                                  const SizedBox(width: 4),
+                                  _buildCloseIconButton(),
+                                ],
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 8.0,
+                      right: rightPad,
+                      bottom: bottomPad,
+                      child: AnimatedOpacity(
+                        opacity: peekOpacity,
+                        duration: reduced
+                            ? Duration.zero
+                            : const Duration(milliseconds: 140),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: cardMaxH),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: _buildDetailCard(active, rawRect),
                           ),
                         ),
                       ),
@@ -344,68 +326,26 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
         id.startsWith('Freeze:');
   }
 
-  Widget _buildHeader() {
-    return Row(
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: _activeLayer.accent,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: const Text(
-              '5-LAYER EXPLORER',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Color(0xFFE2E8F0),
-                fontSize: 10.2,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.7,
-              ),
+  Widget _buildCloseIconButton() {
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      label: 'Close 5-Layer Explorer',
+      child: InkWell(
+        key: const ValueKey('layer-explorer-close-btn'),
+        onTap: _close,
+        borderRadius: BorderRadius.circular(10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: const Center(
+            child: Icon(
+              Icons.close_rounded,
+              size: 16,
+              color: Color(0xFF94A3B8),
             ),
           ),
         ),
-        Semantics(
-          button: true,
-          excludeSemantics: true,
-          label: 'Close 5-Layer Explorer',
-          child: InkWell(
-            key: const ValueKey('layer-explorer-close-btn'),
-            onTap: _close,
-            borderRadius: BorderRadius.circular(10),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              child: const Center(
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 16,
-                  color: Color(0xFF94A3B8),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVerticalChipList() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (int i = 0; i < LayerExplorerOverlay.layers.length; i++) ...[
-          if (i > 0) const SizedBox(height: 4),
-          _buildLayerChip(LayerExplorerOverlay.layers[i], compactWidth: false),
-        ],
-      ],
+      ),
     );
   }
 
@@ -418,17 +358,14 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
         children: [
           for (int i = 0; i < LayerExplorerOverlay.layers.length; i++) ...[
             if (i > 0) const SizedBox(width: 6),
-            _buildLayerChip(LayerExplorerOverlay.layers[i], compactWidth: true),
+            _buildLayerChip(LayerExplorerOverlay.layers[i]),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildLayerChip(
-    AwwwardsLayerSpec layer, {
-    required bool compactWidth,
-  }) {
+  Widget _buildLayerChip(AwwwardsLayerSpec layer) {
     final selected = layer.id == _activeLayer.id;
     return Semantics(
       button: true,
@@ -441,11 +378,8 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
         onTap: () => _selectLayer(layer),
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          constraints: BoxConstraints(
-            minHeight: 48.0,
-            minWidth: compactWidth ? 88.0 : 48.0,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+          constraints: const BoxConstraints(minHeight: 48.0, minWidth: 88.0),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
           decoration: BoxDecoration(
             color: selected
                 ? layer.accent.withValues(alpha: 0.16)
@@ -529,132 +463,145 @@ class _LayerExplorerOverlayState extends State<LayerExplorerOverlay> {
 
     return Container(
       key: const ValueKey('layer-explorer-detail-card'),
-      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF101722),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xEB0B1018),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: layer.accent.withValues(alpha: 0.48),
           width: 1.0,
         ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x52000000),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                decoration: BoxDecoration(
-                  color: layer.accent.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Text(
-                  layer.id,
-                  style: TextStyle(
-                    color: layer.accent,
-                    fontSize: 9.2,
-                    fontWeight: FontWeight.w900,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
                   ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  layer.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.0,
-                    fontWeight: FontWeight.w800,
+                  decoration: BoxDecoration(
+                    color: layer.accent.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(5),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            layer.purpose,
-            style: const TextStyle(
-              color: Color(0xFFCBD5E1),
-              fontSize: 10.0,
-              height: 1.3,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 5,
-            children: [
-              _MetricBadge(label: 'Size', value: sizeSummary),
-              _MetricBadge(label: 'Aspect', value: aspectSummary),
-              _MetricBadge(
-                label: 'Contrast',
-                value: '${contrast.toStringAsFixed(1)}:1 ($wcagBadge)',
-                highlight: contrast >= 4.5
-                    ? const Color(0xFF34D399)
-                    : const Color(0xFFFBBF24),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: FilledButton(
-                  key: const ValueKey('layer-explorer-edit-btn'),
-                  onPressed: () => _selectAndEdit(layer),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: layer.accent,
-                    foregroundColor: const Color(0xFF0A0E14),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Select & Edit',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Text(
+                    layer.id,
                     style: TextStyle(
-                      fontSize: 10.2,
+                      color: layer.accent,
+                      fontSize: 9.0,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: OutlinedButton(
-                  key: const ValueKey('layer-explorer-card-close-btn'),
-                  onPressed: _close,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFCBD5E1),
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Close',
-                    style: TextStyle(
-                      fontSize: 10.2,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${layer.title} · ${layer.purpose}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.4,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _MetricBadge(label: 'Size', value: sizeSummary),
+                  const SizedBox(width: 5),
+                  _MetricBadge(label: 'Aspect', value: aspectSummary),
+                  const SizedBox(width: 5),
+                  _MetricBadge(
+                    label: 'Contrast',
+                    value: '${contrast.toStringAsFixed(1)}:1 ($wcagBadge)',
+                    highlight: contrast >= 4.5
+                        ? const Color(0xFF34D399)
+                        : const Color(0xFFFBBF24),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: FilledButton(
+                      key: const ValueKey('layer-explorer-edit-btn'),
+                      onPressed: () => _selectAndEdit(layer),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: layer.accent,
+                        foregroundColor: const Color(0xFF0A0E14),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Select & Edit',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.2,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: OutlinedButton(
+                      key: const ValueKey('layer-explorer-card-close-btn'),
+                      onPressed: _close,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFCBD5E1),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.2),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Close',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

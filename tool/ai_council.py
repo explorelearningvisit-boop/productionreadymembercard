@@ -510,9 +510,9 @@ def invoke_cli_agent(
                 return "ok", dur, stdout, use_resume
             combined = stdout + "\n" + stderr
             if cb.QUOTA_ERROR_RE.search(combined):
-                last_out = combined.strip()[:400]
+                last_out = combined.strip()
                 continue
-            return "error", dur, (stderr or stdout or f"exit {proc.returncode}")[:600], use_resume
+            return "error", dur, (stderr or stdout or f"exit {proc.returncode}"), use_resume
         except subprocess.TimeoutExpired:
             return "error", int((time.monotonic() - t0) * 1000), f"{agent} timed out after {timeout_s}s", use_resume
         except Exception as e:
@@ -527,7 +527,7 @@ def parse_head_decision(text: str, allowed_workers: list[str]) -> dict[str, Any]
         return {
             "status": "DONE",
             "thought": "Head replied in plain text",
-            "final_answer": (text or "").strip()[:1500],
+            "final_answer": (text or "").strip(),
             "assignments": [],
         }
     status = str(data.get("status") or "DONE").strip().upper()

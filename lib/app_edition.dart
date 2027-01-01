@@ -10,6 +10,6 @@ const bool kIsUserEdition = bool.fromEnvironment(
   defaultValue: false,
 );
 
-const String kAppVersion = '1.0.5+312';
-const String kAppVersionBadge = '312 BADGYM';
-const String kAppVersionShortBadge = 'v312';
+const String kAppVersion = '1.0.5+313';
+const String kAppVersionBadge = '313 BADGYM';
+const String kAppVersionShortBadge = 'v313';

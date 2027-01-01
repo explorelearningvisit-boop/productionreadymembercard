@@ -106,6 +106,10 @@ abstract final class SpatialOverlapAuditor {
     }
     if (_containerShells.contains(a) && b.startsWith('$a:')) return true;
     if (_containerShells.contains(b) && a.startsWith('$b:')) return true;
+    if ((a.endsWith(':Offer') && b == '$a:Pill') ||
+        (b.endsWith(':Offer') && a == '$b:Pill')) {
+      return true;
+    }
     // Any container shell enclosing a nested child/badge (e.g. PassFrame enclosing CheckIn/Info/BellBadge)
     if (_containerShells.contains(a) || _containerShells.contains(b)) {
       final ra = ctrl.rectFor(a);

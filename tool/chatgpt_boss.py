@@ -337,7 +337,7 @@ def _run_openrouter(task: MissionTask, timeout_s: int = 90) -> TaskResult:
             account_slot="openrouter",
             status="ok",
             duration_ms=int((time.monotonic() - t0) * 1000),
-            output_preview=str(text).strip()[:400],
+            output_preview=str(text).strip(),
         )
     except urllib.error.HTTPError as e:
         msg = f"HTTP {e.code}"
@@ -519,7 +519,7 @@ def execute_mission(
                 status = "quota_cooldown"
             else:
                 status = "error"
-            results.append(TaskResult(task.id, task.title, task.worker, task.model, task.effort, slot, status, dur, out[:400]))
+            results.append(TaskResult(task.id, task.title, task.worker, task.model, task.effort, slot, status, dur, out))
         except Exception as e:
             results.append(TaskResult(task.id, task.title, task.worker, task.model, task.effort, slot, "error", int((time.monotonic() - t0) * 1000), str(e)[:300]))
 

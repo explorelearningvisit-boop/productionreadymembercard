@@ -740,6 +740,17 @@ class FleetSyncService extends ChangeNotifier {
       server.listen((req) async {
         req.response.headers.set('Access-Control-Allow-Origin', '*');
         if (req.uri.path.startsWith('/agent/')) {
+          final isLoopback =
+              req.connectionInfo?.remoteAddress.isLoopback ?? false;
+          if (!isLoopback || _isUserEdition) {
+            req.response.statusCode = HttpStatus.forbidden;
+            req.response.headers.contentType = ContentType.json;
+            req.response.write(
+              jsonEncode({'ok': false, 'error': 'Loopback Studio required'}),
+            );
+            await req.response.close();
+            return;
+          }
           final handler = onAgentHttpRequest;
           if (handler != null && await handler(req)) {
             return;

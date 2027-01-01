@@ -115,6 +115,53 @@ PLUGGABLE_MODELS: dict[str, dict[str, Any]] = {
         "vision": True,
         "free": True,
     },
+    "crux-alpha-free": {
+        "runner": "opencode",
+        "model_id": "opencode/crux-alpha-free",
+        "label": "OpenCode Crux Alpha (Free)",
+        "vision": False,
+        "pairedVisionModel": "muse-ember",
+        "free": True,
+    },
+    "hy4-flash-free": {
+        "runner": "opencode",
+        "model_id": "opencode/hy4-flash-free",
+        "label": "OpenCode HY4 Flash (Free)",
+        "vision": False,
+        "pairedVisionModel": "muse-ember",
+        "free": True,
+    },
+    "iceman-free": {
+        "runner": "opencode",
+        "model_id": "opencode/iceman-free",
+        "label": "OpenCode Iceman (Free)",
+        "vision": False,
+        "pairedVisionModel": "muse-ember",
+        "free": True,
+    },
+    "mimo-v2.6-flash-free": {
+        "runner": "opencode",
+        "model_id": "opencode/mimo-v2.6-flash-free",
+        "label": "OpenCode MiMo V2.6 Flash (Free)",
+        "vision": False,
+        "pairedVisionModel": "muse-ember",
+        "free": True,
+    },
+    "flint-v1.1-free": {
+        "runner": "opencode",
+        "model_id": "opencode/flint-v1.1-free",
+        "label": "OpenCode Flint v1.1 (Free)",
+        "vision": False,
+        "pairedVisionModel": "muse-ember",
+        "free": True,
+    },
+    "gpt-6-astra-fast": {
+        "runner": "codex",
+        "model_id": "gpt-6-astra-fast",
+        "label": "OpenAI Codex GPT-6 Astra Fast",
+        "vision": True,
+        "free": False,
+    },
     "nvidia-nim-vlm": {
         "runner": "openai_http",
         "model_id": os.environ.get("NVIDIA_NIM_VLM_MODEL", "nvidia/nemotron-nano-12b-v2-vl"),
@@ -453,6 +500,45 @@ def openrouter_chat_completion(
     return False, f"openrouter_exhausted_{n}_keys", last_err
 
 
+def capture_target_crop(
+    image_path: Path | None,
+    rect: dict[str, Any] | None,
+    viewport: dict[str, Any] | None = None,
+    *,
+    margin: int = 28,
+) -> Path | None:
+    """Crops an inspected UI widget + surrounding margin so VLMs see exact letter clipping & borders."""
+    if not image_path or not image_path.exists() or not rect:
+        return None
+    try:
+        from PIL import Image
+    except Exception:
+        return None
+    try:
+        rw = float(rect.get("w") or 0)
+        rh = float(rect.get("h") or 0)
+        if rw <= 2 or rh <= 2:
+            return None
+        with Image.open(image_path) as im:
+            iw, ih = im.size
+            vw = float((viewport or {}).get("width") or 393)
+            vh = float((viewport or {}).get("height") or 825)
+            sx = iw / max(1.0, vw)
+            sy = ih / max(1.0, vh)
+            x1 = max(0, int((float(rect.get("x") or 0) - margin) * sx))
+            y1 = max(0, int((float(rect.get("y") or 0) - margin) * sy))
+            x2 = min(iw, int((float(rect.get("x") or 0) + rw + margin) * sx))
+            y2 = min(ih, int((float(rect.get("y") or 0) + rh + margin) * sy))
+            if x2 - x1 < 8 or y2 - y1 < 8:
+                return None
+            crop = im.crop((x1, y1, x2, y2))
+            dest = Path(tempfile.gettempdir()) / "badgym_target_crop.png"
+            crop.save(dest, format="PNG")
+            return dest
+    except Exception:
+        return None
+
+
 def capture_live_screen(agent_url: str = DEFAULT_AGENT, *, clean: bool = True) -> dict[str, Any]:
     """Captures full Studio UI frame (clean=True temporarily hides blocking toolbars/grid) into temp PNG."""
     dest = Path(tempfile.gettempdir()) / "badgym_vision_agent_curr.png"
@@ -540,6 +626,7 @@ def _ask_plugged_model_raw(
     image_path: Path | None,
     *,
     timeout: int = 55,
+    effort: str = "med",
 ) -> tuple[bool, str, dict[str, Any] | None, str]:
     runner = spec["runner"]
     model_id = spec["model_id"]
@@ -613,6 +700,8 @@ def _ask_plugged_model_raw(
     if not oc_bin:
         return False, "opencode CLI missing", None, ""
     cmd = [oc_bin, "run", "-m", model_id]
+    if str(effort).lower() in ("high", "xhigh", "max"):
+        cmd.append("--thinking")
     if image_path and image_path.exists() and spec.get("vision"):
         cmd.extend(["--file", str(image_path)])
     cmd.extend(["--", prompt])
@@ -628,7 +717,7 @@ def _ask_plugged_model_raw(
         stdout_txt = proc.stdout or ""
         raw_out = stdout_txt + "\n" + (proc.stderr or "")
         low = raw_out.lower()
-        if "can't process image" in low or "cannot process image" in low or "quota exceeded" in low:
+        if "can't process image" in low or "cannot process image" in low or "quota exceeded" in low or "usage limit reached" in low or "connect a provider" in low:
             return False, f"opencode_unsupported_or_quota:{model_id}", None, raw_out
         parsed = (_parse_json_reply(stdout_txt) or _parse_json_reply(raw_out)) if proc.returncode == 0 else None
         return parsed is not None, f"opencode:{model_id}", parsed, stdout_txt or raw_out
@@ -642,13 +731,14 @@ def _ask_plugged_model(
     image_path: Path | None,
     *,
     timeout: int = 55,
+    effort: str = "med",
 ) -> tuple[bool, str, dict[str, Any] | None]:
     first_timeout = min(timeout, 25) if (image_path is not None and not spec.get("vision")) else timeout
-    ok, used, parsed, _ = _ask_plugged_model_raw(spec, prompt, image_path, timeout=first_timeout)
+    ok, used, parsed, _ = _ask_plugged_model_raw(spec, prompt, image_path, timeout=first_timeout, effort=effort)
     if (not ok or not parsed) and image_path is not None and not spec.get("vision"):
         pair_key = str(spec.get("pairedVisionModel") or "gpt-6-luna")
         _, pair_spec = resolve_model_spec(pair_key)
-        p_ok, p_used, p_parsed, _ = _ask_plugged_model_raw(pair_spec, prompt, image_path, timeout=max(timeout, 60))
+        p_ok, p_used, p_parsed, _ = _ask_plugged_model_raw(pair_spec, prompt, image_path, timeout=max(timeout, 60), effort=effort)
         if p_ok and p_parsed:
             return True, f"{p_used}+{spec['model_id']}", p_parsed
     return ok, used, parsed
@@ -896,6 +986,8 @@ def run_vision_step(
     allow_web: bool = False,
     dry_run: bool = False,
     extra_context: str = "",
+    focus_rect: dict[str, Any] | None = None,
+    effort: str = "med",
 ) -> dict[str, Any]:
     """Single NOCA Observe -> Role-Bound VLM/Planner -> Multi-Cursor Act -> Verify cycle."""
     roles = load_noca_roles()
@@ -960,6 +1052,10 @@ def run_vision_step(
         brain_hits = _lbt.query_local_brain(safe_goal or goal, limit=3)
         compact_brain = {
             "elements": [e.get("element_id") for e in (brain_hits.get("elements") or [])[:3]],
+            "sources": [
+                {"id": s.get("element_id"), "file": s.get("source_file"), "lines": s.get("line_hint"), "rule": s.get("safe_rule")}
+                for s in (brain_hits.get("elementSources") or [])[:2]
+            ],
             "assets": [a.get("name") for a in (brain_hits.get("assets") or [])[:3]],
             "predictedOp": brain_hits.get("predictedOp"),
             "wins": [
@@ -995,6 +1091,8 @@ def run_vision_step(
         '"actions":[{"type":"cursor_focus","id":"<elementId>","openPanel":false,"thought":"Inspecting geometry & layers"},{"type":"dp_edit","targetId":"<elementId>","fields":{"widthScale":0.95,"dx":0,"dy":2,"borderRadius":18,"borderWidth":1.5,"save":true}}]}'
     )
 
+    crop_path = capture_target_crop(img_path, focus_rect, spatial_summary.get("viewport")) if not dry_run else None
+    vlm_image = crop_path or img_path
     if dry_run:
         ok, used, plan = True, f"dry_run:{spec['model_id']}", {
             "thought": f"Dry run planned via {spec['label']}",
@@ -1002,7 +1100,10 @@ def run_vision_step(
             "actions": [{"type": "ui_schema", "patch": {"topBarTitle": "BAD GYM Live"}}],
         }
     else:
-        ok, used, plan = _ask_plugged_model(spec, prompt, img_path)
+        if str(effort).lower() != "med":
+            ok, used, plan = _ask_plugged_model(spec, prompt, vlm_image, effort=effort)
+        else:
+            ok, used, plan = _ask_plugged_model(spec, prompt, vlm_image)
         if not ok or not plan:
             # Safe deterministic local fallback so vision loop never dies silently
             used = f"{used}->local_fallback"

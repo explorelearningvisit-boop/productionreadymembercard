@@ -748,8 +748,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '312 BADGYM');
-      expect(kAppVersionShortBadge, 'v312');
+      expect(kAppVersionBadge, '313 BADGYM');
+      expect(kAppVersionShortBadge, 'v313');
 
       // 310 BADGYM: verify cursor-focus pinning & live deep property inspection
       final focusRes = AgentLiveRuntime.instance.focusCursorAndInspect({
@@ -1002,6 +1002,25 @@ void main() {
       expect(ctrl.selectedId, 'CheckIn');
       expect(tester.takeException(), isNull);
 
+      ctrl.resetAll();
+    },
+  );
+
+  test(
+    'b313 SpatialOverlapAuditor ignores nested :Offer inside :Offer:Pill while catching real sibling collisions',
+    () {
+      final ctrl = LayoutDebugController.instance..resetAll();
+      ctrl.reportViewport(const Size(393, 825));
+      ctrl.reportRect('PayKPI:Val', const Rect.fromLTWH(209, 349, 44, 19));
+      ctrl.reportRect('PayKPI:Due', const Rect.fromLTWH(257, 355, 21, 12));
+      ctrl.reportRect(
+        'PayKPI:Offer:Pill',
+        const Rect.fromLTWH(205, 451, 78, 24),
+      );
+      ctrl.reportRect('PayKPI:Offer', const Rect.fromLTWH(218, 458, 36, 9));
+
+      final audit = SpatialOverlapAuditor.audit(ctrl);
+      expect(audit.overlapCount, 0);
       ctrl.resetAll();
     },
   );
