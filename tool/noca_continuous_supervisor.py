@@ -820,9 +820,9 @@ def run_stitch_collab_session(
             try:
                 lease_res = _http_json("POST", f"{base}/agent/element-lease", {
                     "op": "acquire",
-                    "elementId": target_id,
-                    "owner": owner,
-                    "ttlMs": 12000,
+                    "id": target_id,
+                    "botId": owner,
+                    "ttlSec": 12.0,
                 }, timeout=3.0)
                 lease_acquired = bool(lease_res.get("ok", True))
                 if lease_acquired:
@@ -883,8 +883,8 @@ def run_stitch_collab_session(
                 try:
                     rel_res = _http_json("POST", f"{base}/agent/element-lease", {
                         "op": "release",
-                        "elementId": target_id,
-                        "owner": owner,
+                        "id": target_id,
+                        "botId": owner,
                     }, timeout=3.0)
                     lease_released = bool(rel_res.get("ok", True))
                     if lease_released:
