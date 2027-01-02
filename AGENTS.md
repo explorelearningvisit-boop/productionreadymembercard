@@ -1,5 +1,8 @@
 # BAD GYM project rules
 
+## Mandatory First Read (ALL AI Tools & GitHub Scanners)
+- **Step 0 — Read `docs/SKILLS_INTENT_MAP.md` FIRST** before any creative, UI, motion, 3D/parallax, asset, explainer, or architecture decision. Match the user's intent to the mapped `.agents/skills/<skill>/SKILL.md` files, read them thoroughly, and keep re-consulting them during execution until verified.
+
 ## Product scope
 - Flutter Android Member Intelligence dashboard.
 - Active implementation branch: grok/purple-neon-member-dashboard.

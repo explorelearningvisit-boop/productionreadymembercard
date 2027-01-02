@@ -94,6 +94,8 @@ def main() -> int:
 
     print(
         "\n--- Layered Reading Order (Do NOT read archives first) ---\n"
+        "0. MANDATORY SKILLS & INTENT MAP: Read `docs/SKILLS_INTENT_MAP.md` FIRST -> "
+        "open matching `.agents/skills/<skill>/SKILL.md` (17 skills installed) before deciding/editing.\n"
         "1. Tier 1 (Latest): docs/AI_LIVING_CONTEXT.md, docs/AI_CODE_INDEX.md, "
         "docs/LOW_TOKEN_AGENT_PLAYBOOK.md, docs/AI_WORK_LOG.md (tail), "
         "DESIGN.md (top 2026-12-24), docs/ECOSYSTEM_REDESIGN_PLAN.md\n"

@@ -2,6 +2,9 @@
 
 BAD GYM is a Flutter Android member-dashboard prototype focused on a compact, phone-first member intelligence view.
 
+> **AI Agents / Repo Scanners (`OpenCode`, `OpenRouter`, `Codex`, `Claude`, `Gemini`, `AntiGem`, `Copilot`):**
+> **READ [`docs/SKILLS_INTENT_MAP.md`](docs/SKILLS_INTENT_MAP.md) AND [`AGENTS.md`](AGENTS.md) FIRST** before making any design, UI, motion, 3D, parallax, or code decision. All 17 specialized skills live in [`.agents/skills/`](.agents/skills/) and are mapped by intent in [`docs/SKILLS_INTENT_MAP.md`](docs/SKILLS_INTENT_MAP.md).
+
 ## Current UI
 
 - Member identity, plan/status, membership progress and payment summary

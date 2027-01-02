@@ -24,6 +24,7 @@ DEFAULT_PROFILE = {
     "schema_version": 1,
     "owner_preferences": {
         "language": "Hindi (Devanagari) + beginner-friendly teacher & senior-engineer explanations",
+        "skills_first_rule": "Read docs/SKILLS_INTENT_MAP.md FIRST and load matching .agents/skills/<skill>/SKILL.md before making creative, UI, motion, 3D, parallax, or asset decisions",
         "primary_studio_benchmark": "Canva exact visual language (clean white/pearl panels, #00C4CC->#7D2AE8 CTAs, right vertical icon rail, top contextual bar, zoomable mobile/tablet/desktop artboard, upload progress bar, violet #8B3DFF selection handles) fused with Figma/Framer/Spline/Adobe XD + Google Stitch",
         "architecture_rule": "Modular feature folders under lib/studio_editor/features/<feature>/; never dump new UI into 28k-line monoliths",
         "device_and_ci_rule": "Never run full flutter test or release APK builds on phone CPU; use fast dart format + flutter analyze locally and GitHub Actions CI + Shizuku/ADB for APK install & screenshot QA",
@@ -95,6 +96,29 @@ DEFAULT_PROFILE = {
                 "tool/agent_app_ctl.py"
             ],
             "test_files": ["test/canva_studio_bar_test.dart"]
+        },
+        "creative_3d_skills": {
+            "keywords": [
+                "design", "ui", "ux", "polish", "unslop", "awwwards", "parallax",
+                "3d", "scroll", "scrolltide", "sprite", "voxel", "pixel",
+                "visualize", "explainer", "diagram", "motion", "spring",
+                "animation", "shorts", "caption", "video", "poster", "logo",
+                "theme", "color", "creative", "nano banana", "nb3"
+            ],
+            "primary_files": [
+                "docs/SKILLS_INTENT_MAP.md",
+                ".agents/skills/antialgorithm/SKILL.md",
+                ".agents/skills/unslop/SKILL.md",
+                ".agents/skills/awwwards-motionsites/SKILL.md",
+                ".agents/skills/nano-banana-parallax/SKILL.md",
+                ".agents/skills/research-visuals/SKILL.md",
+                ".agents/skills/scrolltide-ai-studio/SKILL.md",
+                ".agents/skills/sprite-stacking/SKILL.md",
+                ".agents/skills/visualize/SKILL.md",
+                ".agents/skills/flutter-motion-engineering/SKILL.md",
+                ".agents/skills/flutter-ui-performance-engineering/SKILL.md"
+            ],
+            "test_files": []
         }
     },
     "learned_invariants": [
@@ -325,6 +349,7 @@ def route_prompt(prompt: str) -> dict:
 
     return {
         "prompt": prompt,
+        "skills_intent_map": "docs/SKILLS_INTENT_MAP.md",
         "recommended_features": [{"area": m[1], **m[2]} for m in matches[:3]],
         "matched_skills": matched_skills,
         "active_guard_rules": active_guard_rules,

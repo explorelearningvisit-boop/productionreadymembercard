@@ -1,6 +1,7 @@
 # CLAUDE.md — BAD GYM Repository Entry Point
 
 Before editing code or answering architecture questions, follow `AGENTS.md` and boot in strict Tier order:
+0. **Skills & Intent First**: Read [`docs/SKILLS_INTENT_MAP.md`](docs/SKILLS_INTENT_MAP.md) FIRST to map the user's intent to all 17 `.agents/skills/<skill>/SKILL.md` skills, read the matching skills before planning, and re-consult them during work for best-in-class output.
 1. Run `python3 tool/ai_context_sync.py` to synchronize branch, HEAD, build version, staged APK, worklog tail, and redesign stages.
 2. Read **Tier 1** first: `docs/AI_LIVING_CONTEXT.md`, `docs/AI_WORK_LOG.md` (tail), `DESIGN.md` (top 2026-12-24 section), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, `docs/studio_audit/TOOL_REGISTRY.md`.
 3. Read **Tier 2** if broader invariants/root causes are needed: `docs/AI_DISTILLED_KNOWLEDGE.md`.
