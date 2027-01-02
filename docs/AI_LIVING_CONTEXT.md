@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-02 07:12:08 UTC
+- Last work-log update: 2027-01-02 07:31:17 UTC
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: infra — Fixed rapid Codespace quota burn (lean skills=51, session bloat guard, 3-rule playbook), added detached :8787/tmux tool runner (--detach) to prevent Stopped cancellations, and installed Cloud Termux shims (termux-notification/open/clipboard/pkg)
+- Latest event: infra — Strict scope & zero-waste sync optimization: bounded live_session_sync to 3 recent <=48MB chats, made github_continuity_sync skip unrequested vault images by default, added strict scope rule to AI_BOOT_CHEATSHEET
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

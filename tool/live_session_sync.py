@@ -22,9 +22,10 @@ from pathlib import Path
 AG_CLI = Path.home() / ".gemini" / "antigravity-cli"
 TOKEN_FILE = Path.home() / ".config" / "badgym-workstation" / "token"
 DEFAULT_BASE = os.environ.get("BADGYM_MONITOR_URL", "https://codespaces-6760ae.tail91cd24.ts.net:8443")
-MAX_BYTES = 512 * 1024 * 1024
+MAX_BYTES = 512 * 1024 * 1024 if os.environ.get("BADGYM_SYNC_LARGE_DBS") == "1" else 48 * 1024 * 1024
 SINGLE_PUSH_BYTES = 8 * 1024 * 1024
 CHUNK_RAW_BYTES = 4 * 1024 * 1024
+MAX_RECENT_CONVS = 0 if os.environ.get("BADGYM_SYNC_ALL_CONVS") == "1" else 3
 _LAST_LARGE_SYNC: dict[str, float] = {}
 
 
@@ -52,16 +53,22 @@ def http_req(url: str, token: str, *, method: str = "GET", json_body: dict | Non
         return 0, b""
 
 
-def local_files() -> dict[str, Path]:
+def local_files(ag_dir: Path | None = None, *, limit_convs: int | None = None, max_bytes: int | None = None) -> dict[str, Path]:
+    base = ag_dir or AG_CLI
+    lim = MAX_RECENT_CONVS if limit_convs is None else limit_convs
+    cap = MAX_BYTES if max_bytes is None else max_bytes
     out: dict[str, Path] = {}
-    csum = AG_CLI / "conversation_summaries.db"
-    if csum.is_file():
+    csum = base / "conversation_summaries.db"
+    if csum.is_file() and csum.stat().st_size <= cap:
         out["conversation_summaries.db"] = csum
-    conv_dir = AG_CLI / "conversations"
+    conv_dir = base / "conversations"
     if conv_dir.is_dir():
-        for p in conv_dir.glob("*.db"):
-            if p.is_file():
-                out[f"conversations/{p.name}"] = p
+        convs = [p for p in conv_dir.glob("*.db") if p.is_file() and p.stat().st_size <= cap]
+        convs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        if lim > 0:
+            convs = convs[:lim]
+        for p in convs:
+            out[f"conversations/{p.name}"] = p
     return out
 
 

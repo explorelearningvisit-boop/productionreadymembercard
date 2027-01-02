@@ -3,6 +3,10 @@
 > **MANDATORY FIRST READ** for Antigravity, OpenCode, OpenRouter, Codex, Claude & DSH.
 > Read this + [`SKILLS_INTENT_MAP.md`](SKILLS_INTENT_MAP.md) first. Need full deep reference? Open [`AI_MASTER_OPERATING_SYSTEM.md`](AI_MASTER_OPERATING_SYSTEM.md).
 
+## 0. Strict Scope & Zero-Waste Payload Rule
+- **Do ONLY what the user asked**: Never run unrequested repo audits, extra data analysis, web crawls, or unrelated background work.
+- **No Cloud Media/History Waste**: Do NOT send, commit, or push unrequested images or old multi-MB chat DBs to Cloud/GitHub (`live_session_sync.py` defaults to `<=48 MB` & 3 latest chats; `github_continuity_sync.py` skips vault images unless `--with-vault`).
+
 ## 1. 10-Second Boot Commands (0 LLM Tokens)
 ```bash
 python3 tool/ai_context_sync.py --brief 2>/dev/null || python3 tool/ai_context_sync.py

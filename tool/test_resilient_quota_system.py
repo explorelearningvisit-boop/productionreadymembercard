@@ -11,6 +11,7 @@ if str(TOOL_DIR) not in sys.path:
 import provider_quota_guard as pqg  # noqa: E402
 import quota_handoff_daemon as qhd  # noqa: E402
 import resilient_tool_runner as rtr  # noqa: E402
+import live_session_sync as lss  # noqa: E402
 
 
 class ResilientQuotaSystemTest(unittest.TestCase):
@@ -132,6 +133,26 @@ class ResilientQuotaSystemTest(unittest.TestCase):
             )
             self.assertTrue(res["ok"])
             self.assertIn(res["mode"], ("tmux", "nohup"))
+
+    def test_sync_bounds_filter_bloated_dbs(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            ag = Path(td)
+            convs = ag / "conversations"
+            convs.mkdir(parents=True)
+            (ag / "conversation_summaries.db").write_bytes(b"small")
+            for idx in range(5):
+                p = convs / f"conv_{idx}.db"
+                p.write_bytes(b"x" * 100)
+                import os
+                os.utime(p, (1000 + idx, 1000 + idx))
+            huge = convs / "huge_bloated.db"
+            huge.write_bytes(b"y" * 2048)
+
+            selected = lss.local_files(ag, limit_convs=3, max_bytes=1024)
+            self.assertIn("conversation_summaries.db", selected)
+            self.assertNotIn("conversations/huge_bloated.db", selected)
+            conv_keys = [k for k in selected if k.startswith("conversations/")]
+            self.assertEqual(conv_keys, ["conversations/conv_4.db", "conversations/conv_3.db", "conversations/conv_2.db"])
 
 
 if __name__ == "__main__":
