@@ -380,12 +380,12 @@ def _detect_antigem_and_agents() -> dict[str, object]:
                         active_agents.append(label)
     except Exception:
         pass
-        return {
-            "antigem_started_epoch_ms": ag_started_ms,
-            "active_agents": active_agents,
-            "cpu_top": cpu_top,
-            "process_bars": process_bars,
-        }
+    return {
+        "antigem_started_epoch_ms": ag_started_ms,
+        "active_agents": active_agents,
+        "cpu_top": cpu_top,
+        "process_bars": process_bars,
+    }
 
 
 PHONE_HISTORY_SNAPSHOT = STATE_DIR / "phone_history_snapshot.json"
