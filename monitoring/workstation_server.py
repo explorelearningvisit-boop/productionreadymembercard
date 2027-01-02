@@ -156,15 +156,23 @@ def _detect_antigem_and_agents() -> dict[str, object]:
                     cpu_top = f"{comm} {cpu_s}%"
                 if "web-server.js" in args and ag_started_ms == 0:
                     ag_started_ms = int((now - float(etimes_s)) * 1000)
-                if "--version" in args or "auto_stop_guard" in args or "workstation_server" in args:
+                if (
+                    "--version" in args
+                    or "auto_stop_guard" in args
+                    or "workstation_server" in args
+                    or "antigem-bridge" in args
+                    or "web-server.js" in args
+                ):
                     continue
                 for label, pat in (
                     ("Gemini/AGY", "/agy "),
-                    ("OpenCode", "opencode "),
-                    ("Codex", "codex "),
-                    ("Claude", "claude "),
+                    ("OpenCode", "opencode run"),
+                    ("Codex", "codex exec"),
+                    ("Claude", "claude -p"),
                 ):
                     if pat in args and label not in seen:
+                        if label == "Gemini/AGY" and "--hub" in args and cpu_f < 5.0:
+                            continue
                         seen.add(label)
                         active_agents.append(label)
     except Exception:
@@ -373,15 +381,23 @@ def _detect_antigem_and_agents() -> dict[str, object]:
                     cpu_top = f"{comm} {cpu_f:.1f}%"
                 if "web-server.js" in args and ag_started_ms == 0:
                     ag_started_ms = int((now - float(etimes_s)) * 1000)
-                if "--version" in args or "auto_stop_guard" in args or "workstation_server" in args:
+                if (
+                    "--version" in args
+                    or "auto_stop_guard" in args
+                    or "workstation_server" in args
+                    or "antigem-bridge" in args
+                    or "web-server.js" in args
+                ):
                     continue
                 for label, pat in (
                     ("Gemini/AGY", "/agy "),
-                    ("OpenCode", "opencode "),
-                    ("Codex", "codex "),
-                    ("Claude", "claude "),
+                    ("OpenCode", "opencode run"),
+                    ("Codex", "codex exec"),
+                    ("Claude", "claude -p"),
                 ):
                     if pat in args and label not in seen:
+                        if label == "Gemini/AGY" and "--hub" in args and cpu_f < 5.0:
+                            continue
                         seen.add(label)
                         active_agents.append(label)
     except Exception:

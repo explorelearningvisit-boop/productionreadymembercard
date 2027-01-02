@@ -335,7 +335,8 @@ def watch_loop(
 
             # Only stop when BOTH local Antigravity and remote Codespace agents have stopped working
             effective_idle = min(local_idle, remote_idle) if remote_idle >= 0 else local_idle
-            if not remote_agents and effective_idle >= idle_seconds:
+            no_active_work = (not remote_agents) or (remote_idle >= idle_seconds)
+            if no_active_work and effective_idle >= idle_seconds:
                 stop_res = stop_and_verify_codespace(cs_name)
                 _save_verify({
                     "trigger": "phone_watchdog_idle",
