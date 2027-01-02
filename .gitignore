@@ -28,4 +28,5 @@ __pycache__/
 *.py[cod]
 .antigem/
 .noca/
+node_modules
 node_modules/
