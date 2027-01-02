@@ -1,0 +1,84 @@
+{
+  "schema_version": 2,
+  "updated_at": "2027-01-02T10:05:00+05:30",
+  "quota_policy": {
+    "handoff_threshold_pct": 10.0,
+    "resume_min_pct": 50.0,
+    "prefer_zero_token_local_first": true,
+    "never_bypass_auth_gates": true
+  },
+  "task_routing": {
+    "deep_thinking": {
+      "description": "Architecture, root-cause diagnosis, multi-file planning",
+      "min_quota_pct": 10.0,
+      "preferred_chain": [
+        {"agent": "antigravity", "model": "Gemini Hydrogen (High)", "vision": true},
+        {"agent": "antigravity", "model": "Gemini Helium (High)", "vision": true},
+        {"agent": "claude", "model": "opus", "vision": true},
+        {"agent": "codex", "model": "gpt-6-luna", "vision": true},
+        {"agent": "opencode", "model": "openai/gpt-6.3-astra", "vision": false},
+        {"agent": "opencode", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "vision": false}
+      ]
+    },
+    "code_fix": {
+      "description": "Dart/Python/Shell implementation, refactoring, test writing",
+      "min_quota_pct": 8.0,
+      "preferred_chain": [
+        {"agent": "codex", "model": "gpt-6-luna", "vision": true},
+        {"agent": "antigravity", "model": "Gemini Hydrogen (High)", "vision": true},
+        {"agent": "opencode", "model": "openai/gpt-6.2-astra", "vision": false},
+        {"agent": "opencode", "model": "openrouter/qwen/qwen3-coder-next:tee", "vision": false},
+        {"agent": "opencode", "model": "opencode/deepseek-v4.1-flash-free", "vision": false},
+        {"agent": "opencode", "model": "opencode/hy4-flash-free", "vision": false}
+      ]
+    },
+    "vision_inspect": {
+      "description": "Uploaded UI screenshots, design comparisons, pixel audits (VISION-ONLY models)",
+      "min_quota_pct": 5.0,
+      "require_vision": true,
+      "preferred_chain": [
+        {"agent": "antigravity", "model": "Gemini Hydrogen (High)", "vision": true},
+        {"agent": "antigravity", "model": "Gemini Helium (High)", "vision": true},
+        {"agent": "codex", "model": "gpt-6-luna", "vision": true},
+        {"agent": "opencode", "model": "openrouter/nvidia/nemotron-3.5-super-vl:free", "vision": true},
+        {"agent": "opencode", "model": "openrouter/qwen/qwen3-vl-30b-a3b-instruct:tee", "vision": true},
+        {"agent": "local_brain", "model": "screen_vision_engine", "vision": true}
+      ]
+    },
+    "web_research": {
+      "description": "Live internet research, library/package verification, docs synthesis",
+      "min_quota_pct": 3.0,
+      "preferred_chain": [
+        {"agent": "opencode", "model": "opencode/mimo-v2.6-flash-free", "vision": false},
+        {"agent": "opencode", "model": "openrouter/nvidia/nemotron-3.5-lightning:free", "vision": false},
+        {"agent": "antigravity", "model": "Gemini Helium (Medium)", "vision": true},
+        {"agent": "opencode", "model": "openrouter/openrouter/free", "vision": false}
+      ]
+    },
+    "fast_free": {
+      "description": "Quick checks, summaries, formatting, low-cost worker tasks",
+      "min_quota_pct": 1.0,
+      "preferred_chain": [
+        {"agent": "opencode", "model": "openrouter/openrouter/free", "vision": false},
+        {"agent": "opencode", "model": "opencode/hy4-flash-free", "vision": false},
+        {"agent": "opencode", "model": "openrouter/google/gemma-4-26b-a4b-it:free", "vision": false},
+        {"agent": "dsh", "model": "deepseek-official/deepseek-flash", "vision": false},
+        {"agent": "local_brain", "model": "local-zero-token", "vision": false}
+      ]
+    },
+    "zero_token_local": {
+      "description": "DB lookups, static analysis, contrast audit, context compaction, CI watch",
+      "min_quota_pct": 0.0,
+      "preferred_chain": [
+        {"agent": "local_brain", "model": "local-zero-token", "vision": true}
+      ]
+    }
+  },
+  "swarm_crew_roles": [
+    {"role": "Architect/Thinker", "task_kind": "deep_thinking", "responsibility": "Plan & resolve tricky root causes"},
+    {"role": "Web/Docs Researcher", "task_kind": "web_research", "responsibility": "Fetch live docs/patterns & save into .antigem/repo_knowledge.db"},
+    {"role": "Code/Tool Executor", "task_kind": "code_fix", "responsibility": "Write modular code & run self-healing resilient_tool_runner"},
+    {"role": "Vision/UI Auditor", "task_kind": "vision_inspect", "responsibility": "Inspect screenshots/UI via vision models + screen_vision_engine"},
+    {"role": "Quota & Context Guard", "task_kind": "zero_token_local", "responsibility": "Enforce <=10% handoff, compact context, sync SQLite DB"}
+  ]
+}

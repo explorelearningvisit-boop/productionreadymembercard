@@ -1,37 +1,38 @@
 {
-  "updatedAtUtc": "2027-01-01T09:46:58Z",
+  "updatedAtUtc": "2027-01-02T04:36:58Z",
   "providers": [
     {
       "providerId": "antigem_gemini",
       "status": "healthy",
-      "pctRemaining": 37.1,
-      "window5hLeft": 37.1,
-      "window7dLeft": 53.3,
-      "resetAtEpoch": 1798806842.3637884,
-      "resetNote": "5h: 37.1% left (Resets in 2h 55m), 7d: 53.3% left (Resets in 139h 27m)",
+      "pctRemaining": 73.4,
+      "window5hLeft": 73.4,
+      "window7dLeft": 93.4,
+      "resetAtEpoch": null,
+      "resetNote": "5h: 73.4% left | 7d: 93.4% left | account=explorelearningvisit@gmail.com",
       "capabilities": [
         "deep_plan",
         "mcp",
         "vision",
         "subagents"
       ],
-      "lastCheckedUtc": "2027-01-01T09:39:02Z",
+      "lastCheckedUtc": "2027-01-02T04:36:41Z",
       "lastError": ""
     },
     {
       "providerId": "codex",
       "status": "healthy",
-      "pctRemaining": 100.0,
-      "window5hLeft": null,
-      "window7dLeft": null,
+      "pctRemaining": 45.0,
+      "window5hLeft": 100.0,
+      "window7dLeft": 45.0,
       "resetAtEpoch": null,
-      "resetNote": "codex CLI ready (/data/user/0/ai.antigem/files/usr/bin/codex)",
+      "resetNote": "5h: 100.0% left | 1d: 45.0% left",
       "capabilities": [
         "deep_plan",
         "code_review",
-        "workspace_write"
+        "workspace_write",
+        "vision"
       ],
-      "lastCheckedUtc": "2027-01-01T09:46:58Z",
+      "lastCheckedUtc": "2027-01-02T04:36:41Z",
       "lastError": ""
     },
     {
@@ -47,37 +48,39 @@
         "contrast_repair",
         "overlap_guard"
       ],
-      "lastCheckedUtc": "2027-01-01T09:46:58Z",
+      "lastCheckedUtc": "2027-01-02T04:36:41Z",
       "lastError": ""
     },
     {
       "providerId": "opencode_free",
-      "status": "cooldown",
-      "pctRemaining": 0.0,
-      "window5hLeft": null,
-      "window7dLeft": null,
-      "resetAtEpoch": 1798817942.4158053,
-      "resetNote": "Blocked from pinging for 352m (Latest opencode.db hit provider.free-limit)",
-      "capabilities": [
-        "free_tier"
-      ],
-      "lastCheckedUtc": "2027-01-01T09:46:58Z",
-      "lastError": "Blocked from pinging for 352m (Latest opencode.db hit provider.free-limit)"
-    },
-    {
-      "providerId": "openrouter",
-      "status": "unconfigured",
-      "pctRemaining": 0.0,
+      "status": "healthy",
+      "pctRemaining": 85.0,
       "window5hLeft": null,
       "window7dLeft": null,
       "resetAtEpoch": null,
-      "resetNote": "OPENROUTER_API_KEY not set",
+      "resetNote": "4/4 fallback models ready (openrouter/openrouter/free)",
+      "capabilities": [
+        "free_tier",
+        "multi_model"
+      ],
+      "lastCheckedUtc": "2027-01-02T04:36:41Z",
+      "lastError": ""
+    },
+    {
+      "providerId": "openrouter",
+      "status": "healthy",
+      "pctRemaining": 80.0,
+      "window5hLeft": null,
+      "window7dLeft": null,
+      "resetAtEpoch": null,
+      "resetNote": "Available via OpenCode OpenRouter free/TEE model pool (no standalone key needed)",
       "capabilities": [
         "vision",
-        "ui_inspect"
+        "ui_inspect",
+        "free_models"
       ],
-      "lastCheckedUtc": "2027-01-01T09:46:58Z",
-      "lastError": "OPENROUTER_API_KEY not set"
+      "lastCheckedUtc": "2027-01-02T04:36:41Z",
+      "lastError": ""
     }
   ]
 }

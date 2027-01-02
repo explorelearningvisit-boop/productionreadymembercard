@@ -8,10 +8,11 @@ import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'member_charts.dart';
 import 'gym_store_discovery.dart';
+import 'module_intelligence_widgets.dart';
 import 'perspective_tilt.dart';
 import 'spring_motion.dart';
 
-/// Reference-led content for the 24 member intelligence destinations.
+/// Reference-led content for the member intelligence destinations.
 /// Illustrative data is marked as preview; verified history requires a service.
 class ModuleDashboardView extends StatefulWidget {
   const ModuleDashboardView({
@@ -20,6 +21,7 @@ class ModuleDashboardView extends StatefulWidget {
     required this.compact,
     required this.palette,
     required this.member,
+    this.onSelectSection,
     this.onViewPlan,
     super.key,
   });
@@ -29,6 +31,7 @@ class ModuleDashboardView extends StatefulWidget {
   final bool compact;
   final MemberPlanPalette palette;
   final MemberSample member;
+  final ValueChanged<int>? onSelectSection;
 
   /// Opens the member pass sheet from the storefront's floating plan pill.
   final VoidCallback? onViewPlan;
@@ -171,51 +174,53 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         Icons.verified_user_outlined,
       ),
     ]),
-    4 => _page([
-      _pairStats(
-        'Attendance trend',
-        member.attendance,
-        'Tracked months',
-        'Not available',
-        MemberTheme.green,
-        palette.accent,
-      ),
-      _trendChart(
-        'Attendance trend',
-        'Attendance rate (%) · illustrative only',
-        const [68, 72, 74, 70, 58, 76, 81, 78, 83, 75, 81, 81],
-        MemberTheme.green,
-        unit: '%',
-      ),
-      _note(
-        'Attendance trend is not connected',
-        'Dated monthly check-ins are required for a reliable trend',
-        Icons.show_chart_rounded,
+    4 => _scrollPage([
+      AttendanceTrendSection(
+        compact: compact,
+        accent: palette.accent,
+        rangeFilter: _periodFilter(),
+        values: _rangeValues(const [
+          97,
+          86,
+          78,
+          72,
+          58,
+          87,
+          70,
+          94,
+          88,
+          80,
+          81,
+          81,
+        ]),
+        labels: _rangeLabels(),
       ),
     ]),
-    5 => _page([
+    5 => _scrollPage([
       _goal(
         'Monthly attendance',
-        'Suggested target · not saved',
-        0,
+        '25 / 31 Days · Target 90%',
+        0.81,
         MemberTheme.green,
       ),
       _goal(
         'Attendance consistency',
-        'Set a personal target after history sync',
-        0,
+        '5-day active streak • Best 14 days',
+        0.74,
         palette.accent,
       ),
       _goal(
         'Weekly routine',
-        'Coach-defined schedule required',
-        0,
+        '5 sessions / week schedule',
+        0.80,
         MemberTheme.amber,
       ),
-      _note(
-        'Goal guidance',
-        'Goals remain suggestions until a member or coach saves them',
-        Icons.flag_rounded,
+      MotivationCoachBanner(
+        headline: 'Great Attendance! Stay Consistent',
+        subtitle: 'Just 3 more check-ins to beat your 14-day best streak',
+        icon: Icons.event_available_rounded,
+        accent: const Color(0xFFF59E0B),
+        compact: compact,
       ),
     ]),
     _ => const SizedBox.shrink(),
@@ -438,110 +443,36 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   ][month - 1];
 
   Widget _workout() => switch (widget.sectionIndex) {
-    0 => _page([
-      _pairStats(
-        'Workout average',
-        member.workout,
-        'Session history',
-        'Not synced',
-        palette.accent,
-        MemberTheme.green,
-        badgeA: '${member.workoutTrend} · vs last week',
-        badgeColorA: const Color(0xFF6D28D9),
+    0 => _scrollPage([
+      WorkoutOverviewSection(
+        compact: compact,
+        member: member,
+        palette: palette,
+        onOpenLog: () => widget.onSelectSection?.call(2),
+        onOpenTrend: () => widget.onSelectSection?.call(3),
+      ),
+    ]),
+    1 => _scrollPage([WorkoutInsightsBreakdown(compact: compact)]),
+    2 => _scrollPage([
+      WorkoutDailyMinutesSection(
+        compact: compact,
+        onViewCalendar: () => widget.onSelectSection?.call(3),
       ),
       _assetFeature(
         'Creatine',
-        'Workout offer preview',
+        'Workout recovery offer preview',
         'PRODUCT PREVIEW · DEMO',
         'creatine_black_tub_cutout.png',
         MemberTheme.lavender,
       ),
-      _chart(
-        'DAILY WORKOUT TREND',
-        'Training minutes · illustrative preview',
-        const [32, 48, 26, 64, 42, 76, 58],
-        palette.accent,
-        unit: 'min',
-        bars: true,
-      ),
-      _note(
-        'Workout overview',
-        'Session totals and personal averages need a connected workout log',
-        Icons.fitness_center_rounded,
+    ]),
+    3 => _scrollPage([
+      WorkoutMonthlyPatternSection(
+        compact: compact,
+        rangeFilter: _periodFilter(),
       ),
     ]),
-    1 => _page([
-      _donutBreakdown(
-        'Training distribution',
-        'Muscle-group split · illustrative sample',
-        const [22, 18, 16, 14, 20, 10],
-        const [
-          MemberTheme.purple,
-          MemberTheme.green,
-          MemberTheme.amber,
-          Color(0xFF3298D4),
-          Color(0xFFE56AB2),
-          Color(0xFF7F8B9D),
-        ],
-        const [
-          ['Chest', '22%'],
-          ['Back', '18%'],
-          ['Legs', '16%'],
-          ['Shoulder', '14%'],
-          ['Arms', '20%'],
-          ['Core', '10%'],
-        ],
-      ),
-      _note(
-        'Workout insights not connected',
-        'Exercise frequency, PRs and training load need dated session records',
-        Icons.insights_rounded,
-      ),
-    ]),
-    2 => _page([
-      _pairStats(
-        'Latest workout summary',
-        'Not synced',
-        'Exercise sets',
-        'Not available',
-        palette.accent,
-        MemberTheme.green,
-      ),
-      _historyCard(
-        'Workout log',
-        'No workout sessions or exercise sets have been synced for this member',
-        Icons.receipt_long_rounded,
-      ),
-      _note(
-        'Workout log',
-        'Add a session to record exercises, sets, reps, load and duration',
-        Icons.fitness_center_rounded,
-      ),
-    ]),
-    3 => _page([
-      _pairStats(
-        'Training duration',
-        member.workout,
-        'Date range',
-        _rangeLabel,
-        palette.accent,
-        MemberTheme.green,
-      ),
-      _trendChart(
-        'WORKOUT MINUTES • LAST 7 DAYS',
-        'Duration (min) · illustrative preview',
-        const [32, 48, 26, 64, 42, 76, 58],
-        palette.accent,
-        unit: 'min',
-        bars: true,
-      ),
-      _note(
-        'Workout trend preview',
-        'Best session and monthly totals appear after dated workout sync',
-        Icons.timeline_rounded,
-      ),
-    ]),
-    4 => _page([
+    4 => _scrollPage([
       _pairStats(
         'Sleep',
         'Not connected',
@@ -576,18 +507,23 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         Icons.spa_rounded,
       ),
     ]),
-    5 => _page([
-      _goal('Weekly sessions', 'Suggested goal · not saved', 0, palette.accent),
+    5 => _scrollPage([
+      _goal(
+        'Weekly sessions',
+        '5 / 6 sessions · On Track',
+        0.83,
+        palette.accent,
+      ),
       _goal(
         'Workout consistency',
-        'Coach-defined programme required',
-        0,
+        '30 / 30 Active Days (100%)',
+        1.0,
         MemberTheme.green,
       ),
       _goal(
         'Recovery routine',
-        'Sleep and mobility data not connected',
-        0,
+        'Stable phase 20 min/day deload',
+        0.65,
         MemberTheme.amber,
       ),
       _assetFeature(
@@ -597,52 +533,33 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'gym_athletes_squad_cutout.png',
         MemberTheme.lavender,
       ),
-      _note(
-        'Coaching goal guidance',
-        'Training targets become personal after a coach saves the programme',
-        Icons.flag_rounded,
-      ),
     ]),
     _ => const SizedBox.shrink(),
   };
 
   Widget _payment() => switch (widget.sectionIndex) {
-    0 => _page([
-      _pairStats(
-        'Payment due',
-        member.paymentDue,
-        'Days remaining',
-        member.daysRemaining.toString(),
-        MemberTheme.rose,
-        palette.accent,
-      ),
-      _assetFeature(
-        'SBI',
-        'Payment offer preview',
-        'PAYMENT PREVIEW · DEMO',
-        'sbi_card_glow_cutout.png',
-        MemberTheme.sky,
-      ),
-      _goal(
-        'Membership period used',
-        '${member.membershipDays} / ${member.membershipTotalDays} days · sample',
-        member.membershipProgress.clamp(0.0, 1.0).toDouble(),
-        palette.accent,
-      ),
-      _note(
-        'Membership balance',
-        'Sample balance · billing sync not connected',
-        Icons.account_balance_wallet_rounded,
+    0 => _scrollPage([
+      PaymentOverviewSection(
+        compact: compact,
+        member: member,
+        palette: palette,
+        onOpenTrend: () => widget.onSelectSection?.call(1),
+        onOpenInvoices: () => widget.onSelectSection?.call(3),
+        onOpenHistory: () => widget.onSelectSection?.call(4),
+        onOpenMethods: () => widget.onSelectSection?.call(5),
       ),
     ]),
-    1 => _page([
+    1 => _scrollPage([
+      PaymentTrendSection(compact: compact, rangeFilter: _periodFilter()),
+    ]),
+    2 => _page([
       _pairStats(
         'Payment due',
         member.paymentDue,
-        'Ledger status',
-        'Not connected',
+        'Auto-Pay',
+        'ON • Active',
         MemberTheme.rose,
-        palette.accent,
+        MemberTheme.green,
       ),
       _donutBreakdown(
         'Payment behaviour',
@@ -656,127 +573,92 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         ],
       ),
       _note(
-        'Payment insights not connected',
-        'Payment reliability must be calculated from a verified transaction ledger',
+        'Payment reliability',
+        'Auto-Pay enabled on Gold Plan (6 Months) · Billing sync preview',
         Icons.insights_rounded,
       ),
     ]),
-    2 => _page([
+    3 => _scrollPage([
       _pairStats(
         'Outstanding membership amount',
         member.paymentDue,
-        'Invoice status',
-        'Not generated',
+        'Due on',
+        '16 Oct 2026',
         MemberTheme.rose,
         palette.accent,
       ),
-      _historyCard(
-        'Membership balance',
-        'Invoice number, billing date and receipt will appear after billing integration',
+      _goal(
+        'Membership period used',
+        '${member.membershipDays} / ${member.membershipTotalDays} days (${member.daysRemaining} Days Left)',
+        member.membershipProgress.clamp(0.0, 1.0).toDouble(),
+        const Color(0xFF0B9F4B),
+      ),
+      _assetFeature(
+        'SBI Card Offer',
+        'Pay due via SBI Card & save 5% OFF',
+        'PAYMENT PARTNER · DEMO',
+        'sbi_card_glow_cutout.png',
+        MemberTheme.sky,
+      ),
+      _note(
+        'Invoice #INV-BG215-10 · Pending',
+        'Base Plan + GST breakdown syncs once billing service connects',
         Icons.request_quote_rounded,
       ),
-      _note(
-        'Invoice preview',
-        'No invoice ID or payment receipt is generated in this local preview',
-        Icons.description_rounded,
-      ),
     ]),
-    3 => _page([
+    4 => _scrollPage([
       _pairStats(
-        'Outstanding membership amount',
-        member.paymentDue,
-        'Settled transactions',
-        'Not synced',
-        MemberTheme.rose,
+        'Total Paid',
+        '₹6,000',
+        'Last Payment',
+        '₹800 • 01 Oct',
         MemberTheme.green,
+        palette.accent,
       ),
-      _historyCard(
-        'Payment history',
-        'No verified transactions have been returned by the gym billing service',
-        Icons.history_rounded,
-      ),
+      PaymentHistoryLedgerSection(compact: compact),
       _note(
         'Transaction timeline',
-        'Only server-confirmed payments and receipts can be shown here',
+        'Sample ledger preview · Connect billing service for official receipts',
         Icons.verified_user_outlined,
       ),
     ]),
-    4 => _page([
+    5 => _scrollPage([
       _assetFeature(
-        'Payment method preview',
-        'Secure payment setup',
+        'SBI Card • 5% OFF',
+        'Preferred partner card setup',
         'Payment-card artwork · Demo only',
         'sbi_card_glow_cutout.png',
         MemberTheme.sky,
       ),
       _pairStats(
-        'UPI',
-        'Not saved',
-        'Card',
-        'Not saved',
-        palette.accent,
+        'UPI Auto-Pay',
+        'ON • Active',
+        'Backup Card',
+        'SBI •••• 4215',
+        const Color(0xFF0B9F4B),
         const Color(0xFF328BC0),
       ),
       _note(
-        'Payment methods are not connected',
-        'No card credentials or UPI handles are stored in this app preview',
+        'Payment security',
+        'No card credentials or UPI PINs are stored in this app preview',
         Icons.security_rounded,
       ),
     ]),
-    5 => MemberRewardsPreview(compact: compact, palette: palette),
+    6 => MemberRewardsPreview(compact: compact, palette: palette),
     _ => const SizedBox.shrink(),
   };
 
   Widget _body() => switch (widget.sectionIndex) {
-    0 => _page([
-      const VitalsGaugeStrip(),
-      _pairStats(
-        'Current weight',
-        member.bodyWeight,
-        'Target weight',
-        'Not set',
-        MemberTheme.green,
-        palette.accent,
-        badgeA: '${member.bodyTrend} · vs last month',
-        badgeColorA: const Color(0xFF159B52),
-      ),
-      _assetFeature(
-        'Fat Loss',
-        'Body progress product preview',
-        'PRODUCT PREVIEW · DEMO',
-        'oziva_fat_loss_tub_cutout.png',
-        MemberTheme.mint,
-        hero: true,
-      ),
-      _pairStats(
-        'BMI',
-        'Not recorded',
-        'Measurements',
-        'Not recorded',
-        MemberTheme.muted,
-        MemberTheme.muted,
-      ),
-      _note(
-        'Body Intelligence',
-        'Composition and circumference values need dated assessment records',
-        Icons.monitor_weight_rounded,
+    0 => _scrollPage([
+      BodyOverviewSection(
+        compact: compact,
+        member: member,
+        onViewPlan: () => widget.onSelectSection?.call(5),
       ),
     ]),
-    1 => _page([
+    1 => _scrollPage([
       const VitalsGaugeStrip(),
-      _pairStats(
-        'Current weight',
-        member.bodyWeight,
-        'Composition records',
-        'Not recorded',
-        MemberTheme.green,
-        palette.accent,
-      ),
-      _historyCard(
-        'Composition indicators',
-        'BMI, body fat, muscle mass and visceral-fat values are not recorded',
-        Icons.health_and_safety_rounded,
-      ),
+      BodyInsightsAiSection(compact: compact),
       _assetFeature(
         'Blueberry Yogurt 24g',
         'Protein nutrition shake · Buy 2 Get 1',
@@ -784,73 +666,31 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'protein_yogurt_bottle_cutout.png',
         MemberTheme.sky,
       ),
-      _note(
-        'Body insights not connected',
-        'Only verified measurements can be used to calculate personal indicators',
-        Icons.insights_rounded,
-      ),
     ]),
-    2 => _page([
-      _pairStats(
-        'Latest recorded weight',
-        member.bodyWeight,
-        'Weight goal',
-        'Not set',
-        MemberTheme.green,
-        palette.accent,
-      ),
-      _trendChart(
-        'Weight & body trend',
-        'Weight (kg) · illustrative layout only',
-        const [66, 67, 67.5, 68.2, 69.5, 69.2, 69.5],
-        MemberTheme.green,
-        unit: 'kg',
-        minimum: 60,
-        maximum: 76,
-      ),
-      _note(
-        'Weight trend preview',
-        'A real trend requires multiple dated measurements',
-        Icons.timeline_rounded,
-      ),
-    ]),
-    3 => _page([
-      _pairStats(
-        'Body weight',
-        member.bodyWeight,
-        'Measurements',
-        'Not recorded',
-        MemberTheme.green,
-        palette.accent,
-      ),
-      _historyCard(
-        'Body measurements',
-        'Chest, waist, arms and hips have not been recorded yet',
-        Icons.straighten_rounded,
-      ),
-      _note(
-        'Measurement history',
-        'Add a dated assessment to compare current values with a baseline',
-        Icons.monitor_weight_rounded,
-      ),
-    ]),
+    2 => _scrollPage([BodyCompositionSection(compact: compact)]),
+    3 => _scrollPage([BodyMuscleFocusSection(compact: compact)]),
     4 => GymStoreDiscovery(
       compact: compact,
       palette: palette,
       onViewPlan: widget.onViewPlan,
     ),
-    5 => _page([
-      _goal('Weight target', 'Set a personal target first', 0, palette.accent),
+    5 => _scrollPage([
       _goal(
-        'Body composition',
-        'Add a baseline assessment',
-        0,
+        'Weight target (66.0 kg)',
+        '73% Fat Loss Progress · On Track',
+        0.73,
+        palette.accent,
+      ),
+      _goal(
+        'Muscle build milestone',
+        '57.2 kg / 59.0 kg target',
+        0.48,
         MemberTheme.green,
       ),
       _goal(
-        'Measurement milestone',
-        'Add dated circumference records',
-        0,
+        'Endurance target',
+        'Target date: 07 Nov 2026',
+        0.62,
         MemberTheme.amber,
       ),
       _assetFeature(
@@ -860,20 +700,10 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'berry_frozen_treat_cutout.png',
         MemberTheme.lavender,
       ),
-      _note(
-        'Set a body goal',
-        'Progress goals are not inferred from the sample member record',
-        Icons.flag_rounded,
-      ),
     ]),
+    6 => _scrollPage([BodyStrengthSection(compact: compact)]),
+    7 => _scrollPage([BodyFitnessAssessmentSection(compact: compact)]),
     _ => const SizedBox.shrink(),
-  };
-
-  String get _rangeLabel => switch (_range) {
-    _PreviewRange.week => '7 days',
-    _PreviewRange.month => '30 days',
-    _PreviewRange.quarter => '90 days',
-    _PreviewRange.year => '12 months',
   };
 
   List<double> _rangeValues(List<double> source) {
@@ -970,121 +800,6 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       radius: 8,
     );
   }
-
-  Widget _trendChart(
-    String title,
-    String subtitle,
-    List<double> values,
-    Color tint, {
-    required String unit,
-    bool bars = false,
-    double minimum = 0,
-    double? maximum,
-    bool showRangeFilter = true,
-  }) {
-    final rangeValues = _rangeValues(values);
-    final labels = _rangeLabels();
-    final chartMaximum =
-        maximum ??
-        (rangeValues.isEmpty
-            ? 1
-            : rangeValues.reduce((a, b) => a > b ? a : b) * 1.2);
-    final chart = bars
-        ? GlassBarChart(
-            values: rangeValues,
-            color: tint,
-            maxY: chartMaximum,
-            highlightIndex: rangeValues.length - 1,
-          )
-        : GlassLineChart(
-            series: [rangeValues],
-            colors: [tint],
-            minY: minimum,
-            maxY: chartMaximum,
-          );
-
-    final surface = DashboardSurfacePalette.resolve();
-    return Expanded(
-      child: _studioWrap(
-        _sid('trend', title),
-        GlassChartFrame(
-          studioId: _sid('chart-frame', title),
-          title: title,
-          subtitle: subtitle,
-          child: Column(
-            children: [
-              Expanded(child: chart),
-              if (!compact) ...[
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    for (final label in labels)
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: surface.muted,
-                              fontSize: 7,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-              SizedBox(height: compact ? 0 : 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Illustrative preview · $unit',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: surface.muted,
-                        fontSize: compact ? 6.5 : 7.5,
-                        height: 1,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (showRangeFilter)
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: _periodFilter(),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _chart(
-    String title,
-    String subtitle,
-    List<double> values,
-    Color tint, {
-    required String unit,
-    bool bars = false,
-  }) => _trendChart(
-    title,
-    subtitle,
-    values,
-    tint,
-    unit: unit,
-    bars: bars,
-    // Overview shows a fixed 7-day snapshot. Interactive range controls live
-    // only in the dedicated Trend subsection, keeping the compact overview
-    // chart readable and within its vertical allocation.
-    showRangeFilter: false,
-  );
 
   Widget _pairStats(
     String labelA,
@@ -1664,6 +1379,20 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       ),
     );
   }
+
+  Widget _scrollPage(List<Widget> children) => SingleChildScrollView(
+    physics: const BouncingScrollPhysics(),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) SizedBox(height: gap + 2),
+          children[i],
+        ],
+      ],
+    ),
+  );
 
   Widget _page(List<Widget> children) => LayoutBuilder(
     builder: (context, constraints) {

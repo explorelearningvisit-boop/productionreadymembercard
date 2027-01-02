@@ -59,6 +59,10 @@ BUILTIN_TOOLS: list[ToolRecord] = [
     ToolRecord("design_researcher", "10-step authorized design research & blueprint draft workflow", "python", "{featureName,domain,summary}", "json", "android,linux", "*", "read_only", "python3", "python3 tool/design_researcher.py", "free_local", "verified", "1.0"),
     ToolRecord("dataset_exporter", "Reviewed-only curated JSONL + Colab LoRA spec exporter", "python", "{baseModel,loraRank}", "json", "android,linux", ".jsonl", "read_only", "sqlite3", "python3 tool/dataset_exporter.py", "free_local", "verified", "1.0"),
     ToolRecord("local_rag_engine", "Offline-first SQLite FTS5 RAG context synthesizer across Buckets A-C", "python", "{goal,limit}", "json", "android,linux", "*", "read_only", "sqlite3", "python3 tool/local_rag_engine.py --goal <goal>", "free_local", "verified", "1.0"),
+    ToolRecord("provider_quota_guard", "Live provider quota DB, OpenCode/OpenRouter fallback & <=10% handoff router", "python", "{ping,task,antigem5h,codex5h}", "json", "android,linux", ".db,.json", "read_only", "sqlite3", "python3 tool/provider_quota_guard.py --ping", "free_local", "verified", "2.0"),
+    ToolRecord("resilient_tool_runner", "Self-healing CLI wrapper with auto-diagnosis, retry & SQLite failure ledger", "python", "{cmd,timeout,history}", "json", "android,linux", "*", "read_only", "sqlite3", "python3 tool/resilient_tool_runner.py --cmd <cmd>", "free_local", "verified", "1.0"),
+    ToolRecord("quota_handoff_daemon", "Zero-token session checkpoint saver & Termux <=10% / >=50% wakeup daemon", "python", "{save,load,status,watch}", "json", "android,linux", ".json", "read_only", "python3", "python3 tool/quota_handoff_daemon.py --status", "free_local", "verified", "1.0"),
+    ToolRecord("model_quota_prober", "Multi-model capability, vision & rate-limit prober into SQLite", "python", "{probe}", "json", "android,linux", ".db", "read_only", "sqlite3", "python3 tool/model_quota_prober.py", "free_local", "verified", "1.0"),
 ]
 
 

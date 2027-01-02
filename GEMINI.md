@@ -1,7 +1,7 @@
 # GEMINI.md — BAD GYM Repository Entry Point
 
 Before making edits or starting design work, read `AGENTS.md` and execute the layered boot sequence:
-0. **Skills & Intent First**: Read [`docs/SKILLS_INTENT_MAP.md`](docs/SKILLS_INTENT_MAP.md) FIRST, match the task intent to the `.agents/skills/<skill>/SKILL.md` catalog (17 skills), read those skills before deciding anything, and re-consult them during execution.
+0. **Fast Boot, Skills & Master OS First**: Read [`docs/AI_BOOT_CHEATSHEET.md`](docs/AI_BOOT_CHEATSHEET.md) + [`docs/SKILLS_INTENT_MAP.md`](docs/SKILLS_INTENT_MAP.md) FIRST (<2 KB fast boot), and consult [`docs/AI_MASTER_OPERATING_SYSTEM.md`](docs/AI_MASTER_OPERATING_SYSTEM.md) for 5-agent swarm roles, `<=10%` quota handoff, `MODEL_ROUTING_POLICY.json`, and self-healing `tool/resilient_tool_runner.py`.
 1. Run `python3 tool/ai_context_sync.py` for an instant verified snapshot (HEAD, `pubspec.yaml`, staged APK, recent ledger, `P0`–`P6` stages).
 2. Read **Tier 1**: `docs/AI_LIVING_CONTEXT.md`, `docs/CANVA_ORCHESTRATOR_SWARM_PLAN.md`, tail of `docs/AI_WORK_LOG.md`, `DESIGN.md` (2026-12-24 Training Floor Graphite override), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, `docs/studio_audit/TOOL_REGISTRY.md`.
 3. Read **Tier 2**: `docs/AI_DISTILLED_KNOWLEDGE.md` for extracted past bug fixes, device storage limits, and OSS package inventory.

@@ -116,6 +116,12 @@ abstract final class DashboardNavigation {
         icon: Icons.account_balance_wallet_rounded,
       ),
       DashboardMenuItem(
+        id: 'trend',
+        label: 'Trend',
+        title: 'Payment Trend',
+        icon: Icons.show_chart_rounded,
+      ),
+      DashboardMenuItem(
         id: 'insights',
         label: 'Insights',
         title: 'Payment Insights',
@@ -162,13 +168,13 @@ abstract final class DashboardNavigation {
       DashboardMenuItem(
         id: 'weight',
         label: 'Weight',
-        title: 'Weight Trend',
+        title: 'Body Composition',
         icon: Icons.scale_rounded,
       ),
       DashboardMenuItem(
         id: 'measurements',
         label: 'Measures',
-        title: 'Body Measurements',
+        title: 'Muscle & Measures',
         icon: Icons.straighten_rounded,
       ),
       DashboardMenuItem(
@@ -182,6 +188,18 @@ abstract final class DashboardNavigation {
         label: 'Goals',
         title: 'Body Goals',
         icon: Icons.flag_rounded,
+      ),
+      DashboardMenuItem(
+        id: 'strength',
+        label: 'Strength',
+        title: 'Strength Progress',
+        icon: Icons.fitness_center_rounded,
+      ),
+      DashboardMenuItem(
+        id: 'tests',
+        label: 'Tests',
+        title: 'Fitness Assessment',
+        icon: Icons.timer_outlined,
       ),
     ],
   };

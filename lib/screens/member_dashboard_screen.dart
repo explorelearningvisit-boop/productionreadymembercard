@@ -1744,6 +1744,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 member: _member,
                                 onToggleShowcase: () =>
                                     setState(() => _detailsExpanded = false),
+                                onSelectSection: _selectSubmenu,
                                 onViewPlan: () => _showMemberPassSheet(
                                   context,
                                   MemberPlanPalette.forPlan(_member.plan),

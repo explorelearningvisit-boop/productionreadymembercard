@@ -305,6 +305,16 @@ class GlassLineChart extends StatelessWidget {
     this.minY = 0,
     this.maxY = 100,
     this.showGrid = true,
+    this.referenceY,
+    this.referenceLabel,
+    this.referenceColor = const Color(0xFFF59E0B),
+    this.bandStartX,
+    this.bandEndX,
+    this.bandColor = const Color(0xFF7C3AED),
+    this.lowThreshold,
+    this.lowColor = const Color(0xFFEF4444),
+    this.peakIndex,
+    this.peakColor = const Color(0xFFEAB308),
     super.key,
   });
 
@@ -313,6 +323,16 @@ class GlassLineChart extends StatelessWidget {
   final double minY;
   final double maxY;
   final bool showGrid;
+  final double? referenceY;
+  final String? referenceLabel;
+  final Color referenceColor;
+  final double? bandStartX;
+  final double? bandEndX;
+  final Color bandColor;
+  final double? lowThreshold;
+  final Color lowColor;
+  final int? peakIndex;
+  final Color peakColor;
 
   @override
   Widget build(BuildContext context) {
@@ -324,25 +344,33 @@ class GlassLineChart extends StatelessWidget {
               FlSpot(x.toDouble(), series[i][x]),
           ],
           isCurved: true,
-          curveSmoothness: 0.22,
+          curveSmoothness: 0.24,
           color: colors[i % colors.length],
           barWidth: 2.5,
           isStrokeCapRound: true,
           dotData: FlDotData(
             show: true,
-            getDotPainter: (spot, percent, barData, index) =>
-                FlDotCirclePainter(
-                  radius: 2.5,
-                  color: Colors.white,
-                  strokeWidth: 1.8,
-                  strokeColor: colors[i % colors.length],
-                ),
+            getDotPainter: (spot, percent, barData, index) {
+              final isLow = lowThreshold != null && spot.y <= lowThreshold!;
+              final isPeak = i == 0 && peakIndex != null && index == peakIndex;
+              final stroke = isLow
+                  ? lowColor
+                  : isPeak
+                  ? peakColor
+                  : colors[i % colors.length];
+              return FlDotCirclePainter(
+                radius: isPeak ? 3.5 : (isLow ? 3.0 : 2.3),
+                color: isLow ? lowColor : Colors.white,
+                strokeWidth: isPeak ? 2.2 : 1.7,
+                strokeColor: stroke,
+              );
+            },
           ),
           belowBarData: BarAreaData(
             show: i == 0,
             gradient: LinearGradient(
               colors: [
-                colors[i % colors.length].withOpacity(0.26),
+                colors[i % colors.length].withOpacity(0.28),
                 colors[i % colors.length].withOpacity(0.02),
               ],
               begin: Alignment.topCenter,
@@ -356,6 +384,42 @@ class GlassLineChart extends StatelessWidget {
         minY: minY,
         maxY: maxY,
         lineBarsData: lines,
+        extraLinesData: referenceY != null
+            ? ExtraLinesData(
+                horizontalLines: [
+                  HorizontalLine(
+                    y: referenceY!,
+                    color: referenceColor.withOpacity(0.85),
+                    strokeWidth: 1.4,
+                    dashArray: [5, 4],
+                    label: referenceLabel != null
+                        ? HorizontalLineLabel(
+                            show: true,
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 4, bottom: 2),
+                            style: TextStyle(
+                              color: referenceColor,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                            ),
+                            labelResolver: (_) => referenceLabel!,
+                          )
+                        : null,
+                  ),
+                ],
+              )
+            : null,
+        rangeAnnotations: (bandStartX != null && bandEndX != null)
+            ? RangeAnnotations(
+                verticalRangeAnnotations: [
+                  VerticalRangeAnnotation(
+                    x1: bandStartX!,
+                    x2: bandEndX!,
+                    color: bandColor.withOpacity(0.11),
+                  ),
+                ],
+              )
+            : null,
         gridData: FlGridData(
           show: showGrid,
           drawVerticalLine: false,

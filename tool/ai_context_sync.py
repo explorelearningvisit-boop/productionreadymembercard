@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBSPEC = ROOT / "pubspec.yaml"
 WORKLOG = ROOT / "docs" / "AI_WORK_LOG.md"
 PLAN = ROOT / "docs" / "ECOSYSTEM_REDESIGN_PLAN.md"
+MATRIX = ROOT / "docs" / "PROVIDER_HEALTH_MATRIX.json"
 BUILD_INFO = Path("/sdcard/Download/BADGYM_APP/BUILD_INFO.txt")
 
 
@@ -92,10 +93,22 @@ def main() -> int:
     for st in plan_stages():
         print(st)
 
+    if MATRIX.exists():
+        try:
+            import json
+            mdata = json.loads(MATRIX.read_text(encoding="utf-8"))
+            summary = [
+                f"{p.get('providerId')}={p.get('status')}({p.get('pctRemaining')}%)"
+                for p in (mdata.get("providers") or [])
+            ]
+            print(f"\n--- Provider Quotas ({mdata.get('updatedAtUtc', '')}) ---\n" + " | ".join(summary))
+        except Exception:
+            pass
+
     print(
         "\n--- Layered Reading Order (Do NOT read archives first) ---\n"
-        "0. MANDATORY SKILLS & INTENT MAP: Read `docs/SKILLS_INTENT_MAP.md` FIRST -> "
-        "open matching `.agents/skills/<skill>/SKILL.md` (17 skills installed) before deciding/editing.\n"
+        "0. MANDATORY FAST BOOT: Read `docs/AI_BOOT_CHEATSHEET.md` (<2 KB) + `docs/SKILLS_INTENT_MAP.md` FIRST -> "
+        "open matching `.agents/skills/<skill>/SKILL.md` (17 skills installed). Full manual: `docs/AI_MASTER_OPERATING_SYSTEM.md`.\n"
         "1. Tier 1 (Latest): docs/AI_LIVING_CONTEXT.md, docs/AI_CODE_INDEX.md, "
         "docs/LOW_TOKEN_AGENT_PLAYBOOK.md, docs/AI_WORK_LOG.md (tail), "
         "DESIGN.md (top 2026-12-24), docs/ECOSYSTEM_REDESIGN_PLAN.md\n"

@@ -23,6 +23,7 @@ class AttendancePanel extends StatelessWidget {
     required this.sectionIndex,
     required this.member,
     this.onToggleShowcase,
+    this.onSelectSection,
     this.onViewPlan,
     super.key,
   });
@@ -31,6 +32,7 @@ class AttendancePanel extends StatelessWidget {
   final int sectionIndex;
   final MemberSample member;
   final VoidCallback? onToggleShowcase;
+  final ValueChanged<int>? onSelectSection;
 
   /// Opens the member pass sheet from the storefront's floating plan pill.
   final VoidCallback? onViewPlan;
@@ -800,6 +802,7 @@ class AttendancePanel extends StatelessWidget {
     compact: compact,
     palette: palette,
     member: member,
+    onSelectSection: onSelectSection,
     onViewPlan: onViewPlan,
   );
   Widget _header({
