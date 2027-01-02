@@ -297,11 +297,12 @@ def _task_supervisor(task_id: str, cmd_args: list[str], log_path: Path) -> None:
             auto_stop_guard.checkpoint_work(f"Task {task_id} finished (exit={rc}, auto_stop)")
             quota_ledger.record_stop("task_complete_autostop", "" if rc == 0 else f"{task_id} exit={rc}")
             telemetry_sync.publish_once("ShuttingDown")
-            cs_name = os.environ.get("CODESPACE_NAME", "")
+            cs_name = auto_stop_guard.resolve_codespace_name()
             if cs_name and shutil.which("gh"):
-                log_event("codespace", f"Failsafe-1 stopping {cs_name} after {task_id}", "warn")
-                gh_env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_TOKEN", "GH_TOKEN")}
-                subprocess.Popen(["bash", "-lc", f"sleep 2 && gh codespace stop -c '{cs_name}'"], env=gh_env, start_new_session=True)
+                log_event("codespace", f"Failsafe-1 stopping & verifying {cs_name} after {task_id}", "warn")
+                stop_res = auto_stop_guard.stop_and_verify_codespace(cs_name, poll_attempts=3, poll_interval_s=2.0)
+                if not stop_res.get("ok"):
+                    log_event("codespace", f"Failsafe-1 stop not yet confirmed ({stop_res.get('verified_state')}); Guard-2 armed", "error")
         except Exception as exc:
             log_event("codespace", f"Failsafe-1 error (Guard-2 armed): {exc}", "error")
     else:
@@ -1057,7 +1058,8 @@ class WorkstationHandler(BaseHTTPRequestHandler):
         if not ok:
             self._send_json(401, {"error": "Unauthorized. Supply Bearer token or ?token=..."})
             return
-        touch_activity()
+        # Note: Passive GET polling (/api/live, /api/sync/manifest, /api/overview) must NOT
+        # reset idle timer; only real user/agent POST actions update last_activity.ts.
 
         if path == "/api/live":
             idle_age = 0
@@ -1085,7 +1087,7 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     "service_logs": _collect_service_logs(),
                     "system": _read_cpu_ram(),
                     "idle_seconds": idle_age,
-                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
+                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "480")),
                     "health": {
                         "antigem_web_running": ag_up,
                         "antigem_bridge_running": br_up,
@@ -1127,7 +1129,7 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     "events": [] if fast_mode else _list_events(30),
                     "ci_runs": [] if fast_mode else _recent_ci_runs(),
                     "idle_seconds": idle_age,
-                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "600")),
+                    "auto_stop_threshold_seconds": int(os.environ.get("WORKSTATION_IDLE_SECONDS", "480")),
                     "quota_ledger": quota_ledger.get_summary(),
                     "error_log_tail": telemetry_sync.collect_error_log_tail(15),
                     "live_output_tail": telemetry_sync.collect_live_output_tail(14),
@@ -1135,25 +1137,18 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             )
             return
 
-        if path == "/api/uploads":
-            import base64
-            fname = re.sub(r"[^A-Za-z0-9._-]", "_", str(body.get("filename", "upload.bin")).strip()) or "upload.bin"
-            b64 = str(body.get("data_base64", "")).strip()
-            if not b64:
-                self._send_json(400, {"error": "Missing data_base64"})
-                return
-            if "," in b64 and b64.startswith("data:"):
-                b64 = b64.split(",", 1)[1]
-            raw = base64.b64decode(b64)
-            if len(raw) > 10 * 1024 * 1024:
-                self._send_json(413, {"error": "File exceeds 10 MB upload limit"})
-                return
-            UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-            dest = UPLOADS_DIR / f"{int(time.time())}_{fname}"
-            dest.write_bytes(raw)
-            rel = str(dest.relative_to(ROOT))
-            log_event("upload", f"Uploaded file from mobile: {rel} ({len(raw)} bytes)")
-            self._send_json(201, {"path": rel, "bytes": len(raw)})
+        if path == "/api/auto-stop/status":
+            import auto_stop_guard  # noqa: E402
+            verify_file = STATE_DIR / "auto_stop_verify.json"
+            verify_data = {}
+            if verify_file.is_file():
+                try:
+                    verify_data = json.loads(verify_file.read_text(encoding="utf-8"))
+                except Exception:
+                    verify_data = {}
+            guard_alive = subprocess.run(["pgrep", "-f", r"monitoring/auto_stop_guard\.py"], capture_output=True).returncode == 0
+            eval_snap = auto_stop_guard.evaluate_once(dry_run=True)
+            self._send_json(200, {"guard_daemon_alive": guard_alive, "evaluation": eval_snap, "last_verify": verify_data})
             return
 
         if path == "/api/tasks":
@@ -1286,30 +1281,24 @@ class WorkstationHandler(BaseHTTPRequestHandler):
         if not ok:
             self._send_json(401, {"error": "Unauthorized"})
             return
-        touch_activity()
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if path not in ("/api/sync/push-history", "/api/webview/result"):
+            touch_activity()
         body = self._read_json_body()
 
-        if path == "/api/uploads":
-            import base64
-            fname = re.sub(r"[^A-Za-z0-9._-]", "_", str(body.get("filename", "upload.bin")).strip()) or "upload.bin"
-            b64 = str(body.get("data_base64", "")).strip()
-            if not b64:
-                self._send_json(400, {"error": "Missing data_base64"})
-                return
-            if "," in b64 and b64.startswith("data:"):
-                b64 = b64.split(",", 1)[1]
-            raw = base64.b64decode(b64)
-            if len(raw) > 10 * 1024 * 1024:
-                self._send_json(413, {"error": "File exceeds 10 MB upload limit"})
-                return
-            UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-            dest = UPLOADS_DIR / f"{int(time.time())}_{fname}"
-            dest.write_bytes(raw)
-            rel = str(dest.relative_to(ROOT))
-            log_event("upload", f"Uploaded file from mobile: {rel} ({len(raw)} bytes)")
-            self._send_json(201, {"path": rel, "bytes": len(raw)})
+        if path == "/api/auto-stop/status":
+            import auto_stop_guard  # noqa: E402
+            verify_file = STATE_DIR / "auto_stop_verify.json"
+            verify_data = {}
+            if verify_file.is_file():
+                try:
+                    verify_data = json.loads(verify_file.read_text(encoding="utf-8"))
+                except Exception:
+                    verify_data = {}
+            guard_alive = subprocess.run(["pgrep", "-f", r"monitoring/auto_stop_guard\.py"], capture_output=True).returncode == 0
+            eval_snap = auto_stop_guard.evaluate_once(dry_run=True)
+            self._send_json(200, {"guard_daemon_alive": guard_alive, "evaluation": eval_snap, "last_verify": verify_data})
             return
 
         if path == "/api/tasks":

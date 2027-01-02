@@ -86,6 +86,7 @@ fi
 
 # 3. AntiGem Web UI (:1270) — OFF by default (start only when --with-antigem / BADGYM_START_ANTIGEM=1)
 if [ "$START_ANTIGEM" = "1" ] && command -v antigem >/dev/null 2>&1; then
+  touch "$ROOT/.workstation/antigem_wanted"
   if [ "$RESTART_MODE" = "1" ]; then
     pkill -f "[w]eb-server\.js" >/dev/null 2>&1 || true
     pkill -f "[a]ntigem-bridge" >/dev/null 2>&1 || true
@@ -95,6 +96,7 @@ if [ "$START_ANTIGEM" = "1" ] && command -v antigem >/dev/null 2>&1; then
   antigem --no-open --host 0.0.0.0 >/dev/null 2>&1 || true
   echo "[cloud-studio] AntiGem auth URL stored locally via 'antigem --key' (not printed in shared logs)."
 else
+  rm -f "$ROOT/.workstation/antigem_wanted"
   echo "[cloud-studio] AntiGem Web OFF by default (NOCA-only Cloud mode saves RAM/CPU; pass --with-antigem to enable)."
   pkill -f "[w]eb-server\.js" >/dev/null 2>&1 || true
   pkill -f "[a]ntigem-bridge" >/dev/null 2>&1 || true
@@ -156,7 +158,8 @@ PY
   sleep 1
 fi
 
-# 6. Idle Auto-Stop Guard (10-min idle + active-job check + git checkpoint + 30s telemetry sync)
+# 6. Idle Auto-Stop Guard (8-min idle + active-job check + git checkpoint + strict API verify)
+[ -n "${CODESPACE_NAME:-}" ] && printf '%s\n' "$CODESPACE_NAME" > "$ROOT/.workstation/codespace_name"
 "$PY_BIN" -c "import sys; sys.path.insert(0, '$ROOT/monitoring'); import quota_ledger; quota_ledger.record_start(reason='cloud_studio_start')" >/dev/null 2>&1 || true
 if pgrep -f "monitoring/auto_stop_guard.py" >/dev/null 2>&1; then
   echo "[cloud-studio] Auto-Stop Guard already active."

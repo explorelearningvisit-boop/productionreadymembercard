@@ -37,3 +37,4 @@ python3 tool/quota_handoff_daemon.py --load
      - Delegate next step to healthy `codex` / `opencode` / `openrouter` (never bypass Google OAuth).
      - Watch quota/account swap: `python3 tool/quota_handoff_daemon.py --watch` (notifies when `>= 50%`).
 - Compact logs via `python3 tool/ai_context_compactor.py --compact --keep 25` & search SQLite via `python3 tool/ai_repo_db.py --query <term>`.
+- **Codespace 5-10m Auto-Stop**: Whenever Codespace is active, verify Cloud guard via `python3 tool/codespace_watchdog.py --verify-cloud-guard` (and keep `python3 tool/codespace_watchdog.py --watch` in Termux so Codespace strictly stops & verifies `ShuttingDown`/`Shutdown` 8m after Antigravity stops).

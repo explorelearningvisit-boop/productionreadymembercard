@@ -12,6 +12,12 @@ import provider_quota_guard as pqg  # noqa: E402
 import quota_handoff_daemon as qhd  # noqa: E402
 import resilient_tool_runner as rtr  # noqa: E402
 import live_session_sync as lss  # noqa: E402
+import codespace_watchdog as cw  # noqa: E402
+
+MONITOR_DIR = TOOL_DIR.parent / "monitoring"
+if str(MONITOR_DIR) not in sys.path:
+    sys.path.insert(0, str(MONITOR_DIR))
+import auto_stop_guard as asg  # noqa: E402
 
 
 class ResilientQuotaSystemTest(unittest.TestCase):
@@ -153,6 +159,92 @@ class ResilientQuotaSystemTest(unittest.TestCase):
             self.assertNotIn("conversations/huge_bloated.db", selected)
             conv_keys = [k for k in selected if k.startswith("conversations/")]
             self.assertEqual(conv_keys, ["conversations/conv_4.db", "conversations/conv_3.db", "conversations/conv_2.db"])
+
+    def test_auto_stop_guard_and_watchdog_strict_verify(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            state_dir = root / ".workstation"
+            logs_dir = state_dir / "logs"
+            logs_dir.mkdir(parents=True)
+            old_ts = 1000.0
+            (state_dir / "last_activity.ts").write_text(str(old_ts), encoding="utf-8")
+
+            orig_state = asg.STATE_DIR
+            orig_logs = asg.LOGS_DIR
+            orig_guard_log = asg.GUARD_LOG
+            orig_verify = asg.VERIFY_PATH
+            orig_act = asg.ACTIVITY_FILE
+            orig_busy = asg.LAST_BUSY_FILE
+            orig_db = asg.DB_PATH
+            orig_armed = asg.AUTO_STOP_ARMED_FILE
+            orig_ckpt = asg.CHECKPOINTS_DIR
+            try:
+                asg.STATE_DIR = state_dir
+                asg.LOGS_DIR = logs_dir
+                asg.GUARD_LOG = logs_dir / "auto_stop_guard.log"
+                asg.VERIFY_PATH = state_dir / "auto_stop_verify.json"
+                asg.ACTIVITY_FILE = state_dir / "last_activity.ts"
+                asg.LAST_BUSY_FILE = state_dir / "last_busy.ts"
+                asg.DB_PATH = state_dir / "workstation.db"
+                asg.AUTO_STOP_ARMED_FILE = state_dir / "auto_stop_armed"
+                asg.CHECKPOINTS_DIR = state_dir / "checkpoints"
+
+                # Dry-run with active idle >= 480s should trigger should_stop
+                with mock.patch.object(asg, "last_user_activity_ts", return_value=old_ts), \
+                     mock.patch.object(asg, "active_queue_tasks", return_value=0), \
+                     mock.patch.object(asg, "active_busy_processes", return_value=[]), \
+                     mock.patch.object(asg, "checkpoint_work", return_value={"ok": True}):
+                    dec = asg.evaluate_once(dry_run=True, threshold_override=480)
+                    self.assertTrue(dec["should_stop"])
+                    self.assertEqual(dec["threshold_seconds"], 480)
+                    self.assertTrue(bool(dec["codespace_name"]))
+
+                # Strict stop verification retries until ShuttingDown/Shutdown confirmed
+                with mock.patch.object(asg.shutil, "which", return_value="/usr/bin/gh"), \
+                     mock.patch.object(asg.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="", stderr="")), \
+                     mock.patch.object(asg, "_query_codespace_state", side_effect=["Available", "ShuttingDown"]):
+                    v = asg.stop_and_verify_codespace("test-cs", poll_attempts=2, poll_interval_s=0.01)
+                    self.assertTrue(v["ok"])
+                    self.assertEqual(v["verified_state"], "ShuttingDown")
+
+                # Fails cleanly if Codespace remains Available across all strategies
+                with mock.patch.object(asg.shutil, "which", return_value="/usr/bin/gh"), \
+                     mock.patch.object(asg.subprocess, "run", return_value=mock.Mock(returncode=1, stdout="", stderr="denied")), \
+                     mock.patch.object(asg, "_query_codespace_state", return_value="Available"):
+                    v_fail = asg.stop_and_verify_codespace("test-cs", poll_attempts=1, poll_interval_s=0.01)
+                    self.assertFalse(v_fail["ok"])
+                    self.assertEqual(v_fail["verified_state"], "Available")
+            finally:
+                asg.STATE_DIR = orig_state
+                asg.LOGS_DIR = orig_logs
+                asg.GUARD_LOG = orig_guard_log
+                asg.VERIFY_PATH = orig_verify
+                asg.ACTIVITY_FILE = orig_act
+                asg.LAST_BUSY_FILE = orig_busy
+                asg.DB_PATH = orig_db
+                asg.AUTO_STOP_ARMED_FILE = orig_armed
+                asg.CHECKPOINTS_DIR = orig_ckpt
+
+        # Phone watchdog strict verification test
+        orig_vf = cw.VERIFY_FILE
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                cw.VERIFY_FILE = Path(td) / "verify.json"
+                with mock.patch.object(cw.shutil, "which", return_value="/usr/bin/gh"), \
+                     mock.patch.object(cw, "get_codespace_info", side_effect=[
+                         {"ok": True, "state": "Available"},
+                         {"ok": True, "state": "Shutdown"},
+                     ]), \
+                     mock.patch.object(cw.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="", stderr="")), \
+                     mock.patch.object(cw, "_record_db_audit"):
+                    wres = cw.stop_and_verify_codespace("test-cs", max_verify_wait_s=5, poll_interval_s=0.01)
+                    self.assertTrue(wres["ok"])
+                    self.assertEqual(wres["verified_state"], "Shutdown")
+                    self.assertTrue(cw.VERIFY_FILE.is_file())
+        finally:
+            cw.VERIFY_FILE = orig_vf
 
 
 if __name__ == "__main__":
