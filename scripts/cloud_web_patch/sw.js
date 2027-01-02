@@ -2,8 +2,8 @@
  * Cuts repeat mobile data usage to near-zero by caching immutable chunks,
  * icons, fonts, and serving the UI shell Stale-While-Revalidate.
  */
-const CACHE_IMMUTABLE = 'badgym-agweb-immutable-v4';
-const CACHE_SHELL = 'badgym-agweb-shell-v4';
+const CACHE_IMMUTABLE = 'badgym-agweb-immutable-v5';
+const CACHE_SHELL = 'badgym-agweb-shell-v5';
 
 const isImmutableRequest = (url) => {
   const p = url.pathname;

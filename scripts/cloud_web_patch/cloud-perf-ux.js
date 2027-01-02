@@ -478,49 +478,158 @@
     }
   }
 
-  function mountVoiceMic() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return;
-    const sendBtn = document.querySelector('button[aria-label="Send"], button[title="Send"]');
-    const parent = sendBtn?.parentElement;
-    if (!parent || document.getElementById('bg-mic-btn')) return;
+  function showToast(msg, isErr) {
+    let el = document.getElementById('bg-ux-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'bg-ux-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.className = isErr ? 'bg-toast err show' : 'bg-toast show';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.classList.remove('show'); }, 4500);
+  }
 
-    const mic = document.createElement('button');
-    mic.id = 'bg-mic-btn';
-    mic.type = 'button';
-    mic.title = 'Voice Dictation (Hindi / English)';
-    mic.textContent = '🎙️';
-    let rec = null;
-    mic.onclick = () => {
-      if (rec) {
-        try { rec.stop(); } catch (_) {}
-        return;
-      }
-      rec = new SR();
-      rec.lang = 'hi-IN';
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-      mic.classList.add('listening');
-      rec.onresult = (e) => {
-        const txt = e.results?.[0]?.[0]?.transcript || '';
-        const box = document.querySelector('textarea');
-        if (box && txt) {
-          const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
-          setter.call(box, (box.value ? box.value + ' ' : '') + txt);
-          box.dispatchEvent(new Event('input', { bubbles: true }));
-          box.focus();
+  function findNativeStopBtn() {
+    return document.querySelector(
+      'button.send-btn.stop, button[title="Stop"], button[aria-label="Stop"], button[title*="Stop" i], button[aria-label*="Stop" i]'
+    );
+  }
+
+  function syncStopButton() {
+    const nativeStop = findNativeStopBtn();
+    const stopBtn = document.getElementById('bg-stop-btn');
+    if (!stopBtn) return;
+    const isBusy = !!nativeStop || !!document.querySelector('.spinner, .typing, [data-streaming="true"]');
+    stopBtn.classList.toggle('active', isBusy);
+    stopBtn.title = isBusy ? 'Stop current AI response' : 'Stop / Abort active turn (Esc)';
+  }
+
+  function mountVoiceMic() {
+    const actionBtn = document.querySelector(
+      'button.send-btn, button[aria-label="Send"], button[title="Send"], button[title="Stop"], button[aria-label="Stop"]'
+    );
+    const parent = actionBtn?.parentElement;
+    if (!parent) {
+      syncStopButton();
+      return;
+    }
+
+    if (!document.getElementById('bg-stop-btn')) {
+      const stopBtn = document.createElement('button');
+      stopBtn.id = 'bg-stop-btn';
+      stopBtn.type = 'button';
+      stopBtn.title = 'Stop / Abort active response';
+      stopBtn.textContent = '⏹';
+      stopBtn.onclick = () => {
+        const nativeStop = findNativeStopBtn();
+        if (nativeStop && nativeStop !== stopBtn) {
+          nativeStop.click();
+          showToast('Stopped active response', false);
+          return;
+        }
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+        showToast('Stop / Esc signal sent', false);
+      };
+      parent.insertBefore(stopBtn, actionBtn);
+    }
+
+    if (!document.getElementById('bg-mic-btn')) {
+      const mic = document.createElement('button');
+      mic.id = 'bg-mic-btn';
+      mic.type = 'button';
+      mic.title = 'Voice Dictation (Hindi / English)';
+      mic.textContent = '🎙️';
+      let rec = null;
+      let mr = null;
+      let stream = null;
+      const cleanupAudio = () => {
+        if (stream) {
+          try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+          stream = null;
+        }
+        mr = null;
+        rec = null;
+        mic.classList.remove('listening');
+      };
+      mic.onclick = async () => {
+        if (rec) {
+          try { rec.stop(); } catch (_) {}
+          cleanupAudio();
+          return;
+        }
+        if (mr) {
+          try { mr.stop(); } catch (_) {}
+          return;
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (navigator.mediaDevices?.getUserMedia) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          } catch (err) {
+            showToast('Mic blocked: Site Settings me Microphone Allow karein (' + (err?.name || 'denied') + ')', true);
+            return;
+          }
+        }
+        if (!SR) {
+          if (stream && typeof MediaRecorder !== 'undefined') {
+            mr = new MediaRecorder(stream);
+            const chunks = [];
+            mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            mr.onstop = () => {
+              cleanupAudio();
+              showToast('SpeechRecognition unsupported here — use Chrome on HTTPS or Keyboard Mic icon.', true);
+            };
+            mr.start();
+            mic.classList.add('listening');
+            showToast('Browser Speech API missing — use Chrome or Keyboard Mic (tap mic again to cancel).', true);
+          } else {
+            cleanupAudio();
+            showToast('Voice dictation needs Chrome HTTPS or Android keyboard mic icon.', true);
+          }
+          return;
+        }
+        // Release probe stream before SpeechRecognition binds microphone on Android Chrome
+        if (stream) {
+          try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+          stream = null;
+        }
+        rec = new SR();
+        rec.lang = localStorage.getItem('bg_mic_lang') || 'hi-IN';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        mic.classList.add('listening');
+        showToast('Listening (' + rec.lang + ')...', false);
+        rec.onresult = (e) => {
+          const txt = e.results?.[0]?.[0]?.transcript || '';
+          const box = document.querySelector('textarea');
+          if (box && txt) {
+            const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+            setter.call(box, (box.value ? box.value + ' ' : '') + txt);
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            box.focus();
+          }
+        };
+        rec.onend = () => cleanupAudio();
+        rec.onerror = (ev) => {
+          const errCode = ev?.error || 'error';
+          cleanupAudio();
+          if (errCode !== 'no-speech' && errCode !== 'aborted') {
+            showToast('Mic error: ' + errCode + ' (HTTPS Chrome / keyboard mic use karein)', true);
+          }
+        };
+        try {
+          rec.start();
+        } catch (err) {
+          cleanupAudio();
+          showToast('Mic start failed: ' + (err?.message || err), true);
         }
       };
-      rec.onend = () => {
-        mic.classList.remove('listening');
-        rec = null;
-      };
-      rec.onerror = () => {
-        mic.classList.remove('listening');
-        rec = null;
-      };
-      rec.start();
-    };
+      parent.insertBefore(mic, document.getElementById('bg-stop-btn') || actionBtn);
+    }
+
     parent.style.display = 'flex';
     parent.style.flexWrap = 'nowrap';
     parent.style.alignItems = 'center';
@@ -541,7 +650,7 @@
         }
       }
     }
-    parent.insertBefore(mic, sendBtn);
+    syncStopButton();
   }
 
   let rafPending = false;

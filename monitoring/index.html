@@ -96,17 +96,19 @@
         <option value="shell">Shell Task</option>
       </select>
     </div>
-    <textarea id="t-prompt" rows="2" style="width:100%;margin-top:8px;" placeholder="Voice, chat prompt, or shell command (attached files auto-link here)..."></textarea>
-    <div class="row" style="margin-top:8px;">
+    <textarea id="t-prompt" rows="2" style="width:100%;margin-top:8px;" placeholder="Voice, chat prompt, paste image (Ctrl+V), or shell command..."></textarea>
+    <div id="composer-status" class="label" style="margin-top:4px;min-height:14px;"></div>
+    <div class="row" style="margin-top:6px;">
       <div class="row">
         <button class="primary" onclick="submitTask()">Queue Cloud Task</button>
+        <button id="stop-active-btn" class="danger" type="button" onclick="stopActiveTasks()" disabled>⏹ Stop Task (0)</button>
         <label class="label" style="display:flex;align-items:center;gap:4px;"><input id="t-autostop" type="checkbox" checked /> Auto-Stop CS when done</label>
         <button id="mic-btn" type="button" onclick="toggleVoice()">🎙️ Voice (HI/EN)</button>
         <select id="mic-lang" style="padding:7px 8px;">
           <option value="hi-IN">Hindi (hi-IN)</option>
           <option value="en-IN">English (en-IN)</option>
         </select>
-        <input id="file-input" type="file" style="max-width:190px;padding:4px;" onchange="uploadAttachment()" />
+        <input id="file-input" type="file" multiple style="max-width:190px;padding:4px;" onchange="uploadAttachment()" />
       </div>
       <div class="row">
         <button onclick="triggerBuild('flutter-apk')">Build Flutter APK</button>
@@ -214,18 +216,97 @@ async function flushOfflineQueue() {
   updatePendingBadge();
 }
 let activeRec = null;
-function toggleVoice() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const btn = document.getElementById('mic-btn');
-  if (!SR) {
-    alert('Web Speech API unsupported in this browser. Chrome on Android / Gboard Mic icon works directly in the text box.');
+let activeMediaRec = null;
+let activeMediaStream = null;
+let latestActiveTaskIds = [];
+function setComposerStatus(msg, isErr) {
+  const el = document.getElementById('composer-status');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = isErr ? '#fca5a5' : 'var(--lime)';
+}
+async function stopActiveTasks() {
+  if (!latestActiveTaskIds.length) {
+    setComposerStatus('No active running/queued task to stop.', false);
     return;
   }
+  setComposerStatus('Stopping ' + latestActiveTaskIds.length + ' active task(s)...', false);
+  for (const id of latestActiveTaskIds) {
+    try { await fetch('/api/tasks/' + id + '/cancel', { method: 'POST', headers: headers(), body: '{}' }); } catch {}
+  }
+  setComposerStatus('Stopped active task(s).', false);
+  refresh(true);
+}
+async function _startMediaRecorderFallback(btn) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    setComposerStatus('Mic unavailable here (use Chrome on HTTPS or keyboard mic icon).', true);
+    return;
+  }
+  try {
+    activeMediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    const mr = new MediaRecorder(activeMediaStream);
+    activeMediaRec = mr;
+    mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    mr.onstop = async () => {
+      try { activeMediaStream.getTracks().forEach(t => t.stop()); } catch {}
+      activeMediaStream = null;
+      activeMediaRec = null;
+      btn.textContent = '🎙️ Voice (HI/EN)';
+      if (!chunks.length) return;
+      const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+      const reader = new FileReader();
+      reader.onload = async () => {
+        setComposerStatus('Uploading voice clip...', false);
+        const r = await fetch('/api/uploads', {
+          method: 'POST', headers: headers(),
+          body: JSON.stringify({ filename: 'voice_' + Date.now() + '.webm', data_base64: reader.result })
+        });
+        const j = await r.json();
+        if (r.ok && j.path) {
+          const box = document.getElementById('t-prompt');
+          box.value = (box.value ? box.value + '\n' : '') + '[Voice clip in workspace: ' + j.path + '] ';
+          setComposerStatus('Voice clip attached: ' + j.path, false);
+        } else {
+          setComposerStatus('Voice upload failed: ' + (j.error || r.status), true);
+        }
+      };
+      reader.readAsDataURL(blob);
+    };
+    mr.start();
+    btn.textContent = '⏹ Stop Mic';
+    setComposerStatus('Recording voice clip (tap Stop Mic to attach)...', false);
+  } catch (e) {
+    btn.textContent = '🎙️ Voice (HI/EN)';
+    setComposerStatus('Mic permission denied or unavailable: ' + e.message, true);
+  }
+}
+async function toggleVoice() {
+  const btn = document.getElementById('mic-btn');
   if (activeRec) {
     try { activeRec.stop(); } catch {}
     activeRec = null;
     btn.textContent = '🎙️ Voice (HI/EN)';
+    setComposerStatus('', false);
     return;
+  }
+  if (activeMediaRec) {
+    try { activeMediaRec.stop(); } catch {}
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    await _startMediaRecorderFallback(btn);
+    return;
+  }
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach(t => t.stop());
+    } catch (e) {
+      setComposerStatus('Mic permission blocked. Allow Microphone in browser Site Settings.', true);
+      return;
+    }
   }
   const rec = new SR();
   activeRec = rec;
@@ -234,7 +315,8 @@ function toggleVoice() {
   rec.continuous = false;
   const box = document.getElementById('t-prompt');
   const baseText = box.value ? box.value.trimEnd() + ' ' : '';
-  btn.textContent = '⏹ Listening...';
+  btn.textContent = '⏹ Stop Mic';
+  setComposerStatus('Listening (' + rec.lang + ')...', false);
   rec.onresult = (ev) => {
     let spoken = '';
     for (let i = 0; i < ev.results.length; i++) {
@@ -242,46 +324,72 @@ function toggleVoice() {
     }
     box.value = baseText + spoken.trim();
   };
-  rec.onerror = (ev) => {
+  rec.onerror = async (ev) => {
     btn.textContent = '🎙️ Voice (HI/EN)';
     activeRec = null;
-    if (ev.error === 'not-allowed') {
-      alert('Mic permission denied. Allow microphone access in browser site settings for this HTTPS URL.');
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+      setComposerStatus('Speech service blocked; falling back to voice clip recorder...', true);
+      await _startMediaRecorderFallback(btn);
     } else if (ev.error && ev.error !== 'no-speech') {
-      alert('Mic error: ' + ev.error);
+      setComposerStatus('Mic error: ' + ev.error, true);
+    } else {
+      setComposerStatus('', false);
     }
   };
   rec.onend = () => {
     activeRec = null;
-    btn.textContent = '🎙️ Voice (HI/EN)';
+    if (!activeMediaRec) btn.textContent = '🎙️ Voice (HI/EN)';
   };
   try {
     rec.start();
   } catch (e) {
     activeRec = null;
-    btn.textContent = '🎙️ Voice (HI/EN)';
-    alert('Mic start failed: ' + e.message);
+    await _startMediaRecorderFallback(btn);
   }
+}
+async function _uploadSingleFile(file) {
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { setComposerStatus('File > 10 MB skipped: ' + file.name, true); return; }
+  setComposerStatus('Uploading ' + file.name + '...', false);
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const r = await fetch('/api/uploads', {
+          method: 'POST', headers: headers(),
+          body: JSON.stringify({ filename: file.name || ('paste_' + Date.now() + '.png'), data_base64: reader.result })
+        });
+        const j = await r.json();
+        if (r.ok && j.path) {
+          const box = document.getElementById('t-prompt');
+          box.value = (box.value ? box.value + '\n' : '') + '[Attached file in workspace: ' + j.path + '] ';
+          setComposerStatus('Attached: ' + j.path, false);
+        } else {
+          setComposerStatus('Upload failed: ' + JSON.stringify(j), true);
+        }
+      } catch (e) {
+        setComposerStatus('Upload error: ' + e.message, true);
+      }
+      resolve();
+    };
+    reader.readAsDataURL(file);
+  });
 }
 async function uploadAttachment() {
   const inp = document.getElementById('file-input');
-  const file = inp.files && inp.files[0];
-  if (!file) return;
-  if (file.size > 10 * 1024 * 1024) { alert('Max 10 MB upload'); return; }
-  const reader = new FileReader();
-  reader.onload = async () => {
-    const r = await fetch('/api/uploads', {
-      method: 'POST', headers: headers(),
-      body: JSON.stringify({ filename: file.name, data_base64: reader.result })
-    });
-    const j = await r.json();
-    if (r.ok && j.path) {
-      const box = document.getElementById('t-prompt');
-      box.value = (box.value ? box.value + '\n' : '') + '[Attached file in workspace: ' + j.path + '] ';
-    } else { alert(JSON.stringify(j)); }
-  };
-  reader.readAsDataURL(file);
+  const files = Array.from((inp && inp.files) || []);
+  for (const f of files) await _uploadSingleFile(f);
+  if (inp) inp.value = '';
 }
+document.getElementById('t-prompt').addEventListener('paste', async (ev) => {
+  const items = Array.from((ev.clipboardData && ev.clipboardData.items) || []);
+  for (const it of items) {
+    if (it.kind === 'file') {
+      const f = it.getAsFile();
+      if (f) { ev.preventDefault(); await _uploadSingleFile(f); }
+    }
+  }
+});
 async function submitTask() {
   const payload = {
     agent: document.getElementById('t-agent').value,
@@ -407,17 +515,21 @@ function openUbuntuGui() {
   }
   window.open(buildPortUrl(6080, '/vnc.html?autoconnect=1&resize=scale'), '_blank');
 }
-async function refresh() {
+let pollTick = 0;
+async function refresh(forceFull) {
   const np = document.getElementById('net-pill');
   np.textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE';
   np.className = 'pill ' + (navigator.onLine ? 'ok' : 'bad');
   updatePendingBadge();
   await flushOfflineQueue();
+  const useFast = (!forceFull && (pollTick++ % 4 !== 0));
   try {
-    const r = await fetch('/api/overview', { headers: headers() });
+    const r = await fetch(useFast ? '/api/overview?fast=1' : '/api/overview', { headers: headers() });
     if (r.status === 401) { document.getElementById('subline').textContent = 'Unauthorized: enter access token'; return; }
     const d = await r.json();
-    document.getElementById('subline').textContent = 'Branch: ' + d.git.branch + ' @ ' + d.git.head + ' (' + d.git.dirty_count + ' dirty)';
+    if (d.git && d.git.branch) {
+      document.getElementById('subline').textContent = 'Branch: ' + d.git.branch + ' @ ' + d.git.head + ' (' + d.git.dirty_count + ' dirty)';
+    }
     document.getElementById('m-cs').textContent = d.system.codespace_name + ' (' + d.system.cores + 'c)';
     document.getElementById('m-cpu').textContent = d.system.cpu_pct_est + '% (' + d.system.cpu_load_1m + ')';
     document.getElementById('m-ram').textContent = d.system.ram_used_gb + ' / ' + d.system.ram_total_gb + ' GB';
@@ -445,7 +557,14 @@ async function refresh() {
     document.getElementById('q-daily-list').textContent = 'Per-Day: ' +
       ((ql.daily_breakdown || []).map(x => `${x.date}: ${x.minutes}m (${x.core_hours} ch, ${x.sessions}x)`).join('  |  ') || '—');
 
-    document.getElementById('tasks-list').innerHTML = (d.tasks || []).map(t =>
+    const tasks = d.tasks || [];
+    latestActiveTaskIds = tasks.filter(t => t.status === 'RUNNING' || t.status === 'QUEUED').map(t => t.id);
+    const stopBtn = document.getElementById('stop-active-btn');
+    if (stopBtn) {
+      stopBtn.disabled = latestActiveTaskIds.length === 0;
+      stopBtn.textContent = '⏹ Stop Task (' + latestActiveTaskIds.length + ')';
+    }
+    document.getElementById('tasks-list').innerHTML = tasks.map(t =>
       `<div class="task row"><div><b>${t.id}</b> <span class="pill ${t.status==='COMPLETED'?'ok':t.status==='FAILED'?'bad':'warn'}">${t.status}</span> <span class="label">${t.agent}/${t.kind}</span><div class="label">${t.prompt.slice(0,90)}</div></div><div class="row"><button onclick="viewLog('${t.id}')">Log</button>${(t.status==='RUNNING'||t.status==='QUEUED')?`<button class="danger" onclick="cancelTask('${t.id}')">Cancel</button>`:''}</div></div>`
     ).join('') || '<div class="label">No tasks yet</div>';
     if (d.ai_history) {
@@ -468,26 +587,28 @@ async function refresh() {
       ((si.skills && si.skills.length) ? (' (' + si.skills.slice(0, 12).join(', ') + '...)') : '') +
       ((ti.missing && ti.missing.length) ? (' · Missing: ' + ti.missing.join(', ')) : ' · All ready');
 
-    document.getElementById('git-box').textContent = 'Commits: ' + (d.git.recent_commits || []).slice(0,2).join(' | ');
-    document.getElementById('builds-list').innerHTML = (d.builds || []).map(b =>
-      `<div class="label">${b.timestamp || ''} · ${b.type || ''} · ${b.status || ''} · ${(b.sha256||'').slice(0,12)}</div>`
-    ).join('') || '<div class="label">No builds yet</div>';
+    if (!useFast) {
+      document.getElementById('git-box').textContent = 'Commits: ' + ((d.git && d.git.recent_commits) || []).slice(0,2).join(' | ');
+      document.getElementById('builds-list').innerHTML = (d.builds || []).map(b =>
+        `<div class="label">${b.timestamp || ''} · ${b.type || ''} · ${b.status || ''} · ${(b.sha256||'').slice(0,12)}</div>`
+      ).join('') || '<div class="label">No builds yet</div>';
+      document.getElementById('events-log').textContent = (d.events || []).map(e =>
+        new Date(e.ts*1000).toISOString() + ' [' + e.category + '] ' + e.message
+      ).join('\n');
+    }
 
     document.getElementById('ledger-box').textContent =
       'Month (' + (ql.month||'') + '): Used ' + (ql.month_core_hours_est||0) + ' / ' + (ql.free_quota_core_hours_limit||120) +
       ' ch · Remaining ' + (ql.remaining_core_hours||0) + ' ch · Today: ' + (ql.today_minutes||0) + 'm (' + (ql.today_core_hours||0) + ' ch)';
     document.getElementById('errors-box').textContent = (d.error_log_tail || []).join('\n') || 'No recent errors ✓';
-    document.getElementById('events-log').textContent = (d.events || []).map(e =>
-      new Date(e.ts*1000).toISOString() + ' [' + e.category + '] ' + e.message
-    ).join('\n');
   } catch (err) {
     document.getElementById('subline').textContent = 'Waiting for workstation API...';
   }
 }
-window.addEventListener('online', refresh);
-window.addEventListener('offline', refresh);
-refresh();
-setInterval(refresh, 8000);
+window.addEventListener('online', () => refresh(true));
+window.addEventListener('offline', () => refresh(false));
+refresh(true);
+setInterval(() => refresh(false), 10000);
 </script>
 </body>
 </html>

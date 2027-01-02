@@ -279,3 +279,54 @@
   padding: 8px 10px;
   margin-bottom: 6px;
 }
+
+#bg-stop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(127, 29, 29, 0.45);
+  color: #fca5a5;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 12px;
+  margin-right: 2px;
+}
+#bg-stop-btn.active,
+button.send-btn.stop,
+button[title="Stop"] {
+  display: inline-flex !important;
+  visibility: visible !important;
+  border-color: rgba(239, 68, 68, 0.85) !important;
+  background: rgba(239, 68, 68, 0.28) !important;
+  color: #fecaca !important;
+}
+#bg-ux-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%) translateY(8px);
+  max-width: 90vw;
+  z-index: 99999;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.94);
+  color: #e2e8f0;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+#bg-ux-toast.err {
+  border-color: rgba(239, 68, 68, 0.75);
+  color: #fecaca;
+}
+#bg-ux-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
