@@ -105,6 +105,19 @@ def main() -> int:
         except Exception:
             pass
 
+    try:
+        import quota_handoff_daemon as qhd
+        bloat = qhd.inspect_session_bloat()
+        if bloat.get("rotateRecommended"):
+            kb = int(bloat.get("activeTranscriptBytes", 0) // 1024)
+            imgs = int(bloat.get("imageAttachmentCount", 0))
+            print(
+                f"\n[QUOTA GUARD: {bloat.get('status')}] Active transcript={kb} KB, images={imgs}, "
+                f"skills={bloat.get('skillCount', 0)}. Open a fresh Flash/OpenCode chat from LIVE_HANDOFF.json!"
+            )
+    except Exception:
+        pass
+
     print(
         "\n--- Layered Reading Order (Do NOT read archives first) ---\n"
         "0. MANDATORY FAST BOOT: Read `docs/AI_BOOT_CHEATSHEET.md` (<2 KB) + `docs/SKILLS_INTENT_MAP.md` FIRST -> "

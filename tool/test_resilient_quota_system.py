@@ -79,6 +79,60 @@ class ResilientQuotaSystemTest(unittest.TestCase):
         finally:
             qhd.HANDOFF_PATH = orig_handoff
 
+    def test_session_bloat_detection(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs_dir = root / "conv-1" / ".system_generated" / "logs"
+            uploads_dir = root / "conv-1" / ".user_uploaded"
+            skills_dir = root / "skills"
+            logs_dir.mkdir(parents=True)
+            uploads_dir.mkdir(parents=True)
+            skills_dir.mkdir(parents=True)
+            for i in range(60):
+                (skills_dir / f"skill-{i}").mkdir()
+            (uploads_dir / "img1.jpg").write_bytes(b"x")
+            transcript = logs_dir / "transcript.jsonl"
+            transcript.write_bytes(b"a" * 1024)
+
+            healthy = qhd.inspect_session_bloat(
+                brain_root=root,
+                skills_dir=skills_dir,
+                warn_bytes=4096,
+                critical_bytes=8192,
+            )
+            self.assertEqual(healthy["status"], "healthy")
+            self.assertFalse(healthy["rotateRecommended"])
+
+            transcript.write_bytes(b"a" * 5000)
+            warn = qhd.inspect_session_bloat(
+                brain_root=root,
+                skills_dir=skills_dir,
+                warn_bytes=4096,
+                critical_bytes=8192,
+            )
+            self.assertEqual(warn["status"], "rotate_recommended")
+            self.assertTrue(warn["rotateRecommended"])
+            self.assertEqual(warn["skillCount"], 60)
+
+            transcript.write_bytes(b"a" * 9000)
+            crit = qhd.inspect_session_bloat(
+                brain_root=root,
+                skills_dir=skills_dir,
+                warn_bytes=4096,
+                critical_bytes=8192,
+            )
+            self.assertEqual(crit["status"], "critical_bloat")
+            self.assertTrue(crit["rotateRecommended"])
+
+            res = rtr.submit_detached_task(
+                ["echo", "detached-ok"],
+                cwd=root,
+                endpoint="http://127.0.0.1:1/api/tasks",
+                log_dir=root / "logs",
+            )
+            self.assertTrue(res["ok"])
+            self.assertIn(res["mode"], ("tmux", "nohup"))
+
 
 if __name__ == "__main__":
     unittest.main()

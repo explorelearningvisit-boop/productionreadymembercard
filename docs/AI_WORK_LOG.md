@@ -32,3 +32,5 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2027-01-02 06:08:16 UTC] actor: AntiGem; model: Gemini Hydrogen; kind: feat | summary: Completed v320 Clinical Pearl-Aqua clone, compact auto-hide vertical rail, selectable/deletable KPI :Wave/:ShellBg layers & 20-30% quota handoff | device: not checked
 
 - [2027-01-02 07:01:30 UTC] actor: AntiGem; model: Gemini Hydrogen; kind: infra | summary: Repaired Codespace opencode.db WAL integrity, installed all Python/Node skill deps, wired phone-path symlink & Cloud Monitor event fallbacks | device: not checked
+
+- [2027-01-02 07:12:08 UTC] actor: AntiGem; model: Gemini Hydrogen; kind: infra | summary: Fixed rapid Codespace quota burn (lean skills=51, session bloat guard, 3-rule playbook), added detached :8787/tmux tool runner (--detach) to prevent Stopped cancellations, and installed Cloud Termux shims (termux-notification/open/clipboard/pkg) | files: docs/AI_BOOT_CHEATSHEET.md,tool/resilient_tool_runner.py,tool/quota_handoff_daemon.py,scripts/setup-cloud-antigem-deps.sh | device: not checked

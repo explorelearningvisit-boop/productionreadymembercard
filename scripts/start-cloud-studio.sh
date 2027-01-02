@@ -134,6 +134,10 @@ PY_BIN="python3"
 if [ "$RESTART_MODE" = "1" ]; then
   pkill -f "monitoring/workstation_server.py" >/dev/null 2>&1 || true
   pkill -f "monitoring/auto_stop_guard.py" >/dev/null 2>&1 || true
+  # Prune orphan standalone opencode.exe service when bridged opencode serve handles ACP
+  if pgrep -f "\.opencode/bin/opencode serve" >/dev/null 2>&1; then
+    pkill -f "opencode\.exe serve --service" >/dev/null 2>&1 || true
+  fi
   sleep 1
 fi
 

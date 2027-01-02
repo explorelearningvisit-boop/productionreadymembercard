@@ -262,9 +262,79 @@ def recent_history(limit: int = 12) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
+def submit_detached_task(
+    cmd: list[str],
+    *,
+    cwd: Path | None = None,
+    endpoint: str = "http://127.0.0.1:8787/api/tasks",
+    log_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Run >8s commands in Cloud Workstation (:8787) or detached tmux so chat never cancels them."""
+    import shlex
+    import urllib.request
+
+    work_dir = cwd or REPO_ROOT
+    shell_cmd = f"cd {shlex.quote(str(work_dir))} && " + " ".join(shlex.quote(c) for c in cmd)
+    token_file = Path.home() / ".config" / "badgym-workstation" / "token"
+    token = token_file.read_text(encoding="utf-8").strip() if token_file.exists() else ""
+
+    if token:
+        try:
+            body = json.dumps({"agent": "shell", "kind": "shell", "prompt": shell_cmd}).encode("utf-8")
+            req = urllib.request.Request(
+                endpoint,
+                data=body,
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            task = data.get("task") or data
+            tid = task.get("id", "")
+            return {
+                "ok": True,
+                "mode": "workstation_8787",
+                "taskId": tid,
+                "logPath": str((log_dir or (REPO_ROOT / ".workstation" / "logs")) / f"{tid}.log") if tid else "",
+                "status": task.get("status", "QUEUED"),
+            }
+        except Exception:
+            pass
+
+    import shutil
+    stamp = int(time.time())
+    target_log_dir = log_dir or (REPO_ROOT / ".workstation" / "logs")
+    target_log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = target_log_dir / f"detached_{stamp}.log"
+    if shutil.which("tmux"):
+        sess = f"bg_{stamp}"
+        subprocess.run(
+            ["tmux", "new-session", "-d", "-s", sess, f"({shell_cmd}) > {shlex.quote(str(log_path))} 2>&1"],
+            cwd=work_dir,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+            check=False,
+        )
+        return {"ok": True, "mode": "tmux", "session": sess, "logPath": str(log_path)}
+
+    with open(log_path, "ab") as lf:
+        proc = subprocess.Popen(
+            ["bash", "-lc", shell_cmd],
+            cwd=work_dir,
+            stdin=subprocess.DEVNULL,
+            stdout=lf,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    return {"ok": True, "mode": "nohup", "pid": proc.pid, "logPath": str(log_path)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Self-healing tool runner")
     ap.add_argument("--history", action="store_true", help="Show recent tool runs & recoveries from SQLite")
+    ap.add_argument("--detach", action="store_true", help="Submit command to persistent :8787/tmux so chat never cancels it")
     ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--cmd", nargs=argparse.REMAINDER, help="Command to run (after --cmd)")
     args = ap.parse_args()
@@ -275,6 +345,9 @@ def main() -> int:
     if not args.cmd:
         ap.print_help()
         return 1
+    if args.detach:
+        print(json.dumps(submit_detached_task(args.cmd), indent=2))
+        return 0
     res = run_resilient(args.cmd, timeout=args.timeout)
     print(json.dumps({k: v for k, v in res.items() if k != "output"}, indent=2))
     if res.get("output"):

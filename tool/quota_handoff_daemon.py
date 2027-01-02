@@ -28,6 +28,10 @@ if str(TOOL_DIR) not in sys.path:
 import provider_quota_guard as pqg  # noqa: E402
 
 HANDOFF_PATH = REPO_ROOT / ".antigem" / "swarm_checkpoints" / "LIVE_HANDOFF.json"
+DEFAULT_BRAIN_ROOT = Path.home() / ".gemini" / "antigravity-ide" / "brain"
+DEFAULT_SKILLS_DIR = Path.home() / ".gemini" / "antigravity" / "skills"
+BLOAT_WARN_BYTES = 450 * 1024
+BLOAT_CRITICAL_BYTES = 900 * 1024
 
 
 def _git_head() -> str:
@@ -77,12 +81,82 @@ def load_handoff() -> dict[str, Any]:
     return json.loads(HANDOFF_PATH.read_text(encoding="utf-8"))
 
 
+def inspect_session_bloat(
+    *,
+    brain_root: Path | None = None,
+    skills_dir: Path | None = None,
+    warn_bytes: int = BLOAT_WARN_BYTES,
+    critical_bytes: int = BLOAT_CRITICAL_BYTES,
+) -> dict[str, Any]:
+    """Detect oversized active Antigravity transcripts, image bloat, or over-linked skills."""
+    broot = brain_root or DEFAULT_BRAIN_ROOT
+    sdir = skills_dir or DEFAULT_SKILLS_DIR
+    latest_path: Path | None = None
+    latest_mtime = -1.0
+    latest_bytes = 0
+    largest_bytes = 0
+    conv_id = ""
+    img_count = 0
+
+    if broot.exists():
+        for tfile in broot.glob("*/.system_generated/logs/transcript.jsonl"):
+            try:
+                st = tfile.stat()
+            except OSError:
+                continue
+            if st.st_size > largest_bytes:
+                largest_bytes = st.st_size
+            if st.st_mtime > latest_mtime:
+                latest_mtime = st.st_mtime
+                latest_path = tfile
+                latest_bytes = st.st_size
+                conv_dir = tfile.parent.parent.parent
+                conv_id = conv_dir.name
+                uploads_dir = conv_dir / ".user_uploaded"
+                if uploads_dir.is_dir():
+                    img_count = sum(1 for p in uploads_dir.iterdir() if p.is_file())
+
+    skill_count = 0
+    if sdir.is_dir():
+        skill_count = sum(1 for p in sdir.iterdir() if not p.name.startswith("."))
+
+    recs: list[str] = []
+    if latest_bytes >= critical_bytes:
+        status = "critical_bloat"
+        recs.append("Rotate immediately: save LIVE_HANDOFF.json and start a fresh lightweight chat.")
+    elif latest_bytes >= warn_bytes:
+        status = "rotate_recommended"
+        recs.append("Transcript >450 KB: rotate via LIVE_HANDOFF.json to cut per-turn token burn.")
+    else:
+        status = "healthy"
+
+    if img_count >= 8:
+        recs.append(f"{img_count} images sit in this thread (re-billed on high turns); move to a fresh chat.")
+    if skill_count > 60:
+        recs.append(f"{skill_count} active skill links exceed prompt budget; run setup-cloud-antigem-deps.sh.")
+    if status == "healthy" and not recs:
+        recs.append("Keep routine checks on Flash / opencode/hy4-flash-free / 0-token Python.")
+
+    return {
+        "status": status,
+        "rotateRecommended": status != "healthy",
+        "activeConversationId": conv_id,
+        "activeTranscriptPath": str(latest_path) if latest_path else "",
+        "activeTranscriptBytes": latest_bytes,
+        "largestTranscriptBytes": largest_bytes,
+        "imageAttachmentCount": img_count,
+        "skillCount": skill_count,
+        "recommendations": recs,
+    }
+
+
 def check_handoff_status() -> dict[str, Any]:
     matrix = pqg.get_health_matrix()
     rows = {r["providerId"]: r for r in (matrix.get("providers") or [])}
     agy = rows.get("antigem_gemini") or {}
     agy_pct = float(agy.get("pctRemaining") or 0.0)
     needs_handoff = agy_pct <= 30.0
+    bloat = inspect_session_bloat()
 
     best_code = pqg.select_best_provider("code_fix")
     best_vision = pqg.select_best_provider("vision_inspect")
@@ -92,6 +166,7 @@ def check_handoff_status() -> dict[str, Any]:
         "antigravityPct": agy_pct,
         "handoffRequired": needs_handoff,
         "readyForResume": agy_pct >= 50.0,
+        "sessionBloat": bloat,
         "nextRoutes": {
             "deep_thinking": best_think.get("selectedModel"),
             "code_fix": best_code.get("selectedModel"),
@@ -129,13 +204,22 @@ def _notify_termux(title: str, content: str) -> None:
 
 
 def watch_loop(*, interval_sec: int = 60, max_cycles: int = 120) -> int:
-    """Zero-token Termux loop watching quota matrix & alerting when >=50% or <=10%."""
+    """Zero-token Termux/Monitor loop watching quota & session bloat."""
+    last_bloat_alert_ts = 0.0
     for _ in range(max_cycles):
         status = check_handoff_status()
+        bloat = status.get("sessionBloat") or {}
         if status["handoffRequired"]:
             _notify_termux(
                 "BAD GYM Quota <=30%",
                 f"Switch Antigravity account in UI or continue on {status['nextRoutes']['code_fix']}",
+            )
+        elif bloat.get("rotateRecommended") and (time.time() - last_bloat_alert_ts >= 600):
+            last_bloat_alert_ts = time.time()
+            kb = int(bloat.get("activeTranscriptBytes", 0) // 1024)
+            _notify_termux(
+                f"BAD GYM Bloat ({kb} KB)",
+                "Start fresh Flash/OpenCode chat using .antigem/swarm_checkpoints/LIVE_HANDOFF.json",
             )
         elif status["readyForResume"] and HANDOFF_PATH.exists():
             _notify_termux(
@@ -150,6 +234,7 @@ def watch_loop(*, interval_sec: int = 60, max_cycles: int = 120) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Sanctioned Quota Handoff & Termux Wakeup")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--check-bloat", action="store_true")
     ap.add_argument("--load", action="store_true")
     ap.add_argument("--save", action="store_true")
     ap.add_argument("--goal", default="")
@@ -160,6 +245,10 @@ def main() -> int:
     ap.add_argument("--interval", type=int, default=60)
     ap.add_argument("--max-cycles", type=int, default=120)
     args = ap.parse_args()
+
+    if args.check_bloat:
+        print(json.dumps(inspect_session_bloat(), indent=2, ensure_ascii=False))
+        return 0
 
     if args.save:
         print(

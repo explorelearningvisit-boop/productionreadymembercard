@@ -63,7 +63,7 @@ ln -sfn "$ROOT" "$HOME/projects/bad-gym"
 
 echo "[cloud-deps] 2/5 Installing Browser Desktop, DB/API CLIs, Audio & Reverse Engineering stack..."
 NEED_APT=0
-for pkg_cmd in binwalk Xvfb x11vnc websockify redis-cli parecord; do
+for pkg_cmd in binwalk Xvfb x11vnc websockify redis-cli parecord tmux xclip rg; do
   command -v "$pkg_cmd" >/dev/null 2>&1 || NEED_APT=1
 done
 [ ! -f /usr/share/novnc/vnc.html ] && NEED_APT=1
@@ -72,11 +72,76 @@ if [ "$NEED_APT" = "1" ]; then
   sudo apt-get install -y -qq --no-install-recommends \
     binwalk unzip file xvfb fluxbox xterm x11vnc novnc websockify \
     sqlite3 postgresql-client redis-tools pulseaudio pulseaudio-utils alsa-utils \
-    jq dnsutils netcat-openbsd >/dev/null
+    tmux xclip xsel xdg-utils ripgrep jq dnsutils netcat-openbsd >/dev/null
   sudo rm -rf /var/lib/apt/lists/*
 fi
 # Ensure Ubuntu sqlite3 takes precedence over /opt/android-sdk/platform-tools/sqlite3
 [ -x /usr/bin/sqlite3 ] && sudo ln -sfn /usr/bin/sqlite3 /usr/local/bin/sqlite3
+
+# Cloud Termux-replacement shims (/usr/local/bin) so Android/Termux scripts run seamlessly on Codespace
+if [ ! -x /usr/local/bin/termux-notification ]; then
+  sudo tee /usr/local/bin/termux-notification >/dev/null <<'SH'
+#!/usr/bin/env python3
+import os, sqlite3, sys, time
+from pathlib import Path
+args = sys.argv[1:]
+msg = " ".join(args) if args else "notification"
+db = Path("/workspaces/productionreadymembercard/.workstation/workstation.db")
+if db.exists():
+    try:
+        with sqlite3.connect(str(db), timeout=3) as con:
+            con.execute("INSERT INTO events (ts, category, level, message) VALUES (?, ?, ?, ?)", (time.time(), "termux_shim", "info", msg[:280]))
+            con.commit()
+    except Exception:
+        pass
+print(f"[cloud-termux-notification] {msg}")
+SH
+  sudo tee /usr/local/bin/termux-open >/dev/null <<'SH'
+#!/usr/bin/env bash
+TARGET="${1:-}"
+[ -z "$TARGET" ] && exit 0
+if [ -n "${DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
+  nohup xdg-open "$TARGET" >/dev/null 2>&1 &
+fi
+echo "[cloud-termux-open] $TARGET"
+SH
+  sudo ln -sfn /usr/local/bin/termux-open /usr/local/bin/termux-open-url
+  sudo tee /usr/local/bin/termux-clipboard-set >/dev/null <<'SH'
+#!/usr/bin/env bash
+DATA="$(cat)"
+printf '%s' "$DATA" > "$HOME/.antigem/cloud_clipboard.txt" 2>/dev/null || true
+if [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then
+  printf '%s' "$DATA" | xclip -selection clipboard >/dev/null 2>&1 || true
+fi
+SH
+  sudo tee /usr/local/bin/termux-clipboard-get >/dev/null <<'SH'
+#!/usr/bin/env bash
+[ -f "$HOME/.antigem/cloud_clipboard.txt" ] && cat "$HOME/.antigem/cloud_clipboard.txt"
+SH
+  sudo tee /usr/local/bin/termux-toast >/dev/null <<'SH'
+#!/usr/bin/env bash
+echo "[cloud-termux-toast] $*"
+SH
+  sudo tee /usr/local/bin/termux-vibrate >/dev/null <<'SH'
+#!/usr/bin/env bash
+exit 0
+SH
+  sudo ln -sfn /usr/local/bin/termux-vibrate /usr/local/bin/termux-wake-lock
+  sudo ln -sfn /usr/local/bin/termux-vibrate /usr/local/bin/termux-wake-unlock
+  if ! command -v pkg >/dev/null 2>&1; then
+    sudo tee /usr/local/bin/pkg >/dev/null <<'SH'
+#!/usr/bin/env bash
+sub="${1:-}"; shift || true
+case "$sub" in
+  install|in|add) sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "$@" ;;
+  update|up) sudo apt-get update -qq ;;
+  upgrade) sudo apt-get update -qq && sudo apt-get upgrade -y -qq ;;
+  *) echo "[cloud-pkg-shim] Unknown subcommand: $sub" >&2; exit 2 ;;
+esac
+SH
+  fi
+  sudo chmod 755 /usr/local/bin/termux-* /usr/local/bin/pkg 2>/dev/null || true
+fi
 
 # Start headless PulseAudio daemon with a virtual sink/source so audio probes do not error
 if command -v pulseaudio >/dev/null 2>&1; then
@@ -263,22 +328,55 @@ if [ -d "$HOME/.claude/projects/-data-user-0-ai-antigem-files-home-projects-bad-
     "$HOME/.claude/projects/-workspaces-productionreadymembercard"
 fi
 
-echo "[cloud-deps] 4/5 Writing clean Linux MCP configs & symlinking all 95+ skills..."
-mkdir -p "$HOME/.gemini/config" "$HOME/.gemini/antigravity" "$HOME/.gemini/antigravity/skills" \
-         "$HOME/.gemini/antigravity-ide/skills" "$HOME/.gemini/skills" "$HOME/.agents/skills" \
-         "$HOME/.codex/skills" "$HOME/.claude/skills" "$HOME/.config/opencode/skills"
+echo "[cloud-deps] 4/5 Writing clean Linux MCP configs & symlinking lean curated skills..."
+SKILL_DIRS=(
+  "$HOME/.gemini/antigravity/skills"
+  "$HOME/.gemini/antigravity-ide/skills"
+  "$HOME/.gemini/skills"
+  "$HOME/.agents/skills"
+  "$HOME/.codex/skills"
+  "$HOME/.claude/skills"
+  "$HOME/.config/opencode/skills"
+)
+mkdir -p "$HOME/.gemini/config" "$HOME/.gemini/antigravity" "${SKILL_DIRS[@]}"
 
 chmod 755 "$HOME/.config/opencode" "$HOME/.config/opencode/skills" 2>/dev/null || true
 
+should_link_skill() {
+  local src="$1" name="$2"
+  [ "${BADGYM_LINK_ALL_SKILLS:-0}" = "1" ] && return 0
+  case "$src" in
+    "$ROOT/.agents/skills/"*) return 0 ;;
+  esac
+  case "$name" in
+    flutter-*|dart-*|android-*|chrome-*|a11y-debugging|modern-web-guidance|cookie-debugging|\
+    debug-optimize-lcp|memory-leak-debugging|troubleshooting|firebase-firestore|firebase-auth-basics|\
+    firebase-hosting-basics|firebase-crashlytics|firestore-rules-creation|gemini-api-dev|google-antigravity-sdk)
+      return 0 ;;
+  esac
+  return 1
+}
+
+# Remove stale bloated symlinks unless full mode is requested; keeps source plugin files intact
+if [ "${BADGYM_LINK_ALL_SKILLS:-0}" != "1" ]; then
+  for d in "${SKILL_DIRS[@]}"; do
+    for link in "$d"/*; do
+      [ -L "$link" ] || continue
+      lname="$(basename "$link")"
+      ltarget="$(readlink "$link" 2>/dev/null || true)"
+      if ! should_link_skill "$ltarget" "$lname"; then
+        rm -f "$link"
+      fi
+    done
+  done
+fi
+
 link_skill_all() {
   local src="$1" name="$2"
-  ln -sfn "$src" "$HOME/.gemini/antigravity/skills/$name" 2>/dev/null || true
-  ln -sfn "$src" "$HOME/.gemini/antigravity-ide/skills/$name" 2>/dev/null || true
-  ln -sfn "$src" "$HOME/.gemini/skills/$name" 2>/dev/null || true
-  ln -sfn "$src" "$HOME/.agents/skills/$name" 2>/dev/null || true
-  ln -sfn "$src" "$HOME/.codex/skills/$name" 2>/dev/null || true
-  ln -sfn "$src" "$HOME/.claude/skills/$name" 2>/dev/null || true
-  ln -sfn "$src" "$HOME/.config/opencode/skills/$name" 2>/dev/null || true
+  should_link_skill "$src" "$name" || return 0
+  for d in "${SKILL_DIRS[@]}"; do
+    ln -sfn "$src" "$d/$name" 2>/dev/null || true
+  done
 }
 
 for sk in "$ROOT/.agents/skills/"* "$HOME/.gemini/config/plugins/"*/skills/* "$HOME/.gemini/antigravity-cli/skills/"*; do
