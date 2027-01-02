@@ -76,3 +76,18 @@ Documented so future AI tools solve these in seconds instead of debugging repeat
 7. **NVIDIA NOCA ARM64 on Termux (`SIGSYS`) & Multi-Modal CLI Probe Reality (`2026-12-31`)**:
    - *Symptom*: Official `noca_0.0.2_linux_arm64` Go binary crashes at startup with `SIGSYS: bad system call (faccessat2)` on Android seccomp; `opencode/nemotron-3.5-super-vl-free --file <png>` rejects images (`"I can't process image input"`).
    - *Solution*: Invoke `.noca/bin/noca` via `proot --kill-on-exit`, generate `.noca/agent.toml` pointing roles to `http://127.0.0.1:8765/v1` and `:8000/:8001/:8002`, pair `vision` with verified `gpt-6-luna` (Codex) or `nvidia-nim-vlm`, and route text/planning to `opencode/nemotron-3.5-lightning-free` / `nemotron-3.5-super-vl-free`.
+
+---
+
+## 5. Installed Creative, 3D & Parallax Skills Inventory (Added 2027-01-02)
+Installed in both `~/.agents/skills/` (AntiGem global) and `.agents/skills/` (BAD GYM GitHub repo) from owner-selected references (`youtube.com/shorts/thmb_o36bi4` & `youtube.com/shorts/L9bPEv_N_Os`). Proactively consult these before open-ended creative, UI, motion, 3D asset, or visual decisions (always translating Flutter app features natively without adding web runtimes to `pubspec.yaml`):
+
+| Skill | Upstream / License | Purpose & Decision Trigger | Local Runtime / Optional Deps |
+|---|---|---|---|
+| `antialgorithm` | `mankidev/antialgorithm` (MIT) | Break default AI clichés in UI, naming, color, posters (`scripts/seed.py`) | Python 3 stdlib works (`seed.py`, `moves.py`, `rough.py`); `check.py` needs `numpy` (`pkg install python-numpy`) |
+| `scrolltide-ai-studio` | `scrolltide/ai-studio-skill` (MIT parts; `library/*.md` excluded) | Scroll-driven scenes, layered depth, self-drawing paths, checkpoint QA | Flutter native scroll/CustomPainter + `:8766`; optional web `scrollshot.mjs` needs `playwright` + `chromium` |
+| `visualize` | `Aaryan1524/Visualize` (MIT) | Interactive 3D cutaway & step-through visual explainers | Node `v26.13.1` ready; optional HTML build needs `npm ci` (`esbuild`, `katex`, `three`, `puppeteer-core`, `chromium`) |
+| `sprite-stacking` | `danielwh2/ply2d` (MIT) | 4-view pixel art -> rotatable 2.5D slice strips & VFX | `Pillow` installed; `views_to_slices.py`/`articulate.py`/`vfx.py` need `numpy` (`python-numpy`) |
+| `nano-banana-parallax` | `google-gemini/demolab` (Apache-2.0) | 4K multi-plane transparent PNG 2.5D scroll parallax & contrast QA | Translate depth layers to Flutter `ExtraImageLayer`/scroll; optional web scripts need `@google/genai`, `playwright`, `sharp` |
+| `research-visuals` | `google-gemini/demolab` (Apache-2.0) | Nano Banana 3 (`nb3.py`) transparent PNG, SVG, restyle, upscale | Zero external Python deps (`urllib` stdlib + `GEMINI_API_KEY`) |
+| `cartoon-3d-short`, `captions`, `minecraft-shorts`, `minecraft-story` | `fahniazz/shorts-studio-skills` (MIT) | Vertical 3D Shorts, `#00FF00` word-synced captions, safe-zones, mix rules | `ffmpeg` + `python3` installed; full Remotion 3D render uses `three`/`remotion` outside Flutter |
