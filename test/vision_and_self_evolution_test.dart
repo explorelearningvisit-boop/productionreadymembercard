@@ -748,8 +748,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '318 BADGYM');
-      expect(kAppVersionShortBadge, 'v318');
+      expect(kAppVersionBadge, '319 BADGYM');
+      expect(kAppVersionShortBadge, 'v319');
 
       // 310 BADGYM: verify cursor-focus pinning & live deep property inspection
       final focusRes = AgentLiveRuntime.instance.focusCursorAndInspect({
