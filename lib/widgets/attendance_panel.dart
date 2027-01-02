@@ -147,11 +147,11 @@ class AttendancePanel extends StatelessWidget {
     return surface.wrapPanelFrost(
       borderRadius: panelRadius,
       Container(
-        padding: EdgeInsets.fromLTRB(7, compact ? 4 : 7, 7, compact ? 3 : 6),
+        padding: EdgeInsets.fromLTRB(6, compact ? 4 : 6, 6, compact ? 3 : 5),
         decoration: BoxDecoration(
           gradient: surface.panelGradient(),
           borderRadius: panelRadius,
-          border: Border.all(color: surface.borderColor, width: 1.6),
+          border: Border.all(color: surface.borderColor, width: 1.1),
           boxShadow: MemberTheme.neuSoftShadows,
         ),
         child: Column(

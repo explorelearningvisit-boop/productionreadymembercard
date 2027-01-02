@@ -1,39 +1,39 @@
 {
-  "updatedAtUtc": "2027-01-02T04:36:58Z",
+  "updatedAtUtc": "2027-01-02T06:04:26Z",
   "providers": [
     {
       "providerId": "antigem_gemini",
       "status": "healthy",
-      "pctRemaining": 73.4,
-      "window5hLeft": 73.4,
-      "window7dLeft": 93.4,
+      "pctRemaining": 40.9,
+      "window5hLeft": 40.9,
+      "window7dLeft": 85.2,
       "resetAtEpoch": null,
-      "resetNote": "5h: 73.4% left | 7d: 93.4% left | account=explorelearningvisit@gmail.com",
+      "resetNote": "5h: 40.9% left | 7d: 85.2% left | account=explorelearningvisit@gmail.com",
       "capabilities": [
         "deep_plan",
         "mcp",
         "vision",
         "subagents"
       ],
-      "lastCheckedUtc": "2027-01-02T04:36:41Z",
+      "lastCheckedUtc": "2027-01-02T05:36:31Z",
       "lastError": ""
     },
     {
       "providerId": "codex",
-      "status": "healthy",
-      "pctRemaining": 45.0,
+      "status": "low_quota",
+      "pctRemaining": 0.0,
       "window5hLeft": 100.0,
-      "window7dLeft": 45.0,
+      "window7dLeft": 0.0,
       "resetAtEpoch": null,
-      "resetNote": "5h: 100.0% left | 1d: 45.0% left",
+      "resetNote": "5h: 100.0% left | 1d: 0.0% left",
       "capabilities": [
         "deep_plan",
         "code_review",
         "workspace_write",
         "vision"
       ],
-      "lastCheckedUtc": "2027-01-02T04:36:41Z",
-      "lastError": ""
+      "lastCheckedUtc": "2027-01-02T05:36:31Z",
+      "lastError": "Codex quota <= 30%"
     },
     {
       "providerId": "local_brain",
@@ -48,7 +48,7 @@
         "contrast_repair",
         "overlap_guard"
       ],
-      "lastCheckedUtc": "2027-01-02T04:36:41Z",
+      "lastCheckedUtc": "2027-01-02T05:34:55Z",
       "lastError": ""
     },
     {
@@ -63,7 +63,7 @@
         "free_tier",
         "multi_model"
       ],
-      "lastCheckedUtc": "2027-01-02T04:36:41Z",
+      "lastCheckedUtc": "2027-01-02T05:34:55Z",
       "lastError": ""
     },
     {
@@ -79,7 +79,7 @@
         "ui_inspect",
         "free_models"
       ],
-      "lastCheckedUtc": "2027-01-02T04:36:41Z",
+      "lastCheckedUtc": "2027-01-02T05:34:55Z",
       "lastError": ""
     }
   ]

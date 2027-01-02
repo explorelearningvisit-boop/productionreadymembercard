@@ -122,6 +122,23 @@
   </div>
 
   <div class="card">
+    <div class="row" style="margin-bottom:8px;">
+      <b>Unified AI Work History (AntiGem · Codex · OpenCode)</b>
+      <div class="row">
+        <button id="hf-all" class="primary" onclick="setHistoryFilter('all')">All</button>
+        <button id="hf-antigem" onclick="setHistoryFilter('antigem')">AntiGem</button>
+        <button id="hf-codex" onclick="setHistoryFilter('codex')">Codex</button>
+        <button id="hf-opencode" onclick="setHistoryFilter('opencode')">OpenCode</button>
+      </div>
+    </div>
+    <div id="history-list"></div>
+    <div id="history-detail-box" style="display:none;margin-top:10px;">
+      <div class="row"><b id="history-detail-title">Session Detail</b><button onclick="document.getElementById('history-detail-box').style.display='none'">Close</button></div>
+      <pre id="history-detail-content"></pre>
+    </div>
+  </div>
+
+  <div class="card">
     <b>Active & Recent Tasks</b>
     <div id="tasks-list"></div>
     <div id="log-box" style="display:none;margin-top:10px;">
@@ -316,6 +333,43 @@ async function cancelTask(id) {
   await fetch('/api/tasks/' + id + '/cancel', { method: 'POST', headers: headers(), body: '{}' });
   refresh();
 }
+let historyFilter = 'all';
+let latestHistoryData = { antigem: [], codex: [], opencode: [] };
+function setHistoryFilter(f) {
+  historyFilter = f;
+  for (const k of ['all', 'antigem', 'codex', 'opencode']) {
+    const b = document.getElementById('hf-' + k);
+    if (b) b.className = (k === f) ? 'primary' : '';
+  }
+  renderHistory();
+}
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!el) return;
+  let merged = [];
+  for (const src of ['antigem', 'codex', 'opencode']) {
+    if (historyFilter !== 'all' && historyFilter !== src) continue;
+    for (const item of (latestHistoryData[src] || [])) merged.push(item);
+  }
+  merged.sort((a, b) => (b.updated_ts || 0) - (a.updated_ts || 0));
+  merged = merged.slice(0, 30);
+  el.innerHTML = merged.map(h => {
+    const dt = h.updated_ts ? new Date(h.updated_ts * 1000).toLocaleString() : '';
+    const p = escHtml(h.provider);
+    const id = escHtml(h.id);
+    return `<div class="task row"><div><span class="pill ${p==='antigem'?'ok':p==='codex'?'warn':''}">${p.toUpperCase()}</span> <b>${escHtml(h.title || h.id)}</b> <span class="label">${escHtml(h.origin || '')}</span><div class="label">${escHtml(h.subtitle || '')} ${dt ? '· ' + escHtml(dt) : ''}</div></div><button onclick="viewHistory('${p}','${id}')">Open</button></div>`;
+  }).join('') || '<div class="label">No synced AI sessions found yet</div>';
+}
+async function viewHistory(provider, id) {
+  const r = await fetch('/api/history/detail?provider=' + encodeURIComponent(provider) + '&id=' + encodeURIComponent(id), { headers: headers() });
+  const j = await r.json();
+  document.getElementById('history-detail-title').textContent = provider.toUpperCase() + ' · ' + id;
+  document.getElementById('history-detail-content').textContent = j.detail || '(empty)';
+  document.getElementById('history-detail-box').style.display = 'block';
+}
 async function viewLog(id) {
   const r = await fetch('/api/tasks/' + id + '/logs', { headers: headers() });
   const j = await r.json();
@@ -394,6 +448,10 @@ async function refresh() {
     document.getElementById('tasks-list').innerHTML = (d.tasks || []).map(t =>
       `<div class="task row"><div><b>${t.id}</b> <span class="pill ${t.status==='COMPLETED'?'ok':t.status==='FAILED'?'bad':'warn'}">${t.status}</span> <span class="label">${t.agent}/${t.kind}</span><div class="label">${t.prompt.slice(0,90)}</div></div><div class="row"><button onclick="viewLog('${t.id}')">Log</button>${(t.status==='RUNNING'||t.status==='QUEUED')?`<button class="danger" onclick="cancelTask('${t.id}')">Cancel</button>`:''}</div></div>`
     ).join('') || '<div class="label">No tasks yet</div>';
+    if (d.ai_history) {
+      latestHistoryData = d.ai_history;
+      renderHistory();
+    }
 
     document.getElementById('providers-list').innerHTML = Object.entries(d.health.providers || {}).map(([k,v]) =>
       `<span class="pill ${v?'ok':'bad'}" style="display:inline-block;margin:2px;">${k}: ${v?'✓':'✗'}</span>`

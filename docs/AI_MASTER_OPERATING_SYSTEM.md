@@ -16,7 +16,7 @@ Never force one expensive thinking model to do everything sequentially. Split wo
 | **2. Live Web & Docs Researcher** | `research` subagent, `search_web`, `opencode/mimo-v2.6-flash-free`, `openrouter/nvidia/nemotron-3.5-lightning:free`, `tool/design_researcher.py` | Continuously fetch fresh API docs, Flutter patterns, OSS solutions from internet in background | `.antigem/repo_knowledge.db`, `docs/AI_DISTILLED_KNOWLEDGE.md` |
 | **3. Code & Tool Executor** | Codex `gpt-6-luna`, OpenCode `openai/gpt-6.2-astra`, `qwen/qwen3-coder-next:tee`, `deepseek-v4.1-flash-free`, `opencode/hy4-flash-free` + `tool/resilient_tool_runner.py` | Modular code edits (`lib/studio_editor/features/<name>/`), targeted `flutter analyze`, self-healing tool retries | Git tree + `tool_execution_history` table |
 | **4. Vision & UI Auditor** | **Vision-only**: Antigravity `Gemini Hydrogen/Helium`, Codex `gpt-6-luna`, OpenRouter `nvidia/nemotron-3.5-super-vl:free`, `qwen/qwen3-vl-30b-a3b-instruct:tee` + 0-token `tool/screen_vision_engine.py` | Inspect uploaded screenshots, layout contrast, dp bounds (`:8766/agent/spatial-map` & `/agent/pixel-audit`) | `docs/swarm_reports/`, `LIVE_UI_TEST_DEFECT_LEDGER.md` |
-| **5. Quota, Context & DB Guard** | **0-token Termux Python**: `provider_quota_guard.py`, `quota_handoff_daemon.py`, `ai_context_compactor.py`, `ai_repo_db.py` | Track quota <= 10%, save checkpoints before context fills, compact logs, keep SQLite maps fresh | `docs/provider_quotas.db`, `LIVE_HANDOFF.json`, `repo_knowledge.db` |
+| **5. Quota, Context & DB Guard** | **0-token Termux Python**: `provider_quota_guard.py`, `quota_handoff_daemon.py`, `ai_context_compactor.py`, `ai_repo_db.py` | Track quota <= 30% (switch <= 20%), save checkpoints before context fills, compact logs, keep SQLite maps fresh | `docs/provider_quotas.db`, `LIVE_HANDOFF.json`, `repo_knowledge.db` |
 
 ---
 
@@ -33,7 +33,7 @@ Use `python3 tool/provider_quota_guard.py --task <kind>` before launching work:
 
 ---
 
-## 3. Quota Guard & 3x Antigravity Account Continuity (<= 10% Handoff Protocol)
+## 3. Quota Guard & 3x Antigravity Account Continuity (<= 30% Handoff / <= 20% Switch)
 
 ### Sanctioned Boundary
 - Agents track live 5-hour / 7-day quota via `jarvis_get_usage` and persist it via:
@@ -45,7 +45,7 @@ Use `python3 tool/provider_quota_guard.py --task <kind>` before launching work:
 - **Honest Auth Rule**: Agents NEVER bypass Google OAuth or spoof credentials. Account switching across the 3 Antigravity accounts happens in AntiGem's UI; everything before and after the switch is automated.
 
 ### Automated Continuity Loop
-1. **At <= 10% remaining quota** (or before context fills):
+1. **At <= 30% remaining quota (force switch <= 20%)** (or before context fills):
    - Save compact state immediately:
      ```bash
      python3 tool/quota_handoff_daemon.py --save \

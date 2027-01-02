@@ -17,6 +17,7 @@ android/**/GeneratedPluginRegistrant.java
 # Cloud AI Workstation runtime state, queues, build logs & secrets (never commit)
 .workstation/
 monitoring/runtime/
+docs/provider_quotas.db
 .env
 .env.*
 *.apk

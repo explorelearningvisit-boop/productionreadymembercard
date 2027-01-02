@@ -9,6 +9,7 @@ import 'ad_motion.dart';
 import 'member_charts.dart';
 import 'gym_store_discovery.dart';
 import 'module_intelligence_widgets.dart';
+import '../studio_editor/features/member_intelligence/clinical_pearl_panels.dart';
 import 'perspective_tilt.dart';
 import 'spring_motion.dart';
 
@@ -81,7 +82,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   };
 
   Widget _attendance() => switch (widget.sectionIndex) {
-    0 => _page([
+    0 => _scrollPage([
+      ClinicalAttendanceMonthStrip(compact: compact),
       _pairStats(
         'Attendance rate',
         member.attendance,
@@ -115,6 +117,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           ['Absent', '2'],
           ['Holiday', '4'],
         ],
+        expand: false,
       ),
       _note(
         'Attendance overview',
@@ -122,7 +125,14 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         Icons.event_available_rounded,
       ),
     ]),
-    1 => _page([
+    1 => _scrollPage([
+      ClinicalActivityChart(
+        compact: compact,
+        showSummary: true,
+        onViewAttendance: () => widget.onSelectSection?.call(0),
+        onViewWorkoutTrend: () => widget.onSelectSection?.call(4),
+      ),
+      ClinicalMemberActivityStrip(compact: compact),
       _donutBreakdown(
         'Attendance distribution',
         'Present · late · absent · holiday · Demo',
@@ -139,6 +149,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           ['Absent', '2'],
           ['Holiday', '4'],
         ],
+        expand: false,
       ),
       _assetFeature(
         'GLAMOUR STUDIO',
@@ -153,7 +164,10 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         Icons.show_chart_rounded,
       ),
     ]),
-    2 => _calendar(),
+    2 => _scrollPage([
+      ClinicalAttendanceMonthStrip(compact: compact),
+      SizedBox(height: compact ? 235 : 275, child: _calendar()),
+    ]),
     3 => _page([
       _pairStats(
         'Attendance rate',
@@ -451,6 +465,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         onOpenLog: () => widget.onSelectSection?.call(2),
         onOpenTrend: () => widget.onSelectSection?.call(3),
       ),
+      ClinicalActivityChart(
+        compact: compact,
+        onViewAttendance: () => widget.onSelectSection?.call(1),
+        onViewWorkoutTrend: () => widget.onSelectSection?.call(3),
+      ),
+      ClinicalMemberActivityStrip(compact: compact),
     ]),
     1 => _scrollPage([WorkoutInsightsBreakdown(compact: compact)]),
     2 => _scrollPage([
@@ -539,6 +559,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _payment() => switch (widget.sectionIndex) {
     0 => _scrollPage([
+      ClinicalPaymentSummaryCard(
+        compact: compact,
+        onViewReceipt: () => widget.onSelectSection?.call(4),
+        onCollectMoney: () => widget.onSelectSection?.call(3),
+      ),
       PaymentOverviewSection(
         compact: compact,
         member: member,
@@ -857,9 +882,10 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     String subtitle,
     List<double> values,
     List<Color> colors,
-    List<List<String>> labels,
-  ) => Expanded(
-    child: GlassChartFrame(
+    List<List<String>> labels, {
+    bool expand = true,
+  }) {
+    final frame = GlassChartFrame(
       studioId: _sid('chart', title),
       title: title,
       subtitle: subtitle,
@@ -886,8 +912,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           ),
         ],
       ),
-    ),
-  );
+    );
+    return expand
+        ? Expanded(child: frame)
+        : SizedBox(height: compact ? 142 : 164, child: frame);
+  }
 
   Widget _historyCard(String title, String message, IconData icon) {
     final surface = DashboardSurfacePalette.resolve();

@@ -47,6 +47,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   DashboardModule _activeModule = DashboardModule.body;
   int _selectedSubmenu = 4;
   bool _detailsExpanded = true;
+  bool _railAutoHide = false;
+  bool _railCollapsed = false;
   int _activityRotationIndex = 0;
   Timer? _activityTimer;
   Timer? _userLocalSyncTimer;
@@ -283,8 +285,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
   void _selectSubmenu(int index) {
     HapticFeedback.selectionClick();
-    if (_selectedSubmenu != index) {
-      setState(() => _selectedSubmenu = index);
+    if (_selectedSubmenu != index || (_railAutoHide && !_railCollapsed)) {
+      setState(() {
+        _selectedSubmenu = index;
+        if (_railAutoHide) _railCollapsed = true;
+      });
     }
     _restartModuleCycle();
   }
@@ -702,16 +707,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                                   560.0) /
                                                               220.0)
                                                           .clamp(0.0, 1.0);
+                                                  // Slim symbol rail leaves the dashboard workspace
+                                                  // the width it needs on phone layouts.
                                                   final baseRailWidth =
-                                                      bounds.maxWidth < 340
-                                                      ? 48.0
-                                                      : bounds.maxWidth < 380
-                                                      ? 52.0
-                                                      : 56.0;
+                                                      _railCollapsed
+                                                      ? 22.0
+                                                      : (bounds.maxWidth < 380
+                                                            ? 32.0
+                                                            : 34.0);
                                                   final railWidth =
                                                       (baseRailWidth +
-                                                              dbg.railWidthDelta)
-                                                          .clamp(40.0, 92.0);
+                                                              (_railCollapsed
+                                                                  ? 0.0
+                                                                  : dbg.railWidthDelta))
+                                                          .clamp(22.0, 92.0);
 
                                                   final horizPad =
                                                       bounds.maxWidth < 340
@@ -1512,7 +1521,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               ? Duration.zero
               : const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.all(2.5),
+          padding: const EdgeInsets.all(1.5),
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -1529,8 +1538,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             borderRadius: BorderRadius.circular(wsRadius),
             border: Border.all(
-              color: Color(theme.workspaceBorder).withValues(alpha: 0.80),
-              width: wsBorderW,
+              color: Color(theme.workspaceBorder).withValues(alpha: 0.72),
+              width: (wsBorderW - 0.3).clamp(0.5, 4.0),
             ),
             boxShadow: [
               BoxShadow(
@@ -1645,8 +1654,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       : const Duration(milliseconds: 240),
                                   curve: Curves.easeOutCubic,
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 3,
-                                    vertical: 4,
+                                    horizontal: 1.5,
+                                    vertical: 2.5,
                                   ),
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
@@ -1711,7 +1720,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       );
                     },
                   ),
-                  const SizedBox(width: 5.5),
+                  const SizedBox(width: 3.0),
                   Expanded(
                     child: Column(
                       children: [
@@ -2185,10 +2194,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           final itemHeight = navH / items.length;
           final tightRail = itemHeight < 30;
           final iconSize = tightRail
-              ? (itemHeight * 0.40).clamp(14.0, 18.0)
+              ? (itemHeight * 0.40).clamp(13.0, 16.0)
               : (itemHeight * 0.42).clamp(19.0, 24.0);
           final labelSize = tightRail
-              ? (itemHeight * 0.25).clamp(8.2, 9.8)
+              ? (itemHeight * 0.25).clamp(7.2, 8.0)
               : (itemHeight * 0.23).clamp(10.0, 11.4);
 
           final dbg = LayoutDebugController.instance;
@@ -2358,10 +2367,44 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             final itemId =
                                                 'Rail:${items[i].label}';
                                             final ov = dbg.overrideFor(itemId);
+                                            const microLabels =
+                                                <String, String>{
+                                                  'Overview': 'OVR',
+                                                  'Insights': 'INS',
+                                                  'Calendar': 'CAL',
+                                                  'History': 'HIS',
+                                                  'Trend': 'TRD',
+                                                  'Goals': 'GOAL',
+                                                  'Log': 'LOG',
+                                                  'Recovery': 'RCV',
+                                                  'Invoices': 'INV',
+                                                  'Methods': 'MTH',
+                                                  'Rewards': 'RWD',
+                                                  'Body': 'BODY',
+                                                  'Weight': 'WT',
+                                                  'Measures': 'MEAS',
+                                                  'Strength': 'STR',
+                                                  'Tests': 'TEST',
+                                                };
                                             final resolvedLabel = dbg
                                                 .effectiveText(
                                                   itemId,
-                                                  items[i].label,
+                                                  tightRail
+                                                      ? (microLabels[items[i]
+                                                                .label] ??
+                                                            items[i].label
+                                                                .substring(
+                                                                  0,
+                                                                  items[i]
+                                                                      .label
+                                                                      .length
+                                                                      .clamp(
+                                                                        0,
+                                                                        4,
+                                                                      ),
+                                                                )
+                                                                .toUpperCase())
+                                                      : items[i].label,
                                                 );
                                             final itemColor = isSelectedItem
                                                 ? pillFg
@@ -2500,22 +2543,110 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         // `_expandedWorkspace`; keep inner wrapper transparent so theme/custom
         // Rail colors & contrast always show without white/navy double borders.
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 1),
+          padding: const EdgeInsets.symmetric(vertical: 1.5, horizontal: 0.5),
           child: Column(
             children: [
-              Expanded(
-                child: totalH < minUnscaledH
-                    ? FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.topCenter,
-                        child: SizedBox(
-                          width: innerW,
-                          height: minUnscaledH - 8,
-                          child: buildRailColumn(minUnscaledH - 8),
-                        ),
-                      )
-                    : buildRailColumn(totalH - 8),
+              InkWell(
+                key: const ValueKey('rail-autohide-toggle'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    if (_railCollapsed) {
+                      _railCollapsed = false;
+                    } else {
+                      _railAutoHide = !_railAutoHide;
+                      if (_railAutoHide) _railCollapsed = true;
+                    }
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Icon(
+                    _railCollapsed
+                        ? Icons.chevron_right_rounded
+                        : (_railAutoHide
+                              ? Icons.push_pin_rounded
+                              : Icons.compress_rounded),
+                    size: 12,
+                    color: Color(
+                      LayoutDebugController
+                          .instance
+                          .effectiveDesignTheme
+                          .accentPrimary,
+                    ),
+                  ),
+                ),
               ),
+              if (_railCollapsed)
+                Expanded(
+                  child: InkWell(
+                    key: const ValueKey('rail-collapsed-expand-strip'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _railCollapsed = false),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              items[_selectedSubmenu.clamp(0, items.length - 1)]
+                                  .icon,
+                              size: 14,
+                              color: Color(
+                                LayoutDebugController
+                                    .instance
+                                    .effectiveDesignTheme
+                                    .accentPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              items[_selectedSubmenu.clamp(0, items.length - 1)]
+                                  .label
+                                  .substring(
+                                    0,
+                                    items[_selectedSubmenu.clamp(
+                                          0,
+                                          items.length - 1,
+                                        )]
+                                        .label
+                                        .length
+                                        .clamp(0, 3),
+                                  )
+                                  .toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 6.5,
+                                fontWeight: FontWeight.w900,
+                                color: Color(
+                                  LayoutDebugController
+                                      .instance
+                                      .effectiveDesignTheme
+                                      .railText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: totalH < minUnscaledH
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            width: innerW,
+                            height: minUnscaledH - 22,
+                            child: buildRailColumn(minUnscaledH - 22),
+                          ),
+                        )
+                      : buildRailColumn(totalH - 22),
+                ),
             ],
           ),
         );

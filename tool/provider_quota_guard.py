@@ -10,7 +10,7 @@ Fixes prior failure modes:
   recognizes OpenCode-hosted `openrouter/*` free models even when no standalone key is set.
 - Tracks per-model cooldowns rather than falsely locking all OpenCode models if one fails.
 - Accepts live `--update-usage` telemetry (Antigravity 5h/7d, Codex 5h/1d, account email)
-  and emits `HANDOFF_REQUIRED` when active quota drops <= 10%.
+  and emits `HANDOFF_REQUIRED` when active quota drops <= 30% (forced switch <= 20%).
 """
 from __future__ import annotations
 
@@ -151,7 +151,7 @@ def update_live_usage(
 ) -> dict[str, Any]:
     if antigem_5h is not None:
         eff = min(antigem_5h, antigem_7d) if antigem_7d is not None else antigem_5h
-        status = "low_quota" if eff <= 10.0 else "healthy"
+        status = "low_quota" if eff <= 30.0 else "healthy"
         note_parts = [f"5h: {antigem_5h:.1f}% left"]
         if antigem_7d is not None:
             note_parts.append(f"7d: {antigem_7d:.1f}% left")
@@ -167,11 +167,11 @@ def update_live_usage(
             window_7d_left=round(antigem_7d, 1) if antigem_7d is not None else None,
             reset_note=" | ".join(note_parts),
             capabilities=["deep_plan", "mcp", "vision", "subagents"],
-            last_error="" if status == "healthy" else "Quota <= 10% handoff threshold",
+            last_error="" if status == "healthy" else "Quota <= 30% handoff threshold",
         )
     if codex_5h is not None:
         eff_c = min(codex_5h, codex_1d) if codex_1d is not None else codex_5h
-        status_c = "low_quota" if eff_c <= 10.0 else "healthy"
+        status_c = "low_quota" if eff_c <= 30.0 else "healthy"
         note_c = f"5h: {codex_5h:.1f}% left" + (f" | 1d: {codex_1d:.1f}% left" if codex_1d is not None else "")
         if codex_note:
             note_c += f" | {codex_note}"
@@ -183,7 +183,7 @@ def update_live_usage(
             window_7d_left=round(codex_1d, 1) if codex_1d is not None else None,
             reset_note=note_c,
             capabilities=["deep_plan", "code_review", "workspace_write", "vision"],
-            last_error="" if status_c == "healthy" else "Codex quota <= 10%",
+            last_error="" if status_c == "healthy" else "Codex quota <= 30%",
         )
     return get_health_matrix()
 
@@ -438,7 +438,7 @@ def select_best_provider(task_kind: str) -> dict[str, Any]:
     matrix = get_health_matrix()
     cost = estimate_task_cost(task_kind)
     policy = _load_routing_policy()
-    threshold = float((policy.get("quota_policy") or {}).get("handoff_threshold_pct", 10.0))
+    threshold = float((policy.get("quota_policy") or {}).get("handoff_threshold_pct", 30.0))
     rows = {r["providerId"]: r for r in (matrix.get("providers") or [])}
 
     alerts: list[str] = []

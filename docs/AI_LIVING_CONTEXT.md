@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2027-01-02 10:06:59 IST
+- Last work-log update: 2027-01-02 06:08:16 UTC
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: infra — Upgraded provider_quota_guard, added resilient_tool_runner, quota_handoff_daemon, MODEL_ROUTING_POLICY, AI_BOOT_CHEATSHEET & AI_MASTER_OPERATING_SYSTEM
+- Latest event: feat — Completed v320 Clinical Pearl-Aqua clone, compact auto-hide vertical rail, selectable/deletable KPI :Wave/:ShellBg layers & 20-30% quota handoff
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

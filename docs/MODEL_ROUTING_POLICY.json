@@ -2,7 +2,8 @@
   "schema_version": 2,
   "updated_at": "2027-01-02T10:05:00+05:30",
   "quota_policy": {
-    "handoff_threshold_pct": 10.0,
+    "handoff_threshold_pct": 30.0,
+    "force_switch_pct": 20.0,
     "resume_min_pct": 50.0,
     "prefer_zero_token_local_first": true,
     "never_bypass_auth_gates": true

@@ -214,4 +214,67 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'v320 rail auto-hide toggle collapses/expands rail and Attend:Wave can be hidden via Position Layers',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      final ctrl = LayoutDebugController.instance..resetAll();
+      addTearDown(() async {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        ctrl.resetAll();
+      });
+
+      await tester.pumpWidget(const BadGymApp(userEdition: false));
+      await tester.pumpAndSettle();
+
+      // 1. Auto-hide toggle collapses vertical rail into slim symbol strip & expands back.
+      expect(
+        find.byKey(const ValueKey('rail-collapsed-expand-strip')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('rail-autohide-toggle')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('rail-collapsed-expand-strip')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('rail-collapsed-expand-strip')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('rail-collapsed-expand-strip')),
+        findsNothing,
+      );
+
+      // 2. KPI :Wave backdrop layer is discoverable and hideable/deletable in Studio Position Layers.
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      ctrl.selectElement('Attend', openPanel: true);
+      if (!ctrl.positionPanelOpen) ctrl.togglePositionPanel();
+      await tester.pumpAndSettle();
+
+      final stackIds = ctrl
+          .componentLayerStackFor('Attend')
+          .map((e) => e.id)
+          .toList();
+      expect(stackIds, contains('Attend:Wave'));
+
+      await tester.tap(find.byKey(const ValueKey('canva-pos-tab-layers')));
+      await tester.pumpAndSettle();
+
+      final delWave = find.byKey(const ValueKey('canva-layer-del-Attend:Wave'));
+      expect(delWave, findsOneWidget);
+      await tester.ensureVisible(delWave);
+      await tester.tap(delWave);
+      await tester.pumpAndSettle();
+      expect(ctrl.overrideFor('Attend:Wave').hidden, isTrue);
+
+      ctrl.toggleEnabled();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -31,6 +31,7 @@ import 'package:bad_gym_member_intelligence/studio_editor/studio_bridge_lint.dar
 import 'package:bad_gym_member_intelligence/studio_editor/studio_controller.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_image_fx.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_menu_presets.dart';
 
 void main() {
   test(
@@ -748,8 +749,18 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      expect(kAppVersionBadge, '319 BADGYM');
-      expect(kAppVersionShortBadge, 'v319');
+      expect(kAppVersionBadge, '320 BADGYM');
+      expect(kAppVersionShortBadge, 'v320');
+      expect(
+        kBuiltinDesignThemes.any(
+          (theme) => theme.name == 'Clinical Pearl Aqua Pro',
+        ),
+        isTrue,
+      );
+      expect(
+        kStudioMenuPresets.any((preset) => preset.id == 'clinical_pearl_aqua'),
+        isTrue,
+      );
 
       // 310 BADGYM: verify cursor-focus pinning & live deep property inspection
       final focusRes = AgentLiveRuntime.instance.focusCursorAndInspect({

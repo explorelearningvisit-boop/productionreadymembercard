@@ -380,12 +380,266 @@ def _detect_antigem_and_agents() -> dict[str, object]:
                         active_agents.append(label)
     except Exception:
         pass
-    return {
-        "antigem_started_epoch_ms": ag_started_ms,
-        "active_agents": active_agents,
-        "cpu_top": cpu_top,
-        "process_bars": process_bars,
-    }
+        return {
+            "antigem_started_epoch_ms": ag_started_ms,
+            "active_agents": active_agents,
+            "cpu_top": cpu_top,
+            "process_bars": process_bars,
+        }
+
+
+PHONE_HISTORY_SNAPSHOT = STATE_DIR / "phone_history_snapshot.json"
+
+
+def _fmt_epoch_sec(val: object) -> float:
+    try:
+        v = float(val or 0)
+        return v / 1000.0 if v > 1e12 else v
+    except Exception:
+        return 0.0
+
+
+def _collect_ai_history(limit_per_source: int = 20) -> dict[str, list[dict]]:
+    """Read unified work history from Codex, OpenCode, AntiGem DBs + phone live snapshot."""
+    items: dict[str, dict[tuple[str, str], dict]] = {"codex": {}, "opencode": {}, "antigem": {}}
+
+    # 0. Load pushed phone live snapshot first so Cloud entries override or merge cleanly
+    if PHONE_HISTORY_SNAPSHOT.is_file():
+        try:
+            snap = json.loads(PHONE_HISTORY_SNAPSHOT.read_text(encoding="utf-8", errors="ignore"))
+            for src in ("codex", "opencode", "antigem"):
+                for row in snap.get(src, []) or []:
+                    sid = str(row.get("id") or "")
+                    if sid:
+                        row = dict(row)
+                        row.setdefault("origin", "phone")
+                        items[src][(src, sid)] = row
+        except Exception:
+            pass
+
+    # 1. Codex CLI state_5.sqlite
+    codex_db = Path.home() / ".codex" / "state_5.sqlite"
+    if codex_db.is_file():
+        try:
+            c = sqlite3.connect(f"file:{codex_db}?mode=ro", uri=True)
+            rows = c.execute(
+                "SELECT id, title, first_user_message, cwd, model, updated_at, rollout_path "
+                "FROM threads ORDER BY updated_at DESC LIMIT ?",
+                (limit_per_source,),
+            ).fetchall()
+            c.close()
+            for sid, title, first_msg, cwd, model, upd, rpath in rows:
+                label = str(title or first_msg or sid).strip().replace("\n", " ")[:120]
+                key = ("codex", str(sid))
+                prev = items["codex"].get(key)
+                ts = _fmt_epoch_sec(upd)
+                if prev is None or ts >= float(prev.get("updated_ts") or 0):
+                    items["codex"][key] = {
+                        "provider": "codex",
+                        "id": str(sid),
+                        "title": label,
+                        "subtitle": f"{model or 'codex'} · {cwd or ''}",
+                        "updated_ts": ts,
+                        "rollout_path": str(rpath or ""),
+                        "origin": prev.get("origin", "cloud") if prev else "cloud",
+                    }
+        except Exception:
+            pass
+
+    # 2. OpenCode opencode.db
+    oc_db = Path.home() / ".local" / "share" / "opencode" / "opencode.db"
+    if oc_db.is_file():
+        try:
+            c = sqlite3.connect(f"file:{oc_db}?mode=ro", uri=True)
+            rows = c.execute(
+                "SELECT id, title, directory, model, time_updated "
+                "FROM session_v2 ORDER BY time_updated DESC LIMIT ?",
+                (limit_per_source,),
+            ).fetchall()
+            c.close()
+            for sid, title, directory, model, upd in rows:
+                label = str(title or sid).strip().replace("\n", " ")[:120]
+                key = ("opencode", str(sid))
+                prev = items["opencode"].get(key)
+                ts = _fmt_epoch_sec(upd)
+                if prev is None or ts >= float(prev.get("updated_ts") or 0):
+                    items["opencode"][key] = {
+                        "provider": "opencode",
+                        "id": str(sid),
+                        "title": label,
+                        "subtitle": f"{model or 'opencode'} · {directory or ''}",
+                        "updated_ts": ts,
+                        "origin": prev.get("origin", "cloud") if prev else "cloud",
+                    }
+        except Exception:
+            pass
+
+    # 3. AntiGem / Antigravity conversation_summaries.db
+    for ag_dir in (
+        Path.home() / ".gemini" / "antigravity-ide",
+        Path.home() / ".gemini" / "antigravity-cli",
+    ):
+        ag_db = ag_dir / "conversation_summaries.db"
+        if not ag_db.is_file():
+            continue
+        try:
+            c = sqlite3.connect(f"file:{ag_db}?mode=ro", uri=True)
+            rows = c.execute(
+                "SELECT conversation_id, title, preview, step_count, last_modified_time "
+                "FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT ?",
+                (limit_per_source,),
+            ).fetchall()
+            c.close()
+            for sid, title, preview, steps, lmt in rows:
+                label = str(title or preview or sid).strip().replace("\n", " ")[:120]
+                key = ("antigem", str(sid))
+                prev = items["antigem"].get(key)
+                ts = 0.0
+                if isinstance(lmt, str) and lmt:
+                    try:
+                        import datetime
+                        iso = re.sub(r"\.\d+", "", lmt).replace("Z", "+00:00").replace(" ", "T")
+                        ts = datetime.datetime.fromisoformat(iso).timestamp()
+                    except Exception:
+                        ts = 0.0
+                if prev is None or ts >= float(prev.get("updated_ts") or 0):
+                    items["antigem"][key] = {
+                        "provider": "antigem",
+                        "id": str(sid),
+                        "title": label,
+                        "subtitle": f"{steps or 0} steps · {str(lmt or '')[:19]}",
+                        "updated_ts": ts,
+                        "origin": prev.get("origin", ag_dir.name) if prev else ag_dir.name,
+                    }
+        except Exception:
+            pass
+
+    result: dict[str, list[dict]] = {}
+    for src, bucket in items.items():
+        lst = sorted(bucket.values(), key=lambda x: float(x.get("updated_ts") or 0), reverse=True)
+        result[src] = lst[:limit_per_source]
+    return result
+
+
+def _get_history_detail(provider: str, sid: str) -> dict:
+    """Return recent messages/turns for a clicked AntiGem/Codex/OpenCode session."""
+    lines: list[str] = []
+    if PHONE_HISTORY_SNAPSHOT.is_file():
+        try:
+            snap = json.loads(PHONE_HISTORY_SNAPSHOT.read_text(encoding="utf-8", errors="ignore"))
+            for row in snap.get(provider, []) or []:
+                if str(row.get("id")) == sid and row.get("detail"):
+                    lines.extend(str(row["detail"]).splitlines())
+                    break
+        except Exception:
+            pass
+
+    if provider == "codex" and not lines:
+        codex_db = Path.home() / ".codex" / "state_5.sqlite"
+        if codex_db.is_file():
+            try:
+                c = sqlite3.connect(f"file:{codex_db}?mode=ro", uri=True)
+                row = c.execute(
+                    "SELECT title, first_user_message, rollout_path, cwd, model FROM threads WHERE id=?",
+                    (sid,),
+                ).fetchone()
+                c.close()
+                if row:
+                    title, first_msg, rpath, cwd, model = row
+                    lines.append(f"Codex Thread: {title or sid} ({model or 'codex'})")
+                    lines.append(f"CWD: {cwd or ''}")
+                    if first_msg:
+                        lines.append(f"\n[First Prompt]\n{str(first_msg)[:1200]}")
+                    rp = Path(str(rpath or ""))
+                    if rp.is_file():
+                        tail = rp.read_text(errors="ignore").splitlines()[-40:]
+                        for ln in tail:
+                            try:
+                                ev = json.loads(ln)
+                                payload = ev.get("payload") or {}
+                                ptype = payload.get("type") or ev.get("type")
+                                if ptype in ("message", "agent_message", "user_message"):
+                                    txt = payload.get("message") or ""
+                                    if isinstance(payload.get("content"), list):
+                                        txt = " ".join(
+                                            str(b.get("text") or "")
+                                            for b in payload["content"]
+                                            if isinstance(b, dict)
+                                        )
+                                    if txt:
+                                        role = payload.get("role") or ptype
+                                        lines.append(f"\n[{role}] {str(txt)[:800]}")
+                            except Exception:
+                                pass
+            except Exception as exc:
+                lines.append(f"Error reading codex detail: {exc}")
+
+    elif provider == "opencode" and not lines:
+        oc_db = Path.home() / ".local" / "share" / "opencode" / "opencode.db"
+        if oc_db.is_file():
+            try:
+                c = sqlite3.connect(f"file:{oc_db}?mode=ro", uri=True)
+                rows = c.execute(
+                    "SELECT m.id, m.data FROM session_message m WHERE m.session_id=? ORDER BY m.rowid DESC LIMIT 12",
+                    (sid,),
+                ).fetchall()
+                for mid, mdata in reversed(rows):
+                    try:
+                        obj = json.loads(mdata) if isinstance(mdata, (str, bytes)) else {}
+                        role = obj.get("role", "msg")
+                        txt = obj.get("text", "")
+                        if not txt:
+                            parts = c.execute(
+                                "SELECT data FROM session_part WHERE message_id=? ORDER BY rowid ASC LIMIT 6",
+                                (mid,),
+                            ).fetchall()
+                            chunks = []
+                            for (pdata,) in parts:
+                                try:
+                                    po = json.loads(pdata) if isinstance(pdata, (str, bytes)) else {}
+                                    if po.get("text"):
+                                        chunks.append(str(po["text"]))
+                                except Exception:
+                                    pass
+                            txt = "\n".join(chunks)
+                        if txt:
+                            lines.append(f"[{role}] {str(txt)[:900]}")
+                    except Exception:
+                        pass
+                c.close()
+            except Exception as exc:
+                lines.append(f"Error reading opencode detail: {exc}")
+
+    elif provider == "antigem" and not lines:
+        for ag_dir in (
+            Path.home() / ".gemini" / "antigravity-ide",
+            Path.home() / ".gemini" / "antigravity-cli",
+        ):
+            ag_db = ag_dir / "conversation_summaries.db"
+            if ag_db.is_file():
+                try:
+                    c = sqlite3.connect(f"file:{ag_db}?mode=ro", uri=True)
+                    row = c.execute(
+                        "SELECT title, preview, step_count, workspace_uris, last_modified_time "
+                        "FROM conversation_summaries WHERE conversation_id=?",
+                        (sid,),
+                    ).fetchone()
+                    c.close()
+                    if row:
+                        lines.append(f"Chat: {row[0] or sid} ({row[2]} steps)")
+                        lines.append(f"Workspace: {row[3] or ''}")
+                        lines.append(f"Updated: {row[4] or ''}")
+                        if row[1]:
+                            lines.append(f"\nPreview:\n{row[1]}")
+                        break
+                except Exception:
+                    pass
+        brain_task = Path.home() / ".gemini" / "antigravity-ide" / "brain" / sid / "task.md"
+        if brain_task.is_file():
+            lines.append("\n[Brain Task]\n" + brain_task.read_text(errors="ignore")[:2500])
+
+    text = scrub_secrets("\n".join(lines).strip()) or "(No preview text found for this session yet)"
+    return {"provider": provider, "id": sid, "detail": text[-24000:]}
 
 
 def _collect_service_logs() -> list[str]:
@@ -862,6 +1116,7 @@ class WorkstationHandler(BaseHTTPRequestHandler):
                     "git": {} if fast_mode else _git_info(),
                     "health": _provider_mcp_health(),
                     "tasks": _list_tasks(25),
+                    "ai_history": {} if fast_mode else _collect_ai_history(20),
                     "builds": [] if fast_mode else _list_builds(12),
                     "events": [] if fast_mode else _list_events(30),
                     "ci_runs": [] if fast_mode else _recent_ci_runs(),
@@ -985,6 +1240,16 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(gz)))
             self.end_headers()
             self.wfile.write(gz)
+            return
+
+        if path == "/api/history/detail":
+            qs = urllib.parse.parse_qs(parsed.query)
+            provider = (qs.get("provider") or [""])[0].strip()
+            sid = (qs.get("id") or [""])[0].strip()
+            if provider not in ("codex", "opencode", "antigem") or not re.fullmatch(r"[A-Za-z0-9_.:-]{4,120}", sid):
+                self._send_json(400, {"error": "Invalid provider or id"})
+                return
+            self._send_json(200, _get_history_detail(provider, sid))
             return
 
         if path == "/api/webview/next-cmd":
@@ -1279,6 +1544,18 @@ class WorkstationHandler(BaseHTTPRequestHandler):
             if ev is not None:
                 ev.set()
             self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/sync/push-history":
+            if not isinstance(body, dict):
+                self._send_json(400, {"error": "Invalid JSON object"})
+                return
+            STATE_DIR.mkdir(parents=True, exist_ok=True)
+            tmp_snap = STATE_DIR / ".phone_history_snapshot.tmp"
+            tmp_snap.write_text(scrub_secrets(json.dumps(body)), encoding="utf-8")
+            os.replace(tmp_snap, PHONE_HISTORY_SNAPSHOT)
+            counts = {k: len(body.get(k) or []) for k in ("codex", "opencode", "antigem")}
+            self._send_json(200, {"ok": True, "counts": counts})
             return
 
         if path == "/api/actions/stop-codespace":

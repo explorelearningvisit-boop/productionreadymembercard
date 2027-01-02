@@ -207,6 +207,10 @@ class DashboardMetricTile extends StatelessWidget {
     final effectiveClip =
         explicitClip ?? (hasCustomTileOrArtImg ? true : !boundaryBreak);
     final breakTileBounds = !effectiveClip;
+    final waveId = '$tagId:Wave';
+    final shellBgId = '$tagId:ShellBg';
+    final waveHidden = dbg.overrideFor(waveId).hidden;
+    final shellBgHidden = dbg.overrideFor(shellBgId).hidden;
     final isPurelyClean = activeTheme.styleKind == PosterStyleKind.purelyClean;
     final isThemeKpi =
         !isClassicPearl &&
@@ -757,7 +761,17 @@ class DashboardMetricTile extends StatelessWidget {
                               // Owner b101: studio BG/asset image tile ke
                               // andar (content ke peeche) — opaque gradient
                               // ke upar, isliye hamesha visible.
-                              dbg.buildBgLayer(tagId, radius: radiusVal),
+                              if (!shellBgHidden)
+                                dbg.buildBgLayer(tagId, radius: radiusVal),
+                              if (!waveHidden)
+                                Positioned.fill(
+                                  child: DebugBoundsTag(
+                                    label: waveId,
+                                    isGraphic: true,
+                                    color: const Color(0xFF0EA5E9),
+                                    child: const SizedBox.expand(),
+                                  ),
+                                ),
                               Positioned.fill(child: shellArtInner),
                               if (shellTint != null)
                                 Positioned.fill(
@@ -1064,9 +1078,10 @@ class DashboardMetricTile extends StatelessWidget {
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
-                                          if ((dbg.uiPurelyGlass &&
-                                                  !isNeonRibbon) ||
-                                              tileOv.frostBlur > 0.1)
+                                          if (!waveHidden &&
+                                              ((dbg.uiPurelyGlass &&
+                                                      !isNeonRibbon) ||
+                                                  tileOv.frostBlur > 0.1))
                                             Positioned.fill(
                                               child: IgnorePointer(
                                                 child: BackdropFilter(
@@ -1095,7 +1110,8 @@ class DashboardMetricTile extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                          if (artOv.zLayer >= 0 &&
+                                          if (!waveHidden &&
+                                              artOv.zLayer >= 0 &&
                                               !hasCustomTileOrArtImg)
                                             Positioned.fill(
                                               child: IgnorePointer(
@@ -1109,9 +1125,7 @@ class DashboardMetricTile extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                          if (!dbg
-                                              .overrideFor('$tagId:Wave')
-                                              .hidden)
+                                          if (!waveHidden)
                                             Positioned.fill(
                                               child: IgnorePointer(
                                                 child: CustomPaint(
@@ -1123,16 +1137,18 @@ class DashboardMetricTile extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                          dbg.buildBgLayer(
-                                            tagId,
-                                            radius: radiusVal,
-                                          ),
-                                          ...dbg.buildExtraImageLayers(
-                                            tagId,
-                                            aboveContent: false,
-                                            radius: radiusVal,
-                                          ),
-                                          if (!isNeonRibbon)
+                                          if (!shellBgHidden)
+                                            dbg.buildBgLayer(
+                                              tagId,
+                                              radius: radiusVal,
+                                            ),
+                                          if (!shellBgHidden)
+                                            ...dbg.buildExtraImageLayers(
+                                              tagId,
+                                              aboveContent: false,
+                                              radius: radiusVal,
+                                            ),
+                                          if (!waveHidden && !isNeonRibbon)
                                             Positioned(
                                               left: 0,
                                               right: 0,
@@ -1173,7 +1189,7 @@ class DashboardMetricTile extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                          if (isClassicPearl)
+                                          if (!waveHidden && isClassicPearl)
                                             Positioned(
                                               left: 5,
                                               right: 5,
@@ -1204,41 +1220,45 @@ class DashboardMetricTile extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                          Positioned(
-                                            left: 12,
-                                            right: 12,
-                                            bottom: 2,
-                                            height: 15,
-                                            child: IgnorePointer(
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        999,
-                                                      ),
-                                                  gradient:
-                                                      const RadialGradient(
-                                                        colors: [
-                                                          Color(0x24000000),
-                                                          Color(0x00000000),
-                                                        ],
-                                                      ),
+                                          if (!waveHidden)
+                                            Positioned(
+                                              left: 12,
+                                              right: 12,
+                                              bottom: 2,
+                                              height: 15,
+                                              child: IgnorePointer(
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          999,
+                                                        ),
+                                                    gradient:
+                                                        const RadialGradient(
+                                                          colors: [
+                                                            Color(0x24000000),
+                                                            Color(0x00000000),
+                                                          ],
+                                                        ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     ),
                                   ),
                                   if (artOv.zLayer < 0) artSlotWidget,
-                                  Positioned.fill(
-                                    child: DebugBoundsTag(
-                                      label: '$tagId:Wave',
-                                      radius: 14,
-                                      child: const SizedBox.shrink(),
+                                  if (!waveHidden)
+                                    Positioned.fill(
+                                      child: DebugBoundsTag(
+                                        label: waveId,
+                                        radius: 14,
+                                        isGraphic: true,
+                                        color: const Color(0xFF0EA5E9),
+                                        child: const SizedBox.shrink(),
+                                      ),
                                     ),
-                                  ),
                                   if (selected)
                                     Positioned(
                                       top: 0,

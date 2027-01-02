@@ -5,6 +5,7 @@ import '../data/dashboard_campaigns.dart';
 import '../data/sample_member.dart';
 import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
+import '../studio_editor/features/member_intelligence/clinical_pearl_panels.dart';
 import 'member_charts.dart';
 import 'sponsored_campaign.dart';
 
@@ -2169,65 +2170,7 @@ class BodyOverviewSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 5-Vitals Strip from Image 2
-        Row(
-          children: [
-            Expanded(
-              child: MiniAnalyticsTile(
-                label: 'Height',
-                value: "5'9\"",
-                tint: const Color(0xFF0EA5E9),
-                compact: compact,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: MiniAnalyticsTile(
-                label: 'Weight',
-                value: member.bodyWeight,
-                subtitle: '${member.bodyTrend} vs last month',
-                tint: green,
-                compact: compact,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: MiniAnalyticsTile(
-                label: 'BMI',
-                value: '22.8',
-                subtitle: 'Normal',
-                tint: purple,
-                compact: compact,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: MiniAnalyticsTile(
-                label: 'Body Fat',
-                value: '17.6%',
-                subtitle: '▼ 1.2% (6M)',
-                icon: Icons.local_fire_department_rounded,
-                tint: const Color(0xFFF97316),
-                compact: compact,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: MiniAnalyticsTile(
-                label: 'Muscle',
-                value: '57.2 kg',
-                subtitle: '▲ 1.4 kg (6M)',
-                icon: Icons.fitness_center_rounded,
-                tint: green,
-                compact: compact,
-              ),
-            ),
-          ],
-        ),
+        const ClinicalBodyStatsStrip(compact: true),
         const SizedBox(height: 6),
         // Transformation Journey Card (Image 1 Screen 4 + Image 2)
         Container(

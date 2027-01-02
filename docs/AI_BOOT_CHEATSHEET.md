@@ -22,8 +22,8 @@ python3 tool/quota_handoff_daemon.py --load
 - **Vision / Uploaded Images (VISION-ONLY)**: Antigravity `Gemini Hydrogen/Helium` -> Codex `gpt-6-luna` -> OpenCode `openrouter/nvidia/nemotron-3.5-super-vl:free` / `openrouter/qwen/qwen3-vl-30b-a3b-instruct:tee` -> `screen_vision_engine.py`
 - **Web Research / Fast Free**: `opencode/mimo-v2.6-flash-free` -> `openrouter/nvidia/nemotron-3.5-lightning:free` -> `openrouter/openrouter/free`
 
-## 4. 10% Quota Handoff & Context Guard
-- Whenever active Antigravity quota <= **10%**:
+## 4. 30% Quota Handoff & Context Guard
+- Whenever active Antigravity quota <= **30%** (force switch <= **20%**):
   1. Save state: `python3 tool/quota_handoff_daemon.py --save --goal "<goal>" --completed "<done>" --next "<next>"`
   2. Delegate next step to healthy `codex` / `opencode` / `openrouter` via `jarvis_task_start` (never bypass Google OAuth).
   3. Watch quota/account swap in Termux: `python3 tool/quota_handoff_daemon.py --watch` (notifies when >= 50%).

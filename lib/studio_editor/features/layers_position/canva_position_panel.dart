@@ -306,7 +306,7 @@ class _CanvaPositionPanelState extends State<CanvaPositionPanel> {
           ],
         ),
         const SizedBox(height: 6),
-        for (final layerId in ids.take(20))
+        for (final layerId in ids)
           _LayerQuickCard(
             ctrl: ctrl,
             layerId: layerId,
@@ -416,6 +416,22 @@ class _LayerQuickCard extends StatelessWidget {
                 color: ov.hidden
                     ? const Color(0xFFDC2626)
                     : CanvaStudioTokens.inkSecondary,
+              ),
+            ),
+          ),
+          Tooltip(
+            message: 'Remove/Hide layer',
+            child: InkWell(
+              key: ValueKey('canva-layer-del-$layerId'),
+              onTap: () =>
+                  ctrl.updateElement(layerId, ov.copyWith(hidden: true)),
+              child: const Padding(
+                padding: EdgeInsets.all(3),
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 12,
+                  color: Color(0xFFEF4444),
+                ),
               ),
             ),
           ),

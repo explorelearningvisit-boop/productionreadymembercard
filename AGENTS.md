@@ -1,7 +1,7 @@
 # BAD GYM project rules
 
 ## Mandatory First Read (ALL AI Tools & GitHub Scanners)
-- **Step 0 — Read `docs/AI_BOOT_CHEATSHEET.md` (<2 KB) & `docs/SKILLS_INTENT_MAP.md` FIRST** before any creative, UI, motion, 3D/parallax, asset, explainer, or architecture decision. For complete multi-agent swarm, quota handoff (`<=10%`), model routing (`MODEL_ROUTING_POLICY.json`), and self-healing tool rules (`resilient_tool_runner.py`), read `docs/AI_MASTER_OPERATING_SYSTEM.md`. Match the user's intent to `.agents/skills/<skill>/SKILL.md` files and re-consult them until verified.
+- **Step 0 — Read `docs/AI_BOOT_CHEATSHEET.md` (<2 KB) & `docs/SKILLS_INTENT_MAP.md` FIRST** before any creative, UI, motion, 3D/parallax, asset, explainer, or architecture decision. For complete multi-agent swarm, quota handoff (`<=30%`, force switch `<=20%`), model routing (`MODEL_ROUTING_POLICY.json`), and self-healing tool rules (`resilient_tool_runner.py`), read `docs/AI_MASTER_OPERATING_SYSTEM.md`. Match the user's intent to `.agents/skills/<skill>/SKILL.md` files and re-consult them until verified.
 
 ## Product scope
 - Flutter Android Member Intelligence dashboard.

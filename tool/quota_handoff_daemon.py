@@ -82,7 +82,7 @@ def check_handoff_status() -> dict[str, Any]:
     rows = {r["providerId"]: r for r in (matrix.get("providers") or [])}
     agy = rows.get("antigem_gemini") or {}
     agy_pct = float(agy.get("pctRemaining") or 0.0)
-    needs_handoff = agy_pct <= 10.0
+    needs_handoff = agy_pct <= 30.0
 
     best_code = pqg.select_best_provider("code_fix")
     best_vision = pqg.select_best_provider("vision_inspect")
@@ -122,7 +122,7 @@ def watch_loop(*, interval_sec: int = 60, max_cycles: int = 120) -> int:
         status = check_handoff_status()
         if status["handoffRequired"]:
             _notify_termux(
-                "BAD GYM Quota <=10%",
+                "BAD GYM Quota <=30%",
                 f"Switch Antigravity account in UI or continue on {status['nextRoutes']['code_fix']}",
             )
         elif status["readyForResume"] and HANDOFF_PATH.exists():

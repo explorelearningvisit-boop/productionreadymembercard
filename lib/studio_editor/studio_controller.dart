@@ -20,6 +20,7 @@ import 'shade_catalog.dart';
 import 'studio_image_fx.dart';
 import 'studio_menu_presets.dart';
 import 'studio_models.dart';
+import 'studio_widgets.dart' show DebugBoundsTag;
 
 /// Global controller for the reusable Figma-style Visual Studio Editor:
 /// tap-to-select, layer sheet, copy/paste styles, icon & asset swapping,
@@ -5868,6 +5869,8 @@ class LayoutDebugController extends ChangeNotifier {
     final ov = overrideFor(id);
     if (id.endsWith(':Art') ||
         id.endsWith(':Img') ||
+        id.endsWith(':Wave') ||
+        id.endsWith(':ShellBg') ||
         id == 'Store:HeroImg' ||
         id.contains(':PickArt:') ||
         id.contains(':WeekArt:') ||
@@ -6024,15 +6027,21 @@ class LayoutDebugController extends ChangeNotifier {
       filterPreset: ov.imgFilterPreset,
     );
     final child = IgnorePointer(child: img);
+    final selectableChild = DebugBoundsTag(
+      label: '$id:ShellBg',
+      isGraphic: true,
+      color: const Color(0xFF0EA5E9),
+      child: child,
+    );
     if (ov.bgInside && radius > 0) {
       return Positioned.fill(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius),
-          child: child,
+          child: selectableChild,
         ),
       );
     }
-    return Positioned.fill(child: child);
+    return Positioned.fill(child: selectableChild);
   }
 
   /// Renders independent multi-image layers (`extraImages`) attached to [id],
@@ -6922,7 +6931,10 @@ class LayoutDebugController extends ChangeNotifier {
                 ])
           ..sort((a, b) {
             final za = overrideFor(a).zLayer.compareTo(overrideFor(b).zLayer);
-            return za != 0 ? za : _orderOf(a).compareTo(_orderOf(b));
+            if (za != 0) return za;
+            if (componentParentOf(a) == b) return 1;
+            if (componentParentOf(b) == a) return -1;
+            return _orderOf(a).compareTo(_orderOf(b));
           });
     if (hits.isEmpty) {
       return (
@@ -12197,10 +12209,23 @@ class LayoutDebugController extends ChangeNotifier {
         : 'Theme Fill & Border';
     out.add((id: root, role: 'BG', detail: bgSummary, extraLayerId: null));
 
-    final children = componentChildrenOf(root);
+    final children = componentChildrenOf(root)
+      ..sort((a, b) {
+        final aBg =
+            a.endsWith(':Wave') ||
+            a.endsWith(':ShellBg') ||
+            a.endsWith(':Plate');
+        final bBg =
+            b.endsWith(':Wave') ||
+            b.endsWith(':ShellBg') ||
+            b.endsWith(':Plate');
+        if (aBg != bBg) return aBg ? 1 : -1;
+        return 0;
+      });
     for (final c in children) {
       final cov = overrideFor(c);
-      final role = c.endsWith(':Plate') || c.endsWith(':Wave')
+      final role =
+          c.endsWith(':Plate') || c.endsWith(':Wave') || c.endsWith(':ShellBg')
           ? 'Plate'
           : c.endsWith(':Art')
           ? 'Art'
@@ -12209,7 +12234,11 @@ class LayoutDebugController extends ChangeNotifier {
                 c.endsWith(':Chevron'))
           ? 'Badge'
           : 'Text';
-      final detail = c.endsWith(':Plate')
+      final detail = c.endsWith(':Wave')
+          ? 'Wave Pattern Backdrop'
+          : c.endsWith(':ShellBg')
+          ? 'Card Shell Backdrop'
+          : c.endsWith(':Plate')
           ? (cov.imageSource != null ? 'Custom Plate' : 'Back Aura Plate')
           : c.endsWith(':Art')
           ? (cov.imageSource != null

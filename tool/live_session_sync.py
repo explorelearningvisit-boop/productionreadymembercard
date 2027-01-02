@@ -82,6 +82,98 @@ def backup_and_gzip(src: Path) -> bytes:
             pass
 
 
+def _collect_phone_history_snapshot(limit: int = 20) -> dict:
+    """Build lightweight snapshot of phone Codex, OpenCode, and AntiGem sessions for :8787."""
+    import datetime as _dt
+    out: dict[str, list[dict]] = {"codex": [], "opencode": [], "antigem": []}
+
+    def _ro_copy_query(src: Path, sql: str, params: tuple) -> list[tuple]:
+        if not src.is_file():
+            return []
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf:
+            tmp = tf.name
+        try:
+            c1 = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+            c2 = sqlite3.connect(tmp)
+            c1.backup(c2)
+            c1.close()
+            rows = c2.execute(sql, params).fetchall()
+            c2.close()
+            return rows
+        except Exception:
+            return []
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+    # Codex phone sessions
+    for sid, title, first_msg, cwd, model, upd in _ro_copy_query(
+        Path.home() / ".codex" / "state_5.sqlite",
+        "SELECT id, title, first_user_message, cwd, model, updated_at FROM threads ORDER BY updated_at DESC LIMIT ?",
+        (limit,),
+    ):
+        ts = float(upd or 0)
+        if ts > 1e12:
+            ts /= 1000.0
+        out["codex"].append({
+            "provider": "codex",
+            "id": str(sid),
+            "title": str(title or first_msg or sid).strip().replace("\n", " ")[:120],
+            "subtitle": f"{model or 'codex'} · {cwd or ''}",
+            "updated_ts": ts,
+            "origin": "phone",
+            "detail": f"Codex (Phone): {title or sid}\nCWD: {cwd or ''}\n\n[Prompt]\n{str(first_msg or '')[:1500]}",
+        })
+
+    # OpenCode phone sessions
+    for sid, title, directory, model, upd in _ro_copy_query(
+        Path.home() / ".local" / "share" / "opencode" / "opencode.db",
+        "SELECT id, title, directory, model, time_updated FROM session_v2 ORDER BY time_updated DESC LIMIT ?",
+        (limit,),
+    ):
+        ts = float(upd or 0)
+        if ts > 1e12:
+            ts /= 1000.0
+        out["opencode"].append({
+            "provider": "opencode",
+            "id": str(sid),
+            "title": str(title or sid).strip().replace("\n", " ")[:120],
+            "subtitle": f"{model or 'opencode'} · {directory or ''}",
+            "updated_ts": ts,
+            "origin": "phone",
+        })
+
+    # AntiGem phone chat summaries
+    for sid, title, preview, steps, lmt, w_uris in _ro_copy_query(
+        AG_CLI / "conversation_summaries.db",
+        "SELECT conversation_id, title, preview, step_count, last_modified_time, workspace_uris "
+        "FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT ?",
+        (limit,),
+    ):
+        ts = 0.0
+        if isinstance(lmt, str) and lmt:
+            try:
+                iso = lmt.split(".")[0].replace("Z", "+00:00").replace(" ", "T")
+                ts = _dt.datetime.fromisoformat(iso).timestamp()
+            except Exception:
+                ts = 0.0
+        out["antigem"].append({
+            "provider": "antigem",
+            "id": str(sid),
+            "title": str(title or preview or sid).strip().replace("\n", " ")[:120],
+            "subtitle": f"{steps or 0} steps · {str(lmt or '')[:19]}",
+            "updated_ts": ts,
+            "origin": "phone",
+            "detail": f"Chat (Phone): {title or sid} ({steps or 0} steps)\nWorkspace: {w_uris or ''}\nUpdated: {lmt or ''}\n\n{preview or ''}",
+        })
+    return out
+
+
+_LAST_HIST_PUSH = 0.0
+
+
 def sync_once(base_url: str, token: str) -> dict:
     st, raw = http_req(f"{base_url.rstrip('/')}/api/sync/manifest", token, timeout=6)
     if st != 200 or not raw:
@@ -169,6 +261,23 @@ def sync_once(base_url: str, token: str) -> dict:
                         tmp = tf.name
                     os.replace(tmp, lpath)
                     pulled.append(rel)
+
+    global _LAST_HIST_PUSH
+    if (now - _LAST_HIST_PUSH) >= 20.0 or pushed or pulled:
+        try:
+            snap = _collect_phone_history_snapshot(20)
+            hst, _ = http_req(
+                f"{base_url.rstrip('/')}/api/sync/push-history",
+                token,
+                method="POST",
+                json_body=snap,
+                timeout=15,
+            )
+            if hst == 200:
+                _LAST_HIST_PUSH = now
+                pushed.append("history_snapshot")
+        except Exception:
+            pass
 
     return {"online": True, "pushed": pushed, "pulled": pulled}
 

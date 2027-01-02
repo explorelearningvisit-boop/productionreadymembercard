@@ -51,6 +51,27 @@ class StudioMenuPreset {
 
 const kStudioMenuPresets = <StudioMenuPreset>[
   StudioMenuPreset(
+    id: 'clinical_pearl_aqua',
+    name: 'Clinical Pearl Aqua',
+    sourceTag: 'BAD GYM',
+    description: 'Ice-mint pearl rail with crisp emerald aqua selection',
+    railTop: 0xFFF8FFFE,
+    railBottom: 0xFFEAF7F7,
+    railBorder: 0xFFBDEFE8,
+    railBorderWidth: 1.1,
+    railRadius: 15.0,
+    railWidth: 36.0,
+    pillTop: 0xFF10B981,
+    pillBottom: 0xFF059669,
+    pillBorder: 0xFF6EE7B7,
+    pillRadius: 10.0,
+    indicatorStyle: 'glowRim',
+    activeIconText: 0xFFFFFFFF,
+    inactiveIconText: 0xFF475569,
+    frostSigma: 4.0,
+    keywords: ['clinical', 'pearl', 'aqua', 'mint', 'emerald', 'compact'],
+  ),
+  StudioMenuPreset(
     id: 'blinkit_yellow',
     name: 'Blinkit Quick Yellow',
     sourceTag: 'Blinkit',

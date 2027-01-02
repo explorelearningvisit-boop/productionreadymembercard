@@ -24,7 +24,7 @@ class ResilientQuotaSystemTest(unittest.TestCase):
         self.assertEqual(res["exitCode"], 0)
         self.assertIn("ok-tool", res["output"])
 
-    def test_routing_policy_and_10pct_handoff_alert(self) -> None:
+    def test_routing_policy_and_30pct_handoff_alert(self) -> None:
         orig_db = pqg.DB_PATH
         orig_mat = pqg.MATRIX_JSON
         orig_ckpt = pqg.SWARM_CKPT
@@ -36,7 +36,7 @@ class ResilientQuotaSystemTest(unittest.TestCase):
                 pqg.SWARM_CKPT = td_p / "MODEL_SWARM_CHECKPOINT.json"
 
                 pqg.update_live_usage(
-                    antigem_5h=8.0,
+                    antigem_5h=28.0,
                     antigem_7d=60.0,
                     antigem_account="test@example.com",
                     codex_5h=95.0,
