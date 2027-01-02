@@ -29,5 +29,8 @@ __pycache__/
 *.py[cod]
 .antigem/
 .noca/
+android/.kotlin/
+.agents/skills/**/pnpm-lock.yaml
+.agents/skills/**/package-lock.json
 node_modules
 node_modules/

@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2027-01-02T06:04:26Z",
+  "updatedAtUtc": "2027-01-02T07:01:04Z",
   "providers": [
     {
       "providerId": "antigem_gemini",
@@ -32,8 +32,8 @@
         "workspace_write",
         "vision"
       ],
-      "lastCheckedUtc": "2027-01-02T05:36:31Z",
-      "lastError": "Codex quota <= 30%"
+      "lastCheckedUtc": "2027-01-02T06:56:23Z",
+      "lastError": "5h: 100.0% left | 1d: 0.0% left"
     },
     {
       "providerId": "local_brain",
@@ -48,7 +48,7 @@
         "contrast_repair",
         "overlap_guard"
       ],
-      "lastCheckedUtc": "2027-01-02T05:34:55Z",
+      "lastCheckedUtc": "2027-01-02T06:56:23Z",
       "lastError": ""
     },
     {
@@ -63,7 +63,7 @@
         "free_tier",
         "multi_model"
       ],
-      "lastCheckedUtc": "2027-01-02T05:34:55Z",
+      "lastCheckedUtc": "2027-01-02T06:56:23Z",
       "lastError": ""
     },
     {
@@ -79,7 +79,7 @@
         "ui_inspect",
         "free_models"
       ],
-      "lastCheckedUtc": "2027-01-02T05:34:55Z",
+      "lastCheckedUtc": "2027-01-02T06:56:23Z",
       "lastError": ""
     }
   ]

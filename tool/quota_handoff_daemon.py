@@ -103,17 +103,29 @@ def check_handoff_status() -> dict[str, Any]:
 
 def _notify_termux(title: str, content: str) -> None:
     notif = shutil.which("termux-notification")
-    if not notif:
-        return
-    try:
-        subprocess.run(
-            [notif, "--id", "badgym_quota_watch", "--title", title, "--content", content],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            timeout=5,
-        )
-    except Exception:
-        pass
+    if notif:
+        try:
+            subprocess.run(
+                [notif, "--id", "badgym_quota_watch", "--title", title, "--content", content],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=5,
+            )
+            return
+        except Exception:
+            pass
+    ws_db = REPO_ROOT / ".workstation" / "workstation.db"
+    if ws_db.exists():
+        try:
+            import sqlite3
+            with sqlite3.connect(str(ws_db), timeout=5) as conn:
+                conn.execute(
+                    "INSERT INTO events (ts, category, level, message) VALUES (?, ?, ?, ?)",
+                    (time.time(), "quota_handoff", "warn", f"{title}: {content}"[:280]),
+                )
+                conn.commit()
+        except Exception:
+            pass
 
 
 def watch_loop(*, interval_sec: int = 60, max_cycles: int = 120) -> int:

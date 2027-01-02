@@ -111,3 +111,24 @@ if [ "$BROADCAST_OK" -ne 1 ] || [ "$FALLBACK_TERMUX" -eq 1 ]; then
     fi
   fi
 fi
+
+# Cloud Codespace / Linux Desktop fallback: record alert into Workstation Monitor DB (:8787)
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WS_DB="$ROOT_DIR/.workstation/workstation.db"
+if [ "$BROADCAST_OK" -ne 1 ] && [ -f "$WS_DB" ]; then
+  python3 - "$WS_DB" "$TYPE" "$TITLE" "$BODY" <<'PY' 2>/dev/null || true
+import sqlite3, sys, time
+db, kind, title, body = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+level = "warn" if kind in ("warning", "question") else "info"
+with sqlite3.connect(db, timeout=5) as conn:
+    conn.execute(
+        "INSERT INTO events (ts, category, level, message) VALUES (?, ?, ?, ?)",
+        (time.time(), f"ai_notify:{kind}", level, f"{title} — {body}"[:280]),
+    )
+    conn.commit()
+print(f"[ai_notify] Logged Cloud Monitor event ({kind}): {title}")
+PY
+fi
+if [ "$BROADCAST_OK" -ne 1 ] && command -v notify-send >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+  notify-send "$TITLE" "$BODY" >/dev/null 2>&1 || true
+fi

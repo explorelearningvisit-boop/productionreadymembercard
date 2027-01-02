@@ -211,7 +211,11 @@ def _resolve_command(agent: str, kind: str, prompt: str) -> list[str]:
     if agent == "claude":
         return ["bash", "-lc", f"claude -p '{q_prompt}'"]
     if agent == "opencode":
-        return ["bash", "-lc", f"opencode run '{q_prompt}'"]
+        return [
+            "bash",
+            "-lc",
+            f"python3 tool/resilient_tool_runner.py --cmd opencode run -m opencode/hy4-flash-free '{q_prompt}'",
+        ]
     if agent in ("agy", "antigravity"):
         return ["bash", "-lc", f"agy '{q_prompt}'"]
     return ["bash", "-lc", prompt]
@@ -229,6 +233,7 @@ def _task_supervisor(task_id: str, cmd_args: list[str], log_path: Path) -> None:
         "/opt/gradle/bin",
         "/opt/kotlin/bin",
         str(Path.home() / ".npm-global" / "bin"),
+        str(Path.home() / ".opencode" / "bin"),
         str(Path.home() / ".local" / "bin"),
     ]
     env["PATH"] = ":".join(extra_paths) + ":" + env.get("PATH", "")
@@ -783,6 +788,7 @@ def _tools_inventory() -> dict:
         "/opt/gradle/bin",
         "/opt/kotlin/bin",
         str(Path.home() / ".npm-global" / "bin"),
+        str(Path.home() / ".opencode" / "bin"),
         str(Path.home() / ".local" / "bin"),
         "/usr/sbin",
     ]

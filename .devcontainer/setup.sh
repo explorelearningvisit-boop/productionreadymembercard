@@ -78,7 +78,8 @@ if [ ! -x /opt/workstation-venv/bin/python3 ]; then
 fi
 /opt/workstation-venv/bin/pip install --upgrade --quiet pip wheel
 /opt/workstation-venv/bin/pip install --quiet \
-  fastapi uvicorn django pytest httpx Pillow mcp
+  fastapi uvicorn django pytest httpx Pillow mcp \
+  numpy cairosvg aiohttp requests google-genai pydantic
 
 # Node.js Web stack + Playwright
 npm config set prefix "$HOME/.npm-global"
@@ -106,10 +107,13 @@ if [ -d "$ROOT/.agents/skills" ]; then
   done
 fi
 
-echo "==> [Phase 5/5] Ensuring SSHD & persistent environment permissions"
+echo "==> [Phase 5/5] Ensuring SSHD, Cloud AntiGem Deps & persistent environment permissions"
 if [ -x /usr/sbin/sshd ]; then
   sudo mkdir -p /var/run/sshd
   sudo ssh-keygen -A >/dev/null 2>&1 || true
+fi
+if [ -f "$ROOT/scripts/setup-cloud-antigem-deps.sh" ]; then
+  bash "$ROOT/scripts/setup-cloud-antigem-deps.sh" || true
 fi
 
 echo "==> Setup complete! Running dev-doctor..."

@@ -170,9 +170,32 @@ SH
   sudo chmod 755 /usr/local/bin/rea-mcp
 fi
 
-echo "[cloud-deps] 3/5 Normalizing workspace paths in OpenCode / Codex / Claude DBs..."
+echo "[cloud-deps] 2b/5 Ensuring Python & Skill Node dependencies in Codespace..."
+if [ -x /opt/workstation-venv/bin/pip ]; then
+  /opt/workstation-venv/bin/pip install --quiet \
+    numpy cairosvg aiohttp requests google-genai pydantic fastapi uvicorn httpx Pillow >/dev/null 2>&1 || true
+fi
+python3 -m pip install --user --break-system-packages --quiet \
+  cairosvg aiohttp requests google-genai >/dev/null 2>&1 || true
+
+for sk_dir in "$ROOT/.agents/skills/visualize" "$ROOT/.agents/skills/nano-banana-parallax/scripts"; do
+  if [ -f "$sk_dir/package.json" ] && [ ! -d "$sk_dir/node_modules" ]; then
+    (cd "$sk_dir" && (pnpm install --prod --ignore-scripts >/dev/null 2>&1 || npm install --omit=dev --no-fund --no-audit >/dev/null 2>&1)) || true
+  fi
+done
+if [ -d "$ROOT/.agents/skills/scrolltide-ai-studio" ] && [ ! -d "$ROOT/.agents/skills/scrolltide-ai-studio/node_modules/puppeteer-core" ]; then
+  (cd "$ROOT/.agents/skills/scrolltide-ai-studio" && npm install --no-save --no-fund --no-audit puppeteer-core >/dev/null 2>&1) || true
+fi
+if [ -d "$ROOT/.agents/skills/sprite-stacking" ] && [ ! -d "$ROOT/.agents/skills/sprite-stacking/node_modules/ply2d" ]; then
+  (cd "$ROOT/.agents/skills/sprite-stacking" && npm install --no-save --no-fund --no-audit ply2d >/dev/null 2>&1) || true
+fi
+if [ -d "$ROOT/.agents/skills/cartoon-3d-short" ] && [ ! -d "$ROOT/.agents/skills/cartoon-3d-short/node_modules/three" ]; then
+  (cd "$ROOT/.agents/skills/cartoon-3d-short" && npm install --no-save --no-fund --no-audit three zod >/dev/null 2>&1) || true
+fi
+
+echo "[cloud-deps] 3/5 Normalizing workspace paths & repairing OpenCode SQLite if needed..."
 python3 - <<PY
-import pathlib, sqlite3
+import pathlib, shutil, sqlite3, subprocess, tempfile
 
 ROOT = "${ROOT}"
 PHONE_PATHS = (
@@ -182,10 +205,29 @@ PHONE_PATHS = (
     "/data/data/ai.antigem/files/home/projects",
 )
 
-# OpenCode SQLite (supports both v1 session and v2.4+ session_v2 schemas)
+# OpenCode SQLite (integrity check + WAL + directory normalization across v1/v2.4+ schemas)
 oc = pathlib.Path.home() / ".local/share/opencode/opencode.db"
 if oc.exists():
-    con = sqlite3.connect(str(oc))
+    try:
+        chk = sqlite3.connect(f"file:{oc}?mode=ro", uri=True).execute("PRAGMA integrity_check").fetchall()
+    except Exception:
+        chk = [("corrupt",)]
+    if chk != [("ok",)]:
+        with tempfile.TemporaryDirectory(prefix="oc-fix-") as td:
+            clean_db = pathlib.Path(td) / "clean.db"
+            dump = subprocess.run(["/usr/bin/sqlite3", str(oc), ".dump"], capture_output=True)
+            sql_text = dump.stdout.decode("utf-8", errors="replace").replace("ROLLBACK; -- due to errors", "COMMIT;")
+            subprocess.run(["/usr/bin/sqlite3", str(clean_db)], input=sql_text.encode("utf-8"), capture_output=True)
+            with sqlite3.connect(str(clean_db)) as c:
+                if c.execute("PRAGMA integrity_check").fetchall() == [("ok",)]:
+                    shutil.move(str(clean_db), str(oc))
+                    for suf in ("-wal", "-shm"):
+                        pathlib.Path(str(oc) + suf).unlink(missing_ok=True)
+    con = sqlite3.connect(str(oc), timeout=10)
+    try:
+        con.execute("PRAGMA journal_mode=WAL")
+    except Exception:
+        pass
     for tbl, col in [
         ("project", "worktree"),
         ("project_directory", "directory"),
@@ -312,6 +354,7 @@ if oc_cfg.exists() and oc_cfg.stat().st_size > 0:
     except Exception:
         oc_data = {}
 oc_mcp = oc_data.setdefault("mcp", {})
+oc_mcp.pop("servers", None)
 for name, spec in servers.items():
     oc_mcp[name] = {
         "type": "local",
